@@ -1,6 +1,9 @@
 # Avatar v2 planı (28 Kas 2026 → 5 Ara 2026)
 
-## KARAR (28 Kas gece): yarın önce 3D denemesi
+## KARAR (28 Kas akşam, deneme sonrası): 2D'de devam
+3D denemesi yapıldı (dal `deneme-3d`, `gelistirme/3d_deneme/SONUC.md` o dalda). Kullanıcı yan yana bakınca 2D'yi daha iyi buldu: **2D'de devam.** Öncelik: kombinler kusursuz olsun; giyilen hiçbir şey diğerini bozmasın, biri giyiliyken öteki ona engel olmasın. Aşağıdaki "3. güne başla" listesi geçerli, Astra kullanılmadan. 3D dalı silinmedi, ileride bakılabilir.
+
+## (eski) KARAR (28 Kas gece): yarın önce 3D denemesi
 Kullanıcı: Astra kullanmayalım, ekonomik olsun ama iş kötü olmasın. Yarın "devam" denince 3. gün yerine **bir günlük 3D denemesi**:
 - Yalnız görünüm katmanı değişir. Supabase, öğrenci/öğretmen akışı, ödev, yıldız, dükkân, satın alma ve eşya kimlikleri aynen kalır. Avatar `src/avatar/` içinde izole; `<Avatar>` bileşeninin dışarıya bakan arayüzü korunur, katalog kimlikleri 3D parçalara eşlenir.
 - Deneme ayrı dalda ve ayrı sayfada (`#/3d-deneme`), canlı site etkilenmez.
