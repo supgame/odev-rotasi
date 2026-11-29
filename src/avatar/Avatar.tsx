@@ -5,7 +5,7 @@ import { BG } from './bg'
 import { ITEMS, MANIFEST, SPECIES, fx, type CatalogItem, type ItemSlot, type Raw, type Species } from './catalog'
 import { compose, composed, type Part } from './render'
 import { cradleFor, cradleParts, type CradleShape } from './companionCradle'
-import { COMPANION_ACTIONS, contactFor, contactParts, gripParts } from './companionContact'
+import { COMPANION_ACTIONS, clothColor, contactFor, contactParts, gripParts } from './companionContact'
 import { HELD_ACTION, HELD_ART, heldKind } from './held'
 import { HeldScene } from './HeldScene'
 import { GENDER_DEFAULTS } from './gender'
@@ -114,6 +114,39 @@ const AFRO_CAP = { scale: 1.12, dy: -8 }
 // These styles cover the original ears; their restored locks form one continuous silhouette.
 const COVERED_EARS = new Set(['hair_straight_long', 'hair_bob', 'hair_wavy_long', 'hair_bangs_long', 'hair_braids', 'hair_headscarf'])
 const HAT_HAIR_JOIN = 190
+const WHOLE_UNDER_HAT = new Set(['hair_afro'])
+// Şapka altı çizimi katılma satırında aniden genişleyen uzun saçlar: dış uçları [sol, sağ] (512 px kaynak).
+// Alt parçanın dış köşesi yuvarlanır; yoksa şapkanın iki yanında köşeli basamak kalıyordu (#/denetim G1s).
+const TAPER: Partial<Record<string, [number, number]>> = {
+  hair_straight_long: [142, 369], hair_bob: [132, 378], hair_braids: [139, 371], hair_wavy_long: [124, 386], hair_bangs_long: [142, 368],
+}
+function taper([l, r]: [number, number]) {
+  const j = HAT_HAIR_JOIN, inL = 158, inR = 353
+  const rl = Math.round((inL - l) * 1.6 + 8), rr = Math.round((r - inR) * 1.6 + 8)
+  return `M0 512V${j + rl}H${l - 2}Q${l - 2} ${j} ${inL} ${j - 2}H${inR}Q${r + 2} ${j} ${r + 2} ${j + rr}H512V512Z`
+}
+// Şapka çizimlerinin kaynak tuvalindeki en üst dolu satırı: sahne başı büyütülünce tepe tuvalden çıkmasın.
+const HAT_TOP: Partial<Record<string, number>> = {
+  'hat/cap.webp': 48, 'hat/pom.webp': 37, 'hat/earflap.webp': 43, 'hat/cat.webp': 47, 'hat/bucket.webp': 56, 'hat/cowboy.webp': 49,
+  'hat/wizard.webp': 7, 'hat/pirate.webp': 31, 'hat/crown.webp': 30, 'hat/pilot.webp': 80, 'hat/bear.webp': 72,
+  // Saçın tepesi de (afro, topuz, diken) şapkasız sahnede kesilmesin.
+  'hair/afro_front.webp': 20, 'hair/bun_front.webp': 29, 'hair/spiky_front.webp': 56, 'hair/space_buns_front.webp': 73,
+  'hair/side_part_front.webp': 77, 'hair/bob_front.webp': 80, 'hair/curly_front.webp': 86, 'hair/short_front.webp': 87,
+  'hair/straight_long_front.webp': 89, 'hair/bangs_long_front.webp': 90, 'hair/braids_front.webp': 90, 'hair/headscarf_front.webp': 90,
+  'hair/wavy_long_front.webp': 90, 'hair/ponytail_front.webp': 92,
+}
+/** Şapka tepesi tuvalin dışına çıkıyorsa sahnenin alt-ortaya sabit küçültme oranı. */
+export function stageFor(parts: Part[]): number | undefined {
+  let top = Infinity
+  for (const p of parts) {
+    const t = HAT_TOP[p.src]
+    if (t === undefined || (p.sourceRows && p.sourceRows[0] > t)) continue
+    const S = p.scaleY ?? p.scale ?? 1
+    top = Math.min(top, (512 - 512 * S) / 2 + (p.dy ?? 0) + t * S)
+  }
+  return top < 6 ? (512 - 6) / (512 - top) : undefined
+}
+const staged = (ps: Part[], k?: number) => (k && ps.length ? [{ ...ps[0], stage: k }, ...ps.slice(1)] : ps)
 // Reserve the same head box for every hat, including the wizard's 6px tip.
 const SOLO_SCALE = 1.2
 const SOLO_TOP = 0.045 - 6 / 512 * SOLO_SCALE
@@ -123,10 +156,16 @@ function clothesPart(cl: Raw | undefined, color: CatalogItem | undefined) {
   return layer && color?.id === 'ccolor_gold' && layer.mask ? { ...layer, metallic: true } : layer
 }
 
-interface Layers { all: Part[]; lower: Part[]; iris: Part[]; blink: Part[]; upper: Part[]; moving: boolean; skin?: string; garment: Part | null; eyeOpen?: string; pilot?: ReturnType<typeof poseV2Parts> }
+type Pilot = ReturnType<typeof poseV2Parts> & { stage?: number }
+export interface Layers { all: Part[]; lower: Part[]; iris: Part[]; blink: Part[]; upper: Part[]; moving: boolean; skin?: string; garment: Part | null; eyeOpen?: string; pilot?: Pilot }
+const fitStage = (ps: Part[]) => staged(ps, stageFor(ps))
+function fitPilot(p: ReturnType<typeof poseV2Parts>): Pilot {
+  const k = stageFor(p.base)
+  return k ? { base: staged(p.base, k), detail: staged(p.detail, k), front: staged(p.front, k), stage: k } : p
+}
 
 /** Katmanları sıraya koyar. Canlı avatar için ayrıca: alt (gözler boş), kayan iris, kırpma, üst (kıyafet, saç önü, şapka, gözlük). */
-function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleShape, g?: Gender | null, pilot?: PoseV2Selection): Layers {
+export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleShape, g?: Gender | null, pilot?: PoseV2Selection): Layers {
   const skin = pick(eq, 'skin', seed, g)?.raw.color as string | undefined
   const hairItem = pick(eq, 'hair', seed, g)
   const hair = hairItem?.raw
@@ -206,11 +245,14 @@ function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleShape, g
   const hairFront = part(hair, 'front', hcol)
   const fittedTop = part(hair, underHat ? 'frontUnderHat' : 'front', hcol)
   const headwear = floorHat(part(hat, null, hat?.color))
+  // Şapka altı çizimi katılma satırının altında bambaşka olan saçlar (afro): tam afronun alt yarısı
+  // eklenince satırda düz kesilip iki yana kanat gibi taşıyordu (#/denetim G1). Şapka altı çizimi bütün kullanılır.
+  const wholeUnderHat = !!(underHat && fittedTop && WHOLE_UNDER_HAT.has(hairItem?.id ?? ''))
   const front = [
     // Fit only the crown. Side locks, temples and the jaw keep their exact
     // registration when headwear changes; fitting the whole sprite moved them.
-    ...P(hat && fittedTop ? { ...fittedTop, ...(volume ? { scaleY: volume, dy: -12 * (1 - volume) } : {}), sourceRows: [0, HAT_HAIR_JOIN], clip: `M0 0H640V${HAT_HAIR_JOIN * 640 / 512}H0Z` } : hairFront),
-    ...P(hat && hairFront ? { ...hairFront, sourceRows: [HAT_HAIR_JOIN, 512] } : null),
+    ...P(wholeUnderHat ? fittedTop : hat && fittedTop ? { ...fittedTop, ...(volume ? { scaleY: volume, dy: -12 * (1 - volume) } : {}), sourceRows: [0, HAT_HAIR_JOIN], clip: `M0 0H640V${HAT_HAIR_JOIN * 640 / 512}H0Z` } : hairFront),
+    ...P(hat && hairFront && !wholeUnderHat ? { ...hairFront, sourceRows: [HAT_HAIR_JOIN, 512], ...(underHat && TAPER[hairItem?.id ?? ''] ? { sourceClip: taper(TAPER[hairItem!.id]!) } : {}) } : null),
     // Short styles expose the ears in front of the hair; covered styles omit
     // them so the original extraction cannot punch holes through the locks.
     ...P(ear),
@@ -221,10 +263,10 @@ function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleShape, g
   const upper = [...P(garment), ...front]
   const ir = V?.eyes?.iris
   const tshirt = clothes?.id === 'clothes_tshirt'
-  const shirtDye = tshirt && garment ? { color: garment.color, metallic: garment.metallic } : undefined
+  const shirtDye = garment ? { color: clothColor(garment), metallic: garment.metallic } : undefined
   return {
     all: cradle
-      ? cradleParts(cradle, backHair, [...head, ...mid], front, tshirt ? null : garment, skin, shirtDye)
+      ? fitStage(cradleParts(cradle, backHair, [...head, ...mid], front, tshirt ? null : garment, skin, shirtDye))
       : [...lowerBase, ...mid, ...upper],
     lower: movingIris && V?.eyes ? [...lowerBase, { src: V.eyes.layer }, ...mid] : [...lowerBase, ...movingMid],
     iris: gazeEyes ? [{ src: eyeStyle!.iris as string, mask: eyeStyle!.mask as string, ref: eyeStyle!.ref as number, color: eyes, sourceColumns: openColumns }]
@@ -237,8 +279,30 @@ function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleShape, g
     moving,
     skin,
     garment,
-    pilot: pilot ? poseV2Parts(pilot, backHair, [...head, ...mid], front, skin, ccol?.raw.color, ccol?.id === 'ccolor_gold', shape) : undefined,
+    pilot: pilot ? fitPilot(poseV2Parts(pilot, backHair, [...head, ...mid], front, skin, ccol?.raw.color, ccol?.id === 'ccolor_gold', shape)) : undefined,
   }
+}
+
+/** Hangi sahne çizilecek: hayvan, poz, kucak/v2/temas/Elimde (Avatar ve #/denetim aynı seçimi kullanır). */
+export function sceneOf(animal: string, eq: Equipped, sd: string, gender: Gender | null | undefined, frame: boolean, showPet: boolean, legacyPose = false) {
+  const p = showPet ? petOf(animal, eq) : null
+  const pose = p ? poseOf(eq, p.id) : 'side'
+  const cradle = p && pose === 'hug' ? cradleFor(p.id) : undefined
+  const item = frame && pose !== 'hug' ? heldKind(eq.held) : undefined
+  const held = item ? HELD_ART[item] : undefined
+  const pilot = p && !held && !legacyPose ? poseV2For(p.id, pose, currentId(eq, 'clothes', sd, gender)) : undefined
+  const contact = p && !held ? contactFor(p.id, pose) : undefined
+  return { p, pose, cradle, item, held, pilot, contact }
+}
+
+/** Denetim: sahnenin çocuk katmanları tek liste halinde (v2 ise taban + ayrıntı + ön). */
+export function sceneParts(animal: string, eq: Equipped, sd: string, gender?: Gender | null, showPet = true) {
+  const s = sceneOf(animal, eq, sd, gender, true, showPet)
+  const L = layers(eq, sd, undefined, s.cradle, gender, s.pilot)
+  const mode = s.pilot ? 'v2' : s.cradle ? 'kucak' : s.held ? 'elimde' : s.contact ? 'temas' : s.p ? 'yanimda' : 'portre'
+  const kid = s.pilot && L.pilot ? [...L.pilot.base, ...L.pilot.detail, ...L.pilot.front] : L.all
+  const grip = s.held ? gripParts(s.held, L.skin, L.garment) : s.contact && !s.pilot ? gripParts(s.contact, L.skin, L.garment) : null
+  return { ...s, mode, kid, grip, garment: L.garment, skin: L.skin }
 }
 
 /** Katman listesini birleştirip görsel döndürür: hazırsa hemen, değilse çizilince. */
@@ -273,14 +337,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
 }) {
   const eq = equipped ?? {}
   const sd = seed ?? animal
-  const showPet = (pet ?? size >= 96) && frame
-  const p = showPet ? petOf(animal, eq) : null
-  const pose = p ? poseOf(eq, p.id) : 'side'
-  const cradle = p && pose === 'hug' ? cradleFor(p.id) : undefined
-  const item = frame && pose !== 'hug' ? heldKind(eq.held) : undefined
-  const held = item ? HELD_ART[item] : undefined
-  const pilot = p && !held && !legacyPose ? poseV2For(p.id, pose, currentId(eq, 'clothes', sd, gender)) : undefined
-  const contact = p && !held && contactFor(p.id, pose)
+  const { p, pose, cradle, item, held, pilot, contact } = sceneOf(animal, eq, sd, gender, frame, (pet ?? size >= 96) && frame, legacyPose)
   const action = interactive && p && (pilot?.reaction ?? ((contact || cradle) && COMPANION_ACTIONS[p.id]))
   const live = !pilot && !cradle && (alive ?? size >= 100)
   const root = useRef<HTMLDivElement>(null)
@@ -384,12 +441,16 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   } : undefined
   const grounded = p && pose === 'side' && p.id !== 'chick'
   const pilotRect = pilot?.garment.petRect
+  // Şapka için küçültülmüş sahnede (alt-orta sabit) dokunma alanı ve dönme noktası da aynı oranda kayar.
+  const k = L.pilot?.stage ?? 1
+  const sx = (x: number) => 256 + (x - 256) * k, sy = (y: number) => 512 - (512 - y) * k
+  const pivot = pilot ? [sx(pilot.reaction.pivot[0]), sy(pilot.reaction.pivot[1])] : [0, 0]
   const pilotTarget = pilotReady && pilot ? {
     inset: 'auto',
-    left: `${(pilotRect?.[0] ?? pilot.reaction.pivot[0] - 48) / 512 * 100}%`,
-    top: `${(pilotRect?.[1] ?? pilot.reaction.pivot[1] - 48) / 512 * 100}%`,
-    width: `${(pilotRect?.[2] ?? 96) / 512 * 100}%`,
-    height: `${(pilotRect?.[3] ?? 96) / 512 * 100}%`,
+    left: `${sx(pilotRect?.[0] ?? pilot.reaction.pivot[0] - 48) / 512 * 100}%`,
+    top: `${sy(pilotRect?.[1] ?? pilot.reaction.pivot[1] - 48) / 512 * 100}%`,
+    width: `${(pilotRect?.[2] ?? 96) * k / 512 * 100}%`,
+    height: `${(pilotRect?.[3] ?? 96) * k / 512 * 100}%`,
   } : undefined
   const cls = [
     'avatar', frame ? '' : 'bare', bounce ? 'bounce' : '', mood === 'happy' ? 'happy' : '',
@@ -406,7 +467,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
           <img src={uriPilotBase} alt="" draggable={false} />
           <img key={isPlaying ? tap : 0} src={uriPilotDetail} alt="" draggable={false}
             className={isPlaying && playing?.motion && action ? `av-v2-${pilot.reaction.type}` : undefined}
-            style={{ transformOrigin: `${pilot.reaction.pivot[0] / 512 * 100}% ${pilot.reaction.pivot[1] / 512 * 100}%`, ['--av-nose-shift' as string]: `${1.5 / 512 * 100}%` }} />
+            style={{ transformOrigin: `${pivot[0] / 512 * 100}% ${pivot[1] / 512 * 100}%`, ['--av-nose-shift' as string]: `${1.5 / 512 * 100}%` }} />
           {uriPilotFront && <img src={uriPilotFront} alt="" draggable={false} />}
         </div>
       ) : cradle ? (

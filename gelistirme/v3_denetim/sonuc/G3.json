@@ -1,0 +1,2859 @@
+{
+"grup": "G3",
+"birlesim": 2352,
+"supheli": 92,
+"supheliler": [
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_short\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · short",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_short",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_ponytail\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · ponytail",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_ponytail",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_curly\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · curly",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_curly",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · afro",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_straight_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · straight_long",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_straight_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bob\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · bob",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bob",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bun\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · bun",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bun",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_braids\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · braids",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_braids",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_space_buns\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · space_buns",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_space_buns",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_wavy_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · wavy_long",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_wavy_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bangs_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · bangs_long",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bangs_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_spiky\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · spiky",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_spiky",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_side_part\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · side_part",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_side_part",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "avuc-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_headscarf\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Avuç · civciv · striped_tee · headscarf",
+"scene": "avuc-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_headscarf",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_short\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · short",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_short",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_ponytail\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · ponytail",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_ponytail",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_curly\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · curly",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_curly",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · afro",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_straight_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · straight_long",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_straight_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bob\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · bob",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bob",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bun\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · bun",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bun",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_braids\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · braids",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_braids",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_space_buns\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · space_buns",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_space_buns",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_wavy_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · wavy_long",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_wavy_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bangs_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · bangs_long",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bangs_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_spiky\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · spiky",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_spiky",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_side_part\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · side_part",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_side_part",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kedi|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_headscarf\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · kedi · striped_tee · headscarf",
+"scene": "temas-kedi",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_headscarf",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_short\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · short",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_short",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_ponytail\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · ponytail",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_ponytail",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_curly\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · curly",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_curly",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · afro",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_straight_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · straight_long",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_straight_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bob\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · bob",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bob",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bun\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · bun",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bun",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_braids\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · braids",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_braids",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_space_buns\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · space_buns",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_space_buns",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_wavy_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · wavy_long",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_wavy_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bangs_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · bangs_long",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bangs_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_spiky\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · spiky",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_spiky",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_side_part\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · side_part",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_side_part",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_headscarf\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · köpek · striped_tee · headscarf",
+"scene": "temas-kopek",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_headscarf",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_short\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · short",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_short",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_ponytail\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · ponytail",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_ponytail",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_curly\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · curly",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_curly",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · afro",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_straight_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · straight_long",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_straight_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bob\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · bob",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bob",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bun\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · bun",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bun",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_braids\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · braids",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_braids",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_space_buns\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · space_buns",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_space_buns",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_wavy_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · wavy_long",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_wavy_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bangs_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · bangs_long",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bangs_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_spiky\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · spiky",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_spiky",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_side_part\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · side_part",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_side_part",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "temas-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_headscarf\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_side\"}",
+"group": "G3",
+"label": "Temas · tavşan · striped_tee · headscarf",
+"scene": "temas-tavsan",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_headscarf",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_side"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_wavy_long\",\"clothes\":\"clothes_hoodie\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · hoodie · wavy_long",
+"scene": "kucak-tavsan",
+"mode": "v2",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_wavy_long",
+"clothes": "clothes_hoodie",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 432,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_tracksuit\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · tracksuit · afro",
+"scene": "kucak-tavsan",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_tracksuit",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 508,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_collared_sweater\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · collared_sweater · afro",
+"scene": "kucak-tavsan",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_collared_sweater",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 508,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_blazer\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · blazer · afro",
+"scene": "kucak-tavsan",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_blazer",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 508,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_overalls\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · overalls · afro",
+"scene": "kucak-tavsan",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_overalls",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 508,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · striped_tee · afro",
+"scene": "kucak-tavsan",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 508,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_football\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · football · afro",
+"scene": "kucak-tavsan",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_football",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 508,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_astronaut\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · astronaut · afro",
+"scene": "kucak-tavsan",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_astronaut",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 508,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_knight\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · knight · afro",
+"scene": "kucak-tavsan",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_knight",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 508,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_superhero\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · superhero · afro",
+"scene": "kucak-tavsan",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_superhero",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 508,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_doctor\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · doctor · afro",
+"scene": "kucak-tavsan",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_doctor",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 508,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_dinosaur\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · dinosaur · afro",
+"scene": "kucak-tavsan",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_dinosaur",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 508,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-tavsan|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_winter_coat\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · tavşan · winter_coat · afro",
+"scene": "kucak-tavsan",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_winter_coat",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 508,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_wavy_long\",\"clothes\":\"clothes_hoodie\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · köpek · hoodie · wavy_long",
+"scene": "kucak-kopek",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_wavy_long",
+"clothes": "clothes_hoodie",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "bosluk",
+"value": 296,
+"note": "figürün içinde yeni saydam boşluk"
+}
+]
+},
+{
+"key": "kucak-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_short\",\"clothes\":\"clothes_dinosaur\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · köpek · dinosaur · short",
+"scene": "kucak-kopek",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_short",
+"clothes": "clothes_dinosaur",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "duz-kesik",
+"value": 56,
+"note": "y286 boyunca 56 px düz kesik kenar"
+}
+]
+},
+{
+"key": "kucak-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_ponytail\",\"clothes\":\"clothes_dinosaur\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · köpek · dinosaur · ponytail",
+"scene": "kucak-kopek",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_ponytail",
+"clothes": "clothes_dinosaur",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "duz-kesik",
+"value": 56,
+"note": "y286 boyunca 56 px düz kesik kenar"
+}
+]
+},
+{
+"key": "kucak-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_curly\",\"clothes\":\"clothes_dinosaur\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · köpek · dinosaur · curly",
+"scene": "kucak-kopek",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_curly",
+"clothes": "clothes_dinosaur",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "duz-kesik",
+"value": 56,
+"note": "y286 boyunca 56 px düz kesik kenar"
+}
+]
+},
+{
+"key": "kucak-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_dinosaur\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · köpek · dinosaur · afro",
+"scene": "kucak-kopek",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_dinosaur",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "duz-kesik",
+"value": 56,
+"note": "y288 boyunca 56 px düz kesik kenar"
+}
+]
+},
+{
+"key": "kucak-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bun\",\"clothes\":\"clothes_dinosaur\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · köpek · dinosaur · bun",
+"scene": "kucak-kopek",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bun",
+"clothes": "clothes_dinosaur",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "duz-kesik",
+"value": 56,
+"note": "y286 boyunca 56 px düz kesik kenar"
+}
+]
+},
+{
+"key": "kucak-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_space_buns\",\"clothes\":\"clothes_dinosaur\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · köpek · dinosaur · space_buns",
+"scene": "kucak-kopek",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_space_buns",
+"clothes": "clothes_dinosaur",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "duz-kesik",
+"value": 56,
+"note": "y286 boyunca 56 px düz kesik kenar"
+}
+]
+},
+{
+"key": "kucak-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_spiky\",\"clothes\":\"clothes_dinosaur\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · köpek · dinosaur · spiky",
+"scene": "kucak-kopek",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_spiky",
+"clothes": "clothes_dinosaur",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "duz-kesik",
+"value": 56,
+"note": "y286 boyunca 56 px düz kesik kenar"
+}
+]
+},
+{
+"key": "kucak-kopek|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_side_part\",\"clothes\":\"clothes_dinosaur\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · köpek · dinosaur · side_part",
+"scene": "kucak-kopek",
+"mode": "kucak",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_side_part",
+"clothes": "clothes_dinosaur",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "duz-kesik",
+"value": 56,
+"note": "y286 boyunca 56 px düz kesik kenar"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_short\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · short",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_short",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_ponytail\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · ponytail",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_ponytail",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_curly\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · curly",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_curly",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_afro\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · afro",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_afro",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_straight_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · straight_long",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_straight_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bob\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · bob",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bob",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bun\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · bun",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bun",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_braids\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · braids",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_braids",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_space_buns\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · space_buns",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_space_buns",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_wavy_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · wavy_long",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_wavy_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_bangs_long\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · bangs_long",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_bangs_long",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_spiky\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · spiky",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_spiky",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_side_part\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · side_part",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_side_part",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+},
+{
+"key": "kucak-civciv|{\"skin\":\"skin_wheat\",\"hcolor\":\"hcolor_dark_brown\",\"hair\":\"hair_headscarf\",\"clothes\":\"clothes_striped_tee\",\"ccolor\":\"ccolor_blue\",\"fshape\":\"fshape_oval\",\"ears\":\"ears_small\",\"cheek\":\"cheek_none\",\"eyes\":\"eyes_brown\",\"face\":\"face_smile\",\"mouth\":\"mouth_expression\",\"nose\":\"nose_original\",\"brow\":\"brow_expression\",\"eshape\":\"eshape_expression\",\"pose\":\"pose_hug\"}",
+"group": "G3",
+"label": "Kucak · civciv · striped_tee · headscarf",
+"scene": "kucak-civciv",
+"mode": "temas",
+"eq": {
+"skin": "skin_wheat",
+"hcolor": "hcolor_dark_brown",
+"hair": "hair_headscarf",
+"clothes": "clothes_striped_tee",
+"ccolor": "ccolor_blue",
+"fshape": "fshape_oval",
+"ears": "ears_small",
+"cheek": "cheek_none",
+"eyes": "eyes_brown",
+"face": "face_smile",
+"mouth": "mouth_expression",
+"nose": "nose_original",
+"brow": "brow_expression",
+"eshape": "eshape_expression",
+"pose": "pose_hug"
+},
+"findings": [
+{
+"kind": "kol-rengi",
+"value": 147,
+"note": "kol #e9e2c8, kıyafet rgb(149,146,111)"
+}
+]
+}
+]
+}

@@ -1,0 +1,18 @@
+.denetim .dn-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .4rem; margin: .6rem 0; }
+.denetim .dn-groups button { text-align: left; padding: .45rem .6rem; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: .85rem; }
+.denetim .dn-groups button.on { background: #ffe8a3; }
+.denetim .dn-groups small { display: block; color: var(--ink-2); }
+.denetim .dn-bar { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; margin: .5rem 0 .8rem; }
+.denetim .dn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .4rem; }
+.denetim .dn-cell { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .3rem; background: #fff; border: 2px solid #ccc; border-radius: 10px; font-size: .7rem; text-align: center; }
+.denetim .dn-cell.dn-ok { border-color: #8bc48a; }
+.denetim .dn-cell.dn-bad { border-color: #e03131; background: #fff5f5; }
+.denetim .dn-slot { width: var(--z, 190px); height: var(--z, 190px); }
+.denetim .dn-label { font-weight: 600; }
+.denetim .dn-mode { color: #666; }
+.denetim .dn-flag { background: #e03131; color: #fff; border-radius: 6px; padding: 0 .3rem; }
+.denetim .dn-table { font-size: .8rem; border-collapse: collapse; }
+.denetim .dn-table td { border: 1px solid #ddd; padding: .2rem .4rem; }
+.denetim .dn-table tr.dn-bad { background: #fff5f5; }
+.denetim .dn-raw { width: var(--z, 190px); height: var(--z, 190px); background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0/16px 16px; }
+.page.wide.denetim { max-width: none; }

@@ -1,10 +1,9 @@
-import type { Box, Part } from './render'
+import type { Part } from './render'
 import { dogCradleShape } from './dogCradle'
 
 // Kesimler, 640 px poz çizimindeki yaka, pati ve önkol çizgilerini izler.
 const HEAD = 'M0 0 H640 V374 H355 L343 398 Q308 423 261 389 L252 372 H0 Z'
 const BODY = 'M0 355 H241 Q250 365 262 367 L258 375 Q297 423 348 402 L411 386 H640 V640 H0 Z'
-const NECK = 'M241 342 H356 L356 390 Q341 411 309 409 Q277 404 253 377 Z'
 const RABBIT_AND_ARMS = [
   'M335 365 Q339 350 356 337 Q368 318 390 313 Q406 298 433 304',
   'Q440 272 479 247 Q506 232 516 243 L548 306 L490 340 L463 343',
@@ -78,33 +77,6 @@ const CRADLES: Partial<Record<string, CradleShape>> = {
 
 export const cradleFor = (animal: string): CradleShape | undefined => CRADLES[animal]
 
-// Her kumaş, ilgili kıyafetin sol kolundaki opak bölgeden örneklenir.
-const FABRIC: Partial<Record<string, Box>> = {
-  'clothes/astronaut.webp': [121, 440, 32, 68],
-  'clothes/blazer.webp': [128, 435, 38, 72],
-  'clothes/collared_sweater.webp': [136, 436, 28, 71],
-  'clothes/dinosaur.webp': [128, 428, 40, 79],
-  'clothes/doctor.webp': [124, 437, 25, 71],
-  'clothes/hoodie.webp': [127, 415, 35, 91],
-  'clothes/knight.webp': [117, 473, 38, 34],
-  'clothes/superhero.webp': [150, 419, 28, 89],
-  'clothes/tracksuit.webp': [133, 416, 33, 91],
-  'clothes/winter_coat.webp': [0, 0, 512, 512],
-}
-
-function sleeveParts(sleeves: Sleeve[], garment: Part | null): Part[] {
-  const crop = garment && FABRIC[garment.src]
-  if (!garment || !crop) return []
-  const cloth: Part = garment.src === 'clothes/winter_coat.webp'
-    ? { ...garment, src: 'clothes/winter-coat-sleeve.webp', mask: undefined, ref: 114 }
-    : garment
-  return sleeves.map(({ clip, ...placement }) => ({
-    ...cloth,
-    clip,
-    fabric: { crop, ...placement },
-  }))
-}
-
 function atHead(part: Part): Part {
   const scale = 0.95
   // Sivri şapkanın ucu tuvalde kalsın, siperlik aynı yükseklikte dursun.
@@ -121,14 +93,13 @@ function atHead(part: Part): Part {
 export function cradleParts(shape: CradleShape, back: Part[], head: Part[], front: Part[], garment: Part | null, skin?: string, shirtDye?: Pick<Part, 'color' | 'metallic'>): Part[] {
   return [
     ...back.map(atHead),
-    garment && FABRIC[garment.src]
-      ? { src: shape.src, clip: [shape.body, NECK], color: skin, ref: 111 }
-      : { src: shape.src, clip: shape.body, ref: 141, ...shirtDye },
+    // Pozun kendi tişörtü (kollar dahil) kıyafetin kol rengine boyanır; eskiden kıyafetin küçük bir
+    // parçası kola gerilip yapıştırılıyordu ve yama gibi duruyordu (#/denetim G3).
+    { src: shape.src, clip: shape.body, ref: 141, ...shirtDye },
     ...head.map((part) => ({ ...atHead(part), clip: HEAD })),
     ...(garment ? [{ ...garment, scale: 1.02, scaleY: 1.16, dx: 0, dy: -30, clip: shape.shirt }] : []),
     ...front.map(atHead),
     { src: shape.src, clip: shape.contact },
     ...(skin ? [{ src: shape.src, clip: shape.arms, color: skin, ref: 111 }] : []),
-    ...sleeveParts(shape.sleeves, garment),
   ]
 }

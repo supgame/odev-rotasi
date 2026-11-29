@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { StudentApp } from './student/StudentApp'
 import { TeacherApp } from './teacher/TeacherApp'
 import { Gallery } from './avatar/Gallery'
 import { World } from './ui/World'
+
+const Denetim = lazy(() => import('./avatar/Denetim').then((m) => ({ default: m.Denetim })))
 
 // Tek sabit link: kök = öğrenci, #/ogretmen = öğretmen paneli.
 export default function App() {
@@ -16,7 +18,7 @@ export default function App() {
   return (
     <>
       <World calm={teacher} />
-      {hash.startsWith('#/galeri') ? <Gallery /> : teacher ? <TeacherApp /> : <StudentApp key={hash} />}
+      {hash.startsWith('#/denetim') ? <Suspense fallback={null}><Denetim /></Suspense> : hash.startsWith('#/galeri') ? <Gallery /> : teacher ? <TeacherApp /> : <StudentApp key={hash} />}
     </>
   )
 }

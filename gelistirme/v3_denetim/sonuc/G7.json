@@ -1,0 +1,362 @@
+{
+"grup": "G7",
+"birlesim": 111,
+"supheli": 14,
+"supheliler": [
+{
+"key": "hair_curly:front",
+"group": "G7",
+"label": "hair_curly front",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 28,
+"note": "hcolor_platinum: boyalı alanın %28'i doyuyor"
+}
+]
+},
+{
+"key": "hair_curly:frontUnderHat",
+"group": "G7",
+"label": "hair_curly frontUnderHat",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 25,
+"note": "hcolor_platinum: boyalı alanın %25'i doyuyor"
+}
+]
+},
+{
+"key": "hair_spiky:front",
+"group": "G7",
+"label": "hair_spiky front",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 28,
+"note": "hcolor_platinum: boyalı alanın %28'i doyuyor"
+}
+]
+},
+{
+"key": "hair_side_part:front",
+"group": "G7",
+"label": "hair_side_part front",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 27,
+"note": "hcolor_blonde: boyalı alanın %27'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 31,
+"note": "hcolor_golden_blonde: boyalı alanın %31'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 35,
+"note": "hcolor_platinum: boyalı alanın %35'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 31,
+"note": "hcolor_pink: boyalı alanın %31'i doyuyor"
+}
+]
+},
+{
+"key": "hair_headscarf:front",
+"group": "G7",
+"label": "hair_headscarf front",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 27,
+"note": "hcolor_platinum: boyalı alanın %27'i doyuyor"
+}
+]
+},
+{
+"key": "hair_headscarf:frontUnderHat",
+"group": "G7",
+"label": "hair_headscarf frontUnderHat",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 26,
+"note": "hcolor_platinum: boyalı alanın %26'i doyuyor"
+}
+]
+},
+{
+"key": "clothes_winter_coat",
+"group": "G7",
+"label": "clothes_winter_coat",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 26,
+"note": "ccolor_red: boyalı alanın %26'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 26,
+"note": "ccolor_white: boyalı alanın %26'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 26,
+"note": "ccolor_sky: boyalı alanın %26'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 26,
+"note": "ccolor_mint: boyalı alanın %26'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 26,
+"note": "ccolor_pink: boyalı alanın %26'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 26,
+"note": "ccolor_lemon: boyalı alanın %26'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 26,
+"note": "ccolor_ice: boyalı alanın %26'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 26,
+"note": "ccolor_fuchsia: boyalı alanın %26'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 26,
+"note": "ccolor_orange: boyalı alanın %26'i doyuyor"
+}
+]
+},
+{
+"key": "eshape_expression",
+"group": "G7",
+"label": "features/eshape_round.webp",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 27,
+"note": "eyes_blue: boyalı alanın %27'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 27,
+"note": "eyes_purple: boyalı alanın %27'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 32,
+"note": "eyes_gold: boyalı alanın %32'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 27,
+"note": "eyes_red: boyalı alanın %27'i doyuyor"
+}
+]
+},
+{
+"key": "eshape_almond",
+"group": "G7",
+"label": "features/eshape_almond.webp",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 32,
+"note": "eyes_blue: boyalı alanın %32'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 32,
+"note": "eyes_purple: boyalı alanın %32'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 38,
+"note": "eyes_gold: boyalı alanın %38'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 32,
+"note": "eyes_red: boyalı alanın %32'i doyuyor"
+}
+]
+},
+{
+"key": "eshape_gentle",
+"group": "G7",
+"label": "features/eshape_gentle.webp",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 29,
+"note": "eyes_gold: boyalı alanın %29'i doyuyor"
+}
+]
+},
+{
+"key": "eshape_sparkle",
+"group": "G7",
+"label": "features/eshape_bright.webp",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 28,
+"note": "eyes_blue: boyalı alanın %28'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 28,
+"note": "eyes_purple: boyalı alanın %28'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 32,
+"note": "eyes_gold: boyalı alanın %32'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 28,
+"note": "eyes_red: boyalı alanın %28'i doyuyor"
+}
+]
+},
+{
+"key": "eshape_upturned",
+"group": "G7",
+"label": "features/eshape_upturn.webp",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 35,
+"note": "eyes_blue: boyalı alanın %35'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 35,
+"note": "eyes_purple: boyalı alanın %35'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 36,
+"note": "eyes_gold: boyalı alanın %36'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 35,
+"note": "eyes_red: boyalı alanın %35'i doyuyor"
+}
+]
+},
+{
+"key": "eshape_plain",
+"group": "G7",
+"label": "features/eshape_round_plain.webp",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 28,
+"note": "eyes_blue: boyalı alanın %28'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 28,
+"note": "eyes_purple: boyalı alanın %28'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 32,
+"note": "eyes_gold: boyalı alanın %32'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 28,
+"note": "eyes_red: boyalı alanın %28'i doyuyor"
+}
+]
+},
+{
+"key": "eshape_plain_almond",
+"group": "G7",
+"label": "features/eshape_almond_plain.webp",
+"scene": "portre",
+"mode": "maske",
+"eq": {},
+"findings": [
+{
+"kind": "renk-patlak",
+"value": 32,
+"note": "eyes_blue: boyalı alanın %32'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 32,
+"note": "eyes_purple: boyalı alanın %32'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 37,
+"note": "eyes_gold: boyalı alanın %37'i doyuyor"
+},
+{
+"kind": "renk-patlak",
+"value": 32,
+"note": "eyes_red: boyalı alanın %32'i doyuyor"
+}
+]
+}
+]
+}

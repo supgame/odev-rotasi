@@ -18,6 +18,10 @@ export interface Part {
   fabric?: { crop: Box; center: [number, number]; width: number; length: number; angle: number }
   sourceRows?: [number, number] // 512 px kaynak tuvalinde görünen dikey aralık
   sourceColumns?: [number, number] // aynı tuvalde görünen yatay aralık
+  /** 512 px kaynak tuvalinde kesim yolu; parçanın ölçek/kaydırmasıyla birlikte taşınır. */
+  sourceClip?: string
+  /** Yalnız ilk parçada: bütün sahne alt-ortaya sabit bu oranla küçülür (şapka tepesi tuvalde kalsın). */
+  stage?: number
   metallic?: boolean
   iris?: string
   stronger?: boolean
@@ -114,73 +118,85 @@ export function compose(parts: Part[], n: number): Promise<string> {
   if (hit) return Promise.resolve(hit)
   let p = pending.get(key)
   if (!p) {
-    p = (async () => {
-      const loaded = await Promise.all(parts.map(async (pt) => ({
-        pt, im: await load(pt.src), mk: pt.mask && pt.color ? await load(pt.mask) : null,
-        dyes: await Promise.all((pt.dyes ?? []).map(async (dye) => ({ dye, mask: await load(dye.mask) }))),
-      })))
-      const c = document.createElement('canvas')
-      c.width = c.height = n
-      const x = c.getContext('2d')!
-      x.imageSmoothingQuality = 'high'
-      const dyes = new Map<string, HTMLCanvasElement>()
-      for (const { pt, im, mk, dyes: materialDyes } of loaded) {
-        const size = n * (pt.scale ?? 1)
-        const height = pt.scaleY === undefined ? size : n * pt.scaleY
-        const ox = (n - size) / 2 + ((pt.dx ?? 0) * n) / 512
-        const oy = (n - height) / 2 + ((pt.dy ?? 0) * n) / 512
-        let layer: CanvasImageSource = im
-        if (pt.color || materialDyes.length) {
-          const dyeKey = JSON.stringify([pt.src, pt.mask, pt.ref, pt.color, pt.metallic, pt.iris, pt.dyes])
-          let dyed = dyes.get(dyeKey)
-          if (!dyed) {
-            dyed = pt.color ? tinted(im, mk, pt, n) : undefined
-            for (const { dye, mask } of materialDyes) dyed = tinted(dyed ?? im, mask, { src: pt.src, ...dye }, n)
-          }
-          // The branch is entered only when at least one dye is present.
-          if (!dyed) continue
-          dyes.set(dyeKey, dyed)
-          layer = dyed
-        }
-        const clipped = pt.clip || pt.clipId || pt.sourceRows || pt.sourceColumns || pt.fabric
-        if (clipped) x.save()
-        const curves = typeof pt.clip === 'string' ? [pt.clip] : pt.clip ?? []
-        const sharedClip = pt.clipId && clips.get(pt.clipId)
-        if (pt.clipId && !sharedClip) throw new Error('unknown clip: ' + pt.clipId)
-        for (const curve of [...curves, ...(sharedClip ? [sharedClip] : [])]) {
-          const path = new Path2D()
-          path.addPath(new Path2D(curve), new DOMMatrix().scale(n / 640))
-          x.clip(path)
-        }
-        if (pt.sourceRows || pt.sourceColumns) {
-          const [top, bottom] = pt.sourceRows ?? [0, 512]
-          const [left, right] = pt.sourceColumns ?? [0, 512]
-          x.beginPath()
-          x.rect(ox + left * size / 512, oy + top * height / 512, (right - left) * size / 512, (bottom - top) * height / 512)
-          x.clip()
-        }
-        if (pt.fabric) {
-          const { crop: [left, top, w, h], center: [cx, cy], width, length, angle } = pt.fabric
-          const sourcePixel = (pt.color || materialDyes.length ? n : im.naturalWidth) / 512
-          x.scale(n / 640, n / 640)
-          x.translate(cx, cy)
-          x.rotate(angle * Math.PI / 180)
-          x.drawImage(layer, left * sourcePixel, top * sourcePixel, w * sourcePixel, h * sourcePixel,
-            -width / 2, -length / 2, width, length)
-        } else {
-          x.drawImage(layer, ox, oy, size, height)
-          if (pt.stronger) x.drawImage(layer, ox, oy, size, height)
-        }
-        if (clipped) x.restore()
-      }
+    p = draw(parts, n).then((c) => {
       // Lossless composition keeps the registered cheeks identical when only a hat changes.
       const uri = c.toDataURL('image/png')
       boundedSet(done, key, uri, 96)
       return uri
-    })().finally(() => { pending.delete(key) })
+    }).finally(() => { pending.delete(key) })
     pending.set(key, p)
   }
   return p
+}
+
+/** Katmanları bir tuvale çizer (denetim sayfası pikselleri buradan okur). */
+export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement> {
+  const loaded = await Promise.all(parts.map(async (pt) => ({
+    pt, im: await load(pt.src), mk: pt.mask && pt.color ? await load(pt.mask) : null,
+    dyes: await Promise.all((pt.dyes ?? []).map(async (dye) => ({ dye, mask: await load(dye.mask) }))),
+  })))
+  const c = document.createElement('canvas')
+  c.width = c.height = n
+  const x = c.getContext('2d')!
+  x.imageSmoothingQuality = 'high'
+  const stage = parts[0]?.stage
+  if (stage && stage !== 1) x.setTransform(stage, 0, 0, stage, n * (1 - stage) / 2, n * (1 - stage))
+  const dyes = new Map<string, HTMLCanvasElement>()
+  for (const { pt, im, mk, dyes: materialDyes } of loaded) {
+    const size = n * (pt.scale ?? 1)
+    const height = pt.scaleY === undefined ? size : n * pt.scaleY
+    const ox = (n - size) / 2 + ((pt.dx ?? 0) * n) / 512
+    const oy = (n - height) / 2 + ((pt.dy ?? 0) * n) / 512
+    let layer: CanvasImageSource = im
+    if (pt.color || materialDyes.length) {
+      const dyeKey = JSON.stringify([pt.src, pt.mask, pt.ref, pt.color, pt.metallic, pt.iris, pt.dyes])
+      let dyed = dyes.get(dyeKey)
+      if (!dyed) {
+        dyed = pt.color ? tinted(im, mk, pt, n) : undefined
+        for (const { dye, mask } of materialDyes) dyed = tinted(dyed ?? im, mask, { src: pt.src, ...dye }, n)
+      }
+      // The branch is entered only when at least one dye is present.
+      if (!dyed) continue
+      dyes.set(dyeKey, dyed)
+      layer = dyed
+    }
+    const clipped = pt.clip || pt.clipId || pt.sourceRows || pt.sourceColumns || pt.fabric || pt.sourceClip
+    if (clipped) x.save()
+    const curves = typeof pt.clip === 'string' ? [pt.clip] : pt.clip ?? []
+    const sharedClip = pt.clipId && clips.get(pt.clipId)
+    if (pt.clipId && !sharedClip) throw new Error('unknown clip: ' + pt.clipId)
+    for (const curve of [...curves, ...(sharedClip ? [sharedClip] : [])]) {
+      const path = new Path2D()
+      path.addPath(new Path2D(curve), new DOMMatrix().scale(n / 640))
+      x.clip(path)
+    }
+    if (pt.sourceClip) {
+      const path = new Path2D()
+      path.addPath(new Path2D(pt.sourceClip), new DOMMatrix().translate(ox, oy).scale(size / 512, height / 512))
+      x.clip(path)
+    }
+    if (pt.sourceRows || pt.sourceColumns) {
+      const [top, bottom] = pt.sourceRows ?? [0, 512]
+      const [left, right] = pt.sourceColumns ?? [0, 512]
+      x.beginPath()
+      x.rect(ox + left * size / 512, oy + top * height / 512, (right - left) * size / 512, (bottom - top) * height / 512)
+      x.clip()
+    }
+    if (pt.fabric) {
+      const { crop: [left, top, w, h], center: [cx, cy], width, length, angle } = pt.fabric
+      const sourcePixel = (pt.color || materialDyes.length ? n : im.naturalWidth) / 512
+      x.scale(n / 640, n / 640)
+      x.translate(cx, cy)
+      x.rotate(angle * Math.PI / 180)
+      x.drawImage(layer, left * sourcePixel, top * sourcePixel, w * sourcePixel, h * sourcePixel,
+        -width / 2, -length / 2, width, length)
+    } else {
+      x.drawImage(layer, ox, oy, size, height)
+      if (pt.stronger) x.drawImage(layer, ox, oy, size, height)
+    }
+    if (clipped) x.restore()
+  }
+  return c
 }
 
 /** Hazırsa hemen döndürür (ilk çizimde titreme olmasın). */
