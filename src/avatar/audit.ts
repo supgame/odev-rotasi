@@ -234,7 +234,7 @@ export async function check(c: Combo, group: string): Promise<Result> {
       }
     }
   }
-  if (c.eq.held && s.pose === 'pose_hug' && s.pet) f.push({ kind: 'gizli', value: 1, note: 'Kucağımda seçiliyken Elimde eşyası görünmüyor' })
+  if (c.eq.held && s.pose === 'pose_hug' && s.pet && !sp.aside) f.push({ kind: 'gizli', value: 1, note: 'Kucağımda seçiliyken Elimde eşyası görünmüyor' })
   if (c.eq.held && !sp.held && !(s.pose === 'pose_hug' && s.pet)) f.push({ kind: 'gizli', value: 1, note: 'Elimde eşyası çizilmedi' })
   return { key: c.key, group, label: c.label, scene: c.scene, mode: sp.mode, eq: c.eq, findings: f }
 }

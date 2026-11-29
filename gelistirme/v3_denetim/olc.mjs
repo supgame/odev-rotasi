@@ -37,7 +37,7 @@ await sleep(300)
 for (const st of cfg.steps ?? []) {
   if (st.until) { const lim = Date.now() + (st.timeout ?? 60000); while (Date.now() < lim) { try { if (await ev(st.until)) break } catch {} await sleep(200) } out.results.push({ until: st.until, ms: Date.now() - t0 }) }
   if (st.js) { const value = await ev(st.js); if (st.save) { writeFileSync(st.save, JSON.stringify(value, null, 1)); out.results.push({ save: st.save }) } else out.results.push({ js: st.js.slice(0, 60), value }) }
-  if (st.full) { const m = await ev('JSON.stringify([document.documentElement.scrollWidth, document.documentElement.scrollHeight])'); const [w, h] = JSON.parse(m); await send('Emulation.setDeviceMetricsOverride', { width: w, height: Math.min(h, 16000), deviceScaleFactor: 1, mobile: false }); await sleep(st.full) }
+  if (st.full) { const m = await ev('JSON.stringify([document.documentElement.scrollWidth, document.documentElement.scrollHeight])'); const [w, h] = JSON.parse(m); await send('Emulation.setDeviceMetricsOverride', { width: w, height: Math.min(h, 16000), deviceScaleFactor: cfg.fulldpr ?? 1, mobile: false }); await sleep(st.full) }
   if (st.wait) await sleep(st.wait)
   if (st.shot) { const r = await send('Page.captureScreenshot', { format: st.jpeg ? 'jpeg' : 'png', ...(st.jpeg ? { quality: st.jpeg } : {}), captureBeyondViewport: true }); writeFileSync(st.shot, Buffer.from(r.data, 'base64')); out.results.push({ shot: st.shot }) }
 }

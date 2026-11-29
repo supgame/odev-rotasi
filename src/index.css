@@ -643,6 +643,11 @@ input.mini { width: 74px; padding: .25rem .4rem; }
 @keyframes companion-peep { 28%, 60% { transform: scaleY(1.07) rotate(-2deg); } 44%, 78% { transform: scaleY(.97); } }
 @keyframes companion-sniff { 21%, 57% { transform: scaleX(.97); } 40%, 75% { transform: scaleX(1.013); } }
 
+.av-held-aside { position: absolute; z-index: 2; left: 3%; bottom: 4%; width: 25%; aspect-ratio: 1; pointer-events: none; }
+.av-held-aside::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: 2%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(60, 40, 20, .28), transparent); }
+.av-held-aside img { position: relative; width: 100%; height: 100%; object-fit: contain; user-select: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
+.av-held-aside-kite { width: 30%; bottom: 10%; }
+.av-held-aside-flower { width: 22%; }
 .av-held { position: absolute; z-index: 2; aspect-ratio: 1; pointer-events: none; perspective: 420px; }
 .av-held > img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
 .av-play-held {

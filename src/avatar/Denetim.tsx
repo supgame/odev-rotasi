@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar, sceneParts } from './Avatar'
 import { compose } from './render'
-import { GROUPS, SCENES, check, checkMask, maskJobs, type Combo, type Result } from './audit'
+import { BASE, GROUPS, SCENES, check, checkMask, maskJobs, type Combo, type Result } from './audit'
 import './denetim.css'
 
 const PAGE = 120
@@ -77,7 +77,19 @@ function Cell({ c, r, raw, z }: { c: Combo; r?: Result; raw: boolean; z: number 
   )
 }
 
+/** Tek kombin, gerçek boyutta: #/denetim?tek=kucak-tavsan&z=240&eq={"hair":...} (gözle bakmak için). */
+function Tek() {
+  const q = new URLSearchParams(location.hash.split('?')[1] ?? '')
+  const s = SC.get(q.get('tek')!) ?? SCENES[0]
+  const eq = { ...BASE, ...JSON.parse(q.get('eq') ?? '{}'), pose: s.pose }
+  return <div className="dn-tek" style={{ padding: 16 }}><Avatar animal={s.animal} equipped={eq} seed="denetim" size={Number(q.get('z') ?? 240)} pet={s.pet} interactive /></div>
+}
+
 export function Denetim() {
+  return location.hash.includes('tek=') ? <Tek key={location.hash} /> : <Grid />
+}
+
+function Grid() {
   const [q, setQ] = useState(params())
   const [, bump] = useState(0)
   const [progress, setProgress] = useState('')

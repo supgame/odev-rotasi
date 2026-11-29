@@ -292,7 +292,9 @@ export function sceneOf(animal: string, eq: Equipped, sd: string, gender: Gender
   const held = item ? HELD_ART[item] : undefined
   const pilot = p && !held && !legacyPose ? poseV2For(p.id, pose, currentId(eq, 'clothes', sd, gender)) : undefined
   const contact = p && !held ? contactFor(p.id, pose) : undefined
-  return { p, pose, cradle, item, held, pilot, contact }
+  // Kucakta iki kol hayvanda: alınmış Elimde eşyası kaybolmasın, kenarda yerde küçük durur.
+  const aside = frame && p && pose === 'hug' ? heldKind(eq.held) : undefined
+  return { p, pose, cradle, item, held, pilot, contact, aside }
 }
 
 /** Denetim: sahnenin çocuk katmanları tek liste halinde (v2 ise taban + ayrıntı + ön). */
@@ -337,7 +339,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
 }) {
   const eq = equipped ?? {}
   const sd = seed ?? animal
-  const { p, pose, cradle, item, held, pilot, contact } = sceneOf(animal, eq, sd, gender, frame, (pet ?? size >= 96) && frame, legacyPose)
+  const { p, pose, cradle, item, held, pilot, contact, aside } = sceneOf(animal, eq, sd, gender, frame, (pet ?? size >= 96) && frame, legacyPose)
   const action = interactive && p && (pilot?.reaction ?? ((contact || cradle) && COMPANION_ACTIONS[p.id]))
   const live = !pilot && !cradle && (alive ?? size >= 100)
   const root = useRef<HTMLDivElement>(null)
@@ -510,6 +512,9 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
           </div>
         </div>
       )}
+      {aside && <span className={`av-held-aside av-held-aside-${aside}`} aria-hidden="true">
+        <img src={`${BASE_URL}av/${HELD_ART[aside].item}`} alt="" draggable={false} />
+      </span>}
       {action && <button type="button" className={`av-play-pet${pose === 'hug' ? ' av-play-pet-hug' : ''}`}
         style={pilotTarget} onClick={() => play(companionKey)} aria-label={action.label} title={action.label} />}
       {interactive && held && item && <button type="button" className="av-play-held"
