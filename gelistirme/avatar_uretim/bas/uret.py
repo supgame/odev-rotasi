@@ -1,0 +1,207 @@
+"""Baş birleştirici verisi: şapka oturma/örtme tanımları, saç hacmi ve türetilmiş maskeler.
+
+Tek tablo burada (SAPKA, SAC); betik çizimlerden ölçer ve şunları yazar:
+  public/av/hat/<ad>_cut.webp      şapka altında kalan saçın silineceği bölge (alfa), şapkanın kendi tuvalinde
+  public/av/hair/afro_fill_fit.*   yanakta düz kesik bitmeyen afro dolgusu
+  manifest.json hair/hat öğelerine  "fit" alanı (sınıf, yerleşim, tepe profili, kesim maskesi)
+head.ts bu "fit" alanlarını okur; yeni şapka/saç eklenince tabloya bir satır eklemek ve betiği çalıştırmak yeter.
+
+Çalıştır: gelistirme/.venv/bin/python3 gelistirme/avatar_uretim/bas/uret.py
+"""
+import json
+import re
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageFilter
+from scipy import ndimage
+
+ROOT = Path(__file__).resolve().parents[3]
+AV = ROOT / 'public' / 'av'
+N = 512
+
+# Şapka sınıfları:
+#   top  : saçın ÜSTÜNE oturur (taç). Saç tam kalır, hiçbir şey kesilmez.
+#   brim : siperlikli/kenarlı. Düz saç şapka gövdesinin içinde (oturma çizgisinin üstünde) kalır, altı tam görünür.
+#   wrap : başı saran (bere, kulaklı, hayvan kulaklı, pilot). Düz saç aynı kuralla; hacimli saç sıkışıp altından taşar.
+# place: şapkanın başa göre yerleşimi (render.ts ölçeği: merkezden ölçek + kaydırma, 512 px).
+# hang : sarkan parçalar (kulaklık, yan kanat) oturma çizgisini bu kadar pikselden fazla aşağı çekmez.
+SAPKA = {
+    'cap': dict(kind='brim'),
+    'bucket': dict(kind='brim'),
+    'cowboy': dict(kind='brim', place=dict(dy=-13)),
+    'pirate': dict(kind='brim', place=dict(dy=-13)),
+    'wizard': dict(kind='brim'),
+    'pom': dict(kind='wrap'),
+    'earflap': dict(kind='wrap', flaps=True),
+    'cat': dict(kind='wrap'),
+    'bear': dict(kind='wrap'),
+    'pilot': dict(kind='wrap', flaps=True),
+    'crown': dict(kind='top', place=dict(scale=0.85, dy=-24)),
+}
+HANG = 26        # oturma çizgisi, şapkanın orta alt kenarından en fazla bu kadar aşağı iner
+OVERLAP = 3      # saç, şapka kenarının bu kadar altına (içine) kadar silinir; kenarda boşluk kalmaz
+SLOPE = 1.25     # şapka genişliğinin dışında oturma çizgisi dışa doğru bu eğimle iner (basamak yerine yumuşak omuz)
+
+# Saç hacmi: şapka sınıfına göre davranış.
+#   tuck : oturma çizgisinin üstü silinir (şapkanın içinde kalır), altı tam.
+#   puff : hiçbir şey silinmez; şapkanın tepesinden çıkmasın diye dikeyde sıkıştırılır (yanlardan taşar).
+#   cover: örtü (başörtüsü); hiç dokunulmaz, şapka üstüne oturur.
+# fill_reach: dolgu (yüz arkası saç) ön saçtan bu kadar pikselden uzağa taşmaz (yanakta düz kesik blok kalmasın).
+SAC = {
+    'short': dict(brim='tuck', wrap='tuck'),
+    'ponytail': dict(brim='tuck', wrap='tuck'),
+    'curly': dict(brim='tuck', wrap='tuck'),
+    'afro': dict(brim='puff', wrap='puff', fill_reach=0),
+    'straight_long': dict(brim='tuck', wrap='tuck'),
+    'bob': dict(brim='tuck', wrap='tuck'),
+    'bun': dict(brim='tuck', wrap='tuck'),
+    'braids': dict(brim='tuck', wrap='tuck'),
+    'space_buns': dict(brim='puff', wrap='tuck'),
+    'wavy_long': dict(brim='tuck', wrap='tuck'),
+    'bangs_long': dict(brim='tuck', wrap='tuck'),
+    'spiky': dict(brim='tuck', wrap='tuck'),
+    'side_part': dict(brim='tuck', wrap='tuck'),
+    'headscarf': dict(brim='cover', wrap='cover'),
+}
+FILL_CURVE = 60  # dolgu alt kavisinin genişliği (büyüdükçe daha yayvan)
+PROFILE_STEP = 8  # tepe profili: her 8 px sütunda ilk dolu satır (512 = boş)
+
+
+def alpha(path):
+    return np.asarray(Image.open(AV / path).convert('RGBA'), dtype=np.float32)[..., 3] / 255
+
+
+def profile(a):
+    out = []
+    for x in range(0, N, PROFILE_STEP):
+        col = a[:, x:x + PROFILE_STEP].max(1)
+        ys = np.where(col > 0.5)[0]
+        out.append(int(ys[0]) if len(ys) else N)
+    return out
+
+
+def visible_top(hair_alpha, cut, place):
+    """Şapka kesiminden sonra kalan ön saçın ilk dolu satırı."""
+    scale = place.get('scale', 1)
+    dx = (1 - scale) * N / 2 + place.get('dx', 0)
+    dy = (1 - scale) * N / 2 + place.get('dy', 0)
+    moved = cut.transform(
+        (N, N), Image.Transform.AFFINE, (1 / scale, 0, -dx / scale, 0, 1 / scale, -dy / scale),
+        resample=Image.Resampling.BILINEAR,
+    )
+    top = np.flatnonzero((hair_alpha * (1 - np.asarray(moved) / 255) > 0.5).any(1))
+    return int(top[0]) if top.size else N
+
+
+def seat_line(a, flaps):
+    """Her sütunda şapkanın oturduğu satır (şapkanın kendi tuvalinde)."""
+    solid = a > 0.5
+    cols = np.where(solid.any(0))[0]
+    L, R = int(cols[0]), int(cols[-1])
+    bottom = np.full(N, -1.0)
+    for x in range(L, R + 1):
+        ys = np.where(solid[:, x])[0]
+        if len(ys):
+            bottom[x] = ys[-1]
+    mid = np.median(bottom[N // 2 - 16:N // 2 + 16])
+    limit = mid + HANG
+    if flaps:
+        # Kulak koruyucusunun alt kenarı saçın oturma hattı değildir.
+        # Şapka kenarında eğimi sürdürerek uzun saçta düz omuz oluşmasını önle.
+        distance = np.abs(np.arange(N) - N / 2)
+        limit = mid + 8 + np.maximum(0, distance - 91) * 0.6
+    seat = np.minimum(bottom, limit)
+    # Sütun boşlukları (ör. kulak arası) komşudan doldurulur.
+    for x in range(L, R + 1):
+        if seat[x] < 0:
+            seat[x] = seat[x - 1]
+    # Dışa doğru yumuşak iniş.
+    for x in range(L - 1, -1, -1):
+        seat[x] = seat[L] + (L - x) * SLOPE
+    for x in range(R + 1, N):
+        seat[x] = seat[R] + (x - R) * SLOPE
+    return seat - OVERLAP
+
+
+def cut_mask(a, flaps):
+    seat = seat_line(a, flaps)
+    yy = np.arange(N)[:, None]
+    m = (yy < seat[None, :]).astype(np.float32)
+    # 1.5 px yumuşak kenar (şapkanın dışında kalan kısa kesik kenarları için).
+    return Image.fromarray((m * 255).astype(np.uint8), 'L').filter(ImageFilter.GaussianBlur(1.2))
+
+
+def save_alpha(im_l, path):
+    rgba = Image.new('RGBA', (N, N), (255, 255, 255, 0))
+    rgba.putalpha(im_l)
+    rgba.save(AV / path, lossless=True)
+
+
+def fill_fit(hair, reach):
+    """Dolgu (yüz arkası saç) ön saçın sütun sütun alt sınırını (+reach px) geçmesin: yanakta düz kesik blok yerine
+    saçın kendi alt hattıyla biter, saçla yüz arasında da delik kalmaz."""
+    src = Image.open(AV / f'hair/{hair}_fill.webp').convert('RGBA')
+    msk = Image.open(AV / f'hair/{hair}_fill_mask.webp').convert('RGB')
+    front = alpha(f'hair/{hair}_front.webp') > 0.5
+    bottom = np.array([np.where(front[:, x])[0][-1] if front[:, x].any() else -1 for x in range(N)])
+    # Kıvırcık uçların alt hattı yüze doğru yuvarlak bir kavisle uzansın (parabolik gri genişletme): uçla kulak arasında
+    # ne delik ne de düz kesik kalır.
+    d = np.arange(-48, 49)
+    bottom = ndimage.grey_dilation(bottom.astype(float), structure=-(d ** 2) / FILL_CURVE)
+    yy = np.arange(N)[:, None]
+    near = yy <= bottom[None, :] + reach
+    keep = np.asarray(Image.fromarray((near * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
+    a = np.asarray(src, np.float32)
+    a[..., 3] *= keep
+    out = Image.fromarray(a.astype(np.uint8), 'RGBA')
+    out.save(AV / f'hair/{hair}_fill_fit.webp', lossless=True)
+    m = np.asarray(msk, np.float32) * keep[..., None]
+    Image.fromarray(m.astype(np.uint8), 'RGB').save(AV / f'hair/{hair}_fill_fit_mask.webp', lossless=True)
+    return f'hair/{hair}_fill_fit.webp', f'hair/{hair}_fill_fit_mask.webp'
+
+
+def main():
+    man = json.loads((AV / 'manifest.json').read_text())
+    hats = {}
+    cuts = {}
+    for name, spec in SAPKA.items():
+        layer = f'hat/{name}.webp'
+        a = alpha(layer)
+        fit = {'kind': spec['kind'], 'top': profile(a)}
+        if spec.get('place'):
+            fit['place'] = spec['place']
+        if spec['kind'] != 'top':
+            im = cut_mask(a, spec.get('flaps', False))
+            save_alpha(im, f'hat/{name}_cut.webp')
+            fit['cut'] = f'hat/{name}_cut.webp'
+            cuts[fit['cut']] = im
+        hats[layer] = fit
+    for it in man['slots']['hat']['items']:
+        it['fit'] = hats[it['layer']]
+    for it in man['slots']['hair']['items']:
+        name = it['id'][len('hair_'):]
+        spec = SAC[name]
+        front = alpha(it['layers']['front'])
+        fit = {'brim': spec['brim'], 'wrap': spec['wrap'], 'top': profile(front)}
+        tucked = {
+            hat['cut']: visible_top(front, cuts[hat['cut']], hat.get('place', {}))
+            for hat in hats.values() if 'cut' in hat and spec.get(hat['kind']) == 'tuck'
+        }
+        if tucked:
+            fit['tuckedTop'] = tucked
+        if spec.get('fill_reach') is not None:
+            src, mask = fill_fit(name, spec['fill_reach'])
+            for k in ('fill', 'fillUnderHat'):
+                it['layers'][k] = src
+                it['mask'][k] = mask
+        it['fit'] = fit
+    text = json.dumps(man, ensure_ascii=False, indent=2)
+    # Tepe profilleri tek satırda kalsın.
+    text = re.sub(r'"top": \[\s+([\d,\s]+?)\s+\]', lambda m: '"top": [' + re.sub(r'\s+', ' ', m.group(1)) + ']', text)
+    (AV / 'manifest.json').write_text(text + '\n')
+    print('şapka:', ', '.join(f"{k.split('/')[1][:-5]}={v['kind']}" for k, v in hats.items()))
+
+
+if __name__ == '__main__':
+    main()

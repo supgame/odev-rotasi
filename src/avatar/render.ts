@@ -27,6 +27,18 @@ export interface Part {
   stronger?: boolean
   /** Disjoint material masks on a single registered scene layer. */
   dyes?: { mask: string; ref?: number; color: string; metallic?: boolean }[]
+  /** Silme maskeleri (alfa): parçanın 512 px kaynak tuvalinde, kendi ölçek/kaydırmasıyla yerleşir; parçayla birlikte taşınır.
+   *  Şapka altında kalan saçı şapkanın oturma çizgisine göre siler (head.ts). */
+  cut?: Cut[]
+}
+export interface Cut {
+  src: string
+  scale?: number
+  scaleY?: number
+  dx?: number
+  dy?: number
+  /** Kesimden sonra kalan üst sınır (baş yerleşimi için). */
+  top?: number
 }
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}av/`
@@ -134,6 +146,7 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
   const loaded = await Promise.all(parts.map(async (pt) => ({
     pt, im: await load(pt.src), mk: pt.mask && pt.color ? await load(pt.mask) : null,
     dyes: await Promise.all((pt.dyes ?? []).map(async (dye) => ({ dye, mask: await load(dye.mask) }))),
+    cuts: await Promise.all((pt.cut ?? []).map(async (cut) => ({ cut, im: await load(cut.src) }))),
   })))
   const c = document.createElement('canvas')
   c.width = c.height = n
@@ -142,7 +155,8 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
   const stage = parts[0]?.stage
   if (stage && stage !== 1) x.setTransform(stage, 0, 0, stage, n * (1 - stage) / 2, n * (1 - stage))
   const dyes = new Map<string, HTMLCanvasElement>()
-  for (const { pt, im, mk, dyes: materialDyes } of loaded) {
+  let cutCanvas: HTMLCanvasElement | undefined
+  for (const { pt, im, mk, dyes: materialDyes, cuts } of loaded) {
     const size = n * (pt.scale ?? 1)
     const height = pt.scaleY === undefined ? size : n * pt.scaleY
     const ox = (n - size) / 2 + ((pt.dx ?? 0) * n) / 512
@@ -190,6 +204,25 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
       x.rotate(angle * Math.PI / 180)
       x.drawImage(layer, left * sourcePixel, top * sourcePixel, w * sourcePixel, h * sourcePixel,
         -width / 2, -length / 2, width, length)
+    } else if (cuts.length) {
+      if (!cutCanvas) {
+        cutCanvas = document.createElement('canvas')
+        cutCanvas.width = cutCanvas.height = n
+      }
+      const o = cutCanvas.getContext('2d')!
+      o.imageSmoothingQuality = 'high'
+      o.clearRect(0, 0, n, n)
+      o.globalCompositeOperation = 'source-over'
+      o.drawImage(layer, 0, 0, n, n)
+      o.globalCompositeOperation = 'destination-out'
+      for (const { cut, im: cm } of cuts) {
+        const cs = cut.scale ?? 1, csy = cut.scaleY ?? cs
+        const u = (1 - cs) / 2 + (cut.dx ?? 0) / 512
+        const v = (1 - csy) / 2 + (cut.dy ?? 0) / 512
+        o.drawImage(cm, u * n, v * n, cs * n, csy * n)
+      }
+      x.drawImage(cutCanvas, ox, oy, size, height)
+      if (pt.stronger) x.drawImage(cutCanvas, ox, oy, size, height)
     } else {
       x.drawImage(layer, ox, oy, size, height)
       if (pt.stronger) x.drawImage(layer, ox, oy, size, height)

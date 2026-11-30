@@ -4,7 +4,7 @@ import type { Equipped, Gender } from '../data/types'
 import { BG } from './bg'
 import { ITEMS, MANIFEST, SPECIES, fx, type CatalogItem, type ItemSlot, type Raw, type Species } from './catalog'
 import { compose, composed, type Part } from './render'
-import { HAT_TOP, headParts } from './head'
+import { headParts, headTop } from './head'
 import { cradleFor, cradleParts, type CradleShape } from './companionCradle'
 import { COMPANION_ACTIONS, clothColor, contactFor, contactParts, gripParts } from './companionContact'
 import { HELD_ACTION, HELD_ART, heldKind } from './held'
@@ -105,7 +105,7 @@ export const poseOf = (eq: Equipped, petId: string) => {
 export function stageFor(parts: Part[]): number | undefined {
   let top = Infinity
   for (const p of parts) {
-    const t = HAT_TOP[p.src]
+    const t = headTop(p)
     if (t === undefined || (p.sourceRows && p.sourceRows[0] > t)) continue
     const S = p.scaleY ?? p.scale ?? 1
     top = Math.min(top, (512 - 512 * S) / 2 + (p.dy ?? 0) + t * S)
