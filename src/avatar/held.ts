@@ -29,8 +29,8 @@ export function heldKind(id?: string): HeldKind | undefined {
   return id?.startsWith('held_') && key && Object.hasOwn(art, key) ? key as HeldKind : undefined
 }
 
-/** Uçurtmanın göğüs üzerindeki kısa manşeti giysiyle birleşmiyor. */
+/** Uçurtma eli panelin altından gelir. Eski kısa manşet bu pozda kullanılmaz. */
 export const HELD_ART: Record<HeldKind, HeldArt> = {
   ...art,
-  kite: { ...art.kite, sleeve: undefined },
+  kite: { ...art.kite, x: 0.15, y: 0.47, sleeve: undefined },
 }

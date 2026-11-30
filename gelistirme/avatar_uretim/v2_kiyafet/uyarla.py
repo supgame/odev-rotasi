@@ -363,7 +363,14 @@ def build(pose: str, gid: str, cfg: dict, base_entry: dict):
     target = (aB > .5) & (skinB < 128) & ~arm
     mx, my, scale, fit = warp_map(g[..., 3], target, band)
     print(f'  {pose}/{cfg["src"]}: ölçek {fit[0]:.3f}x{fit[1]:.3f} kayma {fit[2]:.1f},{fit[3]:.1f} IoU {fit[4]:.3f}')
-    gx, gmx = extend_down(g), extend_down(gm)
+    if cfg['kind'] == 'pattern' or cfg.get('slices'):
+        gx, gmx = extend_down(g), extend_down(gm)
+    else:
+        # Son kumaş şeridini uzat. Döngüyle doldurmak cep ve dikişleri tekrarlıyor.
+        last_band = 470
+        stretch = (511 - last_band) / max(511 - last_band, float(my.max()) - last_band)
+        my = np.where(my > last_band, last_band + (my - last_band) * stretch, my)
+        gx, gmx = g, gm
 
     def W(img):
         if img.ndim == 2:
@@ -444,9 +451,8 @@ def build(pose: str, gid: str, cfg: dict, base_entry: dict):
             if mm.sum() < 900 and (mm & near).any():
                 core |= ndi.binary_dilation(mm, iterations=1)
         sel = blur((ndi.binary_dilation(core, iterations=2) & (g[..., 3] > 30)).astype(np.float32), .7)
-        sel = extend_down(sel)
     else:
-        sel = np.ones((672, 512), np.float32)
+        sel = np.ones(gx.shape[:2], np.float32)
     w = np.clip(W(sel), 0, 1) * ov[..., 3] / 255
     w = w * (1 - top) * (1 - armS)
     inside = blur(ndi.binary_dilation(aB > .5, iterations=1).astype(np.float32), .6)
