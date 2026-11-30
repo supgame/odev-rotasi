@@ -47,7 +47,7 @@ SLOPE = 1.25     # şapka genişliğinin dışında oturma çizgisi dışa doğr
 #   tuck : oturma çizgisinin üstü silinir (şapkanın içinde kalır), altı tam.
 #   puff : hiçbir şey silinmez; şapkanın tepesinden çıkmasın diye dikeyde sıkıştırılır (yanlardan taşar).
 #   cover: örtü (başörtüsü); hiç dokunulmaz, şapka üstüne oturur.
-# fill_reach: yanaktaki dolgunun ön saçın alt hattından ne kadar aşağı uzayabileceği.
+# fill_reach: üst dolgunun ön saçın alt hattından ne kadar aşağı uzayabileceği.
 # min_squash: şapkanın iki yanında görünmesi gereken topuzların en küçük dikey ölçeği.
 SAC = {
     'short': dict(brim='tuck', wrap='tuck'),
@@ -66,6 +66,10 @@ SAC = {
     'headscarf': dict(brim='cover', wrap='cover'),
 }
 FILL_CURVE = 60  # dolgu alt kavisinin genişliği (büyüdükçe daha yayvan)
+CURL_INSET = 26  # özgün yan kıvrımı kulağa doğru içeri al
+CURL_DROP = 24   # kıvrımı ön saçın biraz altına indir
+CURL_BLEND_START, CURL_BLEND_END = 218, 238
+CURL_TIP_RADIUS = 4  # alttaki kıvrımın sivri ucunu yuvarlat
 PROFILE_STEP = 8  # tepe profili: her 8 px sütunda ilk dolu satır (512 = boş)
 
 
@@ -145,24 +149,31 @@ def fill_fit(hair, reach):
     front_mask = np.asarray(Image.open(AV / f'hair/{hair}_front_mask.webp').convert('RGB'))
     front = front_rgba[..., 3] > 127
     bottom = np.array([np.where(front[:, x])[0][-1] if front[:, x].any() else -1 for x in range(N)])
-    # Kıvırcık uçların alt hattı yüze doğru yuvarlak bir kavisle uzansın (parabolik gri genişletme): uçla kulak arasında
-    # ne delik ne de düz kesik kalır.
+    # Üst dolgu, ön saçla yüz arasında boşluk kalmaması için yanlara doğru genişler.
     d = np.arange(-48, 49)
     bottom = ndimage.grey_dilation(bottom.astype(float), structure=-(d ** 2) / FILL_CURVE)
     yy = np.arange(N)[:, None]
     near = yy <= bottom[None, :] + reach
     keep = np.asarray(Image.fromarray((near * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
-    # Örtüşen kıvrımı içe ve aşağı al. Kaynak sınırının dışına denk gelen
-    # piksellerde, en yakın opak pikselin rengini ve boya maskesini kullan.
+    y = np.maximum(0, yy - CURL_DROP)
+    x = np.arange(N)
+    x = np.clip(x + np.where(x < N / 2, -CURL_INSET, CURL_INSET), 0, N - 1)
+    # Alt kenarda dolgunun düz biten alfasından özgün kıvrımın alfasına geç.
+    fill_alpha = alpha(f'hair/{hair}_fill.webp')
+    tip_grid = np.arange(-CURL_TIP_RADIUS, CURL_TIP_RADIUS + 1)
+    tip_disk = tip_grid[:, None] ** 2 + tip_grid[None, :] ** 2 <= CURL_TIP_RADIUS ** 2
+    curl = ndimage.grey_opening(front_rgba[y, x, 3], footprint=tip_disk)
+    curl_alpha = curl / 255 * fill_alpha.max(axis=0)
+    blend = np.clip((yy - CURL_BLEND_START) / (CURL_BLEND_END - CURL_BLEND_START), 0, 1)
+    blend = blend ** 2 * (3 - 2 * blend)
+    fitted_alpha = fill_alpha * keep * (1 - blend) + curl_alpha * blend
+    # Üst dolguda kaynak kıvrımın dışına taşan renk ve boya maskesini en yakın opak pikselden al.
     sample_y, sample_x = ndimage.distance_transform_edt(
         front_rgba[..., 3] < 240, return_distances=False, return_indices=True,
     )
-    y = np.maximum(0, np.arange(N)[:, None] - 12)
-    x = np.arange(N)
-    x = np.clip(x + np.where(x < N / 2, -24, 24), 0, N - 1)
     source = (sample_y[y, x], sample_x[y, x])
     rgba = front_rgba[source].copy()
-    rgba[..., 3] = (alpha(f'hair/{hair}_fill.webp') * keep * 255).round().astype(np.uint8)
+    rgba[..., 3] = (fitted_alpha * 255).round().astype(np.uint8)
     rgba[rgba[..., 3] == 0] = 0
     Image.fromarray(rgba, 'RGBA').save(AV / f'hair/{hair}_fill_fit.webp', lossless=True)
     mask = np.where(rgba[..., 3, None] > 0, front_mask[source], 0)
