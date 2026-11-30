@@ -70,7 +70,8 @@ GARMENTS = {
     'clothes_blazer': dict(src='blazer', base='hoodie', kind='full'),
     'clothes_astronaut': dict(src='astronaut', base='hoodie', kind='full'),
     'clothes_knight': dict(src='knight', base='hoodie', kind='full'),
-    'clothes_superhero': dict(src='superhero', base='hoodie', kind='full'),
+    # Dış kenar pelerin. Bükülen önkolun boyası pelerinin altındaki kumaştan gelir.
+    'clothes_superhero': dict(src='superhero', base='hoodie', kind='full', sleeve=(138, 162, 472, 503)),
     'clothes_doctor': dict(src='doctor', base='hoodie', kind='full'),
     'clothes_dinosaur': dict(src='dinosaur', base='hoodie', kind='full'),
     'clothes_winter_coat': dict(src='winter_coat', base='hoodie', kind='full', slices=True),

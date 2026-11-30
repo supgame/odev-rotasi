@@ -40,10 +40,9 @@ const FIXED_SLEEVE: Partial<Record<string, string>> = {
 /** Kıyafetin kol rengi: boyanabilirse seçilen renk, değilse çizimin kendi kol rengi. */
 export const clothColor = (garment: Part | null) => garment?.color ?? FIXED_SLEEVE[garment?.src ?? ''] ?? '665565'
 
-export function gripParts(art: Pick<ContactArt, 'sleeve' | 'hand' | 'skinRef' | 'sleeveRef'>, skin: string | undefined, garment: Part | null): Part[] {
-  const cloth = clothColor(garment)
+export function gripParts(art: Pick<ContactArt, 'hand' | 'skinRef' | 'sleeveRef'> & { sleeve?: string }, skin: string | undefined, garment: Part | null): Part[] {
   return [
-    { src: art.sleeve, color: cloth, ref: art.sleeveRef },
+    ...(art.sleeve ? [{ src: art.sleeve, color: clothColor(garment), ref: art.sleeveRef }] : []),
     { src: art.hand, color: skin, ref: art.skinRef },
   ]
 }

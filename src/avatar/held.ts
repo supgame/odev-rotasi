@@ -8,7 +8,7 @@ export interface HeldArt {
   size: number
   item: string
   hand: string
-  sleeve: string
+  sleeve?: string
   skinRef: number
   sleeveRef: number
   fixed?: string
@@ -29,11 +29,8 @@ export function heldKind(id?: string): HeldKind | undefined {
   return id?.startsWith('held_') && key && Object.hasOwn(art, key) ? key as HeldKind : undefined
 }
 
-const HIDDEN_SLEEVE = 'pose/held-sleeve-hidden.webp'
-
-/** These two cuff sprites read as detached patches in the avatar frame. */
+/** Uçurtmanın göğüs üzerindeki kısa manşeti giysiyle birleşmiyor. */
 export const HELD_ART: Record<HeldKind, HeldArt> = {
   ...art,
-  kite: { ...art.kite, sleeve: HIDDEN_SLEEVE },
-  toycar: { ...art.toycar, sleeve: HIDDEN_SLEEVE },
+  kite: { ...art.kite, sleeve: undefined },
 }
