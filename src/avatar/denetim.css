@@ -5,7 +5,6 @@
 .denetim .dn-bar { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; margin: .5rem 0 .8rem; }
 .denetim .dn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .4rem; }
 .denetim .dn-cell { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .3rem; background: #fff; border: 2px solid #ccc; border-radius: 10px; font-size: .7rem; text-align: center; }
-.denetim .dn-cell.dn-ok { border-color: #8bc48a; }
 .denetim .dn-cell.dn-bad { border-color: #e03131; background: #fff5f5; }
 .denetim .dn-slot { width: var(--z, 190px); height: var(--z, 190px); }
 .denetim .dn-label { font-weight: 600; }
@@ -14,5 +13,11 @@
 .denetim .dn-table { font-size: .8rem; border-collapse: collapse; }
 .denetim .dn-table td { border: 1px solid #ddd; padding: .2rem .4rem; }
 .denetim .dn-table tr.dn-bad { background: #fff5f5; }
+.denetim .dn-summary { margin: .5rem 0; padding: .5rem; border: 1px solid #bbb; border-radius: 8px; background: #fff; }
+.denetim .dn-summary summary { cursor: pointer; font-weight: 700; }
+.denetim .dn-summary-scroll { overflow-x: auto; max-height: 24rem; margin-top: .5rem; }
+.denetim .dn-summary .dn-table { min-width: max-content; }
+.denetim .dn-summary th, .denetim .dn-summary td { padding: .25rem .4rem; text-align: left; }
+.denetim .dn-summary thead { position: sticky; top: 0; background: #fff; }
 .denetim .dn-raw { width: var(--z, 190px); height: var(--z, 190px); background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0/16px 16px; }
 .page.wide.denetim { max-width: none; }
