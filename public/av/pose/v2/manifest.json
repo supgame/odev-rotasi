@@ -55,6 +55,303 @@
             "label": "Civcive dokun",
             "reply": "Cik!"
           }
+        },
+        "clothes_striped_tee": {
+          "body": "pose/v2/palm-striped-tee-body.webp",
+          "skinMask": "pose/v2/palm-striped-tee-skin-mask.webp",
+          "clothMask": "pose/v2/palm-striped-tee-cloth-mask.webp",
+          "skinRef": 182.0,
+          "clothRef": 100,
+          "front": "pose/v2/palm-striped-tee-front.webp",
+          "pet": "pose/v2/palm-tshirt-pet.webp",
+          "detail": "pose/v2/palm-tshirt-detail.webp",
+          "petRect": [
+            387,
+            276,
+            90,
+            143
+          ],
+          "frontSkinMask": "pose/v2/palm-striped-tee-skin-mask.webp",
+          "frontClothMask": "pose/v2/palm-striped-tee-cloth-mask.webp"
+        },
+        "clothes_overalls": {
+          "body": "pose/v2/palm-overalls-body.webp",
+          "skinMask": "pose/v2/palm-overalls-skin-mask.webp",
+          "clothMask": "pose/v2/palm-overalls-cloth-mask.webp",
+          "skinRef": 182.0,
+          "clothRef": 100,
+          "front": "pose/v2/palm-overalls-front.webp",
+          "pet": "pose/v2/palm-tshirt-pet.webp",
+          "detail": "pose/v2/palm-tshirt-detail.webp",
+          "petRect": [
+            387,
+            276,
+            90,
+            143
+          ],
+          "frontSkinMask": "pose/v2/palm-overalls-skin-mask.webp",
+          "frontClothMask": "pose/v2/palm-overalls-cloth-mask.webp"
+        },
+        "clothes_football": {
+          "body": "pose/v2/palm-football-body.webp",
+          "skinMask": "pose/v2/palm-football-skin-mask.webp",
+          "clothMask": "pose/v2/palm-football-cloth-mask.webp",
+          "skinRef": 182.0,
+          "clothRef": 49.6387,
+          "front": "pose/v2/palm-football-front.webp",
+          "pet": "pose/v2/palm-tshirt-pet.webp",
+          "detail": "pose/v2/palm-tshirt-detail.webp",
+          "petRect": [
+            387,
+            276,
+            90,
+            143
+          ],
+          "frontSkinMask": "pose/v2/palm-football-skin-mask.webp",
+          "frontClothMask": "pose/v2/palm-football-cloth-mask.webp"
+        },
+        "clothes_tracksuit": {
+          "body": "pose/v2/palm-tracksuit-body.webp",
+          "skinMask": "pose/v2/palm-tracksuit-skin-mask.webp",
+          "clothMask": "pose/v2/palm-tracksuit-cloth-mask.webp",
+          "skinRef": 188,
+          "clothRef": 61.7002,
+          "front": "pose/v2/palm-tracksuit-front.webp",
+          "pet": "pose/v2/palm-hoodie-pet.webp",
+          "detail": "pose/v2/palm-hoodie-detail.webp",
+          "petRect": [
+            381,
+            276,
+            90,
+            143
+          ],
+          "frontSkinMask": "pose/v2/palm-tracksuit-skin-mask.webp",
+          "frontClothMask": "pose/v2/palm-tracksuit-cloth-mask.webp",
+          "reaction": {
+            "type": "nod",
+            "pivot": [
+              414.146,
+              337.556
+            ],
+            "label": "Civcive dokun",
+            "reply": "Cik!"
+          }
+        },
+        "clothes_collared_sweater": {
+          "body": "pose/v2/palm-collared-sweater-body.webp",
+          "skinMask": "pose/v2/palm-collared-sweater-skin-mask.webp",
+          "clothMask": "pose/v2/palm-collared-sweater-cloth-mask.webp",
+          "skinRef": 188,
+          "clothRef": 76.0507,
+          "front": "pose/v2/palm-collared-sweater-front.webp",
+          "pet": "pose/v2/palm-hoodie-pet.webp",
+          "detail": "pose/v2/palm-hoodie-detail.webp",
+          "petRect": [
+            381,
+            276,
+            90,
+            143
+          ],
+          "frontSkinMask": "pose/v2/palm-collared-sweater-skin-mask.webp",
+          "frontClothMask": "pose/v2/palm-collared-sweater-cloth-mask.webp",
+          "reaction": {
+            "type": "nod",
+            "pivot": [
+              414.146,
+              337.556
+            ],
+            "label": "Civcive dokun",
+            "reply": "Cik!"
+          }
+        },
+        "clothes_blazer": {
+          "body": "pose/v2/palm-blazer-body.webp",
+          "skinMask": "pose/v2/palm-blazer-skin-mask.webp",
+          "clothMask": "pose/v2/palm-blazer-cloth-mask.webp",
+          "skinRef": 188,
+          "clothRef": 50.0334,
+          "front": "pose/v2/palm-blazer-front.webp",
+          "pet": "pose/v2/palm-hoodie-pet.webp",
+          "detail": "pose/v2/palm-hoodie-detail.webp",
+          "petRect": [
+            381,
+            276,
+            90,
+            143
+          ],
+          "frontSkinMask": "pose/v2/palm-blazer-skin-mask.webp",
+          "frontClothMask": "pose/v2/palm-blazer-cloth-mask.webp",
+          "reaction": {
+            "type": "nod",
+            "pivot": [
+              414.146,
+              337.556
+            ],
+            "label": "Civcive dokun",
+            "reply": "Cik!"
+          }
+        },
+        "clothes_astronaut": {
+          "body": "pose/v2/palm-astronaut-body.webp",
+          "skinMask": "pose/v2/palm-astronaut-skin-mask.webp",
+          "clothMask": "pose/v2/palm-astronaut-cloth-mask.webp",
+          "skinRef": 188,
+          "clothRef": 100,
+          "front": "pose/v2/palm-astronaut-front.webp",
+          "pet": "pose/v2/palm-hoodie-pet.webp",
+          "detail": "pose/v2/palm-hoodie-detail.webp",
+          "petRect": [
+            381,
+            276,
+            90,
+            143
+          ],
+          "frontSkinMask": "pose/v2/palm-astronaut-skin-mask.webp",
+          "frontClothMask": "pose/v2/palm-astronaut-cloth-mask.webp",
+          "reaction": {
+            "type": "nod",
+            "pivot": [
+              414.146,
+              337.556
+            ],
+            "label": "Civcive dokun",
+            "reply": "Cik!"
+          }
+        },
+        "clothes_knight": {
+          "body": "pose/v2/palm-knight-body.webp",
+          "skinMask": "pose/v2/palm-knight-skin-mask.webp",
+          "clothMask": "pose/v2/palm-knight-cloth-mask.webp",
+          "skinRef": 188,
+          "clothRef": 100,
+          "front": "pose/v2/palm-knight-front.webp",
+          "pet": "pose/v2/palm-hoodie-pet.webp",
+          "detail": "pose/v2/palm-hoodie-detail.webp",
+          "petRect": [
+            381,
+            276,
+            90,
+            143
+          ],
+          "frontSkinMask": "pose/v2/palm-knight-skin-mask.webp",
+          "frontClothMask": "pose/v2/palm-knight-cloth-mask.webp",
+          "reaction": {
+            "type": "nod",
+            "pivot": [
+              414.146,
+              337.556
+            ],
+            "label": "Civcive dokun",
+            "reply": "Cik!"
+          }
+        },
+        "clothes_superhero": {
+          "body": "pose/v2/palm-superhero-body.webp",
+          "skinMask": "pose/v2/palm-superhero-skin-mask.webp",
+          "clothMask": "pose/v2/palm-superhero-cloth-mask.webp",
+          "skinRef": 188,
+          "clothRef": 56.8182,
+          "front": "pose/v2/palm-superhero-front.webp",
+          "pet": "pose/v2/palm-hoodie-pet.webp",
+          "detail": "pose/v2/palm-hoodie-detail.webp",
+          "petRect": [
+            381,
+            276,
+            90,
+            143
+          ],
+          "frontSkinMask": "pose/v2/palm-superhero-skin-mask.webp",
+          "frontClothMask": "pose/v2/palm-superhero-cloth-mask.webp",
+          "reaction": {
+            "type": "nod",
+            "pivot": [
+              414.146,
+              337.556
+            ],
+            "label": "Civcive dokun",
+            "reply": "Cik!"
+          }
+        },
+        "clothes_doctor": {
+          "body": "pose/v2/palm-doctor-body.webp",
+          "skinMask": "pose/v2/palm-doctor-skin-mask.webp",
+          "clothMask": "pose/v2/palm-doctor-cloth-mask.webp",
+          "skinRef": 188,
+          "clothRef": 100,
+          "front": "pose/v2/palm-doctor-front.webp",
+          "pet": "pose/v2/palm-hoodie-pet.webp",
+          "detail": "pose/v2/palm-hoodie-detail.webp",
+          "petRect": [
+            381,
+            276,
+            90,
+            143
+          ],
+          "frontSkinMask": "pose/v2/palm-doctor-skin-mask.webp",
+          "frontClothMask": "pose/v2/palm-doctor-cloth-mask.webp",
+          "reaction": {
+            "type": "nod",
+            "pivot": [
+              414.146,
+              337.556
+            ],
+            "label": "Civcive dokun",
+            "reply": "Cik!"
+          }
+        },
+        "clothes_dinosaur": {
+          "body": "pose/v2/palm-dinosaur-body.webp",
+          "skinMask": "pose/v2/palm-dinosaur-skin-mask.webp",
+          "clothMask": "pose/v2/palm-dinosaur-cloth-mask.webp",
+          "skinRef": 188,
+          "clothRef": 100,
+          "front": "pose/v2/palm-dinosaur-front.webp",
+          "pet": "pose/v2/palm-hoodie-pet.webp",
+          "detail": "pose/v2/palm-hoodie-detail.webp",
+          "petRect": [
+            381,
+            276,
+            90,
+            143
+          ],
+          "frontSkinMask": "pose/v2/palm-dinosaur-skin-mask.webp",
+          "frontClothMask": "pose/v2/palm-dinosaur-cloth-mask.webp",
+          "reaction": {
+            "type": "nod",
+            "pivot": [
+              414.146,
+              337.556
+            ],
+            "label": "Civcive dokun",
+            "reply": "Cik!"
+          }
+        },
+        "clothes_winter_coat": {
+          "body": "pose/v2/palm-winter-coat-body.webp",
+          "skinMask": "pose/v2/palm-winter-coat-skin-mask.webp",
+          "clothMask": "pose/v2/palm-winter-coat-cloth-mask.webp",
+          "skinRef": 188,
+          "clothRef": 64.9358,
+          "front": "pose/v2/palm-winter-coat-front.webp",
+          "pet": "pose/v2/palm-hoodie-pet.webp",
+          "detail": "pose/v2/palm-hoodie-detail.webp",
+          "petRect": [
+            381,
+            276,
+            90,
+            143
+          ],
+          "frontSkinMask": "pose/v2/palm-winter-coat-skin-mask.webp",
+          "frontClothMask": "pose/v2/palm-winter-coat-cloth-mask.webp",
+          "reaction": {
+            "type": "nod",
+            "pivot": [
+              414.146,
+              337.556
+            ],
+            "label": "Civcive dokun",
+            "reply": "Cik!"
+          }
         }
       },
       "reaction": {
@@ -185,6 +482,150 @@
           ],
           "frontSkinMask": "pose/v2/cradle-winter-coat-skin-mask.webp",
           "frontClothMask": "pose/v2/cradle-winter-coat-cloth-mask.webp"
+        },
+        "clothes_football": {
+          "body": "pose/v2/cradle-football-body.webp",
+          "skinMask": "pose/v2/cradle-football-skin-mask.webp",
+          "clothMask": "pose/v2/cradle-football-cloth-mask.webp",
+          "skinRef": 174.0,
+          "clothRef": 49.6387,
+          "front": "pose/v2/cradle-football-front.webp",
+          "pet": "pose/v2/cradle-tshirt-pet.webp",
+          "detail": "pose/v2/cradle-tshirt-detail.webp",
+          "petRect": [
+            215,
+            236,
+            178,
+            234
+          ],
+          "frontSkinMask": "pose/v2/cradle-football-skin-mask.webp",
+          "frontClothMask": "pose/v2/cradle-football-cloth-mask.webp"
+        },
+        "clothes_tracksuit": {
+          "body": "pose/v2/cradle-tracksuit-body.webp",
+          "skinMask": "pose/v2/cradle-tracksuit-skin-mask.webp",
+          "clothMask": "pose/v2/cradle-tracksuit-cloth-mask.webp",
+          "skinRef": 184.0,
+          "clothRef": 61.7002,
+          "front": "pose/v2/cradle-tracksuit-front.webp",
+          "pet": "pose/v2/cradle-hoodie-pet.webp",
+          "detail": "pose/v2/cradle-hoodie-detail.webp",
+          "petRect": [
+            215,
+            236,
+            178,
+            234
+          ],
+          "frontSkinMask": "pose/v2/cradle-tracksuit-skin-mask.webp",
+          "frontClothMask": "pose/v2/cradle-tracksuit-cloth-mask.webp"
+        },
+        "clothes_collared_sweater": {
+          "body": "pose/v2/cradle-collared-sweater-body.webp",
+          "skinMask": "pose/v2/cradle-collared-sweater-skin-mask.webp",
+          "clothMask": "pose/v2/cradle-collared-sweater-cloth-mask.webp",
+          "skinRef": 184.0,
+          "clothRef": 76.0507,
+          "front": "pose/v2/cradle-collared-sweater-front.webp",
+          "pet": "pose/v2/cradle-hoodie-pet.webp",
+          "detail": "pose/v2/cradle-hoodie-detail.webp",
+          "petRect": [
+            215,
+            236,
+            178,
+            234
+          ],
+          "frontSkinMask": "pose/v2/cradle-collared-sweater-skin-mask.webp",
+          "frontClothMask": "pose/v2/cradle-collared-sweater-cloth-mask.webp"
+        },
+        "clothes_blazer": {
+          "body": "pose/v2/cradle-blazer-body.webp",
+          "skinMask": "pose/v2/cradle-blazer-skin-mask.webp",
+          "clothMask": "pose/v2/cradle-blazer-cloth-mask.webp",
+          "skinRef": 184.0,
+          "clothRef": 50.0334,
+          "front": "pose/v2/cradle-blazer-front.webp",
+          "pet": "pose/v2/cradle-hoodie-pet.webp",
+          "detail": "pose/v2/cradle-hoodie-detail.webp",
+          "petRect": [
+            215,
+            236,
+            178,
+            234
+          ],
+          "frontSkinMask": "pose/v2/cradle-blazer-skin-mask.webp",
+          "frontClothMask": "pose/v2/cradle-blazer-cloth-mask.webp"
+        },
+        "clothes_astronaut": {
+          "body": "pose/v2/cradle-astronaut-body.webp",
+          "skinMask": "pose/v2/cradle-astronaut-skin-mask.webp",
+          "clothMask": "pose/v2/cradle-astronaut-cloth-mask.webp",
+          "skinRef": 184.0,
+          "clothRef": 100,
+          "front": "pose/v2/cradle-astronaut-front.webp",
+          "pet": "pose/v2/cradle-hoodie-pet.webp",
+          "detail": "pose/v2/cradle-hoodie-detail.webp",
+          "petRect": [
+            215,
+            236,
+            178,
+            234
+          ],
+          "frontSkinMask": "pose/v2/cradle-astronaut-skin-mask.webp",
+          "frontClothMask": "pose/v2/cradle-astronaut-cloth-mask.webp"
+        },
+        "clothes_superhero": {
+          "body": "pose/v2/cradle-superhero-body.webp",
+          "skinMask": "pose/v2/cradle-superhero-skin-mask.webp",
+          "clothMask": "pose/v2/cradle-superhero-cloth-mask.webp",
+          "skinRef": 184.0,
+          "clothRef": 56.8182,
+          "front": "pose/v2/cradle-superhero-front.webp",
+          "pet": "pose/v2/cradle-hoodie-pet.webp",
+          "detail": "pose/v2/cradle-hoodie-detail.webp",
+          "petRect": [
+            215,
+            236,
+            178,
+            234
+          ],
+          "frontSkinMask": "pose/v2/cradle-superhero-skin-mask.webp",
+          "frontClothMask": "pose/v2/cradle-superhero-cloth-mask.webp"
+        },
+        "clothes_doctor": {
+          "body": "pose/v2/cradle-doctor-body.webp",
+          "skinMask": "pose/v2/cradle-doctor-skin-mask.webp",
+          "clothMask": "pose/v2/cradle-doctor-cloth-mask.webp",
+          "skinRef": 184.0,
+          "clothRef": 100,
+          "front": "pose/v2/cradle-doctor-front.webp",
+          "pet": "pose/v2/cradle-hoodie-pet.webp",
+          "detail": "pose/v2/cradle-hoodie-detail.webp",
+          "petRect": [
+            215,
+            236,
+            178,
+            234
+          ],
+          "frontSkinMask": "pose/v2/cradle-doctor-skin-mask.webp",
+          "frontClothMask": "pose/v2/cradle-doctor-cloth-mask.webp"
+        },
+        "clothes_dinosaur": {
+          "body": "pose/v2/cradle-dinosaur-body.webp",
+          "skinMask": "pose/v2/cradle-dinosaur-skin-mask.webp",
+          "clothMask": "pose/v2/cradle-dinosaur-cloth-mask.webp",
+          "skinRef": 184.0,
+          "clothRef": 100,
+          "front": "pose/v2/cradle-dinosaur-front.webp",
+          "pet": "pose/v2/cradle-hoodie-pet.webp",
+          "detail": "pose/v2/cradle-hoodie-detail.webp",
+          "petRect": [
+            215,
+            236,
+            178,
+            234
+          ],
+          "frontSkinMask": "pose/v2/cradle-dinosaur-skin-mask.webp",
+          "frontClothMask": "pose/v2/cradle-dinosaur-cloth-mask.webp"
         }
       },
       "reaction": {

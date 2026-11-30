@@ -29,4 +29,11 @@ export function heldKind(id?: string): HeldKind | undefined {
   return id?.startsWith('held_') && key && Object.hasOwn(art, key) ? key as HeldKind : undefined
 }
 
-export const HELD_ART: Record<HeldKind, HeldArt> = art
+const HIDDEN_SLEEVE = 'pose/held-sleeve-hidden.webp'
+
+/** These two cuff sprites read as detached patches in the avatar frame. */
+export const HELD_ART: Record<HeldKind, HeldArt> = {
+  ...art,
+  kite: { ...art.kite, sleeve: HIDDEN_SLEEVE },
+  toycar: { ...art.toycar, sleeve: HIDDEN_SLEEVE },
+}
