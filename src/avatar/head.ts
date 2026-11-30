@@ -29,7 +29,7 @@ export function part(r: Raw | undefined, k: string | null, color?: string): Part
 type HatKind = 'top' | 'brim' | 'wrap'
 type HairMode = 'tuck' | 'puff' | 'cover'
 interface HatFit { kind: HatKind; top: number[]; place?: { scale?: number; dy?: number; dx?: number }; cut?: string }
-interface HairFit { brim: HairMode; wrap: HairMode; top: number[]; tuckedTop?: Record<string, number> }
+interface HairFit { brim: HairMode; wrap: HairMode; top: number[]; tuckedTop?: Record<string, number>; minSquash?: number }
 
 const PROFILE_STEP = 512 / 64
 const SQUASH_ANCHOR = 260 // hacimli saç yanak hizasında sabit kalır, tepesi aşağı iner
@@ -70,7 +70,7 @@ function squashFor(hair: HairFit, hat: HatFit): number {
     const t = 256 + (hat.top[j] - 256) * S + dy
     s = Math.min(s, (SQUASH_ANCHOR - t - SQUASH_MARGIN) / (SQUASH_ANCHOR - h))
   }
-  return Math.max(SQUASH_MIN, Math.min(1, s))
+  return Math.max(hair.minSquash ?? SQUASH_MIN, Math.min(1, s))
 }
 
 export interface HeadInput {

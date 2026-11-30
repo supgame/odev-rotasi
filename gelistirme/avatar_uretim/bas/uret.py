@@ -48,6 +48,7 @@ SLOPE = 1.25     # şapka genişliğinin dışında oturma çizgisi dışa doğr
 #   puff : hiçbir şey silinmez; şapkanın tepesinden çıkmasın diye dikeyde sıkıştırılır (yanlardan taşar).
 #   cover: örtü (başörtüsü); hiç dokunulmaz, şapka üstüne oturur.
 # fill_reach: yanaktaki dolgunun ön saçın alt hattından ne kadar aşağı uzayabileceği.
+# min_squash: şapkanın iki yanında görünmesi gereken topuzların en küçük dikey ölçeği.
 SAC = {
     'short': dict(brim='tuck', wrap='tuck'),
     'ponytail': dict(brim='tuck', wrap='tuck'),
@@ -57,7 +58,7 @@ SAC = {
     'bob': dict(brim='tuck', wrap='tuck'),
     'bun': dict(brim='tuck', wrap='tuck'),
     'braids': dict(brim='tuck', wrap='tuck'),
-    'space_buns': dict(brim='puff', wrap='tuck'),
+    'space_buns': dict(brim='puff', wrap='tuck', min_squash=0.92),
     'wavy_long': dict(brim='tuck', wrap='tuck'),
     'bangs_long': dict(brim='tuck', wrap='tuck'),
     'spiky': dict(brim='tuck', wrap='tuck'),
@@ -192,6 +193,8 @@ def main():
         spec = SAC[name]
         front = alpha(it['layers']['front'])
         fit = {'brim': spec['brim'], 'wrap': spec['wrap'], 'top': profile(front)}
+        if 'min_squash' in spec:
+            fit['minSquash'] = spec['min_squash']
         tucked = {
             hat['cut']: visible_top(front, cuts[hat['cut']], hat.get('place', {}))
             for hat in hats.values() if 'cut' in hat and spec.get(hat['kind']) == 'tuck'
