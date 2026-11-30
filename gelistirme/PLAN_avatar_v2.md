@@ -1,5 +1,9 @@
 # Avatar v2 planı (28 Kas 2026 → 5 Ara 2026)
 
+## KARAR (30 Kas): kapsam küçüldü, önce 10-12 hayvan
+Avatar temizliği (H/P/A) bitip canlıya çıkınca 89 türün tamamı değil, önce 10-12 tür tam bitecek (kanonik çizim + birincil etkileşim + dokunma tepkisi; dükkân kartı ve sahne aynı çizim). Kalan türler şimdilik "Yanımda" duruşunda kalır. Çizim kotası (GPT 6.2, Astra yok) yalnız bu partiye harcanır.
+Önerilen liste (kullanıcı onayı bekliyor): civciv (avuç), tavşan (kucak), kedi (kucak), köpek (el uzanmış), papağan (omuz), fil (el uzanmış), panda (kucak), aslan, at, penguen, unicorn, T-Rex.
+
 ## KARAR (28 Kas akşam, deneme sonrası): 2D'de devam
 3D denemesi yapıldı (dal `deneme-3d`, `gelistirme/3d_deneme/SONUC.md` o dalda). Kullanıcı yan yana bakınca 2D'yi daha iyi buldu: **2D'de devam.** Öncelik: kombinler kusursuz olsun; giyilen hiçbir şey diğerini bozmasın, biri giyiliyken öteki ona engel olmasın. Aşağıdaki "3. güne başla" listesi geçerli, Astra kullanılmadan. **Kullanıcı başla diyene kadar iş başlatılmaz** (28 Kas: "şimdilik kalsın, sadece kaydet"). 3D dalı silinmedi, ileride bakılabilir.
 
