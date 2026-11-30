@@ -1,3 +1,10 @@
+.av-v2 {
+  /* The artwork continues to the lower panel edge, including its rounded corners. */
+  clip-path: inset(0 0 1% round 0 0 23% 23% / 0 0 15% 15%);
+}
+.avatar.with-pet.scene-held .av-clip:has(:is(.av-held-toycar, .av-held-kite)) {
+  clip-path: inset(0 2% 1% round 0 0 22% 22% / 0 0 15% 15%);
+}
 .av-v2 > img {
   position: absolute;
   inset: 0;
@@ -7,9 +14,10 @@
   user-select: none;
 }
 
-/* Only the isolated head/nose moves; the pet's feet and carrying hands stay put. */
+/* Reactions move the animal layers while the carrying hands stay put. */
 .av-v2-nod { animation: av-v2-nod 720ms ease-in-out both; }
 .av-v2-nose { animation: av-v2-nose 680ms ease-in-out both; }
+.av-v2-settle { animation: av-v2-settle 680ms ease-in-out both; }
 .avatar.scene-v2 .av-stage { animation: none; }
 @keyframes av-v2-nod {
   0%, 100% { transform: rotate(0); }
@@ -20,6 +28,9 @@
   0%, 100% { transform: scale(1); }
   20%, 56% { transform: translateY(calc(-1 * var(--av-nose-shift))) scale(1.1, .9); }
   38%, 74% { transform: scale(.95, 1.08); }
+}
+@keyframes av-v2-settle {
+  34%, 61% { transform: rotate(-1deg) scaleY(.985); }
 }
 @media (prefers-reduced-motion: reduce) {
   .av-v2 > img { animation: none !important; }

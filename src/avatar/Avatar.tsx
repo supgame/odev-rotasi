@@ -228,13 +228,13 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
 export function sceneOf(animal: string, eq: Equipped, sd: string, gender: Gender | null | undefined, frame: boolean, showPet: boolean, legacyPose = false) {
   const p = showPet ? petOf(animal, eq) : null
   const pose = p ? poseOf(eq, p.id) : 'side'
-  const cradle = p && pose === 'hug' ? cradleFor(p.id) : undefined
-  const item = frame && pose !== 'hug' ? heldKind(eq.held) : undefined
+  const pilot = p && !legacyPose ? poseV2For(p.id, pose, currentId(eq, 'clothes', sd, gender)) : undefined
+  // Kucak ve avuçta eller hayvanda. Eşya donatımı poz değişince yeniden görünür.
+  const item = frame && pose !== 'hug' && !pilot ? heldKind(eq.held) : undefined
   const held = item ? HELD_ART[item] : undefined
-  const pilot = p && !held && !legacyPose ? poseV2For(p.id, pose, currentId(eq, 'clothes', sd, gender)) : undefined
-  const contact = p && !held ? contactFor(p.id, pose) : undefined
-  // Kucakta iki kol hayvanda: alınmış Elimde eşyası kaybolmasın, kenarda yerde küçük durur.
-  const aside = frame && p && pose === 'hug' ? heldKind(eq.held) : undefined
+  const cradle = p && !pilot && pose === 'hug' ? cradleFor(p.id) : undefined
+  const contact = p && !held && !pilot ? contactFor(p.id, pose) : undefined
+  const aside = legacyPose && frame && p && pose === 'hug' ? heldKind(eq.held) : undefined
   return { p, pose, cradle, item, held, pilot, contact, aside }
 }
 

@@ -8,7 +8,7 @@ export interface HeldArt {
   size: number
   item: string
   hand: string
-  sleeve: string
+  sleeve?: string
   skinRef: number
   sleeveRef: number
   fixed?: string
@@ -29,4 +29,8 @@ export function heldKind(id?: string): HeldKind | undefined {
   return id?.startsWith('held_') && key && Object.hasOwn(art, key) ? key as HeldKind : undefined
 }
 
-export const HELD_ART: Record<HeldKind, HeldArt> = art
+/** Uçurtma eli panelin altından gelir. Eski kısa manşet bu pozda kullanılmaz. */
+export const HELD_ART: Record<HeldKind, HeldArt> = {
+  ...art,
+  kite: { ...art.kite, x: 0.15, y: 0.47, sleeve: undefined },
+}

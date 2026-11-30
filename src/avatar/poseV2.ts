@@ -2,9 +2,10 @@ import manifest from '../../public/av/pose/v2/manifest.json' with { type: 'json'
 import type { Part } from './render'
 import { registerClip } from './render'
 import { POSE_JAWS } from './poseV2Jaw'
+import { COMPANION_ACTIONS } from './companionContact'
 
 export interface PoseReaction {
-  type: 'nod' | 'nose'
+  type: 'nod' | 'nose' | 'settle'
   pivot: [number, number]
   label: string
   reply: string
@@ -19,7 +20,7 @@ interface PoseGarment {
   front?: string
   frontSkinMask?: string
   frontClothMask?: string
-  pet: string
+  pet?: string
   /** Actual animal hit target in full-scene 512px coordinates. */
   petRect?: [number, number, number, number]
   /** Head/nose removed from pet, placed here at its exact resting position. */
@@ -29,7 +30,8 @@ interface PoseGarment {
 
 interface PoseTemplate {
   animal: string
-  /** Existing persisted IDs without the pose_ prefix; rabbit uses hug. */
+  name: string
+  /** Existing persisted IDs without the pose_ prefix. */
   pose: string
   head: { scale: number; dx: number; dy: number; clip: string | string[] }
   garments: Record<string, PoseGarment>
@@ -49,7 +51,7 @@ function validTemplate(value: unknown): value is PoseTemplate {
   if (!value || typeof value !== 'object') return false
   const p = value as Partial<PoseTemplate>
   const h = p.head
-  return typeof p.animal === 'string' && typeof p.pose === 'string' && !!h && Number.isFinite(h.scale) && h.scale > 0 && Number.isFinite(h.dx) && Number.isFinite(h.dy)
+  return typeof p.name === 'string' && typeof p.animal === 'string' && typeof p.pose === 'string' && !!h && Number.isFinite(h.scale) && h.scale > 0 && Number.isFinite(h.dx) && Number.isFinite(h.dy)
     && (typeof h.clip === 'string' || Array.isArray(h.clip) && h.clip.every((c) => typeof c === 'string'))
     && validReaction(p.reaction) && !!p.garments && typeof p.garments === 'object'
     && Object.values(p.garments).every((g) => ['body', 'skinMask', 'clothMask', 'pet', 'detail'].every((key) => typeof g[key as keyof PoseGarment] === 'string')
@@ -58,11 +60,25 @@ function validTemplate(value: unknown): value is PoseTemplate {
       && (!g.reaction || validReaction(g.reaction)))
 }
 const templates: PoseTemplate[] = (manifest.poses as unknown[]).filter(validTemplate)
+const cradlePets: Readonly<Partial<Record<string, NonNullable<PoseGarment['petRect']>>>> = {
+  cat: [147, 278, 248, 207],
+  dog: [163, 294, 224, 195],
+  chick: [173, 305, 192, 172],
+}
 
 export function poseV2For(animal: string, pose: string, clothes: string | undefined): PoseV2Selection | undefined {
-  const template = templates.find((p) => p.animal === animal && p.pose === pose)
+  const petRect = pose === 'hug' ? cradlePets[animal] : undefined
+  const template = templates.find((p) => p.pose === pose && (p.animal === animal || (petRect && p.name === 'cradle')))
   const garment = clothes && template?.garments[clothes]
-  return template && garment ? { template, garment, reaction: garment.reaction ?? template.reaction } : undefined
+  if (!template || !garment) return undefined
+  const action = COMPANION_ACTIONS[animal]
+  if (!petRect || !action) return { template, garment, reaction: garment.reaction ?? template.reaction }
+
+  return {
+    template,
+    garment: { ...garment, pet: undefined, detail: `pose/v2/cradle-${animal}-pet.webp`, petRect },
+    reaction: { ...action, type: 'settle', pivot: [petRect[0] + petRect[2] / 2, petRect[1] + petRect[3]] },
+  }
 }
 
 function atHead(part: Part, head: PoseTemplate['head']): Part {
@@ -105,7 +121,7 @@ export function poseV2Parts(pose: PoseV2Selection, back: Part[], head: Part[], h
         return { ...transformed, clip: [...clips, ...headClips], clipId: jawId }
       }),
       ...hairFront.map(transform),
-      { src: art.pet },
+      ...(art.pet ? [{ src: art.pet }] : []),
     ],
     detail: [{ src: art.detail }],
     front: art.front ? [materials(art.front, art.frontSkinMask, art.frontClothMask)] : [],
