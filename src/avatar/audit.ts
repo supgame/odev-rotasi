@@ -114,6 +114,8 @@ export const KINDS: Record<string, string> = {
   'ten-yama': 'saçın olması gereken yerde ten: alın yaması veya açık alın şeridi',
   'kel-kafa': 'başlığın üst sınırındaki açıklıklardan görünen ten',
   'ince-cizgi': 'figürden dışarı taşan ince (1-2 px) yarı saydam yatay çizgi',
+  'sac-dikis': 'saçın içinde iki çizim arasında uzun yatay dikiş',
+  'sac-blok': 'saçın iki yanında düz alt kenarlı blok',
   'tepe': 'saç şapkanın üstünden çıkıyor',
   'sac-kanat': 'siperliğin çevresinden ayrı sivri saç parçaları taşıyor',
   'cerceve-kesik': 'parça sahne kutusunun üst/yan kenarında kesiliyor',
@@ -479,6 +481,29 @@ function flatHairBottom(a: Scan) {
   return best
 }
 
+/** Şapka eklenince saçın içinde beliren düz renk geçişi. Doğal tutam kenarlarını
+ * ve siperliğin kendisini dışarıda bırakmak için aynı satırı tabanla karşılaştır. */
+function hairSeam(a: Scan, baseline: Scan, hat: Uint8Array) {
+  const distance = (scan: Scan, p: number, q: number) =>
+    Math.abs(scan.kid[p * 4] - scan.kid[q * 4]) +
+    Math.abs(scan.kid[p * 4 + 1] - scan.kid[q * 4 + 1]) +
+    Math.abs(scan.kid[p * 4 + 2] - scan.kid[q * 4 + 2])
+  let best = 0
+  for (let y = 3; y < Z * 0.63; y++) {
+    let run = 0
+    for (let x = 0; x < Z; x++) {
+      const p = y * Z + x, above = p - Z, below = p + Z
+      const edge = a.owner[p] === a.kidIdx && a.hair[above] && a.hair[below]
+        && !hat[above] && !hat[below] && baseline.hair[above] && baseline.hair[below]
+        && distance(a, above, below) >= 28
+        && distance(a, above, below) - distance(baseline, above, below) >= 22
+      run = edge ? run + 1 : 0
+      best = Math.max(best, run)
+    }
+  }
+  return best
+}
+
 /** Birbiriyle birleşmeyen büyük saç uçları. Yuvarlak iki topuz tek başına alarm üretmez. */
 function hairTipCount(mask: Uint8Array) {
   const seen = new Uint8Array(mask.length)
@@ -674,13 +699,14 @@ export async function check(c: Combo, group: string): Promise<Result> {
   const f: Finding[] = []
   const m: Record<string, number> = {}
   const a = await scan(s, c.eq)
-  const sp = a?.sp ?? spOf(s, c.eq)
+  if (!a) throw new Error(`çocuk katmanı ölçülemedi: ${c.scene}`)
+  const sp = a.sp
   if (a) {
     const { owner, kidIdx, rgba, hair, skin, hat, layout } = a
     const vis = layout.visible
     const kidA = (q: number) => a.kid[q * 4 + 3]
-    const hatD = dilate(hat, 2)
     const hasHat = sp.kid.some(isHat)
+    const hatD = hasHat ? dilate(hat, 2) : hat
     // Taban: aynı birleşim şapkasız/gözlüksüz (aynı sahne ölçeği).
     const bEq: Equipped = { ...c.eq }
     delete bEq.hat; delete bEq.glasses
@@ -690,13 +716,21 @@ export async function check(c: Combo, group: string): Promise<Result> {
     const hairVis = (q: number) => hair[q] === 1 && owner[q] === kidIdx
     const outHair = (q: number) => q >= 0 && q < Z * Z && !hair[q] && !hatD[q] && vis[q] === 1 && (skin[q] === 1 || rgba[q * 4 + 3] < 40)
     const hairRows: [number, number] = [0, Math.round(Z * 0.875)]
-    const hc = straightRuns(hairVis, outHair, 5, hairRows)
+    const hc = b ? straightRuns(hairVis, outHair, 5, hairRows) : null
     const hcBase = b ? straightRuns((q) => b.hair[q] === 1 && b.owner[q] === b.kidIdx,
       (q) => q >= 0 && q < Z * Z && !b.hair[q] && !hatD[q] && vis[q] === 1 && (b.skin[q] === 1 || b.rgba[q * 4 + 3] < 40), 5, hairRows).score : 0
     const newEdge = b ? straightRuns(hairVis, (q) => outHair(q) && b.hair[q] === 1, 5, hairRows) : null
     const flat = flatHairBottom(a)
-    m.hairCut = hc.score; m.hairCutBase = hcBase; m.hairFlat = flat; m.hairCutBest = hc.best; m.hairNewEdge = newEdge?.best ?? 0
-    if (flat >= 12 || (hasHat && ((hc.score >= T.hairCut && hc.score - hcBase >= T.hairCutNew) || (newEdge?.best ?? 0) >= 9))) f.push({ kind: 'sac-kesik', value: Math.max(hc.score - hcBase, flat, newEdge?.best ?? 0), note: `saç ${hc.at} boyunca düz kesik (en uzun ${hc.best} px; şapkasız ${hcBase}; dış alt kenar ${flat})` })
+    m.hairCut = hc?.score ?? 0; m.hairCutBase = hcBase; m.hairFlat = flat; m.hairCutBest = hc?.best ?? 0; m.hairNewEdge = newEdge?.best ?? 0
+    if (flat >= 12) f.push({ kind: 'sac-blok', value: flat, note: `saçın iki yanında aynı sırada ${flat} px düz alt kenar` })
+    if (hc && ((hc.score >= T.hairCut && hc.score - hcBase >= T.hairCutNew) || (newEdge?.best ?? 0) >= 9)) {
+      f.push({ kind: 'sac-kesik', value: Math.max(hc.score - hcBase, newEdge?.best ?? 0), note: `saç ${hc.at} boyunca düz kesik (en uzun ${hc.best} px; şapkasız ${hcBase})` })
+    }
+    if (b) {
+      const seam = hairSeam(a, b, hat)
+      m.hairSeam = seam
+      if (seam >= 7) f.push({ kind: 'sac-dikis', value: seam, note: `saçın içinde şapkasızken bulunmayan ${seam} px yatay renk geçişi` })
+    }
 
     // 2) Şapkasızken saç ile kaplı olan ten. Başlığın üst konturu boyunca kalan
     // açıklıkları, siperliğin altındaki alın yamasından ayrı say.
@@ -733,7 +767,7 @@ export async function check(c: Combo, group: string): Promise<Result> {
       m.tenYama = patch
       m.scalp = scalp
       m.hatPoints = points
-      if (scalp >= 11 || (points >= 3 && patch >= T.tenYama)) {
+      if (scalp >= 11 || (points >= 4 && patch >= T.tenYama)) {
         f.push({ kind: 'kel-kafa', value: scalp || patch, note: `başlık çevresinde şapkasızken saçın kapladığı ${scalp || patch} pikselde kafa görünüyor` })
       } else if (patch >= T.tenYama) {
         f.push({ kind: 'ten-yama', value: patch, note: `şapkasızken saç olan ${patch} alın/şakak pikselinde ten görünüyor` })
@@ -748,7 +782,7 @@ export async function check(c: Combo, group: string): Promise<Result> {
       for (let y = 2; y < Z - 2; y++) { let run = 0; for (let x = 0; x <= Z; x++) { if (x < Z && thinF(y * Z + x)) run++; else { if (run >= 4) sc += run; run = 0 } } }
       return sc
     }
-    const ln = lineScore(thin)
+    const ln = b ? lineScore(thin) : 0
     const lnBase = b ? lineScore((q) => q >= 2 * Z && q < Z * Z - 2 * Z && (b.owner[q] < 0 || b.owner[q] === b.kidIdx) && b.kid[q * 4 + 3] > 2 && b.kid[q * 4 + 3] < 215 && b.kid[(q - 2 * Z) * 4 + 3] < 8 && b.kid[(q + 2 * Z) * 4 + 3] < 8 && vis[q] === 1) : 0
     m.line = ln - lnBase
     if (hasHat && ln - lnBase >= T.line) f.push({ kind: 'ince-cizgi', value: ln - lnBase, note: `${ln - lnBase} px ince yarı saydam çizgi` })

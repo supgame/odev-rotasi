@@ -1,26 +1,39 @@
 // #/denetim: şekli etkileyen bütün birleşimleri gruplar halinde çizer, otomatik kontrollerle şüphelileri işaretler.
 // Adres: #/denetim?g=G1&f=1&p=0  (g grup, f=1 yalnız şüpheliler, p sayfa). Başsız tarayıcı: window.__denetim.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar, sceneParts } from './Avatar'
 import { compose } from './render'
 import { BASE, GROUPS, KINDS, SCENES, check, checkMask, makeCombo, maskJobs, summarize, type Combo, type Result } from './audit'
 import type { Equipped } from '../data/types'
+import { ITEMS } from './catalog'
 import './denetim.css'
 
 const PAGE = 120
 const groupCounts = new Map(GROUPS.map((g) => [g.id, g.count ?? g.combos().length]))
 const jobs = maskJobs()
 const SC = new Map(SCENES.map((s) => [s.id, s]))
+const slots = new Map(ITEMS.map(({ id, slot }) => [id, slot]))
 const results = new Map<string, Result>()
 
-async function runGroup(id: string, onStep?: (done: number, total: number) => void) {
+interface AuditRange { start: number; end: number }
+
+async function runGroup(id: string, onStep?: (done: number, total: number) => void, range?: AuditRange) {
   if (id === 'G7') {
-    for (let i = 0; i < jobs.length; i++) { const r = await checkMask(jobs[i]); results.set('G7|' + r.key, r); onStep?.(i + 1, jobs.length) }
-    return [...results.values()].filter((r) => r.group === 'G7')
+    const selected = range ? jobs.slice(range.start, range.end) : jobs
+    for (const [i, job] of selected.entries()) {
+      const r = await checkMask(job).catch((error): Result => ({
+        key: job.key, group: id, label: job.label, scene: 'portre', mode: 'hata', eq: {},
+        findings: [{ kind: 'hata', value: 1, note: String(error) }],
+      }))
+      results.set('G7|' + r.key, r)
+      onStep?.(i + 1, selected.length)
+    }
+    return selected.map(({ key }) => results.get('G7|' + key)!)
   }
   const g = GROUPS.find((x) => x.id === id)
   if (!g) throw new Error(`Bilinmeyen denetim grubu: ${id}`)
-  const cs = g.combos()
+  const combos = g.combos()
+  const cs = range ? combos.slice(range.start, range.end) : combos
   for (let i = 0; i < cs.length; i++) {
     const r = await check(cs[i], id).catch((e) => ({ key: cs[i].key, group: id, label: cs[i].label, scene: cs[i].scene, mode: 'hata', eq: cs[i].eq, findings: [{ kind: 'hata', value: 1, note: String(e) }] }))
     results.set(id + '|' + r.key, r)
@@ -30,7 +43,7 @@ async function runGroup(id: string, onStep?: (done: number, total: number) => vo
   return cs.map((c) => results.get(id + '|' + c.key)!)
 }
 export interface ProbeInput { group?: string; scene?: string; eq?: Partial<Equipped>; label?: string; maskKey?: string }
-declare global { interface Window { __denetim?: { groups: unknown[]; run: (id: string) => Promise<Result[]>; results: () => Result[]; probe: (items: ProbeInput[]) => Promise<Result[]> } } }
+declare global { interface Window { __denetim?: { groups: unknown[]; run: (id: string, range?: AuditRange) => Promise<Result[]>; results: () => Result[]; probe: (items: ProbeInput[]) => Promise<Result[]> } } }
 async function probe(items: ProbeInput[]) {
   const found: Result[] = []
   for (const [i, item] of items.entries()) {
@@ -43,7 +56,10 @@ async function probe(items: ProbeInput[]) {
         if (!job) throw new Error(`G7 mask not found: ${item.maskKey ?? label}`)
         result = await checkMask(job)
       } else {
-        if (!item.scene) throw new Error(`scene required for ${label}`)
+        if (!item.scene || !SC.has(item.scene)) throw new Error(`Bilinmeyen sahne: ${item.scene ?? label}`)
+        for (const [slot, id] of Object.entries(item.eq ?? {})) {
+          if (id && slots.get(id) !== slot) throw new Error(`Bilinmeyen katalog değeri: ${slot}=${id}`)
+        }
         const combo = makeCombo(item.scene, { ...BASE, ...item.eq }, label)
         result = await check(combo, group)
       }
@@ -56,7 +72,7 @@ async function probe(items: ProbeInput[]) {
 }
 window.__denetim = {
   groups: [...GROUPS.map((g) => ({ id: g.id, name: g.name, axes: g.axes, count: groupCounts.get(g.id) ?? 0 })), { id: 'G7', name: 'Maskeler × renkler', axes: 'her maske × yuvanın bütün renkleri', count: jobs.length }],
-  run: (id: string) => runGroup(id),
+  run: (id: string, range?: AuditRange) => runGroup(id, undefined, range),
   results: () => [...results.values()],
   probe,
 }
@@ -121,11 +137,9 @@ export function Denetim() {
 
 function Grid() {
   const [q, setQ] = useState(params())
-  const [, bump] = useState(0)
+  const [snapshot, setSnapshot] = useState(() => new Map(results))
   const [progress, setProgress] = useState('')
   const [running, setRunning] = useState(false)
-  useEffect(() => { if (new URLSearchParams(location.hash.split('?')[1] ?? '').get('run') === '1') run() // eslint-disable-line react-hooks/exhaustive-deps
-  }, [])
   useEffect(() => {
     const f = () => setQ(params())
     addEventListener('hashchange', f)
@@ -133,37 +147,46 @@ function Grid() {
   }, [])
   const group = GROUPS.find((g) => g.id === q.g)
   const combos = useMemo(() => group?.combos() ?? [], [group])
-  const shown = combos.filter((c) => {
-    const r = results.get(q.g + '|' + c.key)
+  const shown = useMemo(() => combos.filter((c) => {
+    const r = snapshot.get(q.g + '|' + c.key)
     return (!q.f || r?.findings.length) && (!q.x || r?.findings.some((finding) => finding.kind === q.x)) && (!q.k || q.k.split('+').every((w) => c.label.includes(w)))
-  })
+  }), [combos, q.g, q.f, q.x, q.k, snapshot])
   const page = shown.slice(q.p * PAGE, (q.p + 1) * PAGE)
-  const run = async () => {
+  const run = useCallback(async () => {
     setRunning(true)
     try {
       await runGroup(q.g, (d, t) => setProgress(`${d}/${t}`))
       setProgress('Tarama bitti')
-      bump((x) => x + 1)
     } catch (error) {
       setProgress(String(error))
     } finally {
       setRunning(false)
+      setSnapshot(new Map(results))
     }
-  }
+  }, [q.g])
+  useEffect(() => {
+    if (new URLSearchParams(location.hash.split('?')[1] ?? '').get('run') !== '1') return
+    const timer = setTimeout(() => void run(), 0)
+    return () => clearTimeout(timer)
+  }, [run])
+  const allSummary = useMemo(() => {
+    const byGroup = new Map<string, Result[]>()
+    for (const r of snapshot.values()) {
+      if (!byGroup.has(r.group)) byGroup.set(r.group, [])
+      byGroup.get(r.group)!.push(r)
+    }
+    return [...GROUPS.map((g) => [g.id, g.name] as const), ['G7', 'Maskeler × renkler'] as const]
+      .map(([id, name]) => ({ id, name, ...summarize(byGroup.get(id) ?? []) }))
+  }, [snapshot])
   const summary = (id: string) => {
-    const rs = [...results.values()].filter((r) => r.group === id)
-    return rs.length ? `${rs.length - rs.filter((r) => r.findings.length).length} bulgusuz · ${rs.filter((r) => r.findings.length).length} şüpheli` : 'denetlenmedi'
+    const row = allSummary.find((item) => item.id === id)
+    return row?.total ? `${row.total - row.flagged} bulgusuz · ${row.flagged} şüpheli` : 'denetlenmedi'
   }
-  const allSummary = [...GROUPS.map((g) => [g.id, g.name] as const), ['G7', 'Maskeler × renkler'] as const]
-    .map(([id, name]) => {
-      const rs = [...results.values()].filter((r) => r.group === id)
-      return { id, name, ...summarize(rs) }
-    })
-  const masks = q.g === 'G7' ? [...results.values()].filter((r) => r.group === 'G7' && (!q.f || r.findings.length) && (!q.x || r.findings.some((finding) => finding.kind === q.x))) : []
+  const masks = q.g === 'G7' ? [...snapshot.values()].filter((r) => r.group === 'G7' && (!q.f || r.findings.length) && (!q.x || r.findings.some((finding) => finding.kind === q.x))) : []
   return (
     <div className="page wide denetim">
       <h1>Avatar denetimi</h1>
-      <p className="muted">Şekli değiştiren eksenler eksiksiz; renkler G7'de her maskede bir kez. Kırmızı kenar = otomatik kontrol şüpheli buldu.</p>
+      <p className="muted">Otomatik tarama olası kusurları işaretler. Görsel onay için kombinleri inceleyin. Kırmızı kenar şüpheli birleşimi gösterir.</p>
       <nav className="dn-groups">
         {[...GROUPS, { id: 'G7', name: 'Maskeler × renkler', axes: 'her maske × bütün renkler', combos: () => [] }].map((g) => (
           <button key={g.id} type="button" className={g.id === q.g ? 'on' : ''} onClick={() => go({ g: g.id, p: 0, x: '' })}>
@@ -192,7 +215,7 @@ function Grid() {
           {masks.map((r) => <tr key={r.key} className={r.findings.length ? 'dn-bad' : ''}><td>{r.label}</td><td>{r.findings.map((f) => `${f.kind}: ${f.note}`).join(' · ') || 'Bulgu yok'}</td></tr>)}
         </tbody></table>
       ) : (
-        <div className="dn-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${q.z + 10}px, 1fr))` }}>{page.map((c) => <Cell key={c.key} c={c} r={results.get(q.g + '|' + c.key)} raw={q.v === 'ham'} z={q.z} />)}</div>
+        <div className="dn-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${q.z + 10}px, 1fr))` }}>{page.map((c) => <Cell key={c.key} c={c} r={snapshot.get(q.g + '|' + c.key)} raw={q.v === 'ham'} z={q.z} />)}</div>
       )}
     </div>
   )
