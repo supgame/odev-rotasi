@@ -11,9 +11,9 @@
 import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Equipped } from '../data/types'
-import { ITEMS, MANIFEST } from './catalog'
+import { ITEMS, MANIFEST, SPECIES } from './catalog'
 import { compose, type Part } from './render'
-import { Avatar, sceneParts } from './Avatar'
+import { Avatar, availablePoses, sceneParts } from './Avatar'
 
 const ids = (slot: string) => ITEMS.filter((i) => i.slot === slot).map((i) => i.id)
 export const HAIRS = ids('hair')
@@ -34,7 +34,7 @@ export const HAT_SHAPES = ['', ...firstOfLayer('hat')]
 export const GLASS_SHAPES = ['', ...firstOfLayer('glasses')]
 
 export interface Scene { id: string; name: string; animal: string; pose: string; pet: boolean }
-export const SCENES: Scene[] = [
+const CLASS_SCENES: Scene[] = [
   { id: 'portre', name: 'Portre (hayvansız)', animal: 'fox', pose: 'pose_side', pet: false },
   { id: 'yan-normal', name: 'Yanımda · tilki', animal: 'fox', pose: 'pose_side', pet: true },
   { id: 'yan-uzun', name: 'Yanımda · zürafa (uzun)', animal: 'giraffe', pose: 'pose_side', pet: true },
@@ -48,6 +48,12 @@ export const SCENES: Scene[] = [
   { id: 'kucak-kopek', name: 'Kucak · köpek', animal: 'dog', pose: 'pose_hug', pet: true },
   { id: 'kucak-civciv', name: 'Kucak · civciv', animal: 'chick', pose: 'pose_hug', pet: true },
 ]
+const HELD_SCENES = SPECIES.flatMap(({ id, name }) => availablePoses(id).map((pose): Scene =>
+  CLASS_SCENES.find((s) => s.pet && s.animal === id && s.pose === pose) ?? {
+    id: `${pose}-${id}`, name: `${pose === 'pose_hug' ? 'Kucak' : 'Yanımda'} · ${name}`, animal: id, pose, pet: true,
+  },
+))
+export const SCENES = [...new Map([...CLASS_SCENES, ...HELD_SCENES].map((s) => [s.id, s])).values()]
 const SC = new Map(SCENES.map((s) => [s.id, s]))
 /** Saç × şapka için baş dönüşümü farklı olan sahneler. */
 const HEAD_SCENES = [
@@ -93,18 +99,20 @@ export const GROUPS: Group[] = [
     combos: () => HEAD_SCENES.flatMap((h) => HAIRS.flatMap((hair) => HAT_SHAPES.map((hat) => makeCombo(h.scene, { hair, hat, clothes: h.clothes }, `${h.name} · ${short(hair)} · ${short(hat)}`)))) },
   { id: 'G2', name: 'Saç × gözlük × şapka (biçimler)', axes: `${HAIRS.length} saç × ${GLASS_SHAPES.length} gözlük × ${HAT_SHAPES.length} şapka`,
     combos: () => HAIRS.flatMap((hair) => GLASS_SHAPES.flatMap((glasses) => HAT_SHAPES.map((hat) => makeCombo('portre', { hair, glasses, hat }, `${short(hair)} · ${short(glasses)} · ${short(hat)}`)))) },
-  { id: 'G3', name: 'Saç × kıyafet × poz/sahne (hayvan sınıfı)', axes: `${HAIRS.length} saç × ${CLOTHES.length} kıyafet × ${SCENES.length} sahne`,
-    combos: () => SCENES.flatMap((s) => CLOTHES.flatMap((clothes) => HAIRS.map((hair) => makeCombo(s.id, { hair, clothes }, `${s.name} · ${short(clothes)} · ${short(hair)}`)))) },
-  { id: 'G4', name: 'Elimde × kıyafet × poz/sahne', axes: `${HELDS.length} eşya × ${CLOTHES.length} kıyafet × ${SCENES.length} sahne`,
-    combos: () => SCENES.flatMap((s) => HELDS.flatMap((held) => CLOTHES.map((clothes) => makeCombo(s.id, { held, clothes }, `${s.name} · ${short(held)} · ${short(clothes)}`)))) },
-  { id: 'G4s', name: 'Elimde × saç × poz/sahne (kol ile saç/hayvan katmanı)', axes: `${HELDS.length} eşya × ${HAIRS.length} saç × ${SCENES.length} sahne`,
-    combos: () => SCENES.flatMap((s) => HELDS.flatMap((held) => HAIRS.map((hair) => makeCombo(s.id, { held, hair }, `${s.name} · ${short(held)} · ${short(hair)}`)))) },
+  { id: 'G3', name: 'Saç × kıyafet × poz/sahne (hayvan sınıfı)', axes: `${HAIRS.length} saç × ${CLOTHES.length} kıyafet × ${CLASS_SCENES.length} sahne`,
+    combos: () => CLASS_SCENES.flatMap((s) => CLOTHES.flatMap((clothes) => HAIRS.map((hair) => makeCombo(s.id, { hair, clothes }, `${s.name} · ${short(clothes)} · ${short(hair)}`)))) },
+  { id: 'G4', name: 'Elimde × kıyafet × poz/sahne', axes: `${HELDS.length} eşya × ${CLOTHES.length} kıyafet × ${CLASS_SCENES.length} sahne`,
+    combos: () => CLASS_SCENES.flatMap((s) => HELDS.flatMap((held) => CLOTHES.map((clothes) => makeCombo(s.id, { held, clothes }, `${s.name} · ${short(held)} · ${short(clothes)}`)))) },
+  { id: 'G4s', name: 'Elimde × saç × poz/sahne (kol ile saç/hayvan katmanı)', axes: `${HELDS.length} eşya × ${HAIRS.length} saç × ${CLASS_SCENES.length} sahne`,
+    combos: () => CLASS_SCENES.flatMap((s) => HELDS.flatMap((held) => HAIRS.map((hair) => makeCombo(s.id, { held, hair }, `${s.name} · ${short(held)} · ${short(hair)}`)))) },
+  { id: 'G4a', name: 'Elimde × bütün hayvanlar × geçerli poz', axes: `${HELDS.length} eşya × ${SPECIES.length} türün ${HELD_SCENES.length} hayvan–poz çifti`,
+    combos: () => HELD_SCENES.flatMap((s) => HELDS.map((held) => makeCombo(s.id, { held }, `${s.name} · ${short(held)}`))) },
   { id: 'G5', name: 'Yüz şekli × kulak × saç × şapka biçimi', axes: `${FSHAPES.length} yüz × ${EARS.length} kulak × ${HAIRS.length} saç × ${HAT_SHAPES.length} şapka`,
     combos: () => FSHAPES.flatMap((fshape) => EARS.flatMap((ears) => HAIRS.flatMap((hair) => HAT_SHAPES.map((hat) => makeCombo('portre', { fshape, ears, hair, hat }, `${short(fshape)} · ${short(ears)} · ${short(hair)} · ${short(hat)}`))))) },
   { id: 'G6', name: 'İfade × ağız × göz biçimi', axes: `${FACES.length} ifade × ${MOUTHS.length} ağız × ${ESHAPES.length} göz`,
     combos: () => FACES.flatMap((face) => MOUTHS.flatMap((mouth) => ESHAPES.map((eshape) => makeCombo('portre', { face, mouth, eshape }, `${short(face)} · ${short(mouth)} · ${short(eshape)}`)))) },
-  { id: 'G8', count: HAIRS.length * HAT_SHAPES.length * CLOTHES.length * SCENES.length, name: 'Saç × şapka biçimi × kıyafet × sahne/hayvan sınıfı', axes: `${HAIRS.length} saç × ${HAT_SHAPES.length} şapka × ${CLOTHES.length} kıyafet × ${SCENES.length} sahne`,
-    combos: () => SCENES.flatMap((s) => CLOTHES.flatMap((clothes) => HAIRS.flatMap((hair) => HAT_SHAPES.map((hat) => makeCombo(s.id, { hair, hat, clothes }, `${s.name} · ${short(clothes)} · ${short(hair)} · ${short(hat)}`))))) },
+  { id: 'G8', count: HAIRS.length * HAT_SHAPES.length * CLOTHES.length * CLASS_SCENES.length, name: 'Saç × şapka biçimi × kıyafet × sahne/hayvan sınıfı', axes: `${HAIRS.length} saç × ${HAT_SHAPES.length} şapka × ${CLOTHES.length} kıyafet × ${CLASS_SCENES.length} sahne`,
+    combos: () => CLASS_SCENES.flatMap((s) => CLOTHES.flatMap((clothes) => HAIRS.flatMap((hair) => HAT_SHAPES.map((hat) => makeCombo(s.id, { hair, hat, clothes }, `${s.name} · ${short(clothes)} · ${short(hair)} · ${short(hat)}`))))) },
 ]
 
 // ---- Bulgu sınıfları --------------------------------------------------------------------------
@@ -367,7 +375,8 @@ interface Scan {
   sp: SP; layout: Layout; kidIdx: number
   rgba: Uint8ClampedArray; owner: Int8Array
   kid: Uint8ClampedArray; hair: Uint8Array; skin: Uint8Array; kidSkin: Uint8Array; hat: Uint8Array
-  sleeve: Uint8Array; hand: Uint8Array; animal: Uint8Array | null
+  sleeve: Uint8Array; hand: Uint8Array; animal: Uint8Array | null; gripPixels: Uint8ClampedArray | null
+  altSkinParts: Part[]
 }
 const scans = new Map<string, Promise<Scan | null>>()
 function scan(s: Scene, eq: Equipped, stage?: number, need = { hair: true, skin: true }): Promise<Scan | null> {
@@ -389,16 +398,19 @@ async function doScan(s: Scene, eq: Equipped, forceStage: number | undefined, ne
   const kb = layout.layers[kidIdx]
   const k = forceStage ?? stageOf(sp.kid)
   const kidParts = withStage(sp.kid, k)
+  const alternateSkin = eq.skin === SKIN_ALT ? BASE.skin : SKIN_ALT
+  const alternateHair = eq.hcolor === HAIR_ALT ? BASE.hcolor : HAIR_ALT
   const alt = (patch: Equipped) => withStage(spOf(s, { ...eq, ...patch }).kid, k)
+  const altSkinParts = need.skin ? alt({ skin: alternateSkin }) : []
   const grip = gripOf(sp)
   const gi = layout.layers.findIndex((l) => l.kind === 'grip' || l.kind === 'contact')
   const [kid, kidH, kidS, hatPx, gripPx, gripS, sleevePx, handPx, animalPx] = await Promise.all([
     placeParts(kb, kidParts),
-    need.hair ? placeParts(kb, alt({ hcolor: HAIR_ALT })) : null,
-    need.skin ? placeParts(kb, alt({ skin: SKIN_ALT })) : null,
+    need.hair ? placeParts(kb, alt({ hcolor: alternateHair })) : null,
+    need.skin ? placeParts(kb, altSkinParts) : null,
     sp.kid.some(isHat) ? placeParts(kb, withStage(sp.kid.filter(isHat), k)) : null,
     grip && gi >= 0 ? placeParts(layout.layers[gi], grip) : null,
-    grip && gi >= 0 && need.skin ? placeParts(layout.layers[gi], gripOf(spOf(s, { ...eq, skin: SKIN_ALT }))!) : null,
+    grip && gi >= 0 && need.skin ? placeParts(layout.layers[gi], gripOf(spOf(s, { ...eq, skin: alternateSkin }))!) : null,
     sp.grip && gi >= 0 ? placeParts(layout.layers[gi], [sp.grip[0]]) : null,
     sp.grip && gi >= 0 ? placeParts(layout.layers[gi], [sp.grip[1]]) : null,
     sp.contact && gi >= 0 ? placeParts(layout.layers[gi], [{ src: sp.contact.pet }]) : null,
@@ -432,6 +444,8 @@ async function doScan(s: Scene, eq: Equipped, forceStage: number | undefined, ne
     sleeve: sleevePx ? alphaMask(sleevePx) : new Uint8Array(Z * Z),
     hand: handPx ? alphaMask(handPx) : new Uint8Array(Z * Z),
     animal: animalPx ? alphaMask(animalPx) : null,
+    gripPixels: gripPx,
+    altSkinParts,
   }
 }
 
@@ -518,7 +532,7 @@ function hairTipCount(mask: Uint8Array) {
         if (j >= 0 && mask[j] && !seen[j]) { seen[j] = 1; stack.push(j) }
       }
     }
-    if (area >= 20) count++
+    if (area >= 8) count++
   }
   return count
 }
@@ -537,13 +551,38 @@ function bodySkin(skin: Uint8Array) {
     }
     comps.push({ n, top, bot, cy: sy / n })
   }
-  if (!comps.length) return { face: 0, body: 0, jaw: 0 }
+  if (!comps.length) return { face: 0, body: 0, jaw: 0, faceTop: 0 }
   // Yüz: üst yarıda başlayan en büyük bileşen.
   const face = comps.filter((c) => c.top < Z * 0.6).sort((a, b) => b.n - a.n)[0] ?? comps.sort((a, b) => b.n - a.n)[0]
   const cut = face.bot - (face.bot - face.top) * 0.1
   let body = 0
   for (const c of comps) if (c !== face && c.cy > cut && c.n >= 6) body += c.n
-  return { face: face.n, body, jaw: face.bot }
+  return { face: face.n, body, jaw: face.bot, faceTop: face.top }
+}
+
+// Kucak/v2'de hayvan ayrı DOM katmanı değildir. Aynı kompoziti hayvan
+// parçası olmadan çizerek hayvanın örttüğü teni ölç.
+async function embeddedAnimalOverlap(a: Scan) {
+  const { sp } = a
+  const petPart = (p: Part) => sp.pilot
+    ? p.src === sp.pilot.garment.pet || p.src === sp.pilot.garment.detail
+    : p.src === sp.cradle?.src && p.clip === sp.cradle.contact
+  if (!sp.kid.some(petPart)) return { face: 0, arm: 0 }
+  const bare = withStage(sp.kid.filter((p) => !petPart(p)), stageOf(sp.kid))
+  const alt = withStage(a.altSkinParts.filter((p) => !petPart(p)), stageOf(sp.kid))
+  const box = a.layout.layers[a.kidIdx]
+  const [basePixels, altPixels] = await Promise.all([placeParts(box, bare), placeParts(box, alt)])
+  const skin = changed(basePixels, altPixels, 40)
+  const anatomy = bodySkin(skin)
+  const lowerFace = anatomy.jaw - (anatomy.jaw - anatomy.faceTop) * 0.25
+  let face = 0, arm = 0
+  for (let q = 0; q < skin.length; q++) {
+    if (!skin[q] || a.kidSkin[q]) continue
+    const y = Math.floor(q / Z)
+    if (y < lowerFace) face++
+    if (y > anatomy.jaw) arm++
+  }
+  return { face, arm }
 }
 
 const standingSleeves = new Map<string, Promise<{ coverage: number; color: number[] }>>()
@@ -585,10 +624,10 @@ const hex = (h: string) => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4),
 
 /** Eşikler (256 px sahne tuvalinde). Göz denetimi etiketleriyle ayarlandı: gelistirme/v3_denetim/kanit_A.mjs. */
 export const T = {
-  hairCut: 12, hairCutNew: 8, tenYama: 35, line: 4, top: 1500, frameCut: 6,
+  hairCut: 12, hairCutNew: 8, tenYama: 28, line: 4, top: 1500, frameCut: 6,
 }
 
-async function checkBody(a: Scan, eq: Equipped, f: Finding[], m: Record<string, number>) {
+async function checkBody(a: Scan, scene: Scene, eq: Equipped, f: Finding[], m: Record<string, number>) {
   const { sp, owner, kidIdx, kid, kidSkin, skin, hair, hat, sleeve, hand, animal, layout } = a
   const { panel, layers } = layout
   const gi = layers.findIndex((l) => l.kind === 'grip' || l.kind === 'contact')
@@ -615,7 +654,14 @@ async function checkBody(a: Scan, eq: Equipped, f: Finding[], m: Record<string, 
       const channel = q * 4
       difference += Math.hypot(a.rgba[channel] - standing.color[0], a.rgba[channel + 1] - standing.color[1], a.rgba[channel + 2] - standing.color[2])
     }
-    const posedRatio = gi < 0 ? anatomy.body / anatomy.face : visibleHand / Math.max(1, visibleHand + visibleSleeve)
+    let faceArea = anatomy.face
+    if (gi < 0 && eq.glasses) {
+      // Gözlük yüzün ten maskesini bölebilir. Bu, normal büyüklükteki elleri
+      // çıplak önkol gibi gösteren küçük bir payda üretir.
+      const uncovered = await scan(scene, { ...eq, glasses: undefined })
+      if (uncovered) faceArea = Math.max(faceArea, bodySkin(uncovered.kidSkin).face)
+    }
+    const posedRatio = gi < 0 ? anatomy.body / faceArea : visibleHand / Math.max(1, visibleHand + visibleSleeve)
     const colorGap = visibleHand ? difference / visibleHand : 0
     m.bareArm = Math.round(posedRatio * 1000) / 1000
     m.armColorGap = Math.round(colorGap)
@@ -648,6 +694,15 @@ async function checkBody(a: Scan, eq: Equipped, f: Finding[], m: Record<string, 
     if (outsideArm >= 22) f.push({ kind: 'cerceve-disi', value: outsideArm, note: `${outsideArm} px manşet panelin alt kenarının dışında` })
     if (overHair >= 45 || overFace >= 55) f.push({ kind: 'hayvan-katman', value: Math.max(overHair, overFace), note: `temas kolu saçın ${overHair} pikselini, hayvan yüzün ${overFace} pikselini kapatıyor` })
     Object.assign(m, { outsideArm, outsideDepth, overHair, overFace })
+  }
+
+  if (sp.cradle || sp.pilot) {
+    const overlap = await embeddedAnimalOverlap(a)
+    Object.assign(m, { embeddedOverFace: overlap.face, embeddedOverArm: overlap.arm })
+    if (!f.some(({ kind }) => kind === 'hayvan-katman') && (overlap.face >= 55 || overlap.arm >= 180)) {
+      f.push({ kind: 'hayvan-katman', value: Math.max(overlap.face, overlap.arm),
+        note: `hayvan kapatıyor: yüz ${overlap.face} px, kol/el ${overlap.arm} px` })
+    }
   }
 
   const item = layers.findIndex((l) => l.item)
@@ -786,6 +841,15 @@ export async function check(c: Combo, group: string): Promise<Result> {
     const lnBase = b ? lineScore((q) => q >= 2 * Z && q < Z * Z - 2 * Z && (b.owner[q] < 0 || b.owner[q] === b.kidIdx) && b.kid[q * 4 + 3] > 2 && b.kid[q * 4 + 3] < 215 && b.kid[(q - 2 * Z) * 4 + 3] < 8 && b.kid[(q + 2 * Z) * 4 + 3] < 8 && vis[q] === 1) : 0
     m.line = ln - lnBase
     if (hasHat && ln - lnBase >= T.line) f.push({ kind: 'ince-cizgi', value: ln - lnBase, note: `${ln - lnBase} px ince yarı saydam çizgi` })
+    const contactPixels = sp.contact && a.gripPixels
+    if (contactPixels) {
+      const alpha = (q: number) => contactPixels[q * 4 + 3]
+      const line = lineScore((q) => alpha(q) > 2 && alpha(q) < 215 && alpha(q - 2 * Z) < 8 && alpha(q + 2 * Z) < 8 && a.rgba[q * 4 + 3] < 215)
+      m.contactLine = line
+      if (line >= 8 && !f.some(({ kind }) => kind === 'ince-cizgi')) {
+        f.push({ kind: 'ince-cizgi', value: line, note: `temas katmanında ${line} px ince yarı saydam çizgi` })
+      }
+    }
 
     // 4) Saç şapkanın üstünden çıkıyor.
     if (hasHat) {
@@ -798,7 +862,7 @@ export async function check(c: Combo, group: string): Promise<Result> {
       if (n * 4 > T.top && !(VOLUME.has(c.eq.hair ?? '') && BRIMMED.has(sp.kid.find(isHat)?.src ?? ''))) f.push({ kind: 'tepe', value: n * 4, note: 'saç şapkanın üstünden çıkıyor' })
       const tipCount = BRIMMED.has(sp.kid.find(isHat)?.src ?? '') ? hairTipCount(tips) : 0
       m.hairTips = tipCount
-      if (tipCount >= 3) f.push({ kind: 'sac-kanat', value: tipCount, note: `${tipCount} ayrı saç ucu siperliğin üstünden taşıyor` })
+      if (tipCount >= 3 && n * 4 < T.top) f.push({ kind: 'sac-kanat', value: tipCount, note: `${tipCount} ayrı saç ucu siperliğin üstünden taşıyor` })
     }
 
     // 5) Sahne kutusunun üst/yan kenarında kesilen çocuk katmanı (baş hizası).
@@ -812,7 +876,7 @@ export async function check(c: Combo, group: string): Promise<Result> {
     m.frameCut = fc
     if (fc >= T.frameCut) f.push({ kind: 'cerceve-kesik', value: fc, note: `${fc} px boyunca sahne kenarında kesik` })
 
-    await checkBody(a, c.eq, f, m)
+    await checkBody(a, s, c.eq, f, m)
   }
   if (c.eq.held && s.pose === 'pose_hug' && s.pet && !sp.aside) f.push({ kind: 'gizli', value: 1, note: 'Kucağımda seçiliyken Elimde eşyası görünmüyor' })
   if (c.eq.held && !sp.held && !(s.pose === 'pose_hug' && s.pet)) f.push({ kind: 'gizli', value: 1, note: 'Elimde eşyası çizilmedi' })

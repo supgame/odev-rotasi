@@ -14,10 +14,16 @@ const jobs = maskJobs()
 const SC = new Map(SCENES.map((s) => [s.id, s]))
 const slots = new Map(ITEMS.map(({ id, slot }) => [id, slot]))
 const results = new Map<string, Result>()
+const batch = new URLSearchParams(location.hash.split('?')[1]).get('batch') === '1'
 
 interface AuditRange { start: number; end: number }
 
 async function runGroup(id: string, onStep?: (done: number, total: number) => void, range?: AuditRange) {
+  const collect = (r: Result) => {
+    if (!batch) results.set(id + '|' + r.key, r)
+    return r
+  }
+  const found: Result[] = []
   if (id === 'G7') {
     const selected = range ? jobs.slice(range.start, range.end) : jobs
     for (const [i, job] of selected.entries()) {
@@ -25,10 +31,10 @@ async function runGroup(id: string, onStep?: (done: number, total: number) => vo
         key: job.key, group: id, label: job.label, scene: 'portre', mode: 'hata', eq: {},
         findings: [{ kind: 'hata', value: 1, note: String(error) }],
       }))
-      results.set('G7|' + r.key, r)
+      found.push(collect(r))
       onStep?.(i + 1, selected.length)
     }
-    return selected.map(({ key }) => results.get('G7|' + key)!)
+    return found
   }
   const g = GROUPS.find((x) => x.id === id)
   if (!g) throw new Error(`Bilinmeyen denetim grubu: ${id}`)
@@ -36,11 +42,11 @@ async function runGroup(id: string, onStep?: (done: number, total: number) => vo
   const cs = range ? combos.slice(range.start, range.end) : combos
   for (let i = 0; i < cs.length; i++) {
     const r = await check(cs[i], id).catch((e) => ({ key: cs[i].key, group: id, label: cs[i].label, scene: cs[i].scene, mode: 'hata', eq: cs[i].eq, findings: [{ kind: 'hata', value: 1, note: String(e) }] }))
-    results.set(id + '|' + r.key, r)
+    found.push(collect(r))
     if (i % 8 === 7) { onStep?.(i + 1, cs.length); await new Promise((ok) => setTimeout(ok)) }
   }
   onStep?.(cs.length, cs.length)
-  return cs.map((c) => results.get(id + '|' + c.key)!)
+  return found
 }
 export interface ProbeInput { group?: string; scene?: string; eq?: Partial<Equipped>; label?: string; maskKey?: string }
 declare global { interface Window { __denetim?: { groups: unknown[]; run: (id: string, range?: AuditRange) => Promise<Result[]>; results: () => Result[]; probe: (items: ProbeInput[]) => Promise<Result[]> } } }
@@ -112,7 +118,7 @@ function Cell({ c, r, raw, z }: { c: Combo; r?: Result; raw: boolean; z: number 
   const s = SC.get(c.scene)!
   const bad = !!r?.findings.length
   return (
-    <div className={`dn-cell${bad ? ' dn-bad' : r ? ' dn-ok' : ''}`} data-key={c.key} style={{ ['--z' as string]: z + 'px' }}>
+    <div className={`dn-cell${bad ? ' dn-bad' : ''}`} data-key={c.key} style={{ ['--z' as string]: z + 'px' }}>
       <Lazy>{raw ? <Raw c={c} /> : <Avatar animal={s.animal} equipped={c.eq} seed="denetim" size={z} pet={s.pet} alive={false} />}</Lazy>
       <span className="dn-label">{c.label}</span>
       {r && <span className="dn-mode">{r.mode}</span>}

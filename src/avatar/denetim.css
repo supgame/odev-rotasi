@@ -5,7 +5,6 @@
 .denetim .dn-bar { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; margin: .5rem 0 .8rem; }
 .denetim .dn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .4rem; }
 .denetim .dn-cell { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .3rem; background: #fff; border: 2px solid #ccc; border-radius: 10px; font-size: .7rem; text-align: center; }
-.denetim .dn-cell.dn-ok { border-color: #8bc48a; }
 .denetim .dn-cell.dn-bad { border-color: #e03131; background: #fff5f5; }
 .denetim .dn-slot { width: var(--z, 190px); height: var(--z, 190px); }
 .denetim .dn-label { font-weight: 600; }

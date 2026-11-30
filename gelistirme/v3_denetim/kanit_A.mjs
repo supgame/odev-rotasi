@@ -23,7 +23,21 @@ for (const [hair, hat, ref] of [
   ['hair_bangs_long', 'hat_cowboy_black', 'G2G5G6G7/G2_uzun_sac_kovboy_kep_duz_kesik_basamak.jpg'],
   ['hair_headscarf', 'hat_cap_red', 'G2G5G6G7/G2_basortusu_sapka_duz_kesik_acik_alin.jpg'],
   ['hair_wavy_long', 'hat_cowboy_brown', 'G2G5G6G7/G2_uzun_saclar_sapka_altinda_ozet.jpg'],
-]) add('sac-kesik', 'portre', { hair, hat }, `${hair} + ${hat}`, ref)
+]) {
+  add('sac-kesik', 'portre', { hair, hat }, `${hair} + ${hat}`, ref)
+  fixtures.at(-1).edge = 'x'
+}
+
+for (const [scene, hair, hat, clothes, ref] of [
+  ['portre', 'hair_side_part', 'hat_crown', 'clothes_tshirt', 'G1/BOZUK_tac_side_part_portre.png'],
+  ['kucak-tavsan', 'hair_bob', 'hat_cowboy_brown', 'clothes_blazer', 'G1/BOZUK_kovboy_bob_kucakeski.png'],
+  ['kucak-tavsan', 'hair_braids', 'hat_cowboy_brown', 'clothes_blazer', 'G1/BOZUK_kovboy_bob_kucakeski.png'],
+  ['kucak-tavsan', 'hair_wavy_long', 'hat_cap_red', 'clothes_hoodie', 'G1/BOZUK_uzunsac_cizgi_kucakv2_wavy_cap.png'],
+  ['portre', 'hair_wavy_long', 'hat_pilot', 'clothes_tshirt', 'G2G5G6G7/G2_uzun_saclar_sapka_altinda_ozet.jpg'],
+]) {
+  add('sac-kesik', scene, { hair, hat, clothes }, `${scene} + ${hair} + ${hat}`, ref)
+  fixtures.at(-1).edge = 'y'
+}
 
 for (const [hair, hat, ref] of [
   ['hair_bob', 'hat_cowboy_brown', 'G2G5G6G7/G2_uzun_sac_kovboy_kep_duz_kesik_basamak.jpg'],
@@ -64,6 +78,16 @@ for (const [hat, ref] of [
   ['hat_pirate', 'G2G5G6G7/G2_afro_korsan_kep_dikis_tac.jpg'],
   ['hat_wizard_purple', 'G2G5G6G7/G2_afro_siperlik_dikis_ve_duz_alt_kenar.jpg'],
 ]) add('sac-dikis', 'portre', { hair: 'hair_afro', hat }, hat, ref)
+
+for (const [scene, hat] of [
+  ['portre', 'hat_wizard_purple'],
+  ['portre', 'hat_bucket_turquoise'],
+  ['portre', 'hat_bucket_pink'],
+  ['avuc-civciv', 'hat_wizard_purple'],
+  ['kucak-tavsan', 'hat_wizard_purple'],
+]) {
+  add('sac-kanat', scene, { hair: 'hair_spiky', hat }, `${scene} + ${hat}`, 'G1/SUPHE_spiky_buyucu_portre.png')
+}
 
 // Gövde ve kol örnekleri, eski kucak / avuç çizimleri ve temas pozları.
 for (const [scene, clothes, ref] of [
@@ -117,6 +141,7 @@ for (const [scene, hair, ref] of [
   ['temas-kedi', 'hair_headscarf', 'G3G4/bozuk_G3_temas_kedi_uzun_kol_ciplak_kol_saci_kesiyor.jpg'],
   ['temas-kopek', 'hair_wavy_long', 'G3G4/bozuk_G3_temas_kopek_yapistirma_kol_ciplak_onkol.jpg'],
 ]) add('hayvan-katman', scene, { hair }, `${scene} + ${hair}`, ref)
+add('hayvan-katman', 'kucak-civciv', {}, 'civciv çeneyi örtüyor', 'G3G4/bozuk_G3_kucak_civciv_kisa_kol_uzun_giyside.jpg')
 
 // Kucak dışı tahta araba kolunun panelden çıkması ve kucağa alınan uçurtmanın
 // ipinin havada kesilmesi ayrı kanıt sınıflarıdır.
@@ -176,7 +201,7 @@ const directory = mkdtempSync(join(tmpdir(), 'akisA-kanit-'))
 const resultFile = join(directory, 'results.json')
 const expression = `window.__denetim.probe(${JSON.stringify(testFixtures)})`
 const cfg = {
-  url: `http://localhost:${port}/#/denetim?g=G0&batch=1`, w: 1200, h: 900, flags: [],
+  url: `http://localhost:${port}/#/denetim?g=G0&batch=1`, w: 1200, h: 900, flags: ['--disable-gpu'],
   steps: [{ until: '!!window.__denetim?.probe', timeout: 120000 }, { js: expression, save: resultFile }],
 }
 let results
@@ -193,9 +218,12 @@ for (const [i, result] of results.entries()) {
   if (error) throw new Error(`${fixtures[i].label}: ${error.note}`)
 }
 const rows = fixtures.map((fixture, i) => {
-  const result = results[i]
-  const kinds = result?.findings?.map((finding) => finding.kind) ?? []
-  return { ...fixture, findings: kinds, metrics: result?.m, caught: fixture.expected ? kinds.includes(fixture.expected) : kinds.length > 0 }
+  const { findings: details, m: metrics } = results[i]
+  const findings = details.map(({ kind }) => kind)
+  const caught = fixture.expected
+    ? details.some(({ kind, note }) => kind === fixture.expected && (!fixture.edge || note.startsWith(`saç ${fixture.edge}`)))
+    : findings.length > 0
+  return { ...fixture, findings, details, metrics, caught }
 })
 const summary = {}
 for (const row of rows) {

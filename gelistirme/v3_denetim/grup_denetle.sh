@@ -1,75 +1,74 @@
 #!/bin/bash
-# PORT=5213 [AUDIT_JOBS=3] ./grup_denetle.sh <grup> <out.json>
+# PORT=5213 ./grup_denetle.sh <grup> <out.json>
+# PORT=5213 ./grup_denetle.sh ALL <çıktı-dizini>
 set -euo pipefail
 
 if [[ $# != 2 ]]; then
-  echo "Kullanım: PORT=5213 $0 <grup> <out.json>" >&2
+  echo "Kullanım: PORT=5213 $0 <grup> <out.json> veya ALL <çıktı-dizini>" >&2
   exit 2
 fi
 
 script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 node --input-type=module - "${PORT:-5207}" "$1" "$2" "$script_dir/olc.mjs" <<'NODE'
-import { execFile } from 'node:child_process'
-import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { promisify } from 'node:util'
+import { mkdirSync, renameSync, rmSync, openSync, closeSync, writeSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { setTimeout as sleep } from 'node:timers/promises'
 
-const [port, group, path, browserScript] = process.argv.slice(2)
-const workers = Number(process.env.AUDIT_JOBS ?? (group === 'G8' ? 3 : 1))
-if (!Number.isSafeInteger(workers) || workers < 1) throw new Error('AUDIT_JOBS pozitif bir tam sayı olmalı')
+const [port, requested, path, browserScript] = process.argv.slice(2)
+const { withChrome } = await import(pathToFileURL(browserScript))
+const cfg = { url: `http://localhost:${port}/#/denetim?batch=1`, w: 1200, h: 900, flags: ['--disable-gpu'] }
 const output = resolve(path)
-const pending = output + '.tmp-' + process.pid
-const planned = `window.__denetim.groups.find(({ id }) => id === ${JSON.stringify(group)})?.count`
-const runBrowser = promisify(execFile)
-async function scan(worker) {
-  const part = pending + '.' + worker
-  const config = {
-    url: `http://localhost:${port}/#/denetim?g=${encodeURIComponent(group)}&batch=1`,
-    w: 1200, h: 900, flags: [],
-    steps: [
-      { until: '!!window.__denetim' },
-      { js: `(async () => {
-        const expected = ${planned}
-        if (expected === undefined) throw new Error('Bilinmeyen denetim grubu')
-        const start = Math.floor(expected * ${worker} / ${workers})
-        const end = Math.floor(expected * ${worker + 1} / ${workers})
-        const results = await window.__denetim.run(${JSON.stringify(group)}, { start, end })
-        if (results.length !== end - start) throw new Error('Eksik grup sonucu')
-        return { expected, results }
-      })()`, save: part },
-    ],
+const chunkSize = 192
+const all = requested === 'ALL'
+if (all) mkdirSync(output, { recursive: true })
+
+await withChrome(cfg, async ({ ev }) => {
+  let groups
+  const deadline = Date.now() + 30000
+  while (!groups && Date.now() < deadline) {
+    groups = await ev('window.__denetim?.groups')
+    if (!groups) await sleep(150)
   }
-  try {
-    await runBrowser(process.execPath, [browserScript, JSON.stringify(config)])
-    const data = JSON.parse(readFileSync(part, 'utf8'))
-    if (workers > 1) console.error(`${group}: bölüm ${worker + 1}/${workers}, ${data.results.length} birleşim`)
-    return data
-  } finally {
-    rmSync(part, { force: true })
+  if (!groups) throw new Error('Denetim sayfası açılmadı')
+  const selected = all ? groups : groups.filter(({ id }) => id === requested)
+  if (!selected.length) throw new Error(`Bilinmeyen denetim grubu: ${requested}`)
+
+  for (const { id: group, count: total } of selected) {
+    const target = all ? join(output, group + '.json') : output
+    const pending = target + '.tmp-' + process.pid
+    const started = performance.now()
+    const keys = new Set()
+    const byKind = {}
+    let flagged = 0
+    try {
+      const file = openSync(pending, 'wx')
+      try {
+        writeSync(file, '[')
+        for (let start = 0; start < total; start += chunkSize) {
+          const end = Math.min(start + chunkSize, total)
+          const results = await ev(`window.__denetim.run(${JSON.stringify(group)}, {start: ${start}, end: ${end}})`)
+          if (results.length !== end - start) throw new Error(`${group}: ${start}–${end} aralığında eksik sonuç`)
+          for (const result of results) {
+            const { key, findings } = result
+            if (keys.has(key)) throw new Error(`${group}: yinelenen birleşim: ${key}`)
+            writeSync(file, (keys.size ? ',\n' : '\n') + JSON.stringify(result))
+            keys.add(key)
+            if (findings.length) flagged++
+            for (const kind of new Set(findings.map(({ kind }) => kind))) byKind[kind] = (byKind[kind] ?? 0) + 1
+          }
+          if (end === total || end % (chunkSize * 8) === 0) console.error(`${group}: ${end}/${total}`)
+        }
+        writeSync(file, '\n]\n')
+      } finally {
+        closeSync(file)
+      }
+      renameSync(pending, target)
+      console.log(JSON.stringify({ group, total, flagged, byKind, seconds: Math.round((performance.now() - started) / 1000) }))
+      if (byKind.hata) process.exitCode = 1
+    } finally {
+      rmSync(pending, { force: true })
+    }
   }
-}
-const start = performance.now()
-try {
-  const scans = await Promise.allSettled(Array.from({ length: workers }, (_, i) => scan(i)))
-  const parts = scans.map((scan) => {
-    if (scan.status === 'rejected') throw scan.reason
-    return scan.value
-  })
-  const results = parts.flatMap(({ results }) => results)
-  if (parts.some(({ expected }) => expected !== results.length) || new Set(results.map(({ key }) => key)).size !== results.length) {
-    throw new Error('Grup sonucu eksik veya yinelenen birleşim içeriyor')
-  }
-  const byKind = {}
-  let flagged = 0
-  for (const { findings } of results) {
-    if (findings.length) flagged++
-    for (const kind of new Set(findings.map(({ kind }) => kind))) byKind[kind] = (byKind[kind] ?? 0) + 1
-  }
-  writeFileSync(pending, JSON.stringify(results))
-  renameSync(pending, output)
-  console.log(JSON.stringify({ group, total: results.length, flagged, byKind, seconds: Math.round((performance.now() - start) / 1000) }))
-  if (byKind.hata) process.exitCode = 1
-} finally {
-  rmSync(pending, { force: true })
-}
+})
 NODE
