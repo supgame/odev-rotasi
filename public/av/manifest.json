@@ -339,8 +339,8 @@
           "ref": {
             "front": 67.3015,
             "frontUnderHat": 34.218,
-            "fillUnderHat": 14.26,
-            "fill": 14.26
+            "fillUnderHat": 67.3015,
+            "fill": 67.3015
           },
           "fit": {
             "brim": "puff",

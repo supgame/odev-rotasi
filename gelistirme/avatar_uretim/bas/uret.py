@@ -47,7 +47,7 @@ SLOPE = 1.25     # şapka genişliğinin dışında oturma çizgisi dışa doğr
 #   tuck : oturma çizgisinin üstü silinir (şapkanın içinde kalır), altı tam.
 #   puff : hiçbir şey silinmez; şapkanın tepesinden çıkmasın diye dikeyde sıkıştırılır (yanlardan taşar).
 #   cover: örtü (başörtüsü); hiç dokunulmaz, şapka üstüne oturur.
-# fill_reach: dolgu (yüz arkası saç) ön saçtan bu kadar pikselden uzağa taşmaz (yanakta düz kesik blok kalmasın).
+# fill_reach: yanaktaki dolgunun ön saçın alt hattından ne kadar aşağı uzayabileceği.
 SAC = {
     'short': dict(brim='tuck', wrap='tuck'),
     'ponytail': dict(brim='tuck', wrap='tuck'),
@@ -139,11 +139,10 @@ def save_alpha(im_l, path):
 
 
 def fill_fit(hair, reach):
-    """Dolgu (yüz arkası saç) ön saçın sütun sütun alt sınırını (+reach px) geçmesin: yanakta düz kesik blok yerine
-    saçın kendi alt hattıyla biter, saçla yüz arasında da delik kalmaz."""
-    src = Image.open(AV / f'hair/{hair}_fill.webp').convert('RGBA')
-    msk = Image.open(AV / f'hair/{hair}_fill_mask.webp').convert('RGB')
-    front = alpha(f'hair/{hair}_front.webp') > 0.5
+    """Yanağın boşluğunu, ön saçın yakındaki dokusuyla doldur."""
+    front_rgba = np.asarray(Image.open(AV / f'hair/{hair}_front.webp').convert('RGBA'))
+    front_mask = np.asarray(Image.open(AV / f'hair/{hair}_front_mask.webp').convert('RGB'))
+    front = front_rgba[..., 3] > 127
     bottom = np.array([np.where(front[:, x])[0][-1] if front[:, x].any() else -1 for x in range(N)])
     # Kıvırcık uçların alt hattı yüze doğru yuvarlak bir kavisle uzansın (parabolik gri genişletme): uçla kulak arasında
     # ne delik ne de düz kesik kalır.
@@ -152,12 +151,21 @@ def fill_fit(hair, reach):
     yy = np.arange(N)[:, None]
     near = yy <= bottom[None, :] + reach
     keep = np.asarray(Image.fromarray((near * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
-    a = np.asarray(src, np.float32)
-    a[..., 3] *= keep
-    out = Image.fromarray(a.astype(np.uint8), 'RGBA')
-    out.save(AV / f'hair/{hair}_fill_fit.webp', lossless=True)
-    m = np.asarray(msk, np.float32) * keep[..., None]
-    Image.fromarray(m.astype(np.uint8), 'RGB').save(AV / f'hair/{hair}_fill_fit_mask.webp', lossless=True)
+    # Örtüşen kıvrımı içe ve aşağı al. Kaynak sınırının dışına denk gelen
+    # piksellerde, en yakın opak pikselin rengini ve boya maskesini kullan.
+    sample_y, sample_x = ndimage.distance_transform_edt(
+        front_rgba[..., 3] < 240, return_distances=False, return_indices=True,
+    )
+    y = np.maximum(0, np.arange(N)[:, None] - 12)
+    x = np.arange(N)
+    x = np.clip(x + np.where(x < N / 2, -24, 24), 0, N - 1)
+    source = (sample_y[y, x], sample_x[y, x])
+    rgba = front_rgba[source].copy()
+    rgba[..., 3] = (alpha(f'hair/{hair}_fill.webp') * keep * 255).round().astype(np.uint8)
+    rgba[rgba[..., 3] == 0] = 0
+    Image.fromarray(rgba, 'RGBA').save(AV / f'hair/{hair}_fill_fit.webp', lossless=True)
+    mask = np.where(rgba[..., 3, None] > 0, front_mask[source], 0)
+    Image.fromarray(mask, 'RGB').save(AV / f'hair/{hair}_fill_fit_mask.webp', lossless=True)
     return f'hair/{hair}_fill_fit.webp', f'hair/{hair}_fill_fit_mask.webp'
 
 
@@ -195,6 +203,7 @@ def main():
             for k in ('fill', 'fillUnderHat'):
                 it['layers'][k] = src
                 it['mask'][k] = mask
+                it['ref'][k] = it['ref']['front']
         it['fit'] = fit
     text = json.dumps(man, ensure_ascii=False, indent=2)
     # Tepe profilleri tek satırda kalsın.
