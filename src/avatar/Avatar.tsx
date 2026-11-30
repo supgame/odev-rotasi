@@ -4,6 +4,7 @@ import type { Equipped, Gender } from '../data/types'
 import { BG } from './bg'
 import { ITEMS, MANIFEST, SPECIES, fx, type CatalogItem, type ItemSlot, type Raw, type Species } from './catalog'
 import { compose, composed, type Part } from './render'
+import { headParts, headTop } from './head'
 import { cradleFor, cradleParts, type CradleShape } from './companionCradle'
 import { COMPANION_ACTIONS, clothColor, contactFor, contactParts, gripParts } from './companionContact'
 import { HELD_ACTION, HELD_ART, heldKind } from './held'
@@ -100,46 +101,11 @@ export const poseOf = (eq: Equipped, petId: string) => {
   return chosen.slice('pose_'.length)
 }
 
-const floorHat = (p: Part | null): Part | null => {
-  if (p?.src === 'hat/crown.webp') return { ...p, scale: 0.85, dy: -24 }
-  if (p?.src === 'hat/pirate.webp' || p?.src === 'hat/cowboy.webp') return { ...p, dy: -13 }
-  return p
-}
-
-const BRIMMED_HATS = new Set(['hat/cap.webp', 'hat/bucket.webp', 'hat/cowboy.webp', 'hat/pirate.webp', 'hat/wizard.webp'])
-const VOLUME_HAIR: Partial<Record<string, number>> = {
-  hair_afro: 0.76, hair_bun: 0.78, hair_spiky: 0.84, hair_space_buns: 0.92, hair_curly: 0.96,
-}
-const AFRO_CAP = { scale: 1.12, dy: -8 }
-// These styles cover the original ears; their restored locks form one continuous silhouette.
-const COVERED_EARS = new Set(['hair_straight_long', 'hair_bob', 'hair_wavy_long', 'hair_bangs_long', 'hair_braids', 'hair_headscarf'])
-const HAT_HAIR_JOIN = 190
-const WHOLE_UNDER_HAT = new Set(['hair_afro'])
-// Şapka altı çizimi katılma satırında aniden genişleyen uzun saçlar: dış uçları [sol, sağ] (512 px kaynak).
-// Alt parçanın dış köşesi yuvarlanır; yoksa şapkanın iki yanında köşeli basamak kalıyordu (#/denetim G1s).
-const TAPER: Partial<Record<string, [number, number]>> = {
-  hair_straight_long: [142, 369], hair_bob: [132, 378], hair_braids: [139, 371], hair_wavy_long: [124, 386], hair_bangs_long: [142, 368],
-}
-function taper([l, r]: [number, number]) {
-  const j = HAT_HAIR_JOIN, inL = 158, inR = 353
-  const rl = Math.round((inL - l) * 1.6 + 8), rr = Math.round((r - inR) * 1.6 + 8)
-  return `M0 512V${j + rl}H${l - 2}Q${l - 2} ${j} ${inL} ${j - 2}H${inR}Q${r + 2} ${j} ${r + 2} ${j + rr}H512V512Z`
-}
-// Şapka çizimlerinin kaynak tuvalindeki en üst dolu satırı: sahne başı büyütülünce tepe tuvalden çıkmasın.
-const HAT_TOP: Partial<Record<string, number>> = {
-  'hat/cap.webp': 48, 'hat/pom.webp': 37, 'hat/earflap.webp': 43, 'hat/cat.webp': 47, 'hat/bucket.webp': 56, 'hat/cowboy.webp': 49,
-  'hat/wizard.webp': 7, 'hat/pirate.webp': 31, 'hat/crown.webp': 30, 'hat/pilot.webp': 80, 'hat/bear.webp': 72,
-  // Saçın tepesi de (afro, topuz, diken) şapkasız sahnede kesilmesin.
-  'hair/afro_front.webp': 20, 'hair/bun_front.webp': 29, 'hair/spiky_front.webp': 56, 'hair/space_buns_front.webp': 73,
-  'hair/side_part_front.webp': 77, 'hair/bob_front.webp': 80, 'hair/curly_front.webp': 86, 'hair/short_front.webp': 87,
-  'hair/straight_long_front.webp': 89, 'hair/bangs_long_front.webp': 90, 'hair/braids_front.webp': 90, 'hair/headscarf_front.webp': 90,
-  'hair/wavy_long_front.webp': 90, 'hair/ponytail_front.webp': 92,
-}
 /** Şapka tepesi tuvalin dışına çıkıyorsa sahnenin alt-ortaya sabit küçültme oranı. */
 export function stageFor(parts: Part[]): number | undefined {
   let top = Infinity
   for (const p of parts) {
-    const t = HAT_TOP[p.src]
+    const t = headTop(p)
     if (t === undefined || (p.sourceRows && p.sourceRows[0] > t)) continue
     const S = p.scaleY ?? p.scale ?? 1
     top = Math.min(top, (512 - 512 * S) / 2 + (p.dy ?? 0) + t * S)
@@ -168,11 +134,8 @@ function fitPilot(p: ReturnType<typeof poseV2Parts>): Pilot {
 export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleShape, g?: Gender | null, pilot?: PoseV2Selection): Layers {
   const skin = pick(eq, 'skin', seed, g)?.raw.color as string | undefined
   const hairItem = pick(eq, 'hair', seed, g)
-  const hair = hairItem?.raw
   const hcol = pick(eq, 'hcolor', seed, g)?.raw.color as string | undefined
   const hat = pick(eq, 'hat', seed, g)?.raw
-  const volume = hat && BRIMMED_HATS.has(hat.layer ?? '') ? VOLUME_HAIR[hairItem?.id ?? ''] : undefined
-  const underHat = hat && !volume
   const gl = pick(eq, 'glasses', seed, g)?.raw
   const clothes = pick(eq, 'clothes', seed, g)
   const ccol = pick(eq, 'ccolor', seed, g)
@@ -186,8 +149,6 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
   const cheek = pick(eq, 'cheek', seed, g)?.raw.key as string | undefined
   const b = MANIFEST.base
   const sub = (t: string) => t.replace('{shape}', shape).replace('{ears}', ears)
-  const back = part(hair, 'back', hcol)
-  const dx = V?.hairBackDx?.[shape] ?? 0 // dar yüzde at kuyruğu yanağa yaklaşsın
   const brow = part(pick(eq, 'brow', seed, g)?.raw, null)
   const nose = part(pick(eq, 'nose', seed, g)?.raw, null)
   // Decorative eye expressions retain their own artwork. Every ordinary
@@ -206,12 +167,10 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
   const gazeEyes = !!openEye && !!eyeStyle?.empty && !!eyeStyle?.iris
   const clearEyes = openEye ? { ...clearSkin('eyes'), sourceColumns: openColumns } : null
   const P = (x: Part | null | undefined) => (x && x.src ? [x] : [])
-  const backHair = [
-    ...P(back && dx ? { ...back, dx } : back),
-    ...P(part(hair, 'fill', hcol)), // yüzün arkasındaki saç (dar yüzde boşluk kalmasın)
-  ]
-  const ear = V?.ears && !COVERED_EARS.has(hairItem?.id ?? '')
-    ? { src: sub(V.ears.layer), mask: sub(V.ears.mask), ref: V.ears.ref, color: skin } : null
+  const { back: backHair, front } = headParts({
+    hair: hairItem, hcol, hat, glasses: gl, skin, backDx: V?.hairBackDx?.[shape] ?? 0,
+    ear: V?.ears ? { layer: sub(V.ears.layer), mask: sub(V.ears.mask), ref: V.ears.ref } : undefined,
+  })
   const head = [
     { src: V ? sub(V.base) : b.layer, mask: V ? sub(V.mask) : b.skinMask, ref: b.skinRef, color: skin },
     ...P(V && eyes && !openEye ? { src: V.iris.layer, mask: V.iris.mask, ref: V.iris.ref, color: eyes } : null),
@@ -241,24 +200,6 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
   ]
   const movingMid = gazeEyes ? mid.map((p) => p === eyeDraw
     ? { src: eyeStyle!.empty as string, sourceColumns: openColumns } : p) : mid
-  const glasses = part(gl, null, gl?.color)
-  const hairFront = part(hair, 'front', hcol)
-  const fittedTop = part(hair, underHat ? 'frontUnderHat' : 'front', hcol)
-  const headwear = floorHat(part(hat, null, hat?.color))
-  // Şapka altı çizimi katılma satırının altında bambaşka olan saçlar (afro): tam afronun alt yarısı
-  // eklenince satırda düz kesilip iki yana kanat gibi taşıyordu (#/denetim G1). Şapka altı çizimi bütün kullanılır.
-  const wholeUnderHat = !!(underHat && fittedTop && WHOLE_UNDER_HAT.has(hairItem?.id ?? ''))
-  const front = [
-    // Fit only the crown. Side locks, temples and the jaw keep their exact
-    // registration when headwear changes; fitting the whole sprite moved them.
-    ...P(wholeUnderHat ? fittedTop : hat && fittedTop ? { ...fittedTop, ...(volume ? { scaleY: volume, dy: -12 * (1 - volume) } : {}), sourceRows: [0, HAT_HAIR_JOIN], clip: `M0 0H640V${HAT_HAIR_JOIN * 640 / 512}H0Z` } : hairFront),
-    ...P(hat && hairFront && !wholeUnderHat ? { ...hairFront, sourceRows: [HAT_HAIR_JOIN, 512], ...(underHat && TAPER[hairItem?.id ?? ''] ? { sourceClip: taper(TAPER[hairItem!.id]!) } : {}) } : null),
-    // Short styles expose the ears in front of the hair; covered styles omit
-    // them so the original extraction cannot punch holes through the locks.
-    ...P(ear),
-    ...P(headwear?.src === 'hat/cap.webp' && hairItem?.id === 'hair_afro' ? { ...headwear, ...AFRO_CAP } : headwear),
-    ...P(glasses && { ...glasses, scale: 0.92, dy: -4 }),
-  ]
   const garment = clothesPart(clothes?.raw, ccol)
   const upper = [...P(garment), ...front]
   const ir = V?.eyes?.iris

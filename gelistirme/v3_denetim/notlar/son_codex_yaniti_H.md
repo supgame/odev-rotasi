@@ -1,0 +1,5 @@
+`6e5c15c` üzerinden devam ettim. Telefon örneklerinde kovboy alın yaması, taçtaki çıplak kafa, uzun saç çizgisi ve basamağı, afro blokları ve dikişi, başörtüsü kesiği ve dikenli saç kanatları giderildi. G7’de 40 birleşimin tamamında iris taşmasını kontrol ettim. [Önce/sonra kanıtları ve kural bazlı rapor](/home/Edrow/ChatGPT/odev-rotasi/.claude/worktrees/agent-ae513e12e39e9f408/gelistirme/v3_denetim/notlar/akis_H.md)
+
+Kovboy, büyücü ve korsan şapkalarında fazla ezilen çift topuzları düzelttim ve etkilenen birleşimleri yeniden çektim. G1’de 434, G1s’te 504, G2’de 800 ve G5’te 1.800 hücre kaydedildi. G2 ve G5’in kapsam dışı birleşimlerini ve her hücreyi tek tek tam çözünürlükte incelemedim.
+
+TypeScript ve üretim derlemesi geçti. Bellek 6 GiB sınırının altında kaldı, başsız Chrome kapatıldı ve commit atılmadı.

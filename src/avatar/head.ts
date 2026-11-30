@@ -1,0 +1,126 @@
+// Baş birleştirici: saç (arka, dolgu, ön), kulak, şapka ve gözlük katmanlarını kurar.
+//
+// Kural verisi koddan ayrı, manifest.json'da her şapka ve saç öğesinin "fit" alanında durur
+// (üretici: gelistirme/avatar_uretim/bas/uret.py, tablo orada). Yeni şapka/saç eklenince tabloya satır eklenir,
+// betik çalışır; buradaki kural kendiliğinden işler.
+//
+// Şapka sınıfı (hat.fit.kind):
+//   top   taç gibi saçın ÜSTÜNE oturur: saç tam kalır, hiçbir şey kesilmez.
+//   brim  siperlikli/kenarlı (kep, kova, kovboy, korsan, büyücü)  ┐ düz saç şapkanın oturma çizgisinin üstünde silinir
+//   wrap  başı saran (bere, kulaklı, kedi, ayı, pilot)            ┘ (hat.fit.cut), çizginin altı tam görünür.
+// Saç hacmi (hair.fit.brim / hair.fit.wrap):
+//   tuck  oturma çizgisinin üstü şapkanın içinde kalır (silinir).
+//   puff  hacimli saç kesilmez; şapka tepesinden çıkmayacak kadar dikeyde sıkışır, yanlardan doğal taşar.
+//   cover örtü (başörtüsü): olduğu gibi kalır, şapka örtünün üstüne oturur.
+import { MANIFEST, type CatalogItem, type Raw } from './catalog'
+import type { Cut, Part } from './render'
+
+// Manifest alanları eşyadan eşyaya biraz farklı olabilir: layer | layers[k], mask (yol ya da {k: yol}), ref (sayı ya da {k: sayı}).
+const at = (v: unknown, k: string) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : v)
+export function part(r: Raw | undefined, k: string | null, color?: string): Part | null {
+  if (!r) return null
+  const src = (k ? at(r.layers, k) : r.layer) as string | undefined
+  if (!src) return null
+  const mask = (k ? at(r.mask, k) : r.mask) as string | undefined
+  const ref = (k ? at(r.ref, k) : r.ref) as number | undefined
+  return mask && color ? { src, mask, ref, color } : { src }
+}
+
+type HatKind = 'top' | 'brim' | 'wrap'
+type HairMode = 'tuck' | 'puff' | 'cover'
+interface HatFit { kind: HatKind; top: number[]; place?: { scale?: number; dy?: number; dx?: number }; cut?: string }
+interface HairFit { brim: HairMode; wrap: HairMode; top: number[]; tuckedTop?: Record<string, number>; minSquash?: number }
+
+const PROFILE_STEP = 512 / 64
+const SQUASH_ANCHOR = 260 // hacimli saç yanak hizasında sabit kalır, tepesi aşağı iner
+const SQUASH_MIN = 0.55
+const SQUASH_MARGIN = 6
+
+// These styles cover the original ears; their restored locks form one continuous silhouette.
+const COVERED_EARS = new Set(['hair_straight_long', 'hair_bob', 'hair_wavy_long', 'hair_bangs_long', 'hair_braids', 'hair_headscarf'])
+
+// Çizimlerin kaynak tuvalindeki en üst dolu satırı: sahne başı büyütülünce tepe tuvalden çıkmasın (Avatar.stageFor).
+const HEAD_TOP: Partial<Record<string, number>> = {}
+for (const it of [...MANIFEST.slots.hat?.items ?? [], ...MANIFEST.slots.hair?.items ?? []]) {
+  const fit = it.fit as HatFit | HairFit | undefined
+  const src = (it.layer ?? it.layers?.front) as string | undefined
+  if (fit && src) HEAD_TOP[src] = Math.min(...fit.top)
+}
+
+export function headTop(p: Part): number | undefined {
+  return p.cut?.[0]?.top ?? HEAD_TOP[p.src]
+}
+
+const placed = (p: Part, place?: HatFit['place']): Part => (place ? { ...p, ...place } : p)
+
+/** Hacimli saçın şapka tepesinden çıkmaması için dikey sıkıştırma (1 = gerek yok). */
+function squashFor(hair: HairFit, hat: HatFit): number {
+  const S = hat.place?.scale ?? 1, dy = hat.place?.dy ?? 0, dx = hat.place?.dx ?? 0
+  const cols = hat.top.map((t, i) => [i, t] as const).filter(([, t]) => t < 512)
+  if (!cols.length) return 1
+  const L = cols[0][0], R = cols[cols.length - 1][0], W = R - L
+  let s = 1
+  for (let i = 0; i < hair.top.length; i++) {
+    const h = hair.top[i]
+    if (h >= SQUASH_ANCHOR) continue
+    const x = (i + 0.5) * PROFILE_STEP
+    const j = Math.floor((256 + (x - 256 - dx) / S) / PROFILE_STEP)
+    // Yalnız şapkanın orta bölümü: kenarlarda saçın şapkanın yanından taşması doğal.
+    if (j < L + W * 0.2 || j > R - W * 0.2) continue
+    const t = 256 + (hat.top[j] - 256) * S + dy
+    s = Math.min(s, (SQUASH_ANCHOR - t - SQUASH_MARGIN) / (SQUASH_ANCHOR - h))
+  }
+  return Math.max(hair.minSquash ?? SQUASH_MIN, Math.min(1, s))
+}
+
+export interface HeadInput {
+  hair?: CatalogItem
+  hcol?: string
+  hat?: Raw
+  glasses?: Raw
+  skin?: string
+  /** Kulak katmanı (yüz şekli + kulak boyu çözülmüş). */
+  ear?: { layer: string; mask: string; ref: number }
+  /** Yüz şekline göre arka saç kaydırması. */
+  backDx?: number
+}
+export interface HeadParts { back: Part[]; front: Part[] }
+
+const P = (x: Part | null | undefined) => (x && x.src ? [x] : [])
+
+/** Saç × şapka × gözlük × kulak: yüzün arkasındaki ve önündeki baş katmanları. */
+export function headParts({ hair: hairItem, hcol, hat, glasses: gl, skin, ear: earArt, backDx = 0 }: HeadInput): HeadParts {
+  const hair = hairItem?.raw
+  const hatFit = hat?.fit as HatFit | undefined
+  const hairFit = hair?.fit as HairFit | undefined
+  const kind = hatFit?.kind
+  const mode: HairMode | undefined = !hat || !hatFit || !hairFit || kind === 'top' ? undefined : hairFit[kind === 'brim' ? 'brim' : 'wrap']
+  // Şapkanın oturma çizgisinin üstünü sil: kesim maskesi şapkanın yerleşimiyle saç parçasının kaynak tuvaline konur.
+  const cut = (p: Part | null, front = false): Part | null => {
+    if (!p || mode !== 'tuck' || !hatFit?.cut) return p
+    const c: Cut = { src: hatFit.cut, ...hatFit.place, top: front ? hairFit?.tuckedTop?.[hatFit.cut] : undefined }
+    if (p.dx) c.dx = (c.dx ?? 0) - p.dx
+    return { ...p, cut: [c] }
+  }
+  const squash = mode === 'puff' && hairFit && hatFit ? squashFor(hairFit, hatFit) : 1
+  const squashed = (p: Part | null): Part | null =>
+    p && squash < 1 ? { ...p, scaleY: squash, dy: (SQUASH_ANCHOR - 256) * (1 - squash) } : p
+
+  const back = part(hair, 'back', hcol)
+  const backHair = [
+    ...P(squashed(cut(back && backDx ? { ...back, dx: backDx } : back))),
+    ...P(squashed(cut(part(hair, 'fill', hcol)))), // yüzün arkasındaki saç (dar yüzde boşluk kalmasın)
+  ]
+  const ear = earArt && !COVERED_EARS.has(hairItem?.id ?? '') ? { src: earArt.layer, mask: earArt.mask, ref: earArt.ref, color: skin } : null
+  const glasses = part(gl, null, gl?.color)
+  const headwear = part(hat, null, hat?.color)
+  const front = [
+    ...P(squashed(cut(part(hair, 'front', hcol), true))),
+    // Short styles expose the ears in front of the hair; covered styles omit
+    // them so the original extraction cannot punch holes through the locks.
+    ...P(ear),
+    ...P(headwear && placed(headwear, hatFit?.place)),
+    ...P(glasses && { ...glasses, scale: 0.92, dy: -4 }),
+  ]
+  return { back: backHair, front }
+}
