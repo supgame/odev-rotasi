@@ -164,6 +164,8 @@ def render_part(part: dict, jaw_clip: str | None = None, image_override: Image.I
     width = round(SIZE * part.get('scale', 1))
     height = round(SIZE * part.get('scaleY', part.get('scale', 1)))
     image = image.resize((width, height), Image.Resampling.LANCZOS)
+    if part.get('flipX'):
+        image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     x = round((SIZE - width) / 2 + part.get('dx', 0))
     y = round((SIZE - height) / 2 + part.get('dy', 0))
     canvas = Image.new('RGBA', (SIZE, SIZE))

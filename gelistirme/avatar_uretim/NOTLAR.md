@@ -395,3 +395,34 @@ Yeniden paketleme komutu `python gelistirme/avatar_uretim/v2_hayvan_parti1.py` (
 **Eski kedi kucak çizimi**
 
 > Use case precise-object-edit. The first reference is a game sprite and the sole target. Keep its square composition, real transparent alpha, child portrait, arm positions and visible fingers, dark brown warm outline, fill, linework, palette, scale and position pixel-aligned as closely as possible. Change only cat from first image to the character from second reference: same cream muzzle, cream chest and paws, relaxed narrow amber eyes and broad warm orange tabby stripes, no eyelashes. The cat is held reclining snuggly against chest, chin tucked toward child's cheek, with rump and curled tail at viewer left and head at viewer right, matching the first reference's exact cat silhouette and contour, especially along where it touches the child's hands. Preserve all original visible child art. No extra person, props, text or cast shadow. This is a transparent legacy layer asset.
+
+## Hayvan partisi 2 (2 Ara)
+
+Yerleşik ImageGen ile dört çağrı yapıldı. Çıktı sürelerinin toplamı 3 dakika 8 saniye. Dört ana PNG `kaynak/v2/` altında. Kucak için yapılan ilk yerel montajda göğüs ve önkol sınırında kesikler görüldü. Onun yerine kanonik köpeğin ImageGen kucak uyarlaması kullanıldı. V2 kucak için bu uyarlamadan yalnız hayvan ayrıldı.
+
+| Çizim | ImageGen denemesi | Süre |
+|---|---:|---:|
+| Köpek | 1 | 53,7 sn |
+| Fil | 1 | 31,3 sn |
+| Papağan | 1 | 47,1 sn |
+| Köpeğin kucak uyarlaması | 1 | 55,7 sn |
+
+`PYTHONDONTWRITEBYTECODE=1 python gelistirme/avatar_uretim/v2_hayvan_parti2.py` kartları, poz görsellerini ve tepki karelerini PNG kaynaklarından üretir. Akış T köpek kolu ve eline ait dosyalar fil temasıyla da paylaşılır. Fil büyütüldükten sonra panonun sol kenarı için çocuk kutusu yeniden hizalandı. Papağanın kanat kareleri kendi çizimindeki kanattan alındı.
+
+### ImageGen istemleri
+
+**Köpek** · Tavşan çizimi stil referansı.
+
+> Illustration sprite for the same children's avatar, use rabbit only as style reference: dark warm chocolate contour, softly painted matte volume, clean shapes, natural small brown eyes, no eyelashes, no realistic fur. ONE isolated full body young golden-caramel dog, cream muzzle/chest and lifted paw, with floppy rust-brown ears, sitting and facing LEFT in 3/4 view. The raised near front paw stretches diagonally toward viewer's LEFT with rounded toes pointing left, at middle of body height, supported by no object, to meet a child's hand just beyond the left edge of the silhouette. Other paws planted on bottom. Rump right. Tail sticks diagonally to upper RIGHT with clear gap from silhouette except where attaches at lower rump. Well defined clean curved edge between head and chest for animation. Entire dog within generous margins, single isolated sprite, true transparent alpha, no extra object, stroke, shadow, child or text.
+
+**Fil** · Tavşan çizimi stil referansı.
+
+> Illustration sprite for the same children's avatar. Use rabbit only for dark warm chocolate contour, softly painted matte volume, clean shapes, natural small brown eyes, no eyelashes, no realism. ONE isolated full body baby elephant in soft slate-blue gray, warm rose ear interiors, no tusks. Standing on all four feet, broad body extending to the viewer's RIGHT, facing LEFT in 3/4 view. Its short trunk reaches far to the LEFT, nearly horizontal with tip curving gently upwards at the height of its mouth, well separated against transparent space from all other anatomy beyond the trunk base, to touch a child's hand just beyond the left edge. Keep contour shape of nose readable at 80 px. Feet all flat; character feels calm and soft. Tight low compact horizontal silhouette; fill frame with adequate padding, true transparent alpha, no extra object, stroke, shadow, child or text.
+
+**Papağan** · Tavşan çizimi stil referansı.
+
+> Illustration sprite for same children's avatar. Match reference rabbit's dark warm chocolate contours, soft matte color volume, simple natural small brown eyes, no eyelashes or realistic feather texture. One isolated full body compact young green parrot with yellow-green face, ochre-orange hooked beak, bottle-blue accents on a single broad visible folded wing and short tail, turned LEFT in three-quarter profile. Approximately upright, long tail angled down RIGHT away from the feet. Both dark warm muted orange feet visibly grasp an invisible shoulder: feet curled at center-bottom, each toe legible against transparency, no perch or any other object. Near folded wing has a continuous visible warm-brown edge separating it from chest and clear silhouette to right, broad feather shapes. Small calm dark eye. Single sprite in frame with generous padding, true transparent background, no ground, no shadow, no child, no text.
+
+**Köpek · kucak uyarlaması** · Eski kucak ve kanonik köpek referansları.
+
+> Precise local sprite edit. First image is the source of the exact 640x640 child pose; keep its complete same framing, same child silhouette, face, clothing, hand placement and color, transparent background. The SECOND image is the canonical golden dog design to fit into the EXACT dog silhouette and compact tucked-in kucak pose occupied by the dog in the first image. Replace just that dog with the second dog's cream muzzle, warm chest, floppy dark rusty brown ears, golden caramel shape, dark chocolate outline and small gently smiling eyes. Dog's head is above the hands, its rump resting in the lower hand with forepaws tucked down and supported by the crossing front arm. Keep the front arm and both hands in front of the dog at the same position and size. Match all coordinates of the child and held dog relative to the first square frame. Nothing else changes. One illustration square with real transparent alpha, no props, no words, no cast shadow.

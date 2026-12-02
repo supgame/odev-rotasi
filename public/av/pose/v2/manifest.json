@@ -703,5 +703,73 @@
       "detail": "pose/v2/cradle-capybara-detail.webp",
       "accessory": "pose/v2/cradle-capybara-accessory.webp"
     }
+  },
+  "encounters": {
+    "dog-side": {
+      "rest": "pose/v2/dog-side.webp",
+      "box": [
+        -0.02,
+        0,
+        1
+      ],
+      "target": [
+        0.54,
+        0.53,
+        0.41,
+        0.43
+      ],
+      "reaction": {
+        "label": "Köpeğin patisini tut",
+        "reply": "Hav!",
+        "frames": [
+          "pose/v2/dog-side-react-1.webp",
+          "pose/v2/dog-side-react-2.webp"
+        ]
+      }
+    },
+    "parrot-shoulder": {
+      "rest": "pose/v2/parrot-shoulder.webp",
+      "box": [
+        0,
+        0,
+        1
+      ],
+      "target": [
+        0.5,
+        0.58,
+        0.23,
+        0.38
+      ],
+      "reaction": {
+        "label": "Papağana dokun",
+        "reply": "Merhaba!",
+        "frames": [
+          "pose/v2/parrot-shoulder-react-1.webp",
+          "pose/v2/parrot-shoulder-react-2.webp"
+        ]
+      }
+    },
+    "elephant-reach": {
+      "rest": "pose/v2/elephant-reach.webp",
+      "box": [
+        0.025,
+        0.13,
+        0.93
+      ],
+      "target": [
+        0.341,
+        0.53,
+        0.605,
+        0.456
+      ],
+      "reaction": {
+        "label": "Filin hortumuna dokun",
+        "reply": "Pırrt!",
+        "frames": [
+          "pose/v2/elephant-reach-react-1.webp",
+          "pose/v2/elephant-reach-react-2.webp"
+        ]
+      }
+    }
   }
 }

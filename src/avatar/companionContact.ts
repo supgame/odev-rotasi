@@ -4,7 +4,7 @@ import posed from '../../public/av/pose/contact/manifest.json' with { type: 'jso
 
 export const COMPANION_ACTIONS: Partial<Record<string, { label: string; reply: string }>> = {
   cat: { label: 'Kediyi sev', reply: 'Mırr!' },
-  dog: { label: 'Köpeğin patisini tut', reply: 'Çak!' },
+  dog: { label: 'Köpeğin patisini tut', reply: 'Hav!' },
   chick: { label: 'Civcive dokun', reply: 'Cik cik!' },
   rabbit: { label: 'Tavşanın burnuna dokun', reply: 'Pıt pıt!' },
 }
@@ -33,7 +33,34 @@ const posedGarments: Partial<Record<string, PosedGarment>> = posed.garments
 const posedHands: Partial<Record<string, { short: string; long: string }>> = posed.hands
 export const CONTACT_KID_BOX = posed.kidBox
 
-export function posedContact(art: ContactArt | undefined, garment: Part | null, skin: string | undefined) {
+export interface ContactLayout {
+  kidBox: typeof CONTACT_KID_BOX
+  arm: [width: number, height: number, shoulderX: number, shoulderY: number]
+  ground: [left: number, bottom: number]
+}
+
+export const ENCOUNTER_KID_BOX = { x: -.18, y: .055, size: 1.08 }
+
+export const CONTACT_LAYOUTS: Readonly<Partial<Record<string, ContactLayout>>> = {
+  dog: { kidBox: ENCOUNTER_KID_BOX, arm: [.88, 1.08, 355, 430], ground: [77, 5.1] },
+  elephant: { kidBox: ENCOUNTER_KID_BOX, arm: [-.72, .92, 349, 447], ground: [71, 3] },
+}
+
+function fitArm(part: Part, layout?: ContactLayout): Part {
+  if (!layout) return part
+  // Omuzu sabit tut, kol göğse döndüğünde el ve manşeti birlikte aynala.
+  const [width, height, shoulderX, shoulderY] = layout.arm
+  return {
+    ...part,
+    scale: (part.scale ?? 1) * Math.abs(width),
+    scaleY: (part.scaleY ?? part.scale ?? 1) * height,
+    flipX: width < 0 || undefined,
+    dx: (part.dx ?? 0) * width + (1 - width) * (shoulderX - 256),
+    dy: (part.dy ?? 0) * height + (1 - height) * (shoulderY - 256),
+  }
+}
+
+export function posedContact(art: ContactArt | undefined, garment: Part | null, skin: string | undefined, layout?: ContactLayout) {
   if (!art || !garment) return null
   const entry = posedGarments[garment.src]
   const arm = entry?.animals[art.pet]
@@ -45,13 +72,13 @@ export function posedContact(art: ContactArt | undefined, garment: Part | null, 
   return {
     art: { ...art, x },
     torso: { ...garment, src: entry.torso },
-    sleeve: { ...garment, src: arm.sleeve, mask: arm.mask },
-    hand: {
+    sleeve: fitArm({ ...garment, src: arm.sleeve, mask: arm.mask }, layout),
+    hand: fitArm({
       src: hands[length], color: skin, ref: art.skinRef,
       scale: art.size / size,
       dx: 512 * ((x + art.size / 2 - left) / size - .5),
       dy: 512 * ((art.y + art.size / 2 - top) / size - .5),
-    },
+    }, layout),
   }
 }
 

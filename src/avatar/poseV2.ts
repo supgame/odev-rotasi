@@ -43,8 +43,26 @@ interface PoseTemplate {
 
 export interface PoseV2Selection { template: PoseTemplate; garment: PoseGarment; reaction: PoseReaction }
 
+interface EncounterArt {
+  rest: string
+  box: [number, number, number]
+  target: [number, number, number, number]
+  reaction: { label: string; reply: string; frames: [string, string] }
+}
+
 /** Missing garments/poses deliberately keep the original renderer. */
 const finiteArray = (v: unknown, length: number): v is number[] => Array.isArray(v) && v.length === length && v.every(Number.isFinite)
+function validEncounter(value: unknown): value is EncounterArt {
+  if (!value || typeof value !== 'object') return false
+  const { rest, box, target, reaction } = value as Partial<EncounterArt>
+  return typeof rest === 'string' && finiteArray(box, 3) && box[2] > 0 &&
+    finiteArray(target, 4) && target[2] > 0 && target[3] > 0 && !!reaction &&
+    typeof reaction.label === 'string' && typeof reaction.reply === 'string' &&
+    Array.isArray(reaction.frames) && reaction.frames.length === 2 && reaction.frames.every((src) => typeof src === 'string')
+}
+const encounters = new Map(Object.entries(manifest.encounters).filter((entry): entry is [string, EncounterArt] => validEncounter(entry[1])))
+export const encounterFor = (animal: string, pose: string) => encounters.get(`${animal}-${pose}`)
+
 function validReaction(value: unknown): value is PoseReaction {
   if (!value || typeof value !== 'object') return false
   const r = value as Partial<PoseReaction>

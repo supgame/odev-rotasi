@@ -1,0 +1,3 @@
+Köpek ve fil sahnelerinde çocuk artık papağanla aynı hizada ve boyutta. Pati ve hortum teması tepki karelerinde de korunuyor, hayvanlar kart kenarında kesilmiyor.  
+Dört sahneyi uygulamanın kart maskesiyle yan yana oluşturup görsel olarak inceledim. [kart_gercek_kadraj.png](/home/Edrow/ChatGPT/odev-rotasi/.claude/worktrees/parti2/gelistirme/hayvan_parti/kontrol2/kart_gercek_kadraj.png)  
+`tsc` ve Vite üretim derlemesi geçici dizinler kullanılarak başarılı oldu.

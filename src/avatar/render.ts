@@ -13,6 +13,7 @@ export interface Part {
   dy?: number
   scale?: number
   scaleY?: number
+  flipX?: boolean
   clip?: string | string[] // pozun 640 px tuvalinde kesim çizgilerinin ortak alanı
   clipId?: string // registered shared geometry keeps composition keys small
   fabric?: { crop: Box; center: [number, number]; width: number; length: number; angle: number }
@@ -174,8 +175,8 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
       dyes.set(dyeKey, dyed)
       layer = dyed
     }
-    const clipped = pt.clip || pt.clipId || pt.sourceRows || pt.sourceColumns || pt.fabric || pt.sourceClip
-    if (clipped) x.save()
+    const local = pt.clip || pt.clipId || pt.sourceRows || pt.sourceColumns || pt.fabric || pt.sourceClip || pt.flipX
+    if (local) x.save()
     const curves = typeof pt.clip === 'string' ? [pt.clip] : pt.clip ?? []
     const sharedClip = pt.clipId && clips.get(pt.clipId)
     if (pt.clipId && !sharedClip) throw new Error('unknown clip: ' + pt.clipId)
@@ -183,6 +184,10 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
       const path = new Path2D()
       path.addPath(new Path2D(curve), new DOMMatrix().scale(n / 640))
       x.clip(path)
+    }
+    if (pt.flipX) {
+      x.translate(2 * ox + size, 0)
+      x.scale(-1, 1)
     }
     if (pt.sourceClip) {
       const path = new Path2D()
@@ -227,7 +232,7 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
       x.drawImage(layer, ox, oy, size, height)
       if (pt.stronger) x.drawImage(layer, ox, oy, size, height)
     }
-    if (clipped) x.restore()
+    if (local) x.restore()
   }
   return c
 }

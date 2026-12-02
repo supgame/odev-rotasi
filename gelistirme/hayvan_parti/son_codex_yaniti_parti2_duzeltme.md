@@ -1,0 +1,3 @@
+Köpeği 1,5×, fili 1,8× büyüttüm. Pati ve hortumun ele temasını 64 görünümde, tepki kareleri dahil doğruladım.  
+240 px ana sayfa kartını, 160 px aynayı ve 80 px dükkân önizlemesini tarayıcı açmadan görsel olarak kontrol ettim. [240 px önce/sonra karşılaştırması](/home/Edrow/ChatGPT/odev-rotasi/.claude/worktrees/parti2/gelistirme/hayvan_parti/kontrol2/kart_kadraj_once-sonra.png)  
+TypeScript, üretim derlemesi ve `git diff --check` geçti.
