@@ -1790,6 +1790,12 @@
           "image": "pet/panda.webp"
         },
         {
+          "id": "pet_capybara",
+          "name": "Kapibara",
+          "price": 80,
+          "image": "pet/capybara.webp"
+        },
+        {
           "id": "pet_frog",
           "name": "Kurbağa",
           "price": 0,

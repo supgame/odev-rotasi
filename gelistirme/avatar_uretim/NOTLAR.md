@@ -357,3 +357,41 @@ Hibrit poz şablonunun iki pozu: **avuç** (civciv, `chick` + `pose_side`) ve **
 - `v2_hayvan.py` hayvanı sabit gövde + oynayan baş/burun (`detail`) diye ayırır. `v2_poz.py` gövdeyi 512 tuvale yerleştirir, ten/kumaş maskelerini çıkarır, öndeki parmak/önkolu aynı çizimden `front` katmanı olarak ayırır, avuca ağırlık gölgesi koyar ve `public/av/pose/v2/manifest.json` yazar. `v2_cene.py` yüz şekline göre çene kırpma yolu (`src/avatar/poseV2Jaw.ts`).
 - Kod: `src/avatar/poseV2.ts` manifesti okur; `Avatar.tsx` uygun tür+poz+kıyafette yeni sahneyi çizer (gövde → baş → saç önü → hayvan → oynayan parça → ön el). Dokununca civciv başını eğer, tavşan burnunu oynatır; ayaklar/eller yerinde kalır. Galeride "V2 pilotu" bölümü eskiyle yan yana.
 - Astra'nın kotası 14:02'de bitti (özet ve kontrol görüntüleri yazılmadı). Claude devraldı: ilk yerleşimde hayvanlar küçüktü, `v2_poz.py` LAYOUT'ta civciv kutusu 81×107 → 108×143, tavşan 159×211 → 192×234 büyütüldü ve yeniden paketlendi. Kontrol görüntüleri: `../v2_gun2_kontrol/`.
+
+## Hayvan partisi 1 (2 Ara)
+
+Yerleşik ImageGen ile beş çağrı yapıldı. Kullanılan dört yeni ana PNG ve civciv/tavşanın pilot asılları `kaynak/v2/` altında. Çağrı başlangıcı ile PNG’nin yazılması arasında toplam yaklaşık 4 dakika 18 saniye geçti. İlk ve son çıktı dosyalarının yazılma saatleri arasındaki 7 dakika 17 saniye kodlama ve görsel incelemeyi de içeriyor.
+
+| Çizim | Deneme | Süre ve çıktı saati (TSİ) |
+|---|---:|---|
+| Kedi | 1 | 49,6 sn · 19.22.45 |
+| Panda | 1 | 53,0 sn · 19.23.47 |
+| Kapibara | 2 | 49,9 sn · 19.24.46 ve 44,6 sn · 19.25.52 |
+| Eski kedi kucak katmanı | 1 | 60,6 sn · 19.30.03 |
+| Civciv, tavşan | 0 | — |
+
+Bütün istemlerde sıcak koyu kahverengi kontur, yumuşak mat boyama ve şeffaf zemin istedim. Gerçekçi tüy, iri bebek gözü ve kirpik istemedim. İlk kapibara görselini kullanmadım. Kedi kucak çiziminin statik eski galeri sürümünde el pozunu koruyan bir ImageGen uyarlaması kullandım. Akış T el, kol, manşet, konum ve maske dosyaları kendi katmanlarıyla çalışıyor.
+
+Yeniden paketleme komutu `python gelistirme/avatar_uretim/v2_hayvan_parti1.py` (Pillow, NumPy ve SciPy yüklü ortamla). Kıyafetler topluca üretilirse önce pilot ve kıyafet betiklerini, sonra parti betiğini çalıştır. Yayımlanan kucak dosyalarında özel hayvan katmanları paylaşılır. Türe göre yerleşim, dönme noktası, tepki metni ve ek katmanlar `public/av/pose/v2/manifest.json` içinde.
+
+### ImageGen’e gönderilen istemler
+
+**Kedi**
+
+> Use case illustration-story. Draw one isolated full-body orange tabby kitten sprite with genuine transparent alpha, intended to be gently cradled by a child and also sit next to them. References 1 (rabbit) and 2 (child) establish line and shading style only. Match their dark warm chocolate-brown clean contours, softly painted layered matte colors and simple clear shapes. Facing LEFT, turned three-quarter toward the viewer. A sweet lean young cat, small relaxed almond eyes narrowed softly in contentment, pale warm cream muzzle, chest and front paws, simple broad amber stripes, upright triangular ears. Head nestled to the upper left, chest projecting left, forepaws tucked close at lower left, rump supported at lower right with all feet visible, short curled tail low to the right. A compact generally vertical sitting silhouette, neither tall nor flat, neutral expression, no eyelashes, no oversize baby eyes, no photoreal/furry texture, no props or shadows. Fill frame with generous clear margins; show the whole cat. One sprite only.
+
+**Panda**
+
+> Use case illustration-story. One isolated full-body giant panda cub sprite on genuine transparent alpha, meant to be held in a child's arms and sit next to them. References 1 (rabbit) and 2 (child portrait) establish illustration style only. Same thick dark warm brown outlines and softly painted matte volume, no realistic fur, no eyelashes or giant sparkle baby eyes. Round, chunky body, softly seated with rump to the right, facing LEFT three-quarter toward viewer, face tilted a little toward child at upper left. Small calm almond eyes within charcoal patches, clean cream face, rounded black ears separated from head silhouette and easy to isolate, charcoal paws resting close against lower front belly, feet supported across the bottom. Use very gentle charcoal and cream gradients, very simple markings. Keep it readable as a small icon. All paws visible, no props (reaction will wiggle ear), no cast shadow, no people, margins around entire centered sprite.
+
+**Kapibara · ilk deneme**
+
+> Use case illustration-story. Draw one isolated full-body seated capybara sprite with genuine transparent alpha, designed to sit next to a child or be cradled in their arms. References 1 (rabbit) and 2 (child) are style references only. Clean dark warm brown outlines and softly painted broad matte color planes, warm golden tan with a darker blunt long rectangular muzzle. True capybara proportions: chunky barrel body and rump to the right, short rounded ears, blunt broad nose, short paws, no tail showing. Looking LEFT in a three-quarter seated pose, tiny relaxed half-closed eyes, peaceful, small feet tucked under its wide rounded body. A single small orange fruit with one leaf on top of the crown. Orange's round silhouette must be separated from the ears and easy to isolate at its tangent contact with the crown. All body and paws visible within margins. No realistic fur, no oversized eyes or eyelashes, no added props, no ground, no shadows, no text, no people. Same warm children's book style as references.
+
+**Kapibara · göz düzeltmesi**
+
+> Use case precise-object-edit; preserve this same full-body warm illustrated golden-tan capybara character, shape, paws, plain transparent alpha and single orange exactly. Change only the near eye: slightly open the currently fully closed eyelid, showing a thin serene dark warm brown iris/pupil in a small half-open almond, with the upper lid heavy. Keep the eye unobtrusive and sleepy, no eyelashes, no prominent white, no sparkle except a subtle little tint. Keep the near eye at the same location and keep the small far facial details. Keep body framing and transparency.
+
+**Eski kedi kucak çizimi**
+
+> Use case precise-object-edit. The first reference is a game sprite and the sole target. Keep its square composition, real transparent alpha, child portrait, arm positions and visible fingers, dark brown warm outline, fill, linework, palette, scale and position pixel-aligned as closely as possible. Change only cat from first image to the character from second reference: same cream muzzle, cream chest and paws, relaxed narrow amber eyes and broad warm orange tabby stripes, no eyelashes. The cat is held reclining snuggly against chest, chin tucked toward child's cheek, with rump and curled tail at viewer left and head at viewer right, matching the first reference's exact cat silhouette and contour, especially along where it touches the child's hands. Preserve all original visible child art. No extra person, props, text or cast shadow. This is a transparent legacy layer asset.

@@ -638,5 +638,70 @@
         "reply": "Pıt pıt!"
       }
     }
-  ]
+  ],
+  "companions": {
+    "cat": {
+      "petRect": [
+        204,
+        247,
+        148,
+        221
+      ],
+      "reaction": {
+        "type": "rub",
+        "pivot": [
+          262.093,
+          357.388
+        ],
+        "label": "Kediyi sev",
+        "reply": "Mırr"
+      },
+      "pet": "pose/v2/cradle-cat-pet.webp",
+      "detail": "pose/v2/cradle-cat-detail.webp",
+      "reactionDetail": "pose/v2/cradle-cat-squint.webp"
+    },
+    "panda": {
+      "petRect": [
+        194,
+        246,
+        178,
+        228
+      ],
+      "reaction": {
+        "type": "ear",
+        "pivot": [
+          334.315,
+          309.582
+        ],
+        "label": "Pandanın kulağına dokun",
+        "reply": "Hı-hı!"
+      },
+      "pet": "pose/v2/cradle-panda-pet.webp",
+      "detail": "pose/v2/cradle-panda-detail.webp"
+    },
+    "capybara": {
+      "petRect": [
+        183,
+        246,
+        192,
+        228
+      ],
+      "reaction": {
+        "type": "blink",
+        "pivot": [
+          264.947,
+          316.716
+        ],
+        "label": "Kapibaraya dokun",
+        "reply": "…mutlu",
+        "accessoryPivot": [
+          267.129,
+          286.557
+        ]
+      },
+      "pet": "pose/v2/cradle-capybara-pet.webp",
+      "detail": "pose/v2/cradle-capybara-detail.webp",
+      "accessory": "pose/v2/cradle-capybara-accessory.webp"
+    }
+  }
 }

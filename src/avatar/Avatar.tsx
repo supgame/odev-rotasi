@@ -10,7 +10,7 @@ import { COMPANION_ACTIONS, CONTACT_KID_BOX, clothColor, contactFor, contactPart
 import { HELD_ACTION, HELD_ART, heldKind } from './held'
 import { HeldScene } from './HeldScene'
 import { GENDER_DEFAULTS } from './gender'
-import { poseV2For, poseV2Parts, type PoseV2Selection } from './poseV2'
+import { hasV2CradleCompanion, poseV2For, poseV2Parts, type PoseV2Selection } from './poseV2'
 import './poseV2.css'
 
 export type Mood = 'idle' | 'happy'
@@ -89,15 +89,17 @@ const SIDE_PETS = new Set(['giraffe', 'elephant', 'flamingo', 'llama', 'camel', 
 const BULKY_PETS = new Set(['dragon', 'trex', 'unicorn', 'phoenix', 'rhino', 'hippo', 'bison', 'croc', 'shark', 'peacock'])
 
 export function availablePoses(petId: string): string[] {
+  if (hasV2CradleCompanion(petId)) return ['pose_hug', 'pose_side']
   return cradleFor(petId) || contactFor(petId, 'hug')
     ? ['pose_side', 'pose_hug']
     : ['pose_side']
 }
 
-/** Eski, çizimi bulunmayan pozlar Yanımda olarak görünür. */
+/** Kayıtlı poz çizilemiyorsa birincil poz, elde eşya varsa Yanımda kullanılır. */
 export const poseOf = (eq: Equipped, petId: string) => {
   const poses = availablePoses(petId)
-  const chosen = eq.pose && poses.includes(eq.pose) ? eq.pose : poses[0]
+  const fallback = heldKind(eq.held) ? 'pose_side' : poses[0]
+  const chosen = eq.pose && poses.includes(eq.pose) ? eq.pose : fallback
   return chosen.slice('pose_'.length)
 }
 
@@ -127,7 +129,10 @@ export interface Layers { all: Part[]; lower: Part[]; iris: Part[]; blink: Part[
 const fitStage = (ps: Part[]) => staged(ps, stageFor(ps))
 function fitPilot(p: ReturnType<typeof poseV2Parts>): Pilot {
   const k = stageFor(p.base)
-  return k ? { base: staged(p.base, k), detail: staged(p.detail, k), front: staged(p.front, k), stage: k } : p
+  return k ? {
+    base: staged(p.base, k), detail: staged(p.detail, k), reactionDetail: staged(p.reactionDetail, k),
+    accessory: staged(p.accessory, k), front: staged(p.front, k), stage: k,
+  } : p
 }
 
 /** Katmanları sıraya koyar. Canlı avatar için ayrıca: alt (gözler boş), kayan iris, kırpma, üst (kıyafet, saç önü, şapka, gözlük). */
@@ -248,7 +253,7 @@ export function sceneParts(animal: string, eq: Equipped, sd: string, gender?: Ge
   const s = sceneOf(animal, eq, sd, gender, true, showPet)
   const L = layers(eq, sd, undefined, s.cradle, gender, s.pilot, s.contact ?? undefined)
   const mode = s.pilot ? 'v2' : s.cradle ? 'kucak' : s.held ? 'elimde' : s.contact ? 'temas' : s.p ? 'yanimda' : 'portre'
-  const kid: Part[] = s.pilot && L.pilot ? [...L.pilot.base, ...L.pilot.detail, ...L.pilot.front] : L.all
+  const kid: Part[] = s.pilot && L.pilot ? [...L.pilot.base, ...L.pilot.detail, ...L.pilot.accessory, ...L.pilot.front] : L.all
   const contact = L.contactArm?.art ?? s.contact
   const gripArt = s.held ?? contact
   const grip: ReturnType<typeof gripLayers> | null = L.contactArm
@@ -318,8 +323,11 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   const contact = L.contactArm?.art ?? baseContact
   const uriPilotBase = useComp(L.pilot?.base ?? [], px, false)
   const uriPilotDetail = useComp(L.pilot?.detail ?? [], px, false)
+  const uriPilotReactionDetail = useComp(L.pilot?.reactionDetail ?? [], px, false)
+  const uriPilotAccessory = useComp(L.pilot?.accessory ?? [], px, false)
   const uriPilotFront = useComp(L.pilot?.front ?? [], px, false)
-  const pilotReady = !!(pilot && uriPilotBase && uriPilotDetail && (!L.pilot?.front.length || uriPilotFront))
+  const pilotReady = !!(pilot && uriPilotBase && uriPilotDetail &&
+    (!L.pilot?.accessory.length || uriPilotAccessory) && (!L.pilot?.front.length || uriPilotFront))
   const split = live && L.moving
   const uriCradle = useComp(cradle ? L.all : [], px)
   const uriAll = useComp(split || cradle ? [] : L.all, px)
@@ -394,7 +402,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   const petStyle = { left: (0.81 - petWidth / 2) * size, bottom: size * 0.065, width: petWidth * size }
   const contactStyle = contact ? { left: contact.x * size, top: contact.y * size, width: contact.size * size } : undefined
   const contactImage = uriContact && <img key={isPlaying ? tap : 0}
-    className={`av-contact${L.contactArm ? ' av-contact-behind' : ''}${isPlaying && playing?.motion && action ? ` av-react-${p?.id}` : ''}`}
+    className={`av-contact${L.contactArm ? ' av-contact-behind' : ''}${isPlaying && playing?.motion && action && p?.id !== 'cat' ? ` av-react-${p?.id}` : ''}`}
     src={uriContact} style={contactStyle} alt={p?.name ?? ''} draggable={false} />
   const heldStyle = held ? {
     left: (held.x + (p ? 0 : 0.11)) * size,
@@ -407,6 +415,8 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   const k = L.pilot?.stage ?? 1
   const sx = (x: number) => 256 + (x - 256) * k, sy = (y: number) => 512 - (512 - y) * k
   const pivot = pilot ? [sx(pilot.reaction.pivot[0]), sy(pilot.reaction.pivot[1])] : [0, 0]
+  const accessoryPivot = pilot?.reaction.accessoryPivot
+  const animatePilot = isPlaying && playing?.motion && action
   const pilotTarget = pilotReady && pilot ? {
     inset: 'auto',
     left: `${sx(pilotRect?.[0] ?? pilot.reaction.pivot[0] - 48) / 512 * 100}%`,
@@ -427,9 +437,13 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
       {pilotReady ? (
         <div className="av-stage av-v2" role="img" aria-label={p ? `${p.name} tutan çocuk` : undefined}>
           <img src={uriPilotBase} alt="" draggable={false} />
-          <img key={isPlaying ? tap : 0} src={uriPilotDetail} alt="" draggable={false}
-            className={isPlaying && playing?.motion && action ? `av-v2-${pilot.reaction.type}` : undefined}
+          <img key={isPlaying ? tap : 0} src={animatePilot && uriPilotReactionDetail ? uriPilotReactionDetail : uriPilotDetail} alt="" draggable={false}
+            className={animatePilot ? `av-v2-${pilot.reaction.type}` : undefined}
             style={{ transformOrigin: `${pivot[0] / 512 * 100}% ${pivot[1] / 512 * 100}%`, ['--av-nose-shift' as string]: `${1.5 / 512 * 100}%` }} />
+          {uriPilotAccessory && accessoryPivot && <img key={`accessory:${isPlaying ? tap : 0}`}
+            src={uriPilotAccessory} alt="" draggable={false}
+            className={animatePilot ? 'av-v2-accessory' : undefined}
+            style={{ transformOrigin: `${sx(accessoryPivot[0]) / 512 * 100}% ${sy(accessoryPivot[1]) / 512 * 100}%` }} />}
           {uriPilotFront && <img src={uriPilotFront} alt="" draggable={false} />}
         </div>
       ) : cradle ? (

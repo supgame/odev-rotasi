@@ -19,6 +19,10 @@
 .av-v2-nod { animation: av-v2-nod 720ms ease-in-out both; }
 .av-v2-nose { animation: av-v2-nose 680ms ease-in-out both; }
 .av-v2-settle { animation: av-v2-settle 680ms ease-in-out both; }
+.av-v2-rub { animation: av-v2-rub 820ms ease-in-out both; }
+.av-v2-ear { animation: av-v2-ear 720ms ease-in-out both; }
+.av-v2-blink { animation: av-v2-blink 940ms ease-in-out both; }
+.av-v2-accessory { animation: av-v2-accessory 940ms ease-in-out both; }
 .avatar.scene-v2 .av-stage { animation: none; }
 @keyframes av-v2-nod {
   0%, 100% { transform: rotate(0); }
@@ -32,6 +36,22 @@
 }
 @keyframes av-v2-settle {
   34%, 61% { transform: rotate(-1deg) scaleY(.985); }
+}
+@keyframes av-v2-rub {
+  28%, 64% { transform: rotate(-5deg) scaleY(.95); }
+  46% { transform: rotate(-2deg) scaleY(.95); }
+}
+@keyframes av-v2-ear {
+  28%, 62% { transform: rotate(8deg); }
+  45%, 80% { transform: rotate(-5deg); }
+}
+@keyframes av-v2-blink {
+  43%, 59% { opacity: 0; }
+}
+@keyframes av-v2-accessory {
+  34% { transform: rotate(-8deg); }
+  62% { transform: rotate(5deg); }
+  80% { transform: rotate(-2deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .av-v2 > img { animation: none !important; }

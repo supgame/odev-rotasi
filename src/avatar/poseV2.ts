@@ -5,10 +5,11 @@ import { POSE_JAWS } from './poseV2Jaw'
 import { COMPANION_ACTIONS } from './companionContact'
 
 export interface PoseReaction {
-  type: 'nod' | 'nose' | 'settle'
+  type: 'nod' | 'nose' | 'settle' | 'rub' | 'ear' | 'blink'
   pivot: [number, number]
   label: string
   reply: string
+  accessoryPivot?: [number, number]
 }
 
 interface PoseGarment {
@@ -25,6 +26,8 @@ interface PoseGarment {
   petRect?: [number, number, number, number]
   /** Head/nose removed from pet, placed here at its exact resting position. */
   detail: string
+  reactionDetail?: string
+  accessory?: string
   reaction?: PoseReaction
 }
 
@@ -60,17 +63,37 @@ function validTemplate(value: unknown): value is PoseTemplate {
       && (!g.reaction || validReaction(g.reaction)))
 }
 const templates: PoseTemplate[] = (manifest.poses as unknown[]).filter(validTemplate)
+type CradleCompanion = Required<Pick<PoseGarment, 'pet' | 'detail' | 'petRect'>> &
+  Pick<PoseGarment, 'accessory' | 'reactionDetail'> & { reaction: PoseReaction }
+function validCompanion(value: unknown): value is CradleCompanion {
+  if (!value || typeof value !== 'object') return false
+  const art = value as Partial<CradleCompanion>
+  const r = art.reaction
+  return typeof art.pet === 'string' && typeof art.detail === 'string' &&
+    finiteArray(art.petRect, 4) && art.petRect[2] > 0 && art.petRect[3] > 0 && !!r &&
+    (r.type === 'rub' || r.type === 'ear' || r.type === 'blink') &&
+    finiteArray(r.pivot, 2) && typeof r.label === 'string' && typeof r.reply === 'string' &&
+    (art.reactionDetail === undefined || typeof art.reactionDetail === 'string') &&
+    (art.accessory === undefined ? r.accessoryPivot === undefined :
+      typeof art.accessory === 'string' && finiteArray(r.accessoryPivot, 2))
+}
+const companions = new Map<string, CradleCompanion>()
+for (const [animal, art] of Object.entries(manifest.companions ?? {})) {
+  if (validCompanion(art)) companions.set(animal, art)
+}
+export const hasV2CradleCompanion = (animal: string) => companions.has(animal)
 const cradlePets: Readonly<Partial<Record<string, NonNullable<PoseGarment['petRect']>>>> = {
-  cat: [147, 278, 248, 207],
   dog: [163, 294, 224, 195],
   chick: [173, 305, 192, 172],
 }
 
 export function poseV2For(animal: string, pose: string, clothes: string | undefined): PoseV2Selection | undefined {
+  const companion = pose === 'hug' ? companions.get(animal) : undefined
   const petRect = pose === 'hug' ? cradlePets[animal] : undefined
-  const template = templates.find((p) => p.pose === pose && (p.animal === animal || (petRect && p.name === 'cradle')))
+  const template = templates.find((p) => p.pose === pose && (p.animal === animal || ((companion || petRect) && p.name === 'cradle')))
   const garment = clothes && template?.garments[clothes]
   if (!template || !garment) return undefined
+  if (companion) return { template, garment: { ...garment, ...companion }, reaction: companion.reaction }
   const action = COMPANION_ACTIONS[animal]
   if (!petRect || !action) return { template, garment, reaction: garment.reaction ?? template.reaction }
 
@@ -124,6 +147,8 @@ export function poseV2Parts(pose: PoseV2Selection, back: Part[], head: Part[], h
       ...(art.pet ? [{ src: art.pet }] : []),
     ],
     detail: [{ src: art.detail }],
+    reactionDetail: art.reactionDetail ? [{ src: art.reactionDetail }] : [],
+    accessory: art.accessory ? [{ src: art.accessory }] : [],
     front: art.front ? [materials(art.front, art.frontSkinMask, art.frontClothMask)] : [],
   }
 }
