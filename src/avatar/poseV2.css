@@ -2,9 +2,10 @@
   /* The artwork continues to the lower panel edge, including its rounded corners. */
   clip-path: inset(0 0 1% round 0 0 23% 23% / 0 0 15% 15%);
 }
-.avatar.with-pet.scene-held .av-clip:has(:is(.av-held-toycar, .av-held-kite)) {
+.avatar.with-pet.scene-held .av-clip:has(:is(.av-held-toycar, .av-held-kite, .av-held-book, .av-held-flower)) {
   clip-path: inset(0 2% 1% round 0 0 22% 22% / 0 0 15% 15%);
 }
+.av-contact.av-contact-behind { z-index: auto; }
 .av-v2 > img {
   position: absolute;
   inset: 0;

@@ -152,16 +152,15 @@ interface LayerBox {
 }
 interface Layout { layers: LayerBox[]; panel: Uint8Array; visible: Uint8Array; statics: Map<number, Uint8ClampedArray> }
 
+const length = (value: string, basis: number) => value.endsWith('%') ? parseFloat(value) / 100 * basis : parseFloat(value) || 0
 const corner = (v: string, w: number, h: number): [number, number] => {
-  const t = v.split(' ').filter(Boolean)
-  const n = (s: string, b: number) => (s.endsWith('%') ? parseFloat(s) / 100 * b : parseFloat(s) || 0)
-  return [n(t[0] ?? '0', w), n(t[1] ?? t[0] ?? '0', h)]
+  const [x = '0', y = x] = v.trim().split(/\s+/)
+  return [length(x, w), length(y, h)]
 }
-function rounded(el: Element, ox: number, oy: number): Region {
-  const r = el.getBoundingClientRect(), cs = getComputedStyle(el)
-  const x0 = r.left - ox, y0 = r.top - oy, w = r.width, h = r.height
-  const tl = corner(cs.borderTopLeftRadius, w, h), tr = corner(cs.borderTopRightRadius, w, h)
-  const br = corner(cs.borderBottomRightRadius, w, h), bl = corner(cs.borderBottomLeftRadius, w, h)
+function roundedBox(x0: number, y0: number, w: number, h: number, radii: string[]): Region {
+  const [tl, tr, br, bl] = radii.map((value) => corner(value, w, h))
+  const scale = Math.min(1, w / (tl[0] + tr[0]), w / (bl[0] + br[0]), h / (tl[1] + bl[1]), h / (tr[1] + br[1]))
+  for (const radius of [tl, tr, br, bl]) { radius[0] *= scale; radius[1] *= scale }
   const ell = (u: number, v: number, cx: number, cy: number, rx: number, ry: number) => rx <= 0 || ry <= 0 || ((u - cx) / rx) ** 2 + ((v - cy) / ry) ** 2 <= 1
   return (x, y) => {
     const u = x + 0.5 - x0, v = y + 0.5 - y0
@@ -173,11 +172,37 @@ function rounded(el: Element, ox: number, oy: number): Region {
     return true
   }
 }
-/** .av-clip kırpması: köşe yuvarlaması + (hayvansız sahnede) maske görüntüsü. */
+function rounded(el: Element, ox: number, oy: number): Region {
+  const r = el.getBoundingClientRect(), cs = getComputedStyle(el)
+  return roundedBox(r.left - ox, r.top - oy, r.width, r.height,
+    [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius])
+}
+
+function insetClip(el: Element, ox: number, oy: number): Region {
+  const inset = /^inset\(([^)]+)\)$/.exec(getComputedStyle(el).clipPath)?.[1]
+  if (!inset) return () => true
+  const sides = (value: string) => {
+    const [a, b = a, c = a, d = b] = value.trim().split(/\s+/)
+    return [a, b, c, d]
+  }
+  const [offsets, radii = '0px'] = inset.split(' round ')
+  const [horizontal, vertical = horizontal] = radii.split('/')
+  const r = el.getBoundingClientRect()
+  const [top, right, bottom, left] = sides(offsets).map((value, i) => length(value, i % 2 ? r.width : r.height))
+  const ys = sides(vertical)
+  return roundedBox(r.left - ox + left, r.top - oy + top, r.width - left - right, r.height - top - bottom,
+    sides(horizontal).map((value, i) => `${value} ${ys[i]}`))
+}
+
+/** Sahne kırpması: clip-path, köşe yuvarlaması ve hayvansız sahnede maske. */
 function clipRegion(el: Element, ox: number, oy: number): Region {
   const c = el.closest('.av-clip')
-  if (!c) return () => true
-  const box = rounded(c, ox, oy)
+  if (!c) {
+    const v2 = el.closest('.av-v2')
+    return v2 ? insetClip(v2, ox, oy) : () => true
+  }
+  const outer = rounded(c, ox, oy), inset = insetClip(c, ox, oy)
+  const box = (x: number, y: number) => outer(x, y) && inset(x, y)
   const cs = getComputedStyle(c) as CSSStyleDeclaration & { webkitMaskImage?: string }
   const m = cs.maskImage || cs.webkitMaskImage || ''
   const e = /radial-gradient\((?:ellipse )?([\d.]+)% ([\d.]+)% at ([\d.]+)% ([\d.]+)%/.exec(m)
@@ -342,10 +367,16 @@ async function placeParts(b: LayerBox, parts: Part[]) {
 const SKIN_ALT = 'skin_dark'
 const HAIR_ALT = 'hcolor_turquoise'
 const isHat = (p: Part) => p.src.startsWith('hat/')
+const isHair = (p: Part) => p.src.startsWith('hair/')
 const stageOf = (ps: Part[]) => ps[0]?.stage
 const withStage = (ps: Part[], k?: number) => (k && ps.length && ps[0].stage !== k ? [{ ...ps[0], stage: k }, ...ps.slice(1)] : ps)
-const gripOf = (sp: SP): Part[] | null => sp.held ? [...(sp.held.fixed ? [{ src: sp.held.fixed }] : []), ...(sp.grip ?? [])]
-  : sp.mode === 'temas' && sp.contact ? [{ src: sp.contact.pet }, ...(sp.grip ?? [])] : null
+function gripOf(sp: SP): Part[] {
+  if (!sp.grip) return []
+  if (sp.contactSleeve && sp.contact) return [{ src: sp.contact.pet }]
+  const back = sp.held?.fixed ?? sp.contact?.pet
+  const { sleeve, hand } = sp.grip
+  return [...(back ? [{ src: back }] : []), ...(sleeve ? [sleeve] : []), hand]
+}
 
 /** İki çizim arasında rengi değişen (o malzemeye ait) pikseller. */
 function changed(a: Uint8ClampedArray, b: Uint8ClampedArray, thr = 28) {
@@ -376,6 +407,7 @@ interface Scan {
   rgba: Uint8ClampedArray; owner: Int8Array
   kid: Uint8ClampedArray; hair: Uint8Array; skin: Uint8Array; kidSkin: Uint8Array; hat: Uint8Array
   sleeve: Uint8Array; hand: Uint8Array; animal: Uint8Array | null; gripPixels: Uint8ClampedArray | null
+  contactTorso: Uint8Array | null
   altSkinParts: Part[]
 }
 const scans = new Map<string, Promise<Scan | null>>()
@@ -404,16 +436,19 @@ async function doScan(s: Scene, eq: Equipped, forceStage: number | undefined, ne
   const altSkinParts = need.skin ? alt({ skin: alternateSkin }) : []
   const grip = gripOf(sp)
   const gi = layout.layers.findIndex((l) => l.kind === 'grip' || l.kind === 'contact')
-  const [kid, kidH, kidS, hatPx, gripPx, gripS, sleevePx, handPx, animalPx] = await Promise.all([
+  const gripBox = sp.contactSleeve ? kb : layout.layers[gi]
+  const sleevePart = sp.contactSleeve ?? sp.grip?.sleeve
+  const [kid, kidH, kidS, hatPx, gripPx, gripS, sleevePx, handPx, animalPx, torsoPx] = await Promise.all([
     placeParts(kb, kidParts),
     need.hair ? placeParts(kb, alt({ hcolor: alternateHair })) : null,
     need.skin ? placeParts(kb, altSkinParts) : null,
     sp.kid.some(isHat) ? placeParts(kb, withStage(sp.kid.filter(isHat), k)) : null,
-    grip && gi >= 0 ? placeParts(layout.layers[gi], grip) : null,
-    grip && gi >= 0 && need.skin ? placeParts(layout.layers[gi], gripOf(spOf(s, { ...eq, skin: alternateSkin }))!) : null,
-    sp.grip && gi >= 0 ? placeParts(layout.layers[gi], [sp.grip[0]]) : null,
-    sp.grip && gi >= 0 ? placeParts(layout.layers[gi], [sp.grip[1]]) : null,
+    grip.length && gi >= 0 ? placeParts(layout.layers[gi], grip) : null,
+    grip.length && gi >= 0 && need.skin && !sp.contactSleeve ? placeParts(layout.layers[gi], gripOf(spOf(s, { ...eq, skin: alternateSkin }))) : null,
+    sleevePart && gripBox ? placeParts(gripBox, [sleevePart]) : null,
+    sp.grip?.hand && gripBox ? placeParts(gripBox, [sp.grip.hand]) : null,
     sp.contact && gi >= 0 ? placeParts(layout.layers[gi], [{ src: sp.contact.pet }]) : null,
+    sp.contactTorso ? placeParts(kb, [sp.contactTorso]) : null,
   ])
   // Katmanları sırayla birleştir; her pikselin en üstteki (görünen) sahibi.
   const L = layout.layers.length
@@ -445,6 +480,7 @@ async function doScan(s: Scene, eq: Equipped, forceStage: number | undefined, ne
     hand: handPx ? alphaMask(handPx) : new Uint8Array(Z * Z),
     animal: animalPx ? alphaMask(animalPx) : null,
     gripPixels: gripPx,
+    contactTorso: torsoPx ? alphaMask(torsoPx) : null,
     altSkinParts,
   }
 }
@@ -497,8 +533,8 @@ function flatHairBottom(a: Scan) {
 
 /** Şapka eklenince saçın içinde beliren düz renk geçişi. Doğal tutam kenarlarını
  * ve siperliğin kendisini dışarıda bırakmak için aynı satırı tabanla karşılaştır. */
-function hairSeam(a: Scan, baseline: Scan, hat: Uint8Array) {
-  const distance = (scan: Scan, p: number, q: number) =>
+function hairSeam(a: Scan, baseline: Pick<Scan, 'kid' | 'hair'>, hat: Uint8Array) {
+  const distance = (scan: Pick<Scan, 'kid'>, p: number, q: number) =>
     Math.abs(scan.kid[p * 4] - scan.kid[q * 4]) +
     Math.abs(scan.kid[p * 4 + 1] - scan.kid[q * 4 + 1]) +
     Math.abs(scan.kid[p * 4 + 2] - scan.kid[q * 4 + 2])
@@ -516,6 +552,29 @@ function hairSeam(a: Scan, baseline: Scan, hat: Uint8Array) {
     }
   }
   return best
+}
+
+/** Saç dikişinde şapkanın hacme uyguladığı dikey dönüşümü tabana da uygula. */
+async function seamBaseline(a: Scan, baseline: Scan, scene: Scene, eq: Equipped): Promise<Pick<Scan, 'kid' | 'hair'>> {
+  const posedHair = new Map(a.sp.kid.filter(isHair).map((part) => [part.src, part]))
+  const needsAlignment = baseline.sp.kid.some((part) => {
+    const posed = posedHair.get(part.src)
+    return posed && posed.scaleY !== part.scaleY
+  })
+  if (!needsAlignment) return baseline
+
+  const align = (parts: Part[]) => parts.map((part) => {
+    const posed = posedHair.get(part.src)
+    return posed ? { ...part, dy: posed.dy, scaleY: posed.scaleY } : part
+  })
+  const stage = stageOf(a.sp.kid)
+  const box = a.layout.layers[a.kidIdx]
+  const hcolor = eq.hcolor === HAIR_ALT ? BASE.hcolor : HAIR_ALT
+  const [kid, recolored] = await Promise.all([
+    placeParts(box, withStage(align(baseline.sp.kid), stage)),
+    placeParts(box, withStage(align(spOf(scene, { ...eq, hcolor }).kid), stage)),
+  ])
+  return { kid, hair: changed(kid, recolored, 36) }
 }
 
 /** Birbiriyle birleşmeyen büyük saç uçları. Yuvarlak iki topuz tek başına alarm üretmez. */
@@ -616,6 +675,8 @@ function standingSleeve(garment: Part) {
 // Avatar.tsx ile aynı: siperlikli şapkada hacimli saç bilerek şapkanın etrafından görünür.
 const VOLUME = new Set(['hair_afro', 'hair_bun', 'hair_spiky', 'hair_space_buns', 'hair_curly'])
 const BRIMMED = new Set(['hat/cap.webp', 'hat/bucket.webp', 'hat/cowboy.webp', 'hat/pirate.webp', 'hat/wizard.webp'])
+const HAT_FITS = new Map(ITEMS.filter(({ slot }) => slot === 'hat').map(({ id, raw }) => [id, raw.fit?.kind]))
+const HAIR_FITS = new Map(ITEMS.filter(({ slot }) => slot === 'hair').map(({ id, raw }) => [id, raw.fit]))
 
 export interface Finding { kind: string; value: number; note: string }
 export interface Result { key: string; group: string; label: string; scene: string; mode: string; eq: Equipped; findings: Finding[]; m?: Record<string, number> }
@@ -631,6 +692,7 @@ async function checkBody(a: Scan, scene: Scene, eq: Equipped, f: Finding[], m: R
   const { sp, owner, kidIdx, kid, kidSkin, skin, hair, hat, sleeve, hand, animal, layout } = a
   const { panel, layers } = layout
   const gi = layers.findIndex((l) => l.kind === 'grip' || l.kind === 'contact')
+  const armIdx = sp.contactSleeve ? kidIdx : gi
 
   // Görünen giysi siluetinde, panelin içindeki düz uç. Panelin kırptığı kenarları dışarıda tut.
   if (sp.cradle && !sp.pilot) {
@@ -646,8 +708,8 @@ async function checkBody(a: Scan, scene: Scene, eq: Equipped, f: Finding[], m: R
     const standing = await standingSleeve(sp.garment)
     m.standingSleeve = standing.coverage
     let visibleHand = 0, visibleSleeve = 0, difference = 0
-    if (gi >= 0) for (let q = 0; q < Z * Z; q++) {
-      if (owner[q] !== gi) continue
+    if (armIdx >= 0) for (let q = 0; q < Z * Z; q++) {
+      if (owner[q] !== armIdx || (sp.contactSleeve && hair[q])) continue
       if (sleeve[q] && !hand[q]) visibleSleeve++
       if (!hand[q] || !skin[q]) continue
       visibleHand++
@@ -673,21 +735,31 @@ async function checkBody(a: Scan, scene: Scene, eq: Equipped, f: Finding[], m: R
 
   let outsideArm = 0, outsideDepth = 0, overHair = 0, overFace = 0
   if (gi >= 0) {
-    const solid = (q: number) => owner[q] === gi && sleeve[q] === 1 && !hand[q] && !animal?.[q]
-    const gap = (q: number) => !sleeve[q] && !hand[q] && !animal?.[q] && layers[gi].clip[q] === 1
-    const cuff = straightRuns(solid, gap, 4, [Math.round(Z * 0.54), Math.round(Z * (sp.contact ? 0.91 : 0.84))])
-    m.cuff = cuff.score
-    if ((animal && cuff.score >= 16) || (cuff.best >= 7 && cuff.score >= 14)) f.push({ kind: 'kopuk-manset', value: cuff.best, note: `kol parçası ${cuff.at} boyunca düz uçla bitiyor` })
+    if (a.contactTorso) {
+      const near = dilate(sleeve, 1)
+      m.shoulderJoin = a.contactTorso.reduce((n, v, q) => n + (v && near[q] ? 1 : 0), 0)
+      m.wristJoin = hand.reduce((n, v, q) => n + (v && near[q] ? 1 : 0), 0)
+      if (!m.shoulderJoin || !m.wristJoin) f.push({
+        kind: 'kopuk-manset', value: 1,
+        note: m.shoulderJoin ? 'kol bileğe bağlanmıyor' : 'kol omuzda gövdeye bağlanmıyor',
+      })
+    } else {
+      const solid = (q: number) => owner[q] === gi && sleeve[q] === 1 && !hand[q] && !animal?.[q]
+      const gap = (q: number) => !sleeve[q] && !hand[q] && !animal?.[q] && layers[gi].clip[q] === 1
+      const cuff = straightRuns(solid, gap, 4, [Math.round(Z * 0.54), Math.round(Z * (sp.contact ? 0.91 : 0.84))])
+      m.cuff = cuff.score
+      if ((animal && cuff.score >= 16) || (cuff.best >= 7 && cuff.score >= 14)) f.push({ kind: 'kopuk-manset', value: cuff.best, note: `kol parçası ${cuff.at} boyunca düz uçla bitiyor` })
+    }
 
     for (let q = Math.round(Z * 0.54) * Z; q < Z * Z; q++) {
-      if (owner[q] !== gi) continue
       const y = (q / Z) | 0
-      if (sleeve[q] && !hand[q] && y > Z * 0.89 && !panel[q]) {
+      if (owner[q] === armIdx && sleeve[q] && !hand[q] && !(sp.contactSleeve && hair[q]) && y > Z * 0.89 && !panel[q]) {
         outsideArm++
         let boundary = q
         while (boundary >= 0 && !panel[boundary]) boundary -= Z
         if (boundary >= 0) outsideDepth = Math.max(outsideDepth, (q - boundary) / Z)
       }
+      if (owner[q] !== gi) continue
       if (animal && hair[q] && (sleeve[q] || hand[q])) overHair++
       if (animal?.[q] && !sleeve[q] && !hand[q] && kidSkin[q] && y < (anatomy?.jaw ?? 0) - 7) overFace++
     }
@@ -762,9 +834,9 @@ export async function check(c: Combo, group: string): Promise<Result> {
     const kidA = (q: number) => a.kid[q * 4 + 3]
     const hasHat = sp.kid.some(isHat)
     const hatD = hasHat ? dilate(hat, 2) : hat
-    // Taban: aynı birleşim şapkasız/gözlüksüz (aynı sahne ölçeği).
+    // Taban: aynı birleşim şapkasız (aynı sahne ölçeği).
     const bEq: Equipped = { ...c.eq }
-    delete bEq.hat; delete bEq.glasses
+    delete bEq.hat
     const b = hasHat ? await scan(s, bEq, stageOf(sp.kid) ?? 1) : null
 
     // 1) Saç düz kesik / basamak / düz alt kenarlı blok.
@@ -782,7 +854,7 @@ export async function check(c: Combo, group: string): Promise<Result> {
       f.push({ kind: 'sac-kesik', value: Math.max(hc.score - hcBase, newEdge?.best ?? 0), note: `saç ${hc.at} boyunca düz kesik (en uzun ${hc.best} px; şapkasız ${hcBase})` })
     }
     if (b) {
-      const seam = hairSeam(a, b, hat)
+      const seam = hairSeam(a, await seamBaseline(a, b, s, bEq), hat)
       m.hairSeam = seam
       if (seam >= 7) f.push({ kind: 'sac-dikis', value: seam, note: `saçın içinde şapkasızken bulunmayan ${seam} px yatay renk geçişi` })
     }
@@ -814,7 +886,7 @@ export async function check(c: Combo, group: string): Promise<Result> {
       }
       let patch = 0, scalp = 0
       for (let q = 0; q < skin.length; q++) {
-        if (!skin[q] || !b.hair[q] || hat[q]) continue
+        if (!skin[q] || b.skin[q] || !b.hair[q] || hat[q]) continue
         const x = q % Z, y = (q / Z) | 0
         if (x > left + 3 && x < right - 3 && y >= topY && y < top[x]) scalp++
         else if (!hatD[q]) patch++
@@ -855,11 +927,22 @@ export async function check(c: Combo, group: string): Promise<Result> {
     if (hasHat) {
       const colTop = new Int32Array(Z).fill(Z)
       for (let q = 0; q < Z * Z; q++) if (hat[q] && colTop[q % Z] > ((q / Z) | 0)) colTop[q % Z] = (q / Z) | 0
-      let n = 0
+      const fit = HAT_FITS.get(c.eq.hat ?? '')
+      const wrapPuff = fit === 'wrap' && HAIR_FITS.get(c.eq.hair ?? '')?.wrap === 'puff'
+      const left = colTop.findIndex((y) => y < Z)
+      const right = colTop.findLastIndex((y) => y < Z)
+      const margin = wrapPuff ? (right - left) * 0.2 : 0
+      let n = 0, center = 0
       const tips = new Uint8Array(Z * Z)
-      for (let q = 0; q < Z * Z; q++) if (hairVis(q) && colTop[q % Z] < Z && ((q / Z) | 0) < colTop[q % Z] - 1) { n++; tips[q] = 1 }
-      m.top = n * 4
-      if (n * 4 > T.top && !(VOLUME.has(c.eq.hair ?? '') && BRIMMED.has(sp.kid.find(isHat)?.src ?? ''))) f.push({ kind: 'tepe', value: n * 4, note: 'saç şapkanın üstünden çıkıyor' })
+      for (let q = 0; q < Z * Z; q++) {
+        const x = q % Z
+        if (!hairVis(q) || colTop[x] === Z || ((q / Z) | 0) >= colTop[x] - 1) continue
+        n++
+        tips[q] = 1
+        if (x >= left + margin && x <= right - margin) center++
+      }
+      m.top = fit === 'top' ? 0 : center * 4
+      if (m.top > T.top && !(VOLUME.has(c.eq.hair ?? '') && BRIMMED.has(sp.kid.find(isHat)?.src ?? ''))) f.push({ kind: 'tepe', value: m.top, note: 'saç şapkanın üstünden çıkıyor' })
       const tipCount = BRIMMED.has(sp.kid.find(isHat)?.src ?? '') ? hairTipCount(tips) : 0
       m.hairTips = tipCount
       if (tipCount >= 3 && n * 4 < T.top) f.push({ kind: 'sac-kanat', value: tipCount, note: `${tipCount} ayrı saç ucu siperliğin üstünden taşıyor` })
@@ -878,8 +961,8 @@ export async function check(c: Combo, group: string): Promise<Result> {
 
     await checkBody(a, s, c.eq, f, m)
   }
-  if (c.eq.held && s.pose === 'pose_hug' && s.pet && !sp.aside) f.push({ kind: 'gizli', value: 1, note: 'Kucağımda seçiliyken Elimde eşyası görünmüyor' })
-  if (c.eq.held && !sp.held && !(s.pose === 'pose_hug' && s.pet)) f.push({ kind: 'gizli', value: 1, note: 'Elimde eşyası çizilmedi' })
+  const handsOccupied = sp.pilot || (s.pose === 'pose_hug' && s.pet)
+  if (c.eq.held && !sp.held && !sp.aside && !handsOccupied) f.push({ kind: 'gizli', value: 1, note: 'Elimde eşyası çizilmedi' })
   return { key: c.key, group, label: c.label, scene: c.scene, mode: sp.mode, eq: c.eq, findings: f, m }
 }
 
