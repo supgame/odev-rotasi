@@ -239,6 +239,11 @@ export const ITEMS: CatalogItem[] = [
 ]
 
 export const petItemId = (speciesId: string) => `pet_${speciesId}`
+
+// Şimdilik dükkânda ve öğretmen panelinde yalnız tam bitmiş (kanonik çizim + etkileşim) türler var (3 Ara 2026).
+// Diğer türler katalogda kalır; sahip olan olursa görünür, ama satılmaz/atanmaz.
+export const ACTIVE_PETS = ['chick', 'rabbit', 'cat', 'dog', 'parrot', 'elephant', 'panda', 'lion', 'horse', 'capybara', 'unicorn', 'trex', 'kuromi']
+export const ACTIVE_SPECIES = SPECIES.filter((s) => ACTIVE_PETS.includes(s.id))
 const PET_IMG = new Map<string, string>((MANIFEST.slots.pet?.items ?? []).filter((r) => r.image).map((r) => [String(r.id).replace(/^pet_/, ''), r.image]))
 const BASE_URL = import.meta.env?.BASE_URL ?? '/'
 /** Hayvan görseli (Vite base'e göre). */

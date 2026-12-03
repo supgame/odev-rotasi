@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Avatar } from '../avatar/Avatar'
-import { SPECIES, fx } from '../avatar/catalog'
+import { ACTIVE_SPECIES, fx } from '../avatar/catalog'
 import { api } from '../data/api'
 import { resetDemo } from '../data/mock'
 import { errText, type Gender, type TAssignment, type TClass, type TStudent, type TSubmission } from '../data/types'
@@ -10,7 +10,7 @@ import './teacher.css'
 
 type Tab = 'odev' | 'sonuc' | 'ogrenci' | 'sinif'
 // Öğretmenin verdiği hayvan arkadaş (öğrenci dükkandan başkasını da alabilir; görünüşünü kendi seçer).
-const ANIMALS = SPECIES
+const ANIMALS = ACTIVE_SPECIES
 
 export function TeacherApp() {
   const [inn, setIn] = useState<boolean | null>(null)

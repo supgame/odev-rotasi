@@ -3,8 +3,7 @@ import { api } from '../data/api'
 import { SLOT_NAMES } from '../data/shopItems'
 import { errText, type Equipped, type ShopItem, type Slot, type StudentHome } from '../data/types'
 import { Avatar, ItemPreview, availablePoses, currentId, petOf, poseOf, speciesOf } from '../avatar/Avatar'
-import { ITEMS, petItemId } from '../avatar/catalog'
-import { HERO_PETS } from '../avatar/companionContact'
+import { ACTIVE_PETS, ITEMS, petItemId } from '../avatar/catalog'
 import { isRecommended } from '../avatar/gender'
 import { Icon, StarCount } from '../ui/Icon'
 import { Confetti } from './Confetti'
@@ -94,7 +93,7 @@ export function Shop({ home, token, onBack, onChange }: {
   }
   const wornId = (s: Slot) => slotId(eq, s)
   const owned = (it: ShopItem) => it.id === basePet || it.price === 0 || home.owned.includes(it.id)
-  const ownedPetIds = new Set([...HERO_PETS.map(petItemId), ...home.owned, basePet, petItemId(petOf(animal, eq).id)])
+  const ownedPetIds = new Set([...ACTIVE_PETS.map(petItemId), ...home.owned, basePet, petItemId(petOf(animal, eq).id)])
   const previewPet = petOf(animal, previewEq)
   const poses = availablePoses(previewPet.id)
   const handsFull = poseOf(previewEq, previewPet.id) === 'hug'
