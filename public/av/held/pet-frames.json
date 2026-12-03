@@ -1,0 +1,158 @@
+{
+  "dog": {
+    "rest": "pose/v2/dog-side.webp",
+    "frames": [
+      "pose/v2/dog-side-react-1.webp",
+      "pose/v2/dog-side-react-2.webp"
+    ],
+    "bounds": [
+      0.56640625,
+      0.5390625,
+      0.392578125,
+      0.41015625
+    ]
+  },
+  "parrot": {
+    "rest": "pose/v2/parrot-shoulder.webp",
+    "frames": [
+      "pose/v2/parrot-shoulder-react-1.webp",
+      "pose/v2/parrot-shoulder-react-2.webp"
+    ],
+    "bounds": [
+      0.51171875,
+      0.595703125,
+      0.171875,
+      0.359375
+    ]
+  },
+  "elephant": {
+    "rest": "pose/reach/elephant-rest.webp",
+    "frames": [
+      "pose/reach/elephant-reaction-1.webp",
+      "pose/reach/elephant-reaction-2.webp"
+    ],
+    "bounds": [
+      0.462890625,
+      0.435546875,
+      0.51953125,
+      0.47265625
+    ]
+  },
+  "horse": {
+    "rest": "pose/v2/horse-reach.webp",
+    "frames": [
+      "pose/v2/horse-reach-react-1.webp",
+      "pose/v2/horse-reach-react-2.webp"
+    ],
+    "bounds": [
+      0.611328125,
+      0.544921875,
+      0.3359375,
+      0.400390625
+    ]
+  },
+  "unicorn": {
+    "rest": "pose/v2/unicorn-reach.webp",
+    "frames": [
+      "pose/v2/unicorn-reach-react-1.webp",
+      "pose/v2/unicorn-reach-react-2.webp"
+    ],
+    "bounds": [
+      0.57421875,
+      0.541015625,
+      0.373046875,
+      0.3984375
+    ]
+  },
+  "trex": {
+    "rest": "pose/v2/trex-reach.webp",
+    "frames": [
+      "pose/v2/trex-reach-react-1.webp",
+      "pose/v2/trex-reach-react-2.webp"
+    ],
+    "bounds": [
+      0.615234375,
+      0.55078125,
+      0.3359375,
+      0.390625
+    ]
+  },
+  "kuromi": {
+    "rest": "pose/v2/kuromi-reach.webp",
+    "frames": [
+      "pose/v2/kuromi-reach-react-1.webp",
+      "pose/v2/kuromi-reach-react-2.webp"
+    ],
+    "bounds": [
+      0.62109375,
+      0.48046875,
+      0.337890625,
+      0.458984375
+    ]
+  },
+  "cat": {
+    "rest": "pose/hero/cat-side-pet.webp",
+    "frames": [
+      "pose/reach/cat-side-reaction-1.webp",
+      "pose/reach/cat-side-reaction-2.webp"
+    ],
+    "bounds": [
+      0.3125,
+      0.224609375,
+      0.46875,
+      0.7734375
+    ]
+  },
+  "rabbit": {
+    "rest": "pose/hero/rabbit-side-pet.webp",
+    "frames": [
+      "pose/reach/rabbit-side-reaction-1.webp",
+      "pose/reach/rabbit-side-reaction-2.webp"
+    ],
+    "bounds": [
+      0.296875,
+      0.2421875,
+      0.630859375,
+      0.755859375
+    ]
+  },
+  "panda": {
+    "rest": "held/pet-panda-rest.webp",
+    "frames": [
+      "held/pet-panda-ear-1.webp",
+      "held/pet-panda-ear-2.webp"
+    ],
+    "bounds": [
+      0.37890625,
+      0.48046875,
+      0.34765625,
+      0.4453125
+    ]
+  },
+  "capybara": {
+    "rest": "held/pet-capybara-rest.webp",
+    "frames": [
+      "held/pet-capybara-blink.webp",
+      "held/pet-capybara-accessory.webp"
+    ],
+    "bounds": [
+      0.357421875,
+      0.48046875,
+      0.375,
+      0.4453125
+    ]
+  },
+  "lion": {
+    "rest": "held/pet-lion-rest.webp",
+    "frames": [
+      "held/pet-lion-roar.webp",
+      "held/pet-lion-rest.webp"
+    ],
+    "bounds": [
+      0.390625,
+      0.48046875,
+      0.337890625,
+      0.443359375
+    ]
+  }
+}

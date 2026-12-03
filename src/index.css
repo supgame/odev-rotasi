@@ -643,38 +643,22 @@ input.mini { width: 74px; padding: .25rem .4rem; }
 @keyframes companion-peep { 28%, 60% { transform: scaleY(1.07) rotate(-2deg); } 44%, 78% { transform: scaleY(.97); } }
 @keyframes companion-sniff { 21%, 57% { transform: scaleX(.97); } 40%, 75% { transform: scaleX(1.013); } }
 
-.av-held-aside { position: absolute; z-index: 2; left: 3%; bottom: 4%; width: 25%; aspect-ratio: 1; pointer-events: none; }
-.av-held-aside::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: 2%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(60, 40, 20, .28), transparent); }
-.av-held-aside img { position: relative; width: 100%; height: 100%; object-fit: contain; user-select: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
-.av-held-aside-kite { width: 30%; bottom: 10%; }
-.av-held-aside-flower { width: 22%; }
-.av-held { position: absolute; z-index: 2; aspect-ratio: 1; pointer-events: none; perspective: 420px; }
-.av-held > img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
-.av-play-held {
-  position: absolute; z-index: 3; aspect-ratio: 1; border: 0; border-radius: 24%;
-  padding: 0; background: transparent; cursor: pointer;
+.av-held-companion { scale: var(--held-pet-facing, 1) 1; animation: held-petidle 3.4s ease-in-out infinite; }
+.avatar.scene-held.tap .av-pet.av-held-companion:not(.av-react-chick) { animation: held-petjump .7s cubic-bezier(.3,1.5,.5,1) .08s; }
+@keyframes held-petidle {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.02, .97) translateY(1%); }
 }
-.av-play-held:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
-.av-held-playing.av-held-kite .av-held-object {
-  transform-origin: 43% 59%; animation: held-kite 980ms ease-in-out both;
-}
-.av-held .av-book-leaf { transform-origin: 50% 56%; animation: held-book 900ms ease-in-out both; }
-.av-held-playing.av-held-toycar .av-held-object { animation: held-car 820ms ease-in-out both; }
-.av-held-playing.av-held-flower { transform-origin: 84% 89%; animation: held-flower 900ms ease-in-out both; }
-.av-held > .av-held-flight {
-  display: none; inset: 8% auto auto 16%; width: 68%; height: 68%;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .av-held-playing.av-held-football .av-held-object { visibility: hidden; }
-  .av-held-playing.av-held-football .av-held-flight { display: block; animation: held-ball 1280ms ease-out both; }
-  .av-held-playing.av-held-football .av-held-grip { animation: held-catch 1280ms ease-in-out both; }
+@keyframes held-petjump {
+  0% { transform: scale(1.1, .85); }
+  45% { transform: translateY(-28%) rotate(-10deg); }
+  100% { transform: none; }
 }
 @keyframes held-ball {
   0%, 53%, 100% { transform: none; animation-timing-function: ease-out; }
-  24% { transform: translate(9%, -51%) rotate(36deg); animation-timing-function: ease-in; }
-  77% { transform: translate(-5%, -31%) rotate(-23deg); animation-timing-function: ease-in; }
+  24% { transform: translate(3%, -14%) rotate(36deg); animation-timing-function: ease-in; }
+  77% { transform: translate(-1.5%, -8%) rotate(-23deg); animation-timing-function: ease-in; }
 }
-@keyframes held-catch { 12%, 60% { transform: translateY(-2%); } 52%, 96% { transform: translateY(2%); } }
 @keyframes held-kite { 24% { transform: rotate(-13deg) scale(1.07); } 62% { transform: rotate(10deg) scale(1.13); } }
 @keyframes held-book {
   0% { transform: rotateY(0); }

@@ -4,7 +4,7 @@
 //
 // Kontroller (akış A, 29 Kas 2026): her birleşim, <Avatar>'ın gerçek sahne yerleşimiyle (DOM'dan bir kez ölçülür,
 // sahne × Elimde başına önbellek) 256 px "sahne tuvaline" çizilir. Çocuk katmanı sceneParts().kid'den, kol/el
-// gripParts'tan, hayvan/eşya görselleri olduğu gibi gelir. Anlam ayrımı boyama farkıyla yapılır: aynı birleşim
+// sceneParts().heldPose veya temas katmanlarından, hayvan/eşya görselleri olduğu gibi gelir. Anlam ayrımı boyama farkıyla yapılır: aynı birleşim
 // ten (ve saç) rengi değiştirilerek bir kez daha çizilir, değişen pikseller o malzemedir. Böylece çizim kodu
 // değişse de kontroller "nerede ten, nerede saç, hangi katman üstte" sorusunu çıktının kendisinden yanıtlar.
 // Kontrol ONAY VERMEZ, yalnız şüpheliyi sıralar.
@@ -135,9 +135,7 @@ export const KINDS: Record<string, string> = {
   'kopuk-manset': 'omza bağlı olmayan kol/manşet: görünen düz kesik kenarlı kol parçası',
   'cerceve-disi': 'kol/el/eşya panelin dışına taşıyor',
   'havada-esya': 'Elimde eşyası bir elde değil, havada/kenarda duruyor',
-  'hayalet-el': 'eşya çiziminde dolgusuz (beyaz) el kalıbı görünüyor',
   'hayvan-katman': 'hayvan yüzü kapatıyor, temas kolu saçın içinden çıkıyor veya hayvan önkolu kapatıyor',
-  'esya-ip-kesik': 'ip ve tutamak birbirinden ayrılmış',
   'gizli': 'Elimde eşyası hiç görünmüyor',
   'maske-goz': 'göz rengi maskesi göz kapağına/beyaza taşıyor',
   'maske-tasma': 'maske katmanın dışına taşıyor',
@@ -151,7 +149,7 @@ interface LayerBox {
   kind: 'kid' | 'grip' | 'contact' | 'img'
   src: string; x: number; y: number; w: number; h: number
   clip: Uint8Array // Z×Z: bu katmanın görünebildiği pikseller (çerçeve kırpması)
-  item: boolean; aside: boolean; pet: boolean
+  item: boolean; pet: boolean
 }
 interface Layout { layers: LayerBox[]; panel: Uint8Array; visible: Uint8Array; statics: Map<number, Uint8ClampedArray> }
 
@@ -236,7 +234,7 @@ const layouts = new Map<string, Promise<Layout>>()
 type SP = ReturnType<typeof sceneParts>
 const spOf = (s: Scene, eq: Equipped) => sceneParts(s.animal, eq, 'denetim', null, s.pet)
 function layoutOf(s: Scene, eq: Equipped, sp: SP): Promise<Layout> {
-  const key = `${s.id}|${sp.mode}|${sp.item ?? ''}|${sp.aside ?? ''}`
+  const key = `${s.id}|${sp.mode}|${sp.item ?? ''}`
   let p = layouts.get(key)
   if (!p) { p = measureLayout(s, eq, sp); layouts.set(key, p) }
   return p
@@ -250,7 +248,7 @@ async function measureLayout(s: Scene, eq: Equipped, sp: SP): Promise<Layout> {
   try {
     const need = [sp.pilot ? '.av-v2 img' : sp.cradle ? '.av-illustration img' : '.av-kid',
       ...(sp.encounter ? ['.av-encounter img'] : sp.mode === 'temas' ? ['.av-contact'] : []),
-      ...(sp.held ? ['.av-held-grip'] : []), ...(sp.aside ? ['.av-held-aside img'] : [])]
+      ...(sp.held ? ['.av-held-front'] : [])]
     const t0 = performance.now()
     for (;;) {
       const imgs = [...host.querySelectorAll('img')]
@@ -292,12 +290,13 @@ async function measureLayout(s: Scene, eq: Equipped, sp: SP): Promise<Layout> {
       if (inV2 && v2) return // v2'nin üç görseli tek çocuk katmanı olarak çizilir
       if (inV2) v2 = true
       const kind: LayerBox['kind'] = img.classList.contains('av-kid') || inV2 || img.closest('.av-illustration') ? 'kid'
-        : img.classList.contains('av-held-grip') ? 'grip' : img.classList.contains('av-contact') ? 'contact' : 'img'
+        : img.classList.contains('av-held-front') ? 'grip' : img.classList.contains('av-contact') ? 'contact' : 'img'
       if (img.classList.contains('av-blink')) return
       const clip = toMask(clipRegion(img, ox, oy))
       for (let k = 0; k < clip.length; k++) if (clip[k]) visible[k] = 1
+      const item = sp.held?.fixed ? img.classList.contains('av-held-fixed') : img.classList.contains('av-held-object')
       boxes.push({ kind, src: img.currentSrc || img.src, x, y, w, h, clip, z: zOf(img), i,
-        item: img.classList.contains('av-held-object') || !!img.closest('.av-held-aside'), aside: !!img.closest('.av-held-aside'), pet: img.classList.contains('av-pet') || !!img.closest('.av-encounter') })
+        item, pet: img.classList.contains('av-pet') || !!img.closest('.av-encounter') })
     })
     boxes.sort((a, b) => a.z - b.z || a.i - b.i)
     const layout: Layout = { layers: boxes, panel, visible, statics: new Map() }
@@ -375,9 +374,10 @@ const isHair = (p: Part) => p.src.startsWith('hair/')
 const stageOf = (ps: Part[]) => ps[0]?.stage
 const withStage = (ps: Part[], k?: number) => (k && ps.length && ps[0].stage !== k ? [{ ...ps[0], stage: k }, ...ps.slice(1)] : ps)
 function gripOf(sp: SP): Part[] {
+  if (sp.heldPose) return [sp.heldPose.front]
   if (!sp.grip) return []
   if (sp.contactSleeve && sp.contact) return [{ src: sp.contact.pet }]
-  const back = sp.held?.fixed ?? sp.contact?.pet
+  const back = sp.contact?.pet
   const { sleeve, hand } = sp.grip
   return [...(back ? [{ src: back }] : []), ...(sleeve ? [sleeve] : []), hand]
 }
@@ -442,7 +442,7 @@ async function doScan(s: Scene, eq: Equipped, forceStage: number | undefined, ne
   const encounterIdx = sp.contactBody ? layout.layers.findIndex((l) => l.pet) : -1
   const gripBox = sp.contactSleeve ? kb : layout.layers[gi]
   const sleevePart = sp.contactSleeve ?? sp.grip?.sleeve
-  const handParts = sp.grip ? [sp.grip.hand] : []
+  const handPart = sp.heldPose?.front ?? sp.grip?.hand
   const [kid, kidH, kidS, hatPx, gripPx, gripS, sleevePx, handPx, animalPx] = await Promise.all([
     placeParts(kb, kidParts),
     need.hair ? placeParts(kb, alt({ hcolor: alternateHair })) : null,
@@ -451,7 +451,7 @@ async function doScan(s: Scene, eq: Equipped, forceStage: number | undefined, ne
     grip.length && gi >= 0 ? placeParts(layout.layers[gi], grip) : null,
     grip.length && gi >= 0 && need.skin && !sp.contactSleeve ? placeParts(layout.layers[gi], gripOf(spOf(s, { ...eq, skin: alternateSkin }))) : null,
     sleevePart && gripBox ? placeParts(gripBox, [sleevePart]) : null,
-    handParts.length && gripBox ? placeParts(gripBox, handParts) : null,
+    handPart && gripBox ? placeParts(gripBox, [handPart]) : null,
     sp.contact && gi >= 0 ? placeParts(layout.layers[gi], [{ src: sp.contact.pet }]) : layout.statics.get(encounterIdx),
   ])
   // Katmanları sırayla birleştir; her pikselin en üstteki (görünen) sahibi.
@@ -776,9 +776,6 @@ async function checkBody(a: Scan, scene: Scene, eq: Equipped, f: Finding[], m: R
 
   const item = layers.findIndex((l) => l.item)
   if (item < 0) return
-  const held = sp.held ?? spOf(SCENES[0], eq).held
-  if (!held) return
-  const box = layers[item]
   const itemPixels = layout.statics.get(item)
   if (!itemPixels) return
   const itemMask = alphaMask(itemPixels, 90)
@@ -789,32 +786,8 @@ async function checkBody(a: Scan, scene: Scene, eq: Equipped, f: Finding[], m: R
     if (itemMask[q] && handArea[q]) touching++
   }
   m.handNear = touching
-  if (visible >= 12 && touching < 9 && (box.aside || !held.fixed)) {
+  if (visible >= 12 && touching < 9) {
     f.push({ kind: 'havada-esya', value: visible, note: `eşya el maskesine değmiyor (${touching} komşu piksel)` })
-  }
-  if (!box.aside || !visible) return
-
-  // Kenara taşınan eşya ile onun hizalı tutuş çizimini karşılaştır. Nesnedeki açık renk tek başına yeterli değil.
-  const template = alphaMask(await placeParts(box, [{ src: held.hand }]), 185)
-  let gap = 0, outlines = 0, templateArea = 0
-  for (let q = 0; q < Z * Z; q++) {
-    if (!template[q]) continue
-    templateArea++
-    const i = q * 4
-    if (itemPixels[i + 3] < 70) gap++
-    if (itemPixels[i + 3] >= 12 && itemPixels[i + 3] < 240) outlines++
-  }
-  m.ghostGap = gap
-  m.ghostOutline = outlines
-  if (!held.fixed && templateArea && gap / templateArea > 0.28 && outlines >= 3) {
-    f.push({ kind: 'hayalet-el', value: gap, note: `hizalı el silueti dolgusuz, eşya üzerinde ${outlines} yarı saydam hat pikseli var` })
-  }
-  if (held.fixed) {
-    const handle = alphaMask(await placeParts(box, [{ src: held.fixed }]))
-    let missing = 0
-    for (let q = 0; q < Z * Z; q++) if (handle[q] && !itemMask[q]) missing++
-    m.missingHandle = missing
-    if (missing >= 12) f.push({ kind: 'esya-ip-kesik', value: missing, note: `eşya çiziminden ayrılan ${missing} piksel tutamak alanı` })
   }
 }
 
@@ -958,8 +931,8 @@ export async function check(c: Combo, group: string): Promise<Result> {
 
     await checkBody(a, s, c.eq, f, m)
   }
-  const handsOccupied = sp.pilot || (s.pose === 'pose_hug' && s.pet)
-  if (c.eq.held && !sp.held && !sp.aside && !handsOccupied) f.push({ kind: 'gizli', value: 1, note: 'Elimde eşyası çizilmedi' })
+  const handsOccupied = sp.pose === 'hug' || sp.pose === 'shoulder'
+  if (c.eq.held && !sp.held && !handsOccupied) f.push({ kind: 'gizli', value: 1, note: 'Elimde eşyası çizilmedi' })
   return { key: c.key, group, label: c.label, scene: c.scene, mode: sp.mode, eq: c.eq, findings: f, m }
 }
 

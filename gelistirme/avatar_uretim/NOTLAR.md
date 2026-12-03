@@ -336,7 +336,7 @@ Yerleşik ImageGen kucak temas çalışmasında ilk hücreyi şöyle çizdi. `ci
 
 İlk rafta beş eşya var. Futbol topu, okul bahçesindeki takım oyunundan yola çıkar ve avuçta iki kez seker. Hikâye kitabı, sınıftaki okuma saatini hatırlatır. Sağ yaprak menteşe çizgisinden döner. Tahta araba oyun sırasında avucun üzerinde kısa bir mesafe ilerler. Papatya demeti bahçeden toplanmış bir hediye gibi öne uzatılır. Uçurtma açık alanda oynamayı çağrıştırır. İpi, çocuk makarayı sıkarken onun çevresinde yön değiştirir.
 
-`elde_esya.png` yerleşik ImageGen kaynak sayfasıdır. `faz8_elimde.py` tutuşu, kumaşı ve eşyayı ayrı WebP katmanlarına ayırır. Topun avuçtan ayrıldığı karelerde, çizim sayfasındaki ayrı top kullanılır. Her normal görünümde el eşyanın önünde kalır. Eşyanın aktif olduğu sırada çocuğun gülümsemesi değişir. Kucaktaki arkadaş iki eli kullandığı için eşya o görünümde saklanır ve aynada kısa bir açıklama gösterilir. Hareketi azaltma tercihinde eşya sabit kalır.
+Bu Faz 8 kaydı 1e68c51 sürümündeki üretimi anlatır. Güncel üretim için [Elimde v2](#elimde-v2-3-ara) bölümüne bakın. `elde_esya.png` yerleşik ImageGen kaynak sayfasıdır. `faz8_elimde.py` tutuşu, kumaşı ve eşyayı ayrı WebP katmanlarına ayırır. Topun avuçtan ayrıldığı karelerde, çizim sayfasındaki ayrı top kullanılır. Her normal görünümde el eşyanın önünde kalır. Eşyanın aktif olduğu sırada çocuğun gülümsemesi değişir. Kucaktaki arkadaş iki eli kullandığı için eşya o görünümde saklanır ve aynada kısa bir açıklama gösterilir. Hareketi azaltma tercihinde eşya sabit kalır.
 
 ### Yerleşik ImageGen istemi
 
@@ -481,3 +481,55 @@ Yerleşik ImageGen kullanıldı. İki poz için referans `cradle-tshirt-body.web
 ### Filin hortumu
 
 > Precisely edit this isolated baby elephant sprite used in a children's storybook interface. Preserve the exact ears, face, eye expression, face direction, body, paws, tail, dimensions, registration, soft matte paint, colors and linework. Only change the blue trunk. Replace the long trunk silhouette that protrudes far to the left with the SAME elephant's trunk gently curling toward the viewer and then back to the right, lying across the lower cheek underneath the eyes. Its tip ends pointing to the RIGHT toward a child's hand which will be composited there. Put the small opening at the right-side tip at approximately 57% of the width and 57% of the height of the reference canvas, near the lower inside edge of its large pink ear. The trunk should be fully anatomically connected to the nose, with slight shading and folds like the old trunk. Do not cover the eyes or ears. No hand or human parts, no props, no other changes. Preserve all original placements and proportions for the unedited parts. True transparent background, wide landscape azimuth.
+
+## Elimde v2 (3 Ara)
+
+Yerleşik ImageGen ile saydam arka plan istendi. Gövde için sırayla `cradle-tshirt-body.webp`, `cradle-tshirt-front.webp` ve `reach-low-tshirt-body.webp` kullanıldı. Eşyaların stil referansı `cradle-tshirt-body.webp`. Gövde ve her eşya için ilk üretim kullanıldı. Ham PNG'ler [imagegen_ham](../elimde_v2/kontrol/imagegen_ham/) dizininde.
+
+**İki el önde gövde**
+
+```text
+Production sprite for same children's storybook avatar as references. First shows neckline and sleeve / shoulder contour and texture of this exact child's front-facing charcoal crewneck tee torso, second is its forearm overlay reference only, third is another pose style reference. Draw one complete headless upper-body sprite front-facing, same neckline cut flat at very top of neck for separate head sprite and flat crop at lower waist, exact reference proportions and rounded shoulders, short sleeves stop before elbows. New pose: BOTH bent elbows point slightly down and out at sides, both forearms reach in front of belly toward the center, holding an IMAGINARY soccer ball. Orient both open hands inward with palms cupped around the sides of that invisible ball, four gently curved fingers on each hand aimed diagonally inward and up, fingers clearly silhouette as a single group with short ink separators, leaving a clear empty space about ONE HAND WIDTH between the two sets of fingertips, symmetric hand height just above waist (no crossing and no touching). Entire torso and both hands clearly visible. Consistent dark warm brown contour, softly matte painted flat colors, neutral charcoal solid T-shirt with soft folds and warm pale peach skin. Shaft of forearm naturally flows from upper arm and uninterrupted wrist. Flat transparent background, no head, NO object or ball, no labels, no separate arms. Fill frame with torso, no large outer margins.
+```
+
+**Eşya istemlerinin ortak başlangıcı**
+
+```text
+Use case: illustration-story. One isolated inventory sprite for a 2D children's storybook avatar. Use the attached image only as a style reference: rounded confident dark warm coffee brown ink outlines, clean near-flat matte fills with minimal smooth shading, no environmental lighting. Fill frame with the object while keeping a narrow transparent margin. No person, skin, hands, props, shadow beyond silhouette, texture grain, realism, text, checkerboard, or lettering. Real transparent background.
+```
+
+**football**
+
+```text
+A perfectly round classic black-and-off-white soccer ball with clean rounded pentagonal panels, almost straight on, smooth solid charcoal black and ivory with one very subtle soft shadow on bottom. One single drawn ball, not an emoji or product photo.
+```
+
+**book**
+
+```text
+A small open children's picture book as seen by the viewer in a child's hands, spread horizontally, pages facing forward and slightly up but readable as pictures. Cream flat pages, a dark teal cover with thin tan stacked page edges, central gutter, only simple colorful pictures: a tiny golden sun and hills on left, red roof house and tree on right. No marks that resemble writing.
+```
+
+**toycar**
+
+```text
+A small chunky hand-made wooden toy car, clear side view facing viewer's right, mostly honey colored smooth wooden body with a single red rounded low roof, two visible wooden wheels dark coffee brown tires with pale centers. One cohesive compact side silhouette, no extra details.
+```
+
+**flower**
+
+```text
+A small cheerful hand-tied daisy bouquet, five white daisies with warm golden centers, simple green stems and leaves, no paper wrapping, no vase. Compact flower heads spread above and all slim stems converge down to a diagonal bundle pointing bottom-left. The bottom quarter shows plainly visible tied green stems so that fingers can overlap them.
+```
+
+**kite**
+
+```text
+A small classic diamond paper kite flying in the air, four sections of red, golden yellow, turquoise and warm cream, canvas tilted slightly clockwise, with short trailing burnt-orange tail and two little bows. The kite control string and reel will be separate production layers, so draw only the kite and short tail, no long flight string.
+```
+
+**reel**
+
+```text
+A simple compact wooden kite string spool, wide and horizontal, a short cylinder flanked by flat round reddish wood end discs, wound golden cream string prominent in the center, side view with little depth. Draw only the spool, the string does not extend outside the silhouette.
+```

@@ -24,6 +24,28 @@
 .av-encounter-playing img:nth-child(1) { animation: av-encounter-rest 840ms step-end; }
 .av-encounter-playing img:nth-child(2) { animation: av-encounter-first 840ms step-end; }
 .av-encounter-playing img:nth-child(3) { animation: av-encounter-second 840ms step-end; }
+.av-held { position: absolute; inset: auto; aspect-ratio: auto; z-index: 3; perspective: none; pointer-events: none; }
+.av-held-fixed, .av-held-object, .av-held-front, .av-book-leaf {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+}
+.av-held-fixed { z-index: 1; }
+.av-held-object { z-index: 2; transform-origin: var(--held-pivot-x, 50%) var(--held-pivot-y, 50%); }
+.av-held-string { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.av-held-string path { fill: none; stroke: #543626; stroke-width: 2.4; stroke-linecap: round; }
+.av-held .av-book-leaf { z-index: 3; transform-origin: var(--held-pivot-x, 50%) var(--held-pivot-y, 50%); }
+.av-held-playing .av-book-leaf { animation: held-book 900ms ease-in-out both; }
+.av-held-front { z-index: 4; }
+.av-held-playing.av-held-kite .av-held-object { animation: held-kite 980ms ease-in-out both; transform-origin: var(--held-pivot-x, 50%) var(--held-pivot-y, 50%); }
+.av-held-playing.av-held-toycar .av-held-object { animation: held-car 820ms ease-in-out both; transform-origin: var(--held-pivot-x, 50%) var(--held-pivot-y, 50%); }
+.av-held-playing.av-held-flower .av-held-object { animation: held-flower 900ms ease-in-out both; transform-origin: var(--held-pivot-x, 84%) var(--held-pivot-y, 89%); }
+.av-held-playing.av-held-football .av-held-object { animation: held-ball 1280ms ease-out both; }
+.avatar.scene-held.tap .av-pet.av-held-companion.av-react-chick { animation: held-pet-peep 580ms ease-out both; }
+@keyframes held-pet-peep {
+  28%, 60% { transform: scaleY(1.07) rotate(-2deg); }
+  44%, 78% { transform: scaleY(.97); }
+}
+.av-play-held { position: absolute; z-index: 3; border: 0; border-radius: 24%; padding: 0; background: transparent; cursor: pointer; }
+.av-play-held:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
 @keyframes av-encounter-rest {
   0%, 44%, 72%, 100% { opacity: 1; }
   12%, 54% { opacity: 0; }
@@ -84,5 +106,5 @@
   80% { transform: rotate(-2deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .av-v2 > img, .av-encounter-playing img { animation: none !important; }
+  .av-v2 > img, .av-encounter-playing img, .av-held *, .av-held-companion { animation: none !important; }
 }

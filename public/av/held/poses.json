@@ -1,0 +1,116 @@
+{
+  "clothes_tshirt": {
+    "skinRef": 184,
+    "body": "held/tshirt-body.webp",
+    "skinMask": "held/tshirt-skin-mask.webp",
+    "front": "held/tshirt-front.webp",
+    "frontSkinMask": "held/tshirt-skin-mask.webp",
+    "clothMask": "held/tshirt-cloth-mask.webp",
+    "clothRef": 77.13520812988281
+  },
+  "clothes_hoodie": {
+    "skinRef": 184,
+    "body": "held/hoodie-body.webp",
+    "skinMask": "held/hoodie-skin-mask.webp",
+    "front": "held/hoodie-front.webp",
+    "frontSkinMask": "held/hoodie-skin-mask.webp",
+    "clothMask": "held/hoodie-cloth-mask.webp",
+    "clothRef": 101.1902
+  },
+  "clothes_tracksuit": {
+    "skinRef": 184,
+    "body": "held/tracksuit-body.webp",
+    "skinMask": "held/tracksuit-skin-mask.webp",
+    "front": "held/tracksuit-front.webp",
+    "frontSkinMask": "held/tracksuit-skin-mask.webp",
+    "clothMask": "held/tracksuit-cloth-mask.webp",
+    "clothRef": 61.7002
+  },
+  "clothes_collared_sweater": {
+    "skinRef": 184,
+    "body": "held/collared_sweater-body.webp",
+    "skinMask": "held/collared_sweater-skin-mask.webp",
+    "front": "held/collared_sweater-front.webp",
+    "frontSkinMask": "held/collared_sweater-skin-mask.webp",
+    "clothMask": "held/collared_sweater-cloth-mask.webp",
+    "clothRef": 76.0507
+  },
+  "clothes_blazer": {
+    "skinRef": 184,
+    "body": "held/blazer-body.webp",
+    "skinMask": "held/blazer-skin-mask.webp",
+    "front": "held/blazer-front.webp",
+    "frontSkinMask": "held/blazer-skin-mask.webp",
+    "clothMask": "held/blazer-cloth-mask.webp",
+    "clothRef": 50.0334
+  },
+  "clothes_overalls": {
+    "skinRef": 184,
+    "body": "held/overalls-body.webp",
+    "skinMask": "held/overalls-skin-mask.webp",
+    "front": "held/overalls-front.webp",
+    "frontSkinMask": "held/overalls-skin-mask.webp"
+  },
+  "clothes_striped_tee": {
+    "skinRef": 184,
+    "body": "held/striped_tee-body.webp",
+    "skinMask": "held/striped_tee-skin-mask.webp",
+    "front": "held/striped_tee-front.webp",
+    "frontSkinMask": "held/striped_tee-skin-mask.webp"
+  },
+  "clothes_football": {
+    "skinRef": 184,
+    "body": "held/football-body.webp",
+    "skinMask": "held/football-skin-mask.webp",
+    "front": "held/football-front.webp",
+    "frontSkinMask": "held/football-skin-mask.webp",
+    "clothMask": "held/football-cloth-mask.webp",
+    "clothRef": 49.6387
+  },
+  "clothes_astronaut": {
+    "skinRef": 184,
+    "body": "held/astronaut-body.webp",
+    "skinMask": "held/astronaut-skin-mask.webp",
+    "front": "held/astronaut-front.webp",
+    "frontSkinMask": "held/astronaut-skin-mask.webp"
+  },
+  "clothes_knight": {
+    "skinRef": 184,
+    "body": "held/knight-body.webp",
+    "skinMask": "held/knight-skin-mask.webp",
+    "front": "held/knight-front.webp",
+    "frontSkinMask": "held/knight-skin-mask.webp"
+  },
+  "clothes_superhero": {
+    "skinRef": 184,
+    "body": "held/superhero-body.webp",
+    "skinMask": "held/superhero-skin-mask.webp",
+    "front": "held/superhero-front.webp",
+    "frontSkinMask": "held/superhero-skin-mask.webp",
+    "clothMask": "held/superhero-cloth-mask.webp",
+    "clothRef": 56.8182
+  },
+  "clothes_doctor": {
+    "skinRef": 184,
+    "body": "held/doctor-body.webp",
+    "skinMask": "held/doctor-skin-mask.webp",
+    "front": "held/doctor-front.webp",
+    "frontSkinMask": "held/doctor-skin-mask.webp"
+  },
+  "clothes_dinosaur": {
+    "skinRef": 184,
+    "body": "held/dinosaur-body.webp",
+    "skinMask": "held/dinosaur-skin-mask.webp",
+    "front": "held/dinosaur-front.webp",
+    "frontSkinMask": "held/dinosaur-skin-mask.webp"
+  },
+  "clothes_winter_coat": {
+    "skinRef": 184,
+    "body": "held/winter_coat-body.webp",
+    "skinMask": "held/winter_coat-skin-mask.webp",
+    "front": "held/winter_coat-front.webp",
+    "frontSkinMask": "held/winter_coat-skin-mask.webp",
+    "clothMask": "held/winter_coat-cloth-mask.webp",
+    "clothRef": 64.9358
+  }
+}

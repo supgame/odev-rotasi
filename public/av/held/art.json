@@ -1,55 +1,79 @@
 {
   "football": {
-    "x": 0.195,
-    "y": 0.575,
-    "size": 0.4,
-    "skinRef": 137.0,
-    "sleeveRef": 60.0,
-    "hand": "held/football-hand.webp",
-    "sleeve": "held/football-sleeve.webp",
     "item": "held/football-item.webp",
-    "motion": "held/football-motion.webp"
+    "pivot": [
+      0.492188,
+      0.792969
+    ],
+    "target": [
+      0.337891,
+      0.638672,
+      0.308594,
+      0.308594
+    ]
   },
   "book": {
-    "x": 0.165,
-    "y": 0.57,
-    "size": 0.44,
-    "skinRef": 152.0,
-    "sleeveRef": 60.0,
-    "hand": "held/book-hand.webp",
-    "sleeve": "held/book-sleeve.webp",
-    "page": "held/book-page.webp",
-    "item": "held/book-item.webp"
-  },
-  "kite": {
-    "x": 0.275,
-    "y": 0.23,
-    "size": 0.62,
-    "skinRef": 155.0,
-    "sleeveRef": 65.0,
-    "hand": "held/kite-hand.webp",
-    "sleeve": "held/kite-sleeve.webp",
-    "fixed": "held/kite-reel.webp",
-    "item": "held/kite-item.webp"
+    "item": "held/book-item.webp",
+    "pivot": [
+      0.490234,
+      0.8125
+    ],
+    "target": [
+      0.298828,
+      0.6875,
+      0.386719,
+      0.224609
+    ],
+    "page": "held/book-page.webp"
   },
   "toycar": {
-    "x": 0.24,
-    "y": 0.59,
-    "size": 0.41,
-    "skinRef": 150.0,
-    "sleeveRef": 59.0,
-    "hand": "held/toycar-hand.webp",
-    "sleeve": "held/toycar-sleeve.webp",
-    "item": "held/toycar-item.webp"
+    "item": "held/toycar-item.webp",
+    "pivot": [
+      0.492188,
+      0.787109
+    ],
+    "target": [
+      0.326172,
+      0.6875,
+      0.332031,
+      0.197266
+    ]
   },
   "flower": {
-    "x": 0.22,
-    "y": 0.57,
-    "size": 0.43,
-    "skinRef": 146.0,
-    "sleeveRef": 58.0,
-    "hand": "held/flower-hand.webp",
-    "sleeve": "held/flower-sleeve.webp",
-    "item": "held/flower-item.webp"
+    "item": "held/flower-item.webp",
+    "pivot": [
+      0.482422,
+      0.869141
+    ],
+    "target": [
+      0.363281,
+      0.605469,
+      0.328125,
+      0.363281
+    ]
+  },
+  "kite": {
+    "item": "held/kite-item.webp",
+    "pivot": [
+      0.855469,
+      0.240234
+    ],
+    "target": [
+      0.390625,
+      0.796875,
+      0.201172,
+      0.144531
+    ],
+    "fixed": "held/kite-reel.webp",
+    "string": {
+      "from": [
+        0.478516,
+        0.839844
+      ],
+      "to": [
+        0.855469,
+        0.240234
+      ]
+    }
   }
 }

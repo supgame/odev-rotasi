@@ -44,7 +44,7 @@ const RECOMMENDED: Record<Gender, string[]> = {
 
 export function isRecommended(id: string, gender?: Gender | null): boolean {
   if (!gender) return false
-  return RECOMMENDED[gender].some((r) => (r.endsWith('_') ? id.startsWith(r) : id === r || (r === 'eshape_plain' && id.startsWith(r))))
+  return (RECOMMENDED[gender] ?? []).some((r) => (r.endsWith('_') ? id.startsWith(r) : id === r || (r === 'eshape_plain' && id.startsWith(r))))
 }
 
 export const GENDER_LABEL: Record<Gender, string> = { kiz: 'Kız', erkek: 'Erkek' }
