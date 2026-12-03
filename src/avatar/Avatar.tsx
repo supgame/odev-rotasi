@@ -6,7 +6,7 @@ import { ITEMS, MANIFEST, SPECIES, fx, type CatalogItem, type ItemSlot, type Raw
 import { compose, composed, type Part } from './render'
 import { headParts, headTop } from './head'
 import { cradleFor, cradleParts, type CradleShape } from './companionCradle'
-import { COMPANION_ACTIONS, CONTACT_KID_BOX, CONTACT_LAYOUTS, ENCOUNTER_KID_BOX, clothColor, contactFor, contactParts, gripLayers, gripParts, posedContact, type ContactLayout } from './companionContact'
+import { COMPANION_ACTIONS, CONTACT_KID_BOX, ENCOUNTER_KID_BOX, clothColor, contactFor, contactLayoutFor, contactParts, gripLayers, gripParts, placedContact, posedContact, type ContactLayout } from './companionContact'
 import { HELD_ACTION, HELD_ART, heldKind } from './held'
 import { HeldScene } from './HeldScene'
 import { GENDER_DEFAULTS } from './gender'
@@ -116,12 +116,14 @@ function kidBoxFor(p: Species | null, pose: string, held: boolean, contactArm: b
 
 /** Hayvan çizimi ve dokunma alanı çocuğun temas noktasını izler. */
 function fitEncounter(art: ReturnType<typeof encounterFor>, pose: string, kidBox: ReturnType<typeof kidBoxFor>, layout?: ContactLayout): typeof art {
-  const source = pose === 'shoulder' ? CONTACT_KID_BOX : layout?.artKidBox
-  if (!art || !source) return art
-  const scale = kidBox.size / source.size
-  const x = (n: number) => kidBox.x + (n - source.x) * scale
-  const y = (n: number) => kidBox.y + (n - source.y) * scale
+  if (!art) return art
+  if (!layout && pose !== 'shoulder') return art
   const [left, top, size] = art.box
+  const source = layout ? { x: left, y: top, size } : CONTACT_KID_BOX
+  const [newLeft, newTop, newSize] = layout?.petBox ?? [kidBox.x, kidBox.y, kidBox.size]
+  const scale = newSize / source.size
+  const x = (n: number) => newLeft + (n - source.x) * scale
+  const y = (n: number) => newTop + (n - source.y) * scale
   const [tx, ty, tw, th] = art.target
   return { ...art, box: [x(left), y(top), size * scale], target: [x(tx), y(ty), tw * scale, th * scale] }
 }
@@ -159,7 +161,7 @@ function fitPilot(p: ReturnType<typeof poseV2Parts>): Pilot {
 }
 
 /** Katmanları sıraya koyar. Canlı avatar için ayrıca: alt (gözler boş), kayan iris, kırpma, üst (kıyafet, saç önü, şapka, gözlük). */
-export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleShape, g?: Gender | null, pilot?: PoseV2Selection, contact?: ReturnType<typeof contactFor>, layout?: ContactLayout): Layers {
+export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleShape, g?: Gender | null, pilot?: PoseV2Selection, layout?: ContactLayout): Layers {
   const skin = pick(eq, 'skin', seed, g)?.raw.color as string | undefined
   const hairItem = pick(eq, 'hair', seed, g)
   const hcol = pick(eq, 'hcolor', seed, g)?.raw.color as string | undefined
@@ -200,10 +202,10 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
     ear: V?.ears ? { layer: sub(V.ears.layer), mask: sub(V.ears.mask), ref: V.ears.ref } : undefined,
   })
   const garment = clothesPart(clothes?.raw, ccol)
-  const contactArm = posedContact(contact, garment, skin, layout)
+  const contactArm = posedContact(garment, skin, shape, layout)
   const head = [
     { src: V ? sub(V.base) : b.layer, mask: V ? sub(V.mask) : b.skinMask, ref: b.skinRef, color: skin,
-      sourceClip: contactArm ? 'M0 0H512V345H342V512H0Z' : undefined },
+      sourceRows: contactArm ? [0, 318] as [number, number] : undefined },
     ...P(V && eyes && !openEye ? { src: V.iris.layer, mask: V.iris.mask, ref: V.iris.ref, color: eyes } : null),
   ]
   const lowerBase = [...backHair, ...head]
@@ -232,7 +234,7 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
   const movingMid = gazeEyes ? mid.map((p) => p === eyeDraw
     ? { src: eyeStyle!.empty as string, sourceColumns: openColumns } : p) : mid
   const upper = contactArm
-    ? [contactArm.torso, contactArm.sleeve, contactArm.hand, ...front]
+    ? [contactArm.body, ...front]
     : [...P(garment), ...front]
   const ir = V?.eyes?.iris
   const tshirt = clothes?.id === 'clothes_tshirt'
@@ -268,27 +270,28 @@ export function sceneOf(animal: string, eq: Equipped, sd: string, gender: Gender
   const held = item ? HELD_ART[item] : undefined
   const cradle = p && !pilot && pose === 'hug' ? cradleFor(p.id) : undefined
   const encounter = p && !legacyPose && (!held || pose === 'shoulder') ? encounterFor(p.id, pose) : undefined
-  const contact = p && !held && !pilot ? (encounter && pose === 'reach' ? contactFor('dog', 'side') : contactFor(p.id, pose)) : undefined
-  const contactLayout = p && contact && encounter ? CONTACT_LAYOUTS[p.id] : undefined
+  const contact = p && !held && !pilot ? contactFor(p.id, pose) : undefined
+  const contactLayout = p && !legacyPose && !held && !pilot ? contactLayoutFor(p.id, pose) : undefined
   const aside = legacyPose && frame && p && pose === 'hug' ? heldKind(eq.held) : undefined
   return { p, pose, cradle, item, held, pilot, contact, encounter, contactLayout, aside }
 }
 
 /** Denetim: sahnenin çocuk katmanları tek liste halinde (v2 ise taban + ayrıntı + ön). */
-export function sceneParts(animal: string, eq: Equipped, sd: string, gender?: Gender | null, showPet = true) {
-  const s = sceneOf(animal, eq, sd, gender, true, showPet)
-  const L = layers(eq, sd, undefined, s.cradle, gender, s.pilot, s.contact, s.contactLayout)
-  const mode = s.pilot ? 'v2' : s.cradle ? 'kucak' : s.held ? 'elimde' : s.contact ? 'temas' : s.p ? 'yanimda' : 'portre'
+export function sceneParts(animal: string, eq: Equipped, sd: string, gender?: Gender | null, showPet = true, legacyPose = false) {
+  const s = sceneOf(animal, eq, sd, gender, true, showPet, legacyPose)
+  const L = layers(eq, sd, undefined, s.cradle, gender, s.pilot, s.contactLayout)
+  const mode = s.pilot ? 'v2' : s.cradle ? 'kucak' : s.held ? 'elimde' : (s.contact || L.contactArm) ? 'temas' : s.p ? 'yanimda' : 'portre'
   const kid: Part[] = s.pilot && L.pilot ? [...L.pilot.base, ...L.pilot.detail, ...L.pilot.accessory, ...L.pilot.front] : L.all
-  const contact = L.contactArm?.art ?? s.contact
+  const contact = placedContact(s.contact, L.contactArm ? s.contactLayout : undefined)
   const gripArt = s.held ?? contact
   const grip: ReturnType<typeof gripLayers> | null = L.contactArm
     ? { hand: L.contactArm.hand }
     : gripArt ? gripLayers(gripArt, L.skin, L.garment) : null
   const kidBox = kidBoxFor(s.p, s.pose, !!s.held, !!L.contactArm, s.contactLayout)
   return {
-    ...s, contact, mode, kid, grip, contactSleeve: L.contactArm?.sleeve, contactTorso: L.contactArm?.torso,
-    garment: L.garment, skin: L.skin, kidBox, encounter: fitEncounter(s.encounter, s.pose, kidBox, s.contactLayout),
+    ...s, contact, mode, kid, grip, contactSleeve: L.contactArm?.arm, contactBody: L.contactArm?.body,
+    contactFlesh: L.contactArm?.hand,
+    garment: L.garment, skin: L.skin, kidBox, encounter: fitEncounter(s.encounter, s.pose, kidBox, L.contactArm ? s.contactLayout : undefined),
   }
 }
 
@@ -346,9 +349,8 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   const px = (frame ? 1.6 : 1) * size * dpr
   // The pilot reacts through its isolated detail; keep its composed body stable
   // on tap so a cold smile composition cannot briefly reveal the old scene.
-  const L = layers(eq, sd, !pilot && !encounter && ((action && isPlaying) || heldPlaying) ? 'happy' : mood, cradle, gender, pilot,
-    legacyPose ? undefined : baseContact, contactLayout)
-  const contact = L.contactArm?.art ?? baseContact
+  const L = layers(eq, sd, !pilot && !encounter && ((action && isPlaying) || heldPlaying) ? 'happy' : mood, cradle, gender, pilot, contactLayout)
+  const contact = placedContact(baseContact, L.contactArm ? contactLayout : undefined)
   const uriPilotBase = useComp(L.pilot?.base ?? [], px, false)
   const uriPilotDetail = useComp(L.pilot?.detail ?? [], px, false)
   const uriPilotReactionDetail = useComp(L.pilot?.reactionDetail ?? [], px, false)
@@ -413,7 +415,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
     : {}
   const broadPet = p && (SIDE_PETS.has(p.id) || BULKY_PETS.has(p.id))
   const kidBox = kidBoxFor(p, pose, !!held, !!L.contactArm, contactLayout)
-  const kidStyle: CSSProperties | undefined = frame
+  const kidStyle: CSSProperties | undefined = frame || L.contactArm
     ? { top: kidBox.y * size, left: kidBox.x * size, width: kidBox.size * size }
     : undefined
   const eyeBox: CSSProperties = { ...(kidStyle ?? { top: 0, left: 0, width: '100%' }), aspectRatio: '1', position: 'absolute' }
@@ -426,7 +428,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   const petStyle = { left: (0.81 - petWidth / 2) * size, bottom: size * 0.065, width: petWidth * size }
   const contactStyle = contact ? { left: contact.x * size, top: contact.y * size, width: contact.size * size } : undefined
   const contactImage = uriContact && <img key={isPlaying ? tap : 0}
-    className={`av-contact${L.contactArm ? ' av-contact-behind' : ''}${isPlaying && playing?.motion && action && p?.id !== 'cat' ? ` av-react-${p?.id}` : ''}`}
+    className={`av-contact${isPlaying && playing?.motion && action && p?.id !== 'cat' ? ` av-react-${p?.id}` : ''}`}
     src={uriContact} style={contactStyle} alt={p?.name ?? ''} draggable={false} />
   const heldStyle = held ? {
     left: (held.x + (p ? 0 : 0.11)) * size,
@@ -434,7 +436,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
     width: held.size * size,
   } : undefined
   const grounded = p && (pose === 'side' || pose === 'reach') && p.id !== 'chick'
-  const encounterLayout = fitEncounter(encounter, pose, kidBox, contactLayout)
+  const encounterLayout = fitEncounter(encounter, pose, kidBox, L.contactArm ? contactLayout : undefined)
   const boxStyle = ([x, y, w, h]: [number, number, number, number?]): CSSProperties => ({
     inset: 'auto', left: x * size, top: y * size, width: w * size, height: h === undefined ? undefined : h * size,
   })
@@ -455,7 +457,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   const cls = [
     'avatar', frame ? '' : 'bare', bounce ? 'bounce' : '', mood === 'happy' ? 'happy' : '',
     live ? 'alive' : '', isPlaying && !action && !encounter ? 'tap' : '', p ? 'with-pet' : '',
-    p && `scene-${pose}`, contact || held ? 'scene-contact' : '', held ? 'scene-held' : '',
+    p && `scene-${pose}`, contact || L.contactArm || held ? 'scene-contact' : '', held ? 'scene-held' : '',
     pilotReady ? 'scene-v2' : '',
   ].filter(Boolean).join(' ')
   const h = hash(sd)
@@ -479,11 +481,10 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
           {uriCradle && <img src={uriCradle} alt={p ? `Kucağında ${p.name.toLocaleLowerCase('tr-TR')} tutan çocuk` : ''} draggable={false} />}
         </div>
       ) : (
-        <div className={frame ? `av-clip${contactLayout ? ' av-clip-encounter' : ''}` : 'av-free'}>
+        <div className={frame ? `av-clip${L.contactArm ? ' av-clip-encounter' : ''}` : 'av-free'}>
           <div className="av-stage">
-            {L.contactArm && grounded && <span className="av-companion-ground" aria-hidden="true"
-              style={{ left: `${contactLayout?.ground[0] ?? 83}%`, bottom: `${contactLayout?.ground[1] ?? 3.5}%` }} />}
-            {L.contactArm && contactImage}
+            {L.contactArm && contactLayout && grounded && <span className="av-companion-ground" aria-hidden="true"
+              style={{ left: `${contactLayout.ground[0]}%`, bottom: `${contactLayout.ground[1]}%`, width: `${contactLayout.ground[2]}%` }} />}
             <div className="av-body" key={tap ? 'b' + tap : 'b'}>
               <div className="av-head">
                 {frame && !(uriAll || uriLow) && <span className="av-placeholder" style={{ background: skinColor(eq, sd, gender) }} />}
@@ -508,11 +509,11 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
             )}
             {!L.contactArm && grounded && <span className="av-companion-ground" aria-hidden="true"
               style={{ left: '83%', bottom: contact ? '3.5%' : '7%' }} />}
-            {encounterLayout ? <div key={isPlaying ? tap : 0} className={`av-encounter${isPlaying && playing?.motion && action ? ' av-encounter-playing' : ''}`}
+            {encounterLayout ? <div key={isPlaying ? tap : 0} className={`av-encounter${contactLayout?.petBehind ? ' av-encounter-behind' : ''}${isPlaying && playing?.motion && action ? ' av-encounter-playing' : ''}`}
               style={boxStyle(encounterLayout.box)}>
               <img src={`${BASE_URL}av/${encounterLayout.rest}`} alt={p?.name ?? ''} draggable={false} />
               {action && encounterLayout.reaction.frames.map((src) => <img key={src} src={`${BASE_URL}av/${src}`} alt="" draggable={false} />)}
-            </div> : contact ? !L.contactArm && contactImage : p && (
+            </div> : contact ? contactImage : p && (
               <img className="av-pet pose-side" src={fx(p.id)} alt={p.name} title={p.name} draggable={false} style={petStyle} />
             )}
           </div>

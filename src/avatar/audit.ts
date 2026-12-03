@@ -43,6 +43,9 @@ const CLASS_SCENES: Scene[] = [
   { id: 'temas-kedi', name: 'Temas · kedi', animal: 'cat', pose: 'pose_side', pet: true },
   { id: 'temas-kopek', name: 'Temas · köpek', animal: 'dog', pose: 'pose_side', pet: true },
   { id: 'temas-tavsan', name: 'Temas · tavşan', animal: 'rabbit', pose: 'pose_side', pet: true },
+  ...(['elephant', 'horse', 'unicorn', 'trex', 'kuromi'] as const).map((animal): Scene => ({
+    id: `temas-${animal}`, name: `Temas · ${SPECIES.find((s) => s.id === animal)?.name}`, animal, pose: '', pet: true,
+  })),
   { id: 'kucak-tavsan', name: 'Kucak · tavşan', animal: 'rabbit', pose: 'pose_hug', pet: true },
   { id: 'kucak-kedi', name: 'Kucak · kedi', animal: 'cat', pose: 'pose_hug', pet: true },
   { id: 'kucak-kopek', name: 'Kucak · köpek', animal: 'dog', pose: 'pose_hug', pet: true },
@@ -246,7 +249,8 @@ async function measureLayout(s: Scene, eq: Equipped, sp: SP): Promise<Layout> {
   root.render(createElement(Avatar, { animal: s.animal, equipped: eq, seed: 'denetim', size: Z, pet: s.pet, alive: false }))
   try {
     const need = [sp.pilot ? '.av-v2 img' : sp.cradle ? '.av-illustration img' : '.av-kid',
-      ...(sp.mode === 'temas' ? ['.av-contact'] : []), ...(sp.held ? ['.av-held-grip'] : []), ...(sp.aside ? ['.av-held-aside img'] : [])]
+      ...(sp.encounter ? ['.av-encounter img'] : sp.mode === 'temas' ? ['.av-contact'] : []),
+      ...(sp.held ? ['.av-held-grip'] : []), ...(sp.aside ? ['.av-held-aside img'] : [])]
     const t0 = performance.now()
     for (;;) {
       const imgs = [...host.querySelectorAll('img')]
@@ -293,7 +297,7 @@ async function measureLayout(s: Scene, eq: Equipped, sp: SP): Promise<Layout> {
       const clip = toMask(clipRegion(img, ox, oy))
       for (let k = 0; k < clip.length; k++) if (clip[k]) visible[k] = 1
       boxes.push({ kind, src: img.currentSrc || img.src, x, y, w, h, clip, z: zOf(img), i,
-        item: img.classList.contains('av-held-object') || !!img.closest('.av-held-aside'), aside: !!img.closest('.av-held-aside'), pet: img.classList.contains('av-pet') })
+        item: img.classList.contains('av-held-object') || !!img.closest('.av-held-aside'), aside: !!img.closest('.av-held-aside'), pet: img.classList.contains('av-pet') || !!img.closest('.av-encounter') })
     })
     boxes.sort((a, b) => a.z - b.z || a.i - b.i)
     const layout: Layout = { layers: boxes, panel, visible, statics: new Map() }
@@ -407,7 +411,6 @@ interface Scan {
   rgba: Uint8ClampedArray; owner: Int8Array
   kid: Uint8ClampedArray; hair: Uint8Array; skin: Uint8Array; kidSkin: Uint8Array; hat: Uint8Array
   sleeve: Uint8Array; hand: Uint8Array; animal: Uint8Array | null; gripPixels: Uint8ClampedArray | null
-  contactTorso: Uint8Array | null
   altSkinParts: Part[]
 }
 const scans = new Map<string, Promise<Scan | null>>()
@@ -436,9 +439,11 @@ async function doScan(s: Scene, eq: Equipped, forceStage: number | undefined, ne
   const altSkinParts = need.skin ? alt({ skin: alternateSkin }) : []
   const grip = gripOf(sp)
   const gi = layout.layers.findIndex((l) => l.kind === 'grip' || l.kind === 'contact')
+  const encounterIdx = sp.contactBody ? layout.layers.findIndex((l) => l.pet) : -1
   const gripBox = sp.contactSleeve ? kb : layout.layers[gi]
   const sleevePart = sp.contactSleeve ?? sp.grip?.sleeve
-  const [kid, kidH, kidS, hatPx, gripPx, gripS, sleevePx, handPx, animalPx, torsoPx] = await Promise.all([
+  const handParts = sp.grip ? [sp.grip.hand] : []
+  const [kid, kidH, kidS, hatPx, gripPx, gripS, sleevePx, handPx, animalPx] = await Promise.all([
     placeParts(kb, kidParts),
     need.hair ? placeParts(kb, alt({ hcolor: alternateHair })) : null,
     need.skin ? placeParts(kb, altSkinParts) : null,
@@ -446,9 +451,8 @@ async function doScan(s: Scene, eq: Equipped, forceStage: number | undefined, ne
     grip.length && gi >= 0 ? placeParts(layout.layers[gi], grip) : null,
     grip.length && gi >= 0 && need.skin && !sp.contactSleeve ? placeParts(layout.layers[gi], gripOf(spOf(s, { ...eq, skin: alternateSkin }))) : null,
     sleevePart && gripBox ? placeParts(gripBox, [sleevePart]) : null,
-    sp.grip?.hand && gripBox ? placeParts(gripBox, [sp.grip.hand]) : null,
-    sp.contact && gi >= 0 ? placeParts(layout.layers[gi], [{ src: sp.contact.pet }]) : null,
-    sp.contactTorso ? placeParts(kb, [sp.contactTorso]) : null,
+    handParts.length && gripBox ? placeParts(gripBox, handParts) : null,
+    sp.contact && gi >= 0 ? placeParts(layout.layers[gi], [{ src: sp.contact.pet }]) : layout.statics.get(encounterIdx),
   ])
   // Katmanları sırayla birleştir; her pikselin en üstteki (görünen) sahibi.
   const L = layout.layers.length
@@ -480,7 +484,6 @@ async function doScan(s: Scene, eq: Equipped, forceStage: number | undefined, ne
     hand: handPx ? alphaMask(handPx) : new Uint8Array(Z * Z),
     animal: animalPx ? alphaMask(animalPx) : null,
     gripPixels: gripPx,
-    contactTorso: torsoPx ? alphaMask(torsoPx) : null,
     altSkinParts,
   }
 }
@@ -703,47 +706,41 @@ async function checkBody(a: Scan, scene: Scene, eq: Equipped, f: Finding[], m: R
     if (cut.best >= 9) f.push({ kind: 'govde-kesik', value: cut.best, note: `gövde panel içinde ${cut.at} boyunca düz bitiyor` })
   }
 
-  const anatomy = (gi >= 0 || sp.cradle || sp.pilot) ? bodySkin(kidSkin) : null
+  const separateArm = gi >= 0 || !!sp.contactBody
+  const anatomy = (separateArm || sp.cradle || sp.pilot) ? bodySkin(kidSkin) : null
   if (sp.garment && sp.p && !sp.held && anatomy?.face) {
     const standing = await standingSleeve(sp.garment)
     m.standingSleeve = standing.coverage
     let visibleHand = 0, visibleSleeve = 0, difference = 0
     if (armIdx >= 0) for (let q = 0; q < Z * Z; q++) {
       if (owner[q] !== armIdx || (sp.contactSleeve && hair[q])) continue
-      if (sleeve[q] && !hand[q]) visibleSleeve++
-      if (!hand[q] || !skin[q]) continue
+      const visibleSkin = sp.contactBody ? sleeve[q] && skin[q] : hand[q] && skin[q]
+      if (sleeve[q] && !visibleSkin) visibleSleeve++
+      if (!visibleSkin) continue
       visibleHand++
       const channel = q * 4
       difference += Math.hypot(a.rgba[channel] - standing.color[0], a.rgba[channel + 1] - standing.color[1], a.rgba[channel + 2] - standing.color[2])
     }
     let faceArea = anatomy.face
-    if (gi < 0 && eq.glasses) {
+    if (!separateArm && eq.glasses) {
       // Gözlük yüzün ten maskesini bölebilir. Bu, normal büyüklükteki elleri
       // çıplak önkol gibi gösteren küçük bir payda üretir.
       const uncovered = await scan(scene, { ...eq, glasses: undefined })
       if (uncovered) faceArea = Math.max(faceArea, bodySkin(uncovered.kidSkin).face)
     }
-    const posedRatio = gi < 0 ? anatomy.body / faceArea : visibleHand / Math.max(1, visibleHand + visibleSleeve)
+    const posedRatio = !separateArm ? anatomy.body / faceArea : visibleHand / Math.max(1, visibleHand + visibleSleeve)
     const colorGap = visibleHand ? difference / visibleHand : 0
     m.bareArm = Math.round(posedRatio * 1000) / 1000
     m.armColorGap = Math.round(colorGap)
-    const armExposed = gi < 0 ? posedRatio > 0.43 : visibleHand >= 45 && posedRatio > 0.45 && colorGap > 18
+    const armExposed = !separateArm ? posedRatio > 0.43 : visibleHand >= 45 && posedRatio > 0.45 && colorGap > 18
     if (standing.coverage > 0.62 && armExposed) {
       f.push({ kind: 'ciplak-kol', value: Math.round(posedRatio * 100), note: `ayaktaki kol ucunun %${Math.round(standing.coverage * 100)}'ü kumaş; pozda geniş ten bölgesi (renk farkı ${Math.round(colorGap)})` })
     }
   }
 
   let outsideArm = 0, outsideDepth = 0, overHair = 0, overFace = 0
-  if (gi >= 0) {
-    if (a.contactTorso) {
-      const near = dilate(sleeve, 1)
-      m.shoulderJoin = a.contactTorso.reduce((n, v, q) => n + (v && near[q] ? 1 : 0), 0)
-      m.wristJoin = hand.reduce((n, v, q) => n + (v && near[q] ? 1 : 0), 0)
-      if (!m.shoulderJoin || !m.wristJoin) f.push({
-        kind: 'kopuk-manset', value: 1,
-        note: m.shoulderJoin ? 'kol bileğe bağlanmıyor' : 'kol omuzda gövdeye bağlanmıyor',
-      })
-    } else {
+  if (gi >= 0 || sp.contactBody) {
+    if (gi >= 0 && !sp.contactBody) {
       const solid = (q: number) => owner[q] === gi && sleeve[q] === 1 && !hand[q] && !animal?.[q]
       const gap = (q: number) => !sleeve[q] && !hand[q] && !animal?.[q] && layers[gi].clip[q] === 1
       const cuff = straightRuns(solid, gap, 4, [Math.round(Z * 0.54), Math.round(Z * (sp.contact ? 0.91 : 0.84))])

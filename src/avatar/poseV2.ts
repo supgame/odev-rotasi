@@ -2,7 +2,7 @@ import manifest from '../../public/av/pose/v2/manifest.json' with { type: 'json'
 import type { Part } from './render'
 import { registerClip } from './render'
 import { POSE_JAWS } from './poseV2Jaw'
-import { COMPANION_ACTIONS } from './companionContact'
+import { COMPANION_ACTIONS, contactEncounters } from './companionContact'
 
 export interface PoseReaction {
   type: 'nod' | 'nose' | 'settle' | 'rub' | 'ear' | 'blink' | 'roar'
@@ -60,7 +60,7 @@ function validEncounter(value: unknown): value is EncounterArt {
     typeof reaction.label === 'string' && typeof reaction.reply === 'string' &&
     Array.isArray(reaction.frames) && reaction.frames.length === 2 && reaction.frames.every((src) => typeof src === 'string')
 }
-const encounters = new Map(Object.entries(manifest.encounters).filter((entry): entry is [string, EncounterArt] => validEncounter(entry[1])))
+const encounters = new Map(Object.entries({ ...manifest.encounters, ...contactEncounters }).filter((entry): entry is [string, EncounterArt] => validEncounter(entry[1])))
 export const encounterFor = (animal: string, pose: string) => encounters.get(`${animal}-${pose}`)
 
 function validReaction(value: unknown): value is PoseReaction {

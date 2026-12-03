@@ -1,6 +1,7 @@
 import type { Part } from './render'
+import { POSE_JAWS } from './poseV2Jaw'
 import placement from '../../public/av/pose/hero/placement.json' with { type: 'json' }
-import posed from '../../public/av/pose/contact/manifest.json' with { type: 'json' }
+import reach from '../../public/av/pose/reach/manifest.json' with { type: 'json' }
 
 export const COMPANION_ACTIONS: Partial<Record<string, { label: string; reply: string }>> = {
   cat: { label: 'Kediyi sev', reply: 'Mırr!' },
@@ -28,76 +29,52 @@ export function contactFor(petId: string, pose: string) {
   return CONTACTS[`${petId}-${pose}`]
 }
 
-type PosedGarment = { torso: string; animals: Partial<Record<string, { sleeve: string; mask?: string }>> }
-const posedGarments: Partial<Record<string, PosedGarment>> = posed.garments
-const posedHands: Partial<Record<string, { short: string; long: string }>> = posed.hands
-export const CONTACT_KID_BOX = posed.kidBox
-
-export interface ContactLayout {
-  kidBox: typeof CONTACT_KID_BOX
-  artKidBox?: typeof CONTACT_KID_BOX
-  arm: [width: number, height: number, shoulderX: number, shoulderY: number]
-  ground: [left: number, bottom: number]
-}
-
+export const CONTACT_KID_BOX = { x: -.225, y: .035, size: 1.16 }
 export const ENCOUNTER_KID_BOX = { x: -.18, y: .055, size: 1.08 }
 
-const REACH_ART_KID_BOX = { x: -.155, y: .035, size: 1.02 }
-const REACH_SCALE = .9
-const REACH_LAYOUT: Omit<ContactLayout, 'ground'> = {
-  // Çocuk, açılan kol ve hayvan aynı alt orta noktaya göre birlikte sığar.
-  kidBox: {
-    x: .5 + (REACH_ART_KID_BOX.x - .5) * REACH_SCALE,
-    y: 1 + (REACH_ART_KID_BOX.y - 1) * REACH_SCALE,
-    size: REACH_ART_KID_BOX.size * REACH_SCALE,
-  },
-  artKidBox: REACH_ART_KID_BOX,
-  arm: [.9, 1.08, 355, 430],
+interface ReachGarment {
+  body: string
+  skinMask: string
+  clothMask?: string
+  clothRef?: number
+}
+type ReachPose = keyof typeof reach.poses
+export interface ContactLayout {
+  pose: ReachPose
+  kidBox: typeof CONTACT_KID_BOX
+  petBox: number[]
+  ground: number[]
+  petBehind?: boolean
 }
 
-export const CONTACT_LAYOUTS: Readonly<Partial<Record<string, ContactLayout>>> = {
-  dog: { kidBox: ENCOUNTER_KID_BOX, arm: [.88, 1.08, 355, 430], ground: [77, 5.1] },
-  elephant: { kidBox: ENCOUNTER_KID_BOX, arm: [-.72, .92, 349, 447], ground: [71, 3] },
-  horse: { ...REACH_LAYOUT, ground: [75, 4] },
-  unicorn: { ...REACH_LAYOUT, ground: [75, 4] },
-  trex: { ...REACH_LAYOUT, ground: [73, 4] },
-  kuromi: { ...REACH_LAYOUT, ground: [73, 4] },
+const layouts = reach.scenes as Partial<Record<string, ContactLayout>>
+export const contactLayoutFor = (petId: string, pose: string) => layouts[`${petId}-${pose}`]
+export const contactEncounters = reach.encounters
+
+export function placedContact(art: ContactArt | undefined, layout: ContactLayout | undefined): ContactArt | undefined {
+  if (!art || !layout) return art
+  const [x, y, size] = layout.petBox
+  return { ...art, x, y, size }
 }
 
-function fitArm(part: Part, layout?: ContactLayout): Part {
-  if (!layout) return part
-  // Omuzu sabit tut, kol göğse döndüğünde el ve manşeti birlikte aynala.
-  const [width, height, shoulderX, shoulderY] = layout.arm
-  return {
-    ...part,
-    scale: (part.scale ?? 1) * Math.abs(width),
-    scaleY: (part.scaleY ?? part.scale ?? 1) * height,
-    flipX: width < 0 || undefined,
-    dx: (part.dx ?? 0) * width + (1 - width) * (shoulderX - 256),
-    dy: (part.dy ?? 0) * height + (1 - height) * (shoulderY - 256),
+export function posedContact(garment: Part | null, skin: string | undefined, faceShape: string, layout?: ContactLayout) {
+  if (!garment || !layout) return null
+  const pose = reach.poses[layout.pose]
+  const clothes = (pose.garments as Partial<Record<string, ReachGarment>>)[garment.src]
+  if (!clothes) return null
+  const jaw = POSE_JAWS[faceShape] ?? POSE_JAWS.oval
+  const body: Part = {
+    src: clothes.body,
+    sourceClip: `M0 260L${jaw.map((point) => point.join(' ')).join('L')}L512 260V512H0Z`,
+    dyes: [
+      ...(skin ? [{ mask: clothes.skinMask, color: skin, ref: reach.skinRef }] : []),
+      ...(garment.color && clothes.clothMask
+        ? [{ mask: clothes.clothMask, color: garment.color, ref: clothes.clothRef, metallic: garment.metallic }]
+        : []),
+    ],
   }
-}
-
-export function posedContact(art: ContactArt | undefined, garment: Part | null, skin: string | undefined, layout?: ContactLayout) {
-  if (!art || !garment) return null
-  const entry = posedGarments[garment.src]
-  const arm = entry?.animals[art.pet]
-  const hands = posedHands[art.pet]
-  if (!arm || !hands) return null
-  const length = posed.short.includes(garment.src) ? 'short' : 'long'
-  const x = art.x + posed.xShift
-  const { x: left, y: top, size } = CONTACT_KID_BOX
-  return {
-    art: { ...art, x },
-    torso: { ...garment, src: entry.torso },
-    sleeve: fitArm({ ...garment, src: arm.sleeve, mask: arm.mask }, layout),
-    hand: fitArm({
-      src: hands[length], color: skin, ref: art.skinRef,
-      scale: art.size / size,
-      dx: 512 * ((x + art.size / 2 - left) / size - .5),
-      dy: 512 * ((art.y + art.size / 2 - top) / size - .5),
-    }, layout),
-  }
+  const hand = { ...body, sourceClip: pose.palmClip }
+  return { body, hand, arm: { src: body.src, sourceClip: pose.armClip } }
 }
 
 const FIXED_SLEEVE: Partial<Record<string, string>> = {

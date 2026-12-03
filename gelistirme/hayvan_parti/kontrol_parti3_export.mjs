@@ -18,11 +18,10 @@ const server = await createServer({
 })
 
 try {
-  const [{ sceneParts, sceneOf, layers, poseOf }, { ITEMS }, { POSE_JAWS }, { CONTACT_KID_BOX }, { BG }] = await Promise.all([
+  const [{ sceneParts, layers, poseOf }, { ITEMS }, { POSE_JAWS }, { BG }] = await Promise.all([
     server.ssrLoadModule('/src/avatar/Avatar.tsx'),
     server.ssrLoadModule('/src/avatar/catalog.ts'),
     server.ssrLoadModule('/src/avatar/poseV2Jaw.ts'),
-    server.ssrLoadModule('/src/avatar/companionContact.ts'),
     server.ssrLoadModule('/src/avatar/bg.ts'),
   ])
   const { readFile } = await import('node:fs/promises')
@@ -47,23 +46,17 @@ try {
   function add(animal, key, eq, seed) {
     const scene = sceneParts(animal, eq, seed, null, true)
     const sideEq = { ...eq, pose: 'pose_side' }
-    const old = sceneOf(animal, sideEq, seed, null, true, true)
-    const oldParts = old.contact
-      ? layers(sideEq, seed, undefined, undefined, null, undefined, old.contact).all
-      : sceneParts(animal, sideEq, seed, null, true).kid
-    const rendered = scene.contact
-      ? layers(eq, seed, undefined, undefined, null, scene.pilot, scene.contact, scene.contactLayout)
-      : null
+    const old = sceneParts(animal, sideEq, seed, null, true, true)
     const pilotParts = scene.pilot ? layers(eq, seed, undefined, undefined, null, scene.pilot).pilot : undefined
     records.push({
       animal, key, mode: scene.mode, parts: scene.kid, encounter: scene.encounter,
       pilotParts, pilotJaw: scene.pilot ? pilotJaw(scene.pilot) : undefined,
       kidBox: scene.kidBox, contact: scene.contact, grip: scene.grip,
-      ground: scene.contactLayout?.ground, contactSleeve: rendered?.contactArm?.sleeve,
-      contactTorso: rendered?.contactArm?.torso, stage: scene.kid?.[0]?.stage ?? null,
+      ground: scene.contactLayout?.ground, contactSleeve: scene.contactSleeve,
+      stage: scene.kid?.[0]?.stage ?? null,
       old: {
-        parts: oldParts,
-        kidBox: old.contact ? CONTACT_KID_BOX : sceneParts(animal, sideEq, seed, null, true).kidBox,
+        parts: old.kid,
+        kidBox: old.kidBox,
         contact: old.contact,
       },
     })

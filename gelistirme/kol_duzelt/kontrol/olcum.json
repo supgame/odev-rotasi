@@ -1,0 +1,1697 @@
+{
+  "baselineCommit": "7c5c64e",
+  "animalHeightComparison": {
+    "dog": {
+      "oldPixels": 210,
+      "newPixels": 212,
+      "newOverOld": 1.0095,
+      "oldVisibleBounds": [
+        280,
+        276,
+        481,
+        486
+      ],
+      "newVisibleBounds": [
+        290,
+        285,
+        493,
+        497
+      ],
+      "measurement": "Alpha bbox height after scene placement and card CSS clipping, threshold 24/255, 512px canvas."
+    },
+    "elephant": {
+      "oldPixels": 225,
+      "newPixels": 228,
+      "newOverOld": 1.0133,
+      "oldVisibleBounds": [
+        177,
+        274,
+        481,
+        499
+      ],
+      "newVisibleBounds": [
+        247,
+        269,
+        498,
+        497
+      ],
+      "measurement": "Alpha bbox height after scene placement and card CSS clipping, threshold 24/255, 512px canvas."
+    },
+    "horse": {
+      "oldPixels": 185,
+      "newPixels": 194,
+      "newOverOld": 1.0486,
+      "oldVisibleBounds": [
+        308,
+        302,
+        463,
+        487
+      ],
+      "newVisibleBounds": [
+        330,
+        302,
+        494,
+        496
+      ],
+      "measurement": "Alpha bbox height after scene placement and card CSS clipping, threshold 24/255, 512px canvas."
+    },
+    "unicorn": {
+      "oldPixels": 184,
+      "newPixels": 193,
+      "newOverOld": 1.0489,
+      "oldVisibleBounds": [
+        291,
+        300,
+        463,
+        484
+      ],
+      "newVisibleBounds": [
+        312,
+        302,
+        494,
+        495
+      ],
+      "measurement": "Alpha bbox height after scene placement and card CSS clipping, threshold 24/255, 512px canvas."
+    },
+    "trex": {
+      "oldPixels": 180,
+      "newPixels": 191,
+      "newOverOld": 1.0611,
+      "oldVisibleBounds": [
+        309,
+        305,
+        465,
+        485
+      ],
+      "newVisibleBounds": [
+        331,
+        304,
+        495,
+        495
+      ],
+      "measurement": "Alpha bbox height after scene placement and card CSS clipping, threshold 24/255, 512px canvas."
+    },
+    "kuromi": {
+      "oldPixels": 212,
+      "newPixels": 223,
+      "newOverOld": 1.0519,
+      "oldVisibleBounds": [
+        312,
+        272,
+        468,
+        484
+      ],
+      "newVisibleBounds": [
+        336,
+        267,
+        500,
+        490
+      ],
+      "measurement": "Alpha bbox height after scene placement and card CSS clipping, threshold 24/255, 512px canvas."
+    },
+    "cat": {
+      "oldPixels": 171,
+      "newPixels": 173,
+      "newOverOld": 1.0117,
+      "oldVisibleBounds": [
+        357,
+        325,
+        461,
+        496
+      ],
+      "newVisibleBounds": [
+        345,
+        322,
+        451,
+        495
+      ],
+      "measurement": "Alpha bbox height after scene placement and card CSS clipping, threshold 24/255, 512px canvas."
+    },
+    "rabbit": {
+      "oldPixels": 167,
+      "newPixels": 169,
+      "newOverOld": 1.012,
+      "oldVisibleBounds": [
+        354,
+        329,
+        493,
+        496
+      ],
+      "newVisibleBounds": [
+        353,
+        338,
+        494,
+        507
+      ],
+      "measurement": "Alpha bbox height after scene placement and card CSS clipping, threshold 24/255, 512px canvas."
+    }
+  },
+  "cells": {
+    "dog:outfit:clothes_tshirt": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:outfit:clothes_hoodie": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1720,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "dog:outfit:clothes_tracksuit": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1720,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "dog:outfit:clothes_collared_sweater": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1720,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "dog:outfit:clothes_blazer": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1720,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "dog:outfit:clothes_overalls": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:outfit:clothes_striped_tee": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:outfit:clothes_football": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:outfit:clothes_astronaut": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1720,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "dog:outfit:clothes_knight": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1720,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "dog:outfit:clothes_superhero": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1720,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "dog:outfit:clothes_doctor": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1720,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "dog:outfit:clothes_dinosaur": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1720,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "dog:outfit:clothes_winter_coat": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1720,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "dog:variant:skin_light:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_light:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_light:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_wheat:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_wheat:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_wheat:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_brown:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_brown:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_brown:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_tan:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_tan:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_tan:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_dark:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_dark:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "dog:variant:skin_dark:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 1719,
+      "palmAnimalOverlapPixels": 1323
+    },
+    "elephant:outfit:clothes_tshirt": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_hoodie": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_tracksuit": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_collared_sweater": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_blazer": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_overalls": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_striped_tee": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_football": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_astronaut": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_knight": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_superhero": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_doctor": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_dinosaur": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:outfit:clothes_winter_coat": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_light:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_light:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_light:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_wheat:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_wheat:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_wheat:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_brown:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_brown:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_brown:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_tan:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_tan:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_tan:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_dark:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_dark:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "elephant:variant:skin_dark:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 6146,
+      "palmAnimalOverlapPixels": 1968
+    },
+    "horse:outfit:clothes_tshirt": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_hoodie": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_tracksuit": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_collared_sweater": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_blazer": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_overalls": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_striped_tee": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_football": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_astronaut": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_knight": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_superhero": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_doctor": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_dinosaur": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:outfit:clothes_winter_coat": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_light:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_light:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_light:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_wheat:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_wheat:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_wheat:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_brown:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_brown:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_brown:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_tan:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_tan:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_tan:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_dark:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_dark:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "horse:variant:skin_dark:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1270,
+      "palmAnimalOverlapPixels": 1322
+    },
+    "unicorn:outfit:clothes_tshirt": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_hoodie": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_tracksuit": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_collared_sweater": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_blazer": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_overalls": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_striped_tee": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_football": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_astronaut": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_knight": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_superhero": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_doctor": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_dinosaur": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:outfit:clothes_winter_coat": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_light:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_light:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_light:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_wheat:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_wheat:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_wheat:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_brown:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_brown:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_brown:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_tan:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_tan:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_tan:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_dark:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_dark:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "unicorn:variant:skin_dark:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1632,
+      "palmAnimalOverlapPixels": 1615
+    },
+    "trex:outfit:clothes_tshirt": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_hoodie": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_tracksuit": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_collared_sweater": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_blazer": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_overalls": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_striped_tee": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_football": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_astronaut": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_knight": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_superhero": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_doctor": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_dinosaur": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:outfit:clothes_winter_coat": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_light:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_light:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_light:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_wheat:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_wheat:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_wheat:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_brown:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_brown:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_brown:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_tan:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_tan:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_tan:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_dark:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_dark:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "trex:variant:skin_dark:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 910,
+      "palmAnimalOverlapPixels": 942
+    },
+    "kuromi:outfit:clothes_tshirt": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_hoodie": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_tracksuit": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_collared_sweater": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_blazer": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_overalls": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_striped_tee": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_football": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_astronaut": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_knight": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_superhero": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_doctor": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_dinosaur": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:outfit:clothes_winter_coat": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_light:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_light:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_light:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_wheat:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_wheat:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_wheat:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_brown:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_brown:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_brown:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_tan:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_tan:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_tan:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_dark:hair_short": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_dark:hair_straight_long": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "kuromi:variant:skin_dark:hair_headscarf": {
+      "pose": "mid",
+      "armAnimalOverlapPixels": 1100,
+      "palmAnimalOverlapPixels": 1100
+    },
+    "cat:outfit:clothes_tshirt": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_hoodie": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_tracksuit": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_collared_sweater": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_blazer": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_overalls": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_striped_tee": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_football": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_astronaut": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_knight": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_superhero": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_doctor": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_dinosaur": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:outfit:clothes_winter_coat": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_light:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_light:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_light:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_wheat:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_wheat:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_wheat:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_brown:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_brown:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_brown:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_tan:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_tan:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_tan:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_dark:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_dark:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "cat:variant:skin_dark:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 353,
+      "palmAnimalOverlapPixels": 353
+    },
+    "rabbit:outfit:clothes_tshirt": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_hoodie": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_tracksuit": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_collared_sweater": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_blazer": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_overalls": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_striped_tee": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_football": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_astronaut": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_knight": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_superhero": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_doctor": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_dinosaur": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:outfit:clothes_winter_coat": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_light:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_light:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_light:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_wheat:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_wheat:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_wheat:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_brown:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_brown:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_brown:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_tan:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_tan:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_tan:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_dark:hair_short": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_dark:hair_straight_long": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    },
+    "rabbit:variant:skin_dark:hair_headscarf": {
+      "pose": "low",
+      "armAnimalOverlapPixels": 50,
+      "palmAnimalOverlapPixels": 50
+    }
+  },
+  "longSleeveColor": {
+    "method": "CIE76 on mean D65 Lab of sleeve and matching torso fabric. Interior excludes contours, skin and cape trim. Knight plates and underlayer have separate torso references, weighted by sleeve sample area. Rendered values use sceneParts dyes.",
+    "targetDeltaE": 8,
+    "garments": {
+      "hoodie": {
+        "low": {
+          "left": {
+            "nativeDeltaE": 0.1,
+            "renderedDeltaE": 0.23,
+            "sleeveSamplePixels": 6595,
+            "interiorClothPixels": 9109,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.23,
+            "renderedDeltaE": 0.41,
+            "sleeveSamplePixels": 3442,
+            "interiorClothPixels": 5326,
+            "interiorClothAlphaBelow255": 0
+          }
+        },
+        "mid": {
+          "left": {
+            "nativeDeltaE": 0.08,
+            "renderedDeltaE": 0.21,
+            "sleeveSamplePixels": 6772,
+            "interiorClothPixels": 8995,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.1,
+            "renderedDeltaE": 0.22,
+            "sleeveSamplePixels": 3954,
+            "interiorClothPixels": 5669,
+            "interiorClothAlphaBelow255": 0
+          }
+        }
+      },
+      "tracksuit": {
+        "low": {
+          "left": {
+            "nativeDeltaE": 1.09,
+            "renderedDeltaE": 2.28,
+            "sleeveSamplePixels": 6595,
+            "interiorClothPixels": 9109,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 1.39,
+            "renderedDeltaE": 2.91,
+            "sleeveSamplePixels": 3442,
+            "interiorClothPixels": 5326,
+            "interiorClothAlphaBelow255": 0
+          }
+        },
+        "mid": {
+          "left": {
+            "nativeDeltaE": 0.97,
+            "renderedDeltaE": 2.03,
+            "sleeveSamplePixels": 6772,
+            "interiorClothPixels": 8995,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.25,
+            "renderedDeltaE": 0.53,
+            "sleeveSamplePixels": 3954,
+            "interiorClothPixels": 5669,
+            "interiorClothAlphaBelow255": 0
+          }
+        }
+      },
+      "collared_sweater": {
+        "low": {
+          "left": {
+            "nativeDeltaE": 0.03,
+            "renderedDeltaE": 0.2,
+            "sleeveSamplePixels": 6595,
+            "interiorClothPixels": 9109,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.03,
+            "renderedDeltaE": 0.21,
+            "sleeveSamplePixels": 3442,
+            "interiorClothPixels": 5326,
+            "interiorClothAlphaBelow255": 0
+          }
+        },
+        "mid": {
+          "left": {
+            "nativeDeltaE": 0.03,
+            "renderedDeltaE": 0.21,
+            "sleeveSamplePixels": 6772,
+            "interiorClothPixels": 8995,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.0,
+            "renderedDeltaE": 0.15,
+            "sleeveSamplePixels": 3954,
+            "interiorClothPixels": 5669,
+            "interiorClothAlphaBelow255": 0
+          }
+        }
+      },
+      "blazer": {
+        "low": {
+          "left": {
+            "nativeDeltaE": 0.09,
+            "renderedDeltaE": 1.52,
+            "sleeveSamplePixels": 6595,
+            "interiorClothPixels": 9109,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.1,
+            "renderedDeltaE": 1.4,
+            "sleeveSamplePixels": 3442,
+            "interiorClothPixels": 5326,
+            "interiorClothAlphaBelow255": 0
+          }
+        },
+        "mid": {
+          "left": {
+            "nativeDeltaE": 0.08,
+            "renderedDeltaE": 1.34,
+            "sleeveSamplePixels": 6772,
+            "interiorClothPixels": 8995,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.11,
+            "renderedDeltaE": 1.36,
+            "sleeveSamplePixels": 3954,
+            "interiorClothPixels": 5669,
+            "interiorClothAlphaBelow255": 0
+          }
+        }
+      },
+      "astronaut": {
+        "low": {
+          "left": {
+            "nativeDeltaE": 4.51,
+            "renderedDeltaE": 4.51,
+            "sleeveSamplePixels": 6595,
+            "interiorClothPixels": 9109,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 6.07,
+            "renderedDeltaE": 6.07,
+            "sleeveSamplePixels": 3442,
+            "interiorClothPixels": 5326,
+            "interiorClothAlphaBelow255": 0
+          }
+        },
+        "mid": {
+          "left": {
+            "nativeDeltaE": 3.6,
+            "renderedDeltaE": 3.6,
+            "sleeveSamplePixels": 6772,
+            "interiorClothPixels": 8995,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 4.37,
+            "renderedDeltaE": 4.37,
+            "sleeveSamplePixels": 3954,
+            "interiorClothPixels": 5669,
+            "interiorClothAlphaBelow255": 0
+          }
+        }
+      },
+      "knight": {
+        "low": {
+          "left": {
+            "nativeDeltaE": 0.69,
+            "renderedDeltaE": 0.69,
+            "sleeveSamplePixels": 6595,
+            "interiorClothPixels": 9109,
+            "interiorClothAlphaBelow255": 0,
+            "materials": {
+              "armor": {
+                "nativeDeltaE": 0.86,
+                "renderedDeltaE": 0.86
+              },
+              "underlayer": {
+                "nativeDeltaE": 0.24,
+                "renderedDeltaE": 0.24
+              }
+            }
+          },
+          "right": {
+            "nativeDeltaE": 0.5,
+            "renderedDeltaE": 0.5,
+            "sleeveSamplePixels": 3442,
+            "interiorClothPixels": 5326,
+            "interiorClothAlphaBelow255": 0,
+            "materials": {
+              "armor": {
+                "nativeDeltaE": 0.54,
+                "renderedDeltaE": 0.54
+              },
+              "underlayer": {
+                "nativeDeltaE": 0.3,
+                "renderedDeltaE": 0.3
+              }
+            }
+          }
+        },
+        "mid": {
+          "left": {
+            "nativeDeltaE": 0.65,
+            "renderedDeltaE": 0.65,
+            "sleeveSamplePixels": 6772,
+            "interiorClothPixels": 8995,
+            "interiorClothAlphaBelow255": 0,
+            "materials": {
+              "armor": {
+                "nativeDeltaE": 0.83,
+                "renderedDeltaE": 0.83
+              },
+              "underlayer": {
+                "nativeDeltaE": 0.25,
+                "renderedDeltaE": 0.25
+              }
+            }
+          },
+          "right": {
+            "nativeDeltaE": 0.33,
+            "renderedDeltaE": 0.33,
+            "sleeveSamplePixels": 3954,
+            "interiorClothPixels": 5669,
+            "interiorClothAlphaBelow255": 0,
+            "materials": {
+              "armor": {
+                "nativeDeltaE": 0.44,
+                "renderedDeltaE": 0.44
+              },
+              "underlayer": {
+                "nativeDeltaE": 0.21,
+                "renderedDeltaE": 0.21
+              }
+            }
+          }
+        }
+      },
+      "superhero": {
+        "low": {
+          "left": {
+            "nativeDeltaE": 0.04,
+            "renderedDeltaE": 0.04,
+            "sleeveSamplePixels": 5439,
+            "interiorClothPixels": 9109,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.11,
+            "renderedDeltaE": 0.2,
+            "sleeveSamplePixels": 1829,
+            "interiorClothPixels": 5326,
+            "interiorClothAlphaBelow255": 0
+          }
+        },
+        "mid": {
+          "left": {
+            "nativeDeltaE": 0.05,
+            "renderedDeltaE": 0.09,
+            "sleeveSamplePixels": 5634,
+            "interiorClothPixels": 8995,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.1,
+            "renderedDeltaE": 0.04,
+            "sleeveSamplePixels": 3126,
+            "interiorClothPixels": 5669,
+            "interiorClothAlphaBelow255": 0
+          }
+        }
+      },
+      "doctor": {
+        "low": {
+          "left": {
+            "nativeDeltaE": 0.1,
+            "renderedDeltaE": 0.1,
+            "sleeveSamplePixels": 6595,
+            "interiorClothPixels": 9109,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.1,
+            "renderedDeltaE": 0.1,
+            "sleeveSamplePixels": 3442,
+            "interiorClothPixels": 5326,
+            "interiorClothAlphaBelow255": 0
+          }
+        },
+        "mid": {
+          "left": {
+            "nativeDeltaE": 0.04,
+            "renderedDeltaE": 0.04,
+            "sleeveSamplePixels": 6772,
+            "interiorClothPixels": 8995,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.01,
+            "renderedDeltaE": 0.01,
+            "sleeveSamplePixels": 3954,
+            "interiorClothPixels": 5669,
+            "interiorClothAlphaBelow255": 0
+          }
+        }
+      },
+      "dinosaur": {
+        "low": {
+          "left": {
+            "nativeDeltaE": 0.06,
+            "renderedDeltaE": 0.06,
+            "sleeveSamplePixels": 6595,
+            "interiorClothPixels": 9109,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.17,
+            "renderedDeltaE": 0.17,
+            "sleeveSamplePixels": 3442,
+            "interiorClothPixels": 5326,
+            "interiorClothAlphaBelow255": 0
+          }
+        },
+        "mid": {
+          "left": {
+            "nativeDeltaE": 1.69,
+            "renderedDeltaE": 1.69,
+            "sleeveSamplePixels": 6772,
+            "interiorClothPixels": 8995,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 1.71,
+            "renderedDeltaE": 1.71,
+            "sleeveSamplePixels": 3954,
+            "interiorClothPixels": 5669,
+            "interiorClothAlphaBelow255": 0
+          }
+        }
+      },
+      "winter_coat": {
+        "low": {
+          "left": {
+            "nativeDeltaE": 0.11,
+            "renderedDeltaE": 1.26,
+            "sleeveSamplePixels": 6595,
+            "interiorClothPixels": 9109,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.05,
+            "renderedDeltaE": 1.17,
+            "sleeveSamplePixels": 3442,
+            "interiorClothPixels": 5326,
+            "interiorClothAlphaBelow255": 0
+          }
+        },
+        "mid": {
+          "left": {
+            "nativeDeltaE": 0.16,
+            "renderedDeltaE": 1.29,
+            "sleeveSamplePixels": 6772,
+            "interiorClothPixels": 8995,
+            "interiorClothAlphaBelow255": 0
+          },
+          "right": {
+            "nativeDeltaE": 0.03,
+            "renderedDeltaE": 1.01,
+            "sleeveSamplePixels": 3954,
+            "interiorClothPixels": 5669,
+            "interiorClothAlphaBelow255": 0
+          }
+        }
+      }
+    }
+  }
+}

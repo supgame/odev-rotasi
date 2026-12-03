@@ -1,0 +1,376 @@
+{
+  "skinRef": 175,
+  "poses": {
+    "low": {
+      "garments": {
+        "clothes/tshirt.webp": {
+          "body": "pose/reach/reach-low-tshirt-body.webp",
+          "skinMask": "pose/reach/reach-low-tshirt-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-tshirt-cloth-mask.webp",
+          "clothRef": 85
+        },
+        "clothes/hoodie.webp": {
+          "body": "pose/reach/reach-low-hoodie-body.webp",
+          "skinMask": "pose/reach/reach-low-hoodie-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-hoodie-cloth-mask.webp",
+          "clothRef": 101.1902
+        },
+        "clothes/tracksuit.webp": {
+          "body": "pose/reach/reach-low-tracksuit-body.webp",
+          "skinMask": "pose/reach/reach-low-tracksuit-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-tracksuit-cloth-mask.webp",
+          "clothRef": 61.7002
+        },
+        "clothes/collared_sweater.webp": {
+          "body": "pose/reach/reach-low-collared_sweater-body.webp",
+          "skinMask": "pose/reach/reach-low-collared_sweater-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-collared_sweater-cloth-mask.webp",
+          "clothRef": 76.0507
+        },
+        "clothes/blazer.webp": {
+          "body": "pose/reach/reach-low-blazer-body.webp",
+          "skinMask": "pose/reach/reach-low-blazer-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-blazer-cloth-mask.webp",
+          "clothRef": 50.0334
+        },
+        "clothes/overalls.webp": {
+          "body": "pose/reach/reach-low-overalls-body.webp",
+          "skinMask": "pose/reach/reach-low-overalls-skin-mask.webp"
+        },
+        "clothes/striped_tee.webp": {
+          "body": "pose/reach/reach-low-striped_tee-body.webp",
+          "skinMask": "pose/reach/reach-low-striped_tee-skin-mask.webp"
+        },
+        "clothes/football.webp": {
+          "body": "pose/reach/reach-low-football-body.webp",
+          "skinMask": "pose/reach/reach-low-football-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-football-cloth-mask.webp",
+          "clothRef": 49.6387
+        },
+        "clothes/astronaut.webp": {
+          "body": "pose/reach/reach-low-astronaut-body.webp",
+          "skinMask": "pose/reach/reach-low-astronaut-skin-mask.webp"
+        },
+        "clothes/knight.webp": {
+          "body": "pose/reach/reach-low-knight-body.webp",
+          "skinMask": "pose/reach/reach-low-knight-skin-mask.webp"
+        },
+        "clothes/superhero.webp": {
+          "body": "pose/reach/reach-low-superhero-body.webp",
+          "skinMask": "pose/reach/reach-low-superhero-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-superhero-cloth-mask.webp",
+          "clothRef": 56.8182
+        },
+        "clothes/doctor.webp": {
+          "body": "pose/reach/reach-low-doctor-body.webp",
+          "skinMask": "pose/reach/reach-low-doctor-skin-mask.webp"
+        },
+        "clothes/dinosaur.webp": {
+          "body": "pose/reach/reach-low-dinosaur-body.webp",
+          "skinMask": "pose/reach/reach-low-dinosaur-skin-mask.webp"
+        },
+        "clothes/winter_coat.webp": {
+          "body": "pose/reach/reach-low-winter_coat-body.webp",
+          "skinMask": "pose/reach/reach-low-winter_coat-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-winter_coat-cloth-mask.webp",
+          "clothRef": 64.9358
+        }
+      },
+      "palmClip": "M439.81 0H512V512H378.48Z",
+      "armClip": "M343.34 337.10L374.58 349.03L388.73 375.51L397.28 395.19L458.69 393.18L458.69 450.93L333.20 455.18L323.30 413.65L324.78 386.15L332.13 358.38Z"
+    },
+    "mid": {
+      "garments": {
+        "clothes/tshirt.webp": {
+          "body": "pose/reach/reach-mid-tshirt-body.webp",
+          "skinMask": "pose/reach/reach-mid-tshirt-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-tshirt-cloth-mask.webp",
+          "clothRef": 85
+        },
+        "clothes/hoodie.webp": {
+          "body": "pose/reach/reach-mid-hoodie-body.webp",
+          "skinMask": "pose/reach/reach-mid-hoodie-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-hoodie-cloth-mask.webp",
+          "clothRef": 101.1902
+        },
+        "clothes/tracksuit.webp": {
+          "body": "pose/reach/reach-mid-tracksuit-body.webp",
+          "skinMask": "pose/reach/reach-mid-tracksuit-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-tracksuit-cloth-mask.webp",
+          "clothRef": 61.7002
+        },
+        "clothes/collared_sweater.webp": {
+          "body": "pose/reach/reach-mid-collared_sweater-body.webp",
+          "skinMask": "pose/reach/reach-mid-collared_sweater-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-collared_sweater-cloth-mask.webp",
+          "clothRef": 76.0507
+        },
+        "clothes/blazer.webp": {
+          "body": "pose/reach/reach-mid-blazer-body.webp",
+          "skinMask": "pose/reach/reach-mid-blazer-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-blazer-cloth-mask.webp",
+          "clothRef": 50.0334
+        },
+        "clothes/overalls.webp": {
+          "body": "pose/reach/reach-mid-overalls-body.webp",
+          "skinMask": "pose/reach/reach-mid-overalls-skin-mask.webp"
+        },
+        "clothes/striped_tee.webp": {
+          "body": "pose/reach/reach-mid-striped_tee-body.webp",
+          "skinMask": "pose/reach/reach-mid-striped_tee-skin-mask.webp"
+        },
+        "clothes/football.webp": {
+          "body": "pose/reach/reach-mid-football-body.webp",
+          "skinMask": "pose/reach/reach-mid-football-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-football-cloth-mask.webp",
+          "clothRef": 49.6387
+        },
+        "clothes/astronaut.webp": {
+          "body": "pose/reach/reach-mid-astronaut-body.webp",
+          "skinMask": "pose/reach/reach-mid-astronaut-skin-mask.webp"
+        },
+        "clothes/knight.webp": {
+          "body": "pose/reach/reach-mid-knight-body.webp",
+          "skinMask": "pose/reach/reach-mid-knight-skin-mask.webp"
+        },
+        "clothes/superhero.webp": {
+          "body": "pose/reach/reach-mid-superhero-body.webp",
+          "skinMask": "pose/reach/reach-mid-superhero-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-superhero-cloth-mask.webp",
+          "clothRef": 56.8182
+        },
+        "clothes/doctor.webp": {
+          "body": "pose/reach/reach-mid-doctor-body.webp",
+          "skinMask": "pose/reach/reach-mid-doctor-skin-mask.webp"
+        },
+        "clothes/dinosaur.webp": {
+          "body": "pose/reach/reach-mid-dinosaur-body.webp",
+          "skinMask": "pose/reach/reach-mid-dinosaur-skin-mask.webp"
+        },
+        "clothes/winter_coat.webp": {
+          "body": "pose/reach/reach-mid-winter_coat-body.webp",
+          "skinMask": "pose/reach/reach-mid-winter_coat-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-winter_coat-cloth-mask.webp",
+          "clothRef": 64.9358
+        }
+      },
+      "palmClip": "M240.48 0H512V512H465.03Z",
+      "armClip": "M344.41 339.91L368.98 353.31L380.46 371.06L389.53 383.80L473.11 345.27L473.11 462.86L344.41 462.86L330.33 421.99L331.44 394.51L336.13 364.70Z"
+    }
+  },
+  "scenes": {
+    "dog-side": {
+      "pose": "low",
+      "kidBox": {
+        "x": -0.123,
+        "y": 0.012,
+        "size": 0.983
+      },
+      "petBox": [
+        -0.005,
+        0.012,
+        1.01
+      ],
+      "ground": [
+        76.53,
+        2.93,
+        34.89
+      ]
+    },
+    "elephant-reach": {
+      "pose": "mid",
+      "kidBox": {
+        "x": -0.123,
+        "y": 0.012,
+        "size": 0.983
+      },
+      "petBox": [
+        0.048,
+        0.117,
+        0.94
+      ],
+      "ground": [
+        72.73,
+        2.93,
+        42.98
+      ],
+      "petBehind": true
+    },
+    "horse-reach": {
+      "pose": "mid",
+      "kidBox": {
+        "x": -0.0895,
+        "y": 0.077,
+        "size": 0.918
+      },
+      "petBox": [
+        0.065,
+        0.073,
+        0.95
+      ],
+      "ground": [
+        80.53,
+        2.9,
+        28.08
+      ]
+    },
+    "unicorn-reach": {
+      "pose": "mid",
+      "kidBox": {
+        "x": -0.0895,
+        "y": 0.077,
+        "size": 0.918
+      },
+      "petBox": [
+        0.064,
+        0.076,
+        0.95
+      ],
+      "ground": [
+        78.67,
+        3.15,
+        31.19
+      ]
+    },
+    "trex-reach": {
+      "pose": "mid",
+      "kidBox": {
+        "x": -0.0895,
+        "y": 0.077,
+        "size": 0.918
+      },
+      "petBox": [
+        0.062,
+        0.072,
+        0.95
+      ],
+      "ground": [
+        80.6,
+        3.37,
+        28.08
+      ]
+    },
+    "kuromi-reach": {
+      "pose": "mid",
+      "kidBox": {
+        "x": -0.0895,
+        "y": 0.077,
+        "size": 0.918
+      },
+      "petBox": [
+        0.066,
+        0.067,
+        0.95
+      ],
+      "ground": [
+        81.65,
+        4.05,
+        28.25
+      ]
+    },
+    "cat-side": {
+      "pose": "low",
+      "kidBox": {
+        "x": -0.123,
+        "y": 0.012,
+        "size": 0.983
+      },
+      "petBox": [
+        0.54,
+        0.531,
+        0.435
+      ],
+      "ground": [
+        77.79,
+        3.48,
+        17.94
+      ]
+    },
+    "rabbit-side": {
+      "pose": "low",
+      "kidBox": {
+        "x": -0.123,
+        "y": 0.012,
+        "size": 0.983
+      },
+      "petBox": [
+        0.56,
+        0.554,
+        0.435
+      ],
+      "ground": [
+        82.64,
+        1.18,
+        24.15
+      ]
+    }
+  },
+  "encounters": {
+    "elephant-reach": {
+      "rest": "pose/reach/elephant-rest.webp",
+      "box": [
+        0.048,
+        0.117,
+        0.94
+      ],
+      "target": [
+        0.4831171875,
+        0.5264140625,
+        0.488359375,
+        0.444296875
+      ],
+      "reaction": {
+        "label": "Filin hortumuna dokun",
+        "reply": "P\u0131rrt!",
+        "frames": [
+          "pose/reach/elephant-reaction-1.webp",
+          "pose/reach/elephant-reaction-2.webp"
+        ]
+      }
+    },
+    "cat-side": {
+      "rest": "pose/hero/cat-side-pet.webp",
+      "box": [
+        0.54,
+        0.531,
+        0.435
+      ],
+      "target": [
+        0.6759375000000001,
+        0.628705078125,
+        0.20390625,
+        0.3364453125
+      ],
+      "reaction": {
+        "label": "Kediyi sev",
+        "reply": "M\u0131rr!",
+        "frames": [
+          "pose/reach/cat-side-reaction-1.webp",
+          "pose/reach/cat-side-reaction-2.webp"
+        ]
+      }
+    },
+    "rabbit-side": {
+      "rest": "pose/hero/rabbit-side-pet.webp",
+      "box": [
+        0.56,
+        0.554,
+        0.435
+      ],
+      "target": [
+        0.6891406250000001,
+        0.6593515625,
+        0.274423828125,
+        0.328798828125
+      ],
+      "reaction": {
+        "label": "Tav\u015fan\u0131n burnuna dokun",
+        "reply": "P\u0131t p\u0131t!",
+        "frames": [
+          "pose/reach/rabbit-side-reaction-1.webp",
+          "pose/reach/rabbit-side-reaction-2.webp"
+        ]
+      }
+    }
+  }
+}

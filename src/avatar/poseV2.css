@@ -10,7 +10,6 @@
   border-radius: 0;
   clip-path: inset(0 2% 1% round 0 0 22% 22% / 0 0 15.27% 15.27%);
 }
-.av-contact.av-contact-behind { z-index: auto; }
 .av-encounter {
   position: absolute;
   z-index: 2;
@@ -18,6 +17,8 @@
   pointer-events: none;
   user-select: none;
 }
+.av-encounter-behind { z-index: 0; }
+.av-stage:has(> .av-encounter-behind) > .av-body { z-index: 1; }
 .av-encounter img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .av-encounter img:not(:first-child) { opacity: 0; }
 .av-encounter-playing img:nth-child(1) { animation: av-encounter-rest 840ms step-end; }

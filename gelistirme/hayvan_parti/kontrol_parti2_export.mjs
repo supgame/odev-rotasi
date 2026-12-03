@@ -18,11 +18,10 @@ const server = await createServer({
 })
 
 try {
-  const [{ sceneParts, sceneOf, layers, poseOf }, { ITEMS }, { POSE_JAWS }, { CONTACT_KID_BOX }, { BG }] = await Promise.all([
+  const [{ sceneParts, sceneOf, layers, poseOf }, { ITEMS }, { POSE_JAWS }, { BG }] = await Promise.all([
     server.ssrLoadModule('/src/avatar/Avatar.tsx'),
     server.ssrLoadModule('/src/avatar/catalog.ts'),
     server.ssrLoadModule('/src/avatar/poseV2Jaw.ts'),
-    server.ssrLoadModule('/src/avatar/companionContact.ts'),
     server.ssrLoadModule('/src/avatar/bg.ts'),
   ])
   const { readFile } = await import('node:fs/promises')
@@ -41,14 +40,12 @@ try {
   function add(animal, key, eq, seed) {
     const scene = sceneParts(animal, eq, seed, null, true)
     const sideEq = { ...eq, pose: 'pose_side' }
-    const oldScene = sceneParts(animal, sideEq, seed, null, true)
-    const oldContact = animal === 'dog' ? sceneOf(animal, sideEq, seed, null, true, true).contact : undefined
-    const oldParts = oldContact ? layers(sideEq, seed, undefined, undefined, null, undefined, oldContact).all : oldScene.kid
+    const oldScene = sceneParts(animal, sideEq, seed, null, true, true)
     records.push({ animal, key, mode: scene.mode, parts: scene.kid, encounter: scene.encounter,
       kidBox: scene.kidBox, contact: scene.contact, grip: scene.grip, ground: scene.contactLayout?.ground,
-      contactSleeve: scene.contactSleeve, contactTorso: scene.contactTorso,
+      contactSleeve: scene.contactSleeve,
       stage: scene.kid?.[0]?.stage ?? null,
-      old: { parts: oldParts, kidBox: oldContact ? CONTACT_KID_BOX : oldScene.kidBox, contact: oldScene.contact } })
+      old: { parts: oldScene.kid, kidBox: oldScene.kidBox, contact: oldScene.contact } })
   }
 
   for (const animal of species) {

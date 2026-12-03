@@ -1,0 +1,11 @@
+# Kol düzeltme 2. tur (Codex Sol)
+
+Aynı worktree, commitlenmemiş değişiklikler korunacak (yöntem, 14 kıyafet dokusu, ölçüm altyapısı iyi). Orkestratör `tur1_eski-yeni_hepsi.png` ve `kontrol/dog_14-kiyafet.png`'ye baktı. Kol artık omuzdan ele bağlı, bu doğru. Ama:
+
+1. **Hayvanlar ciddi küçüldü (en büyük hata).** Köpek ve fil, kullanıcının daha önce "çok küçük" diye düzelttirdiği boyutun da altına indi (köpek çocuğun başının ~yarısı, fil minik). Hayvanlar ESKİ (7c5c64e) boylarına dönsün: köpek ve kedi/tavşan eskisi kadar, fil çocuğun omuz-göğüs boyunda, at/unicorn/T-Rex/Kuromi en az eskisi kadar (tercihen biraz büyük). Kola yer açmak için hayvanı küçültme.
+2. **Kol fazla uzun ve çubuk gibi ince.** Boşlukta yatay uzanan sopa gibi duruyor. Çözüm: hayvan çocuğa YAKIN dursun (eskisi gibi çocuğun hemen yanında, gerekirse gövdenin önüne hafif binsin), kol kısa ve doğal: üst kol omuzdan gövde yanına aşağı iner, dirsek belirgin bükülü (~90-120°), önkol hayvana kısa mesafe uzanır. Kol kalınlığı: üst kol omuzdaki kol ağzı genişliğinde (bugünkü tişört kolu kadar), önkol bileğe doğru hafif incelir; şu anki kalınlığın ~1.4-1.6 katı. Orantıyı gerçek çocuk kolu gibi tut; baş yüksekliğine göre kol yolu oranı ~0.85-1.0 yeterli, 1.1'i hedef sayma.
+3. **El pençe/kıskaç gibi.** Parmaklar kanca gibi kıvrık. Hayvana göre doğal el: köpek patisine avuç yukarı açık el, at/unicorn/fil burnuna/hortumuna avuç düz açık okşayan el, T-Rex'e çak için açık avuç, Kuromi'ye tutan el, kedi/tavşana okşayan el. Mevcut el çizimi bunlara uymuyorsa ImageGen ile 2-3 el pozu çiz (aynı stil: koyu sıcak kahve kontur, yumuşak boyama), ten tonu mevcut renk dönüşümüyle.
+4. **Çocuk büyüdü/kaydı.** Yeni sahnede çocuk eskisinden büyük ve sola kaymış, sol omuz kart kenarında kesik. Çocuk diğer sahnelerdeki (kucak, avuç, Yanımda) kidBox'unda kalsın; sahneye sığmak için gerekirse tüm sahne birlikte hafif küçülür, ama hayvan/çocuk oranı korunur.
+5. Süper kahraman: pelerin kolun üstünde/arkasında garip bir şerit bırakıyor (`dog_14-kiyafet.png` superhero), düzelt.
+
+Kontrol: aynı tabakaları yeniden üret + `kontrol/hepsi_eski-yeni.png` (8 tür, eski|yeni, tişört) + her tür için `kontrol/<tür>_14-kiyafet.png`. Kendin bak; hayvan boyunu eskiyle piksel yüksekliği olarak ölç ve `olcum.json`'a yaz (yeni/eski ≥ 1.0). tsc + build temiz. Tarayıcı açma, commit atma. Son mesaj ≤6 satır.

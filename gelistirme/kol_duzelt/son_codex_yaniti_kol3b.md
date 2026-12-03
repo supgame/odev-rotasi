@@ -1,0 +1,4 @@
+10 uzun kollu kıyafetin iki kolunda kumaş tonunu ve dokusunu gövdeyle eşledim, sıcak kahve konturları düzelttim. Kısa kollu görseller piksel piksel aynı kaldı.  
+İki pozdaki 40 kolun kumaş içi tam opak. En yüksek renk farkı ΔE 6,07. [Ölçümler](/home/Edrow/ChatGPT/odev-rotasi/.claude/worktrees/kol/gelistirme/kol_duzelt/kontrol/olcum.json)  
+Sekiz kıyafet paftasını ve [köpek–unicorn önce/sonra paftasını](/home/Edrow/ChatGPT/odev-rotasi/.claude/worktrees/kol/gelistirme/kol_duzelt/kontrol/uzun_kol_once-sonra.png) yeniden üretip görsel olarak kontrol ettim.  
+`tsc` ve üretim derlemesi geçti. Tarayıcı açılmadı, commit ve push yapılmadı.

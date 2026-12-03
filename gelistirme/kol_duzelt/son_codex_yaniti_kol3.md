@@ -1,0 +1,4 @@
+Sekiz temas sahnesi ve tepki kareleri, 14 kıyafet ve 5 ten rengiyle iki ImageGen uzanma pozuna geçirildi. Eski prosedürel kol kaldırıldı.  
+Hayvanların görünür yüksekliği ikinci turla aynı. Filin hortumu avuca ulaşacak şekilde yeniden çizildi.  
+[Eski/yeni paftası](/home/Edrow/ChatGPT/odev-rotasi/.claude/worktrees/kol/gelistirme/kol_duzelt/kontrol/hepsi_eski-yeni.png) · [Pafta notları](/home/Edrow/ChatGPT/odev-rotasi/.claude/worktrees/kol/gelistirme/kol_duzelt/akis_kol.md)  
+232 hücrede dinlenme teması doğrulandı. TypeScript ve geçici kopyada üretim derlemesi geçti. Tarayıcı açılmadı, commit veya push yapılmadı.
