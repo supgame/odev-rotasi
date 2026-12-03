@@ -114,6 +114,7 @@ export const SPECIES: Species[] = [
   S('sun', 'Güneş', 45, '🌞', 'Sun with face'),
   S('moon', 'Dolunay', 45, '🌝', 'Full moon face'),
   S('capybara', 'Kapibara', 80, '🦫', 'Capybara'),
+  S('kuromi', 'Kuromi', 80, '🖤', 'Kuromi'),
 ]
 
 // ---- Dükkan eşyaları -------------------------------------------------------------------------------

@@ -1796,6 +1796,12 @@
           "image": "pet/capybara.webp"
         },
         {
+          "id": "pet_kuromi",
+          "name": "Kuromi",
+          "price": 80,
+          "image": "pet/kuromi.webp"
+        },
+        {
           "id": "pet_frog",
           "name": "Kurbağa",
           "price": 0,

@@ -35,15 +35,33 @@ export const CONTACT_KID_BOX = posed.kidBox
 
 export interface ContactLayout {
   kidBox: typeof CONTACT_KID_BOX
+  artKidBox?: typeof CONTACT_KID_BOX
   arm: [width: number, height: number, shoulderX: number, shoulderY: number]
   ground: [left: number, bottom: number]
 }
 
 export const ENCOUNTER_KID_BOX = { x: -.18, y: .055, size: 1.08 }
 
+const REACH_ART_KID_BOX = { x: -.155, y: .035, size: 1.02 }
+const REACH_SCALE = .9
+const REACH_LAYOUT: Omit<ContactLayout, 'ground'> = {
+  // Çocuk, açılan kol ve hayvan aynı alt orta noktaya göre birlikte sığar.
+  kidBox: {
+    x: .5 + (REACH_ART_KID_BOX.x - .5) * REACH_SCALE,
+    y: 1 + (REACH_ART_KID_BOX.y - 1) * REACH_SCALE,
+    size: REACH_ART_KID_BOX.size * REACH_SCALE,
+  },
+  artKidBox: REACH_ART_KID_BOX,
+  arm: [.9, 1.08, 355, 430],
+}
+
 export const CONTACT_LAYOUTS: Readonly<Partial<Record<string, ContactLayout>>> = {
   dog: { kidBox: ENCOUNTER_KID_BOX, arm: [.88, 1.08, 355, 430], ground: [77, 5.1] },
   elephant: { kidBox: ENCOUNTER_KID_BOX, arm: [-.72, .92, 349, 447], ground: [71, 3] },
+  horse: { ...REACH_LAYOUT, ground: [75, 4] },
+  unicorn: { ...REACH_LAYOUT, ground: [75, 4] },
+  trex: { ...REACH_LAYOUT, ground: [73, 4] },
+  kuromi: { ...REACH_LAYOUT, ground: [73, 4] },
 }
 
 function fitArm(part: Part, layout?: ContactLayout): Part {

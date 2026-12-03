@@ -101,8 +101,7 @@ export const poseOf = (eq: Equipped, petId: string) => {
   const poses = availablePoses(petId)
   if (eq.pose && poses.includes(eq.pose)) return eq.pose.slice('pose_'.length)
   if (heldKind(eq.held)) return 'side'
-  // Filin uzanma sahnesi varsayılan görünüm; kayıtlı Yanımda pozunun kimliği değişmez.
-  return petId === 'elephant' ? 'reach' : poses[0].slice('pose_'.length)
+  return encounterFor(petId, 'reach') ? 'reach' : poses[0].slice('pose_'.length)
 }
 
 function kidBoxFor(p: Species | null, pose: string, held: boolean, contactArm: boolean, layout?: ContactLayout) {
@@ -115,12 +114,13 @@ function kidBoxFor(p: Species | null, pose: string, held: boolean, contactArm: b
   return { x: (1 - size) / 2 + offset, y, size }
 }
 
-/** Pençeler, omuzla aynı ölçek ve konum değişikliğini izler. */
-function fitEncounter(art: ReturnType<typeof encounterFor>, pose: string, kidBox: ReturnType<typeof kidBoxFor>): typeof art {
-  if (!art || pose !== 'shoulder') return art
-  const scale = kidBox.size / CONTACT_KID_BOX.size
-  const x = (n: number) => kidBox.x + (n - CONTACT_KID_BOX.x) * scale
-  const y = (n: number) => kidBox.y + (n - CONTACT_KID_BOX.y) * scale
+/** Hayvan çizimi ve dokunma alanı çocuğun temas noktasını izler. */
+function fitEncounter(art: ReturnType<typeof encounterFor>, pose: string, kidBox: ReturnType<typeof kidBoxFor>, layout?: ContactLayout): typeof art {
+  const source = pose === 'shoulder' ? CONTACT_KID_BOX : layout?.artKidBox
+  if (!art || !source) return art
+  const scale = kidBox.size / source.size
+  const x = (n: number) => kidBox.x + (n - source.x) * scale
+  const y = (n: number) => kidBox.y + (n - source.y) * scale
   const [left, top, size] = art.box
   const [tx, ty, tw, th] = art.target
   return { ...art, box: [x(left), y(top), size * scale], target: [x(tx), y(ty), tw * scale, th * scale] }
@@ -288,7 +288,7 @@ export function sceneParts(animal: string, eq: Equipped, sd: string, gender?: Ge
   const kidBox = kidBoxFor(s.p, s.pose, !!s.held, !!L.contactArm, s.contactLayout)
   return {
     ...s, contact, mode, kid, grip, contactSleeve: L.contactArm?.sleeve, contactTorso: L.contactArm?.torso,
-    garment: L.garment, skin: L.skin, kidBox, encounter: fitEncounter(s.encounter, s.pose, kidBox),
+    garment: L.garment, skin: L.skin, kidBox, encounter: fitEncounter(s.encounter, s.pose, kidBox, s.contactLayout),
   }
 }
 
@@ -434,7 +434,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
     width: held.size * size,
   } : undefined
   const grounded = p && (pose === 'side' || pose === 'reach') && p.id !== 'chick'
-  const encounterLayout = fitEncounter(encounter, pose, kidBox)
+  const encounterLayout = fitEncounter(encounter, pose, kidBox, contactLayout)
   const boxStyle = ([x, y, w, h]: [number, number, number, number?]): CSSProperties => ({
     inset: 'auto', left: x * size, top: y * size, width: w * size, height: h === undefined ? undefined : h * size,
   })

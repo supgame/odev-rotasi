@@ -1,0 +1,26 @@
+{
+  "alpha_overlap_pixels_by_species_and_sample": {
+    "horse": {
+      "pose/v2/horse-reach.webp": 9024,
+      "pose/v2/horse-reach-react-1.webp": 8608,
+      "pose/v2/horse-reach-react-2.webp": 9344
+    },
+    "unicorn": {
+      "pose/v2/unicorn-reach.webp": 12480,
+      "pose/v2/unicorn-reach-react-1.webp": 12480,
+      "pose/v2/unicorn-reach-react-2.webp": 12480
+    },
+    "trex": {
+      "pose/v2/trex-reach.webp": 3552,
+      "pose/v2/trex-reach-react-1.webp": 3136,
+      "pose/v2/trex-reach-react-2.webp": 0
+    },
+    "kuromi": {
+      "pose/v2/kuromi-reach.webp": 7552,
+      "pose/v2/kuromi-reach-react-1.webp": 7552,
+      "pose/v2/kuromi-reach-react-2.webp": 7552
+    }
+  },
+  "sample_count_per_species": 32,
+  "reaction_frames_included": true
+}

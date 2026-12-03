@@ -17,7 +17,7 @@ POSITIONS = {
 DOG_LEGACY_RECT = (365, 343, 134, 140)
 
 
-def clean(animal):
+def clean(animal, *, trim=True):
     original = Image.open(SOURCE / f'{animal}.png').convert('RGBA')
     alpha = original.getchannel('A')
     # Dolgu dışındaki üretim serpintilerini ana alfa bileşeninden ayır.
@@ -30,7 +30,7 @@ def clean(animal):
         ImageDraw.floodfill(bounds, (bounds.width // 2, bounds.height // 2), 128)
     keep = bounds.point(lambda v: 255 if v == 128 else 0).filter(ImageFilter.MaxFilter(7))
     original.putalpha(ImageChops.multiply(alpha, keep))
-    return original.crop(original.getbbox())
+    return original.crop(original.getbbox()) if trim else original
 
 
 def place(pet, rect, size=SIZE):

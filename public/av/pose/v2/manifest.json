@@ -702,6 +702,26 @@
       "pet": "pose/v2/cradle-capybara-pet.webp",
       "detail": "pose/v2/cradle-capybara-detail.webp",
       "accessory": "pose/v2/cradle-capybara-accessory.webp"
+    },
+    "lion": {
+      "pet": "pose/v2/cradle-lion-pet.webp",
+      "detail": "pose/v2/cradle-lion-detail.webp",
+      "reactionDetail": "pose/v2/cradle-lion-roar.webp",
+      "petRect": [
+        200,
+        246,
+        173,
+        227
+      ],
+      "reaction": {
+        "type": "roar",
+        "pivot": [
+          243,
+          328
+        ],
+        "label": "Aslana dokun",
+        "reply": "Rrr!"
+      }
     }
   },
   "encounters": {
@@ -768,6 +788,94 @@
         "frames": [
           "pose/v2/elephant-reach-react-1.webp",
           "pose/v2/elephant-reach-react-2.webp"
+        ]
+      }
+    },
+    "horse-reach": {
+      "rest": "pose/v2/horse-reach.webp",
+      "box": [
+        0,
+        0,
+        1
+      ],
+      "target": [
+        0.611328,
+        0.544922,
+        0.335938,
+        0.400391
+      ],
+      "reaction": {
+        "label": "Tayın burnunu sev",
+        "reply": "Hiii!",
+        "frames": [
+          "pose/v2/horse-reach-react-1.webp",
+          "pose/v2/horse-reach-react-2.webp"
+        ]
+      }
+    },
+    "unicorn-reach": {
+      "rest": "pose/v2/unicorn-reach.webp",
+      "box": [
+        0,
+        0,
+        1
+      ],
+      "target": [
+        0.574219,
+        0.541016,
+        0.373047,
+        0.398438
+      ],
+      "reaction": {
+        "label": "Unicorn’un burnunu sev",
+        "reply": "Pırıl!",
+        "frames": [
+          "pose/v2/unicorn-reach-react-1.webp",
+          "pose/v2/unicorn-reach-react-2.webp"
+        ]
+      }
+    },
+    "trex-reach": {
+      "rest": "pose/v2/trex-reach.webp",
+      "box": [
+        0,
+        0,
+        1
+      ],
+      "target": [
+        0.615234,
+        0.550781,
+        0.335938,
+        0.390625
+      ],
+      "reaction": {
+        "label": "T-Rex ile çak yap",
+        "reply": "Raawr!",
+        "frames": [
+          "pose/v2/trex-reach-react-1.webp",
+          "pose/v2/trex-reach-react-2.webp"
+        ]
+      }
+    },
+    "kuromi-reach": {
+      "rest": "pose/v2/kuromi-reach.webp",
+      "box": [
+        0,
+        0,
+        1
+      ],
+      "target": [
+        0.621094,
+        0.480469,
+        0.337891,
+        0.458984
+      ],
+      "reaction": {
+        "label": "Kuromi’nin elini tut",
+        "reply": "Hihi!",
+        "frames": [
+          "pose/v2/kuromi-reach-react-1.webp",
+          "pose/v2/kuromi-reach-react-2.webp"
         ]
       }
     }

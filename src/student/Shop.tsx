@@ -242,7 +242,7 @@ export function Shop({ home, token, onBack, onChange }: {
           {slot === 'face' && (currentId(previewEq, 'brow', seed, gender) !== 'brow_expression' || currentId(previewEq, 'eshape', seed, gender) !== 'eshape_expression') &&
             <p className="shop-caption">Seçtiğin kaş ve göz biçimi ifadeden bağımsız kalır.</p>}
           {slot === 'pose' && <p className="shop-caption"><b>{previewPet.name} için duruşlar</b></p>}
-          {slot === 'pose' && previewPet.id === 'elephant' && petOf(animal, eq).id === 'elephant' && eq.pose === 'pose_side' &&
+          {slot === 'pose' && poseOf({}, previewPet.id) === 'reach' && petOf(animal, eq).id === previewPet.id && eq.pose === 'pose_side' &&
             <button className="btn small ghost" disabled={busy} onClick={() => {
               void act(async () => {
                 await api.equip(token, 'pose', null)

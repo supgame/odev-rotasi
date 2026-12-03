@@ -5,7 +5,7 @@ import { POSE_JAWS } from './poseV2Jaw'
 import { COMPANION_ACTIONS } from './companionContact'
 
 export interface PoseReaction {
-  type: 'nod' | 'nose' | 'settle' | 'rub' | 'ear' | 'blink'
+  type: 'nod' | 'nose' | 'settle' | 'rub' | 'ear' | 'blink' | 'roar'
   pivot: [number, number]
   label: string
   reply: string
@@ -89,7 +89,7 @@ function validCompanion(value: unknown): value is CradleCompanion {
   const r = art.reaction
   return typeof art.pet === 'string' && typeof art.detail === 'string' &&
     finiteArray(art.petRect, 4) && art.petRect[2] > 0 && art.petRect[3] > 0 && !!r &&
-    (r.type === 'rub' || r.type === 'ear' || r.type === 'blink') &&
+    (r.type === 'rub' || r.type === 'ear' || r.type === 'blink' || (r.type === 'roar' && typeof art.reactionDetail === 'string')) &&
     finiteArray(r.pivot, 2) && typeof r.label === 'string' && typeof r.reply === 'string' &&
     (art.reactionDetail === undefined || typeof art.reactionDetail === 'string') &&
     (art.accessory === undefined ? r.accessoryPivot === undefined :

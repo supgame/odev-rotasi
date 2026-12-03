@@ -426,3 +426,43 @@ Yerleşik ImageGen ile dört çağrı yapıldı. Çıktı sürelerinin toplamı 
 **Köpek · kucak uyarlaması** · Eski kucak ve kanonik köpek referansları.
 
 > Precise local sprite edit. First image is the source of the exact 640x640 child pose; keep its complete same framing, same child silhouette, face, clothing, hand placement and color, transparent background. The SECOND image is the canonical golden dog design to fit into the EXACT dog silhouette and compact tucked-in kucak pose occupied by the dog in the first image. Replace just that dog with the second dog's cream muzzle, warm chest, floppy dark rusty brown ears, golden caramel shape, dark chocolate outline and small gently smiling eyes. Dog's head is above the hands, its rump resting in the lower hand with forepaws tucked down and supported by the crossing front arm. Keep the front arm and both hands in front of the dog at the same position and size. Match all coordinates of the child and held dog relative to the first square frame. Nothing else changes. One illustration square with real transparent alpha, no props, no words, no cast shadow.
+
+## Hayvan partisi 3 (3 Ara)
+
+Yerleşik ImageGen ile beş ayrı istek yapıldı. Çağrı süreleri toplamı yaklaşık 3 dakika 54 saniye. Stil referansı onaylı tavşan PNG’si; kaynaklar `kaynak/v2/` altında. Böylece dükkân, Yanımda ve birincil poz aynı çizimi kullanıyor.
+
+| Çizim | Deneme | ImageGen süresi |
+|---|---:|---:|
+| Aslan | 1 | 48,1 sn |
+| At | 1 | 34,9 sn |
+| Unicorn | 1 | 56,1 sn |
+| T-Rex | 1 | 57,1 sn |
+| Kuromi | 1 | 38,1 sn |
+
+`PYTHONDONTWRITEBYTECODE=1 python gelistirme/avatar_uretim/v2_hayvan_parti3.py` WebP’leri kaynak PNG’lerden üretir. Aslanın ağız katmanı aynı çizimden türetildi. At, unicorn, T-Rex ve Kuromi’nin tepki kareleri de başlangıç çizimlerinden üretildi.
+
+### ImageGen istemleri
+
+Her çağrının ortak başlangıcı:
+
+> Illustration sprite for the same children's avatar. Use the rabbit image only as STYLE reference: dark warm chocolate contours, softly painted matte volume, clean rounded forms, small natural brown eyes, no eyelashes, no realistic fur or scale texture. One full isolated character, genuinely transparent alpha background, generous uncropped padding, no floor, shadow, props, text or child.
+
+**Aslan**
+
+> A young golden lion cub sitting upright with its hindquarters tucked below, 3/4 profile looking slightly to viewer's left. Tiny plush warm terracotta mane that softly surrounds its head, child-friendly rounded ears and muzzle, resting smile with closed mouth, small tucked front paws placed in front of chest, short curved tail tucked alongside its feet. Compact vertical silhouette with a readable head and muzzle. This cub will nest in a child's crossed forearms.
+
+**At**
+
+> A chestnut baby horse foal with four hooves, facing LEFT in 3/4 profile. At the LEFT of the silhouette its cream muzzle points left, with its neck inclined down just enough for the lower muzzle to touch an invisible hand at about the middle of the animal's full height (ears much higher than nose, hooves at bottom). Four short sturdy legs beneath it and rump extending to viewer's right. Short soft russet mane and tail, simple blaze on forehead, clean silhouette. Keep the muzzle distinctly left of all other anatomy.
+
+**Unicorn**
+
+> A pale warm ivory baby unicorn foal with four hooves, facing LEFT in 3/4 profile, separate original character. Its muzzle points left and down to nuzzle an invisible hand at about the middle of its full height (ears and horn distinctly higher than muzzle, hooves at bottom). Little short golden spiral horn, flowing but compact pastel lavender/rose/celadon mane and tail, warm outline. Four short sturdy legs beneath it and rump extending right. Muzzle sticks left of all other anatomy.
+
+**T-Rex**
+
+> A friendly young sage-green Tyrannosaurus rex, full body biped facing LEFT in 3/4 profile. Head and gently rounded big nose at upper left, relaxed closed mouth with no visible teeth, subtle muted terracotta back accents. One tiny front arm sticks out dramatically LEFT below the chin at about 68% of the height from top to bottom, with very small rounded claw tips on a forepaw leveled to high five an invisible child just beyond the silhouette. Other arm small near chest. Thick tail sweeps to viewer's right, separate silhouette around tail tip. Two planted feet.
+
+**Kuromi**
+
+> Original non-official Kuromi fan illustration in a soft children's portrait style, a small upright white creature with short charcoal-black hood, two short pointed ears, little pink skull emblem, soft charcoal bat wings and a visible short pointed tail on the RIGHT. Facing left in 3/4 view, simple little face with visible separated eyes and a quietly mischievous closed smile. One white hand stretches toward viewer's LEFT at about 65% of full height for holding an invisible child's hand; the other arm near body. Tiny legs planted, tail free. Original fresh proportions and drawing, hand readable against transparency.
