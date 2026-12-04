@@ -32,3 +32,4 @@ gelistirme/.venv/
 gelistirme/**/*.log
 __pycache__/
 gelistirme/avatar_uretim/*.bitti
+gelistirme/tasarim_v2/*.bitti

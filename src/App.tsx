@@ -3,6 +3,7 @@ import { StudentApp } from './student/StudentApp'
 import { TeacherApp } from './teacher/TeacherApp'
 import { Gallery } from './avatar/Gallery'
 import { World } from './ui/World'
+import './tema/atlas.css' // yeni görünüş: en sonda yüklenir, eski kuralları ezer
 
 const Denetim = lazy(() => import('./avatar/Denetim').then((m) => ({ default: m.Denetim })))
 

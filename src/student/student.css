@@ -10,7 +10,7 @@
 .route-chest .chest-ic { flex: none; color: var(--red-dark); }
 .route-chest-copy { flex: 1; min-width: 0; }
 .route-chest-copy > b, .route-chest-copy > span { display: block; }
-.route-chest-copy > b { font-family: 'Baloo 2', sans-serif; font-size: 1.1rem; }
+.route-chest-copy > b { font-family: var(--display); font-size: 1.1rem; }
 .route-chest .reward { color: var(--ink-2); font-size: .9rem; }
 .route-chest.full { background: #e9f8dc; }
 .route-chest.full .chest-ic { color: var(--gold-dark); }
@@ -96,5 +96,5 @@
 .gender-card:disabled:not(.picked) { opacity: .45; }
 .gender-card.picked { outline: 5px solid var(--gold); outline-offset: 3px; }
 .gender-stage { background: var(--gc); display: grid; place-items: center; padding: 26px 0 12px; border-bottom: var(--edge); }
-.gender-name { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: clamp(1.5rem, 6vw, 2rem); padding: .45rem .3rem .55rem; }
+.gender-name { font-family: var(--display); font-weight: 800; font-size: clamp(1.5rem, 6vw, 2rem); padding: .45rem .3rem .55rem; }
 .gender-hint { text-align: center; max-width: 30ch; margin-top: 1.2rem; }

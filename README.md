@@ -7,6 +7,8 @@ Birleştirilmiş 3-4. sınıf için hafta sonu tekrar ödevi. Tek sabit link (Wh
 - Canlı: `supabase/README.md` adımları, sonra `.env.example` → `.env`.
 - Veri/RPC sözleşmesi: `docs/SOZLESME.md`. Soru yazma biçimi: `src/teacher/questionText.ts`.
 
+Görünüş (4 Ara 2026): "Baskı atlası" teması, `src/tema/atlas.css` (en son yüklenir) + ImageGen risograf çizimleri `public/ui/` (üretim: `gelistirme/tasarim_v2/`). Eski gökyüzü-tepe görünüşü: git etiketi/dalı `tasarim-v1-yedek`.
+
 Durum (26 Kas 2026): Supabase projesi kuruldu (0001 + 0002 migration, `seed_sinif.sql` ile DOGANLI sınıfı, yeni kayıt kapalı, tek öğretmen kullanıcısı). Öğrenci akışı canlı veritabanıyla denendi, test verisi silindi. Öğretmen paneli canlıda henüz denenmedi (öğretmen şifresi kullanıcıda). Yayın (GitHub Pages) yok.
 
 Avatarlar (27 Kas 2026, 2. sürüm): çocuk, saç, şapka, gözlük, kıyafet, ifade ve 89 hayvan arkadaş ImageGen (Codex) ile aynı çizgide üretildi; elle SVG yok. Hepsi tek 1024 kanvasta hizalı katmanlar, `public/av/` altında 512 px WebP, katalog `public/av/manifest.json`. Tarayıcı katmanları canvas'ta birleştirir; ten, saç rengi, kıyafet rengi ve şapka/gözlük renkleri gri ton + maske ile boyanır (formül `src/avatar/render.ts` ve `gelistirme/avatar_uretim/BRIEF.md`). Şapka takılınca saçın "şapka altı" katmanı kullanılır. İçerik: 5 ten, 14 saç (başörtüsü dahil), 15 saç rengi, 30 şapka, 16 gözlük, 14 kıyafet, 17 kıyafet rengi, 9 ifade, 89 hayvan, 20 arka plan (CSS). Fiyat düzeltmeleri `src/avatar/catalog.ts` PRICE'ta. Hepsini görmek için `#/galeri`.

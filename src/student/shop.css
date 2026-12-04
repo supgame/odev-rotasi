@@ -115,7 +115,7 @@
 }
 .shop-refresh .shop-sections button {
   min-height: 44px; border: 0; border-radius: 13px; color: var(--ink-2);
-  font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 1.05rem; font-weight: 800;
+  font-family: var(--display); font-size: 1.05rem; font-weight: 800;
   transition: background .15s, color .15s;
 }
 .shop-refresh .shop-sections button:hover { background: #f3efff; color: var(--ink); }
@@ -147,7 +147,7 @@
 }
 .shop-refresh .slot-pet { background: radial-gradient(circle at 50% 45%, #fff 0 35%, #e2f4dc 78%); }
 .shop-refresh .slot-clothes, .shop-refresh .slot-hat, .shop-refresh .slot-glasses { background: radial-gradient(circle at 50% 42%, #fff 0 38%, #e6f2ff 78%); }
-.shop-refresh .item-name { font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 1.05rem; line-height: 1.15; }
+.shop-refresh .item-name { font-family: var(--display); font-size: 1.05rem; line-height: 1.15; }
 .shop-refresh .item.worn { border-color: var(--ink); box-shadow: 0 5px 0 var(--ink), 0 0 0 4px var(--green); background: #f1fbea; }
 .shop-refresh .item-thumb .worn-tag { background: var(--green); color: #fff; border: 2px solid var(--ink); font-weight: 900; }
 .shop-refresh .item-thumb .pick-tag { border: 2px solid var(--ink); background: #fff3c4; }

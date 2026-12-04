@@ -116,7 +116,7 @@ function MiniStars({ n, size = 16 }: { n: number; size?: number }) {
 }
 
 // ---------- 1) Oyuncu seç ----------
-const CARD_COLORS = ['#a9e2ff', '#ffd1e6', '#c8f2b8', '#ffe7a3', '#d9ccff', '#ffd0bd']
+const CARD_COLORS = ['#f7d98a', '#f6bfd3', '#b9dad9', '#f4b8a3', '#cde0bf', '#c6d0ea'] // riso pastelleri
 
 function PickName({ onPick }: { onPick: (s: RosterStudent) => void }) {
   const [list, setList] = useState<RosterStudent[] | null>(null)

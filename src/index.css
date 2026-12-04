@@ -38,7 +38,7 @@ body {
   font-family: 'Nunito', system-ui, sans-serif; font-size: 17px; line-height: 1.45; font-weight: 700;
   -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3, .display { font-family: 'Baloo 2', 'Nunito', sans-serif; font-weight: 800; line-height: 1.05; letter-spacing: 0; }
+h1, h2, h3, .display { font-family: var(--display); font-weight: 800; line-height: 1.05; letter-spacing: 0; }
 h1 { font-size: 2rem; margin: 0 0 .3rem; }
 h2 { font-size: 1.4rem; margin: 0 0 .5rem; }
 h3 { font-size: 1.15rem; margin: 1.4rem 0 .5rem; }
@@ -91,7 +91,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .row.center-row { justify-content: center; }
 .nowrap { white-space: nowrap; }
 .mono { font-family: ui-monospace, monospace; letter-spacing: .15em; }
-.loading { color: #fff; font-family: 'Baloo 2', sans-serif; font-size: 1.6rem; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
+.loading { color: #fff; font-family: var(--display); font-size: 1.6rem; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
 .loading::after { content: ''; display: block; width: 44px; height: 44px; margin: 14px auto 0; border-radius: 50%; border: 6px solid #fff; border-top-color: var(--gold); box-shadow: 0 0 0 3px var(--ink), inset 0 0 0 3px var(--ink); animation: spin .8s linear infinite; }
 
 /* dışı mürekkep çizgili beyaz başlık: gökyüzünün üstünde okunur */
@@ -99,7 +99,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .pop.gold { color: var(--gold); }
 
 /* ---------- logo ---------- */
-.logo { display: inline-flex; align-items: center; gap: .45rem; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 2.9rem; line-height: 1; }
+.logo { display: inline-flex; align-items: center; gap: .45rem; font-family: var(--display); font-weight: 800; font-size: 2.9rem; line-height: 1; }
 .logo-badge { width: 1.15em; height: 1.15em; flex: none; filter: drop-shadow(0 4px 0 var(--ink)); animation: wiggle 5s ease-in-out infinite; }
 .logo-text { color: #fff; -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; text-shadow: 0 .12em 0 var(--ink); white-space: nowrap; }
 .logo-text i { font-style: normal; color: var(--gold); }
@@ -111,7 +111,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
   --c: var(--green); --d: var(--green-dark);
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
   background: var(--c); color: #fff; border: var(--edge); border-radius: 16px;
-  padding: .6rem 1.3rem; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 1.2rem; line-height: 1.1;
+  padding: .6rem 1.3rem; font-family: var(--display); font-weight: 800; font-size: 1.2rem; line-height: 1.1;
   box-shadow: inset 0 -5px 0 var(--d), inset 0 3px 0 rgba(255,255,255,.35), 0 4px 0 var(--ink);
   text-shadow: 0 2px 0 rgba(0,0,0,.22);
   transition: transform .08s, box-shadow .08s, filter .15s; position: relative; top: 0;
@@ -150,7 +150,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 /* panelin üst kenarına oturan kurdele başlık */
 .ribbon { position: absolute; top: -19px; left: 18px; display: inline-flex; align-items: center; gap: .35rem;
   background: var(--purple); color: #fff; border: var(--edge); border-radius: 12px; padding: .15rem .8rem .15rem .55rem;
-  font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 1rem; letter-spacing: .02em; text-transform: uppercase;
+  font-family: var(--display); font-weight: 800; font-size: 1rem; letter-spacing: .02em; text-transform: uppercase;
   box-shadow: inset 0 -3px 0 var(--purple-dark), 0 3px 0 var(--ink); text-shadow: 0 2px 0 rgba(0,0,0,.2); white-space: nowrap; }
 .ribbon.gold { background: var(--gold); color: var(--ink); text-shadow: none; box-shadow: inset 0 -3px 0 var(--gold-dark), 0 3px 0 var(--ink); }
 .ribbon.green { background: var(--green); box-shadow: inset 0 -3px 0 var(--green-dark), 0 3px 0 var(--ink); }
@@ -164,7 +164,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 
 /* yıldız sayacı */
 .star-count { display: inline-flex; align-items: center; gap: .1rem; background: var(--ink); color: #fff; border-radius: 99px;
-  padding: 3px 14px 3px 4px; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 1.35rem; line-height: 1; font-variant-numeric: tabular-nums;
+  padding: 3px 14px 3px 4px; font-family: var(--display); font-weight: 800; font-size: 1.35rem; line-height: 1; font-variant-numeric: tabular-nums;
   box-shadow: 0 4px 0 rgba(35,33,77,.35); }
 .star-count .ic { margin: -6px 2px -6px -6px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
 .star-count.big { font-size: 2.2rem; padding: 4px 22px 4px 6px; }
@@ -177,8 +177,8 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .hud .grow { flex: 1; min-width: 0; }
 .hud-me { display: flex; align-items: center; gap: .5rem; min-width: 0; background: #fff; border: var(--edge); border-radius: 99px; padding: 2px 14px 2px 2px; box-shadow: 0 4px 0 var(--ink); }
 .hud-me .face { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: var(--sky-2); border: 2.5px solid var(--ink); flex: none; display: grid; place-items: center; }
-.hud-me b { font-family: 'Baloo 2', sans-serif; font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hud-title { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 1.8rem; line-height: 1; }
+.hud-me b { font-family: var(--display); font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-title { font-family: var(--display); font-weight: 800; font-size: 1.8rem; line-height: 1; }
 
 /* ---------- 1) oyuncu seçimi ---------- */
 .title-screen { text-align: center; padding: 1.6rem 0 .4rem; }
@@ -197,7 +197,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .player-card:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
 .pc-stage { background: var(--pc); display: grid; place-items: center; padding: 22px 0 10px; border-bottom: var(--edge);
   background-image: radial-gradient(circle at 50% 120%, rgba(255,255,255,.65) 0 34%, transparent 35%); }
-.pc-name { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 1.25rem; padding: .35rem .3rem .4rem; }
+.pc-name { font-family: var(--display); font-weight: 800; font-size: 1.25rem; padding: .35rem .3rem .4rem; }
 
 /* ---------- 2) şifre ---------- */
 .pin-panel { text-align: center; padding-top: 1.8rem; }
@@ -212,7 +212,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .pin-slots span.on .ic { animation: popin .35s cubic-bezier(.3,1.8,.5,1); }
 .pin-err { min-height: 1.5em; margin: .3rem 0 .2rem; }
 .pinpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; max-width: 320px; margin: .3rem auto 0; }
-.pinpad button { height: 66px; font-family: 'Baloo 2', sans-serif; font-size: 2rem; font-weight: 800; border-radius: 18px; border: var(--edge); background: #fff;
+.pinpad button { height: 66px; font-family: var(--display); font-size: 2rem; font-weight: 800; border-radius: 18px; border: var(--edge); background: #fff;
   box-shadow: inset 0 -5px 0 #d9d3c4, 0 4px 0 var(--ink); display: grid; place-items: center; transition: transform .06s; }
 .pinpad button:active { transform: translateY(4px); box-shadow: inset 0 -2px 0 #d9d3c4; background: var(--gold); }
 .pinpad button.del { background: var(--red-soft); }
@@ -248,7 +248,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .route .road-in { stroke: #f2dfb3; stroke-width: 13px; }
 .route .dash { stroke: #fff; stroke-width: 3px; stroke-dasharray: 2 12; }
 .node { position: absolute; transform: translate(-50%, -50%); width: 66px; height: 66px; border-radius: 50%; border: var(--edge); display: grid; place-items: center;
-  background: var(--green); box-shadow: inset 0 -6px 0 var(--green-dark), 0 5px 0 var(--ink); color: #fff; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 1.5rem; padding: 0; }
+  background: var(--green); box-shadow: inset 0 -6px 0 var(--green-dark), 0 5px 0 var(--ink); color: #fff; font-family: var(--display); font-weight: 800; font-size: 1.5rem; padding: 0; }
 .node.locked { background: #c9cede; box-shadow: inset 0 -6px 0 #a3a9bd, 0 5px 0 var(--ink); }
 .node.current { width: 88px; height: 88px; background: var(--gold); box-shadow: inset 0 -7px 0 var(--gold-dark), 0 6px 0 var(--ink); color: var(--ink); }
 .node.current.go { animation: pulse 1.4s ease-in-out infinite; }
@@ -274,7 +274,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .meter > div { height: 100%; border-radius: 99px; background-color: var(--gold); border-right: var(--edge);
   background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,.35) 0 10px, transparent 10px 20px); background-size: 28px 28px;
   box-shadow: inset 0 -5px 0 rgba(0,0,0,.12); animation: stripes 1s linear infinite; transition: width 1s cubic-bezier(.3,1.2,.5,1); }
-.meter > span { position: absolute; inset: 0; display: grid; place-items: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 1.05rem;
+.meter > span { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 1.05rem;
   color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
 .meter.green > div { background-color: var(--green); }
 @keyframes stripes { to { background-position: 28px 0; } }
@@ -301,7 +301,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .question { animation: qin .35s cubic-bezier(.3,1.4,.5,1); }
 @keyframes qin { from { transform: translateY(14px) scale(.97); opacity: 0; } }
 .q-text { font-weight: 800; }
-.q-text.big { font-family: 'Baloo 2', sans-serif; font-size: 1.6rem; line-height: 1.25; margin: 0 0 1.1rem; text-align: center; }
+.q-text.big { font-family: var(--display); font-size: 1.6rem; line-height: 1.25; margin: 0 0 1.1rem; text-align: center; }
 .options { display: grid; gap: .7rem; }
 .options.tf { grid-template-columns: 1fr 1fr; }
 .option { --oc: var(--red); --od: var(--red-dark);
@@ -313,7 +313,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .option:hover { transform: translateY(-2px); }
 .option:active { transform: translateY(4px); box-shadow: inset 0 -2px 0 #e6dfcf; }
 .opt-letter { width: 40px; height: 40px; border-radius: 12px; border: var(--edge); display: grid; place-items: center; flex: none; background: var(--oc); color: #fff;
-  font-family: 'Baloo 2', sans-serif; font-size: 1.3rem; box-shadow: inset 0 -4px 0 var(--od); text-shadow: 0 2px 0 rgba(0,0,0,.2); }
+  font-family: var(--display); font-size: 1.3rem; box-shadow: inset 0 -4px 0 var(--od); text-shadow: 0 2px 0 rgba(0,0,0,.2); }
 .option .tick { margin-left: auto; opacity: 0; transform: scale(0); transition: .2s cubic-bezier(.3,1.8,.5,1); }
 /* seçili şık hep aynı mor: rengi doğru/yanlış ima etmesin */
 .option.picked { background: var(--purple); color: #fff; box-shadow: inset 0 -5px 0 var(--purple-dark), 0 4px 0 var(--ink); text-shadow: 0 2px 0 rgba(0,0,0,.2); animation: picked .3s cubic-bezier(.3,1.8,.5,1); }
@@ -500,7 +500,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .item.worn { background: #eefbe6; box-shadow: 0 5px 0 var(--ink), 0 0 0 4px var(--green); }
 .btn.cant:disabled { filter: none; opacity: 1; --c: #f1ecdf; --d: #d9d3c4; color: var(--ink-2); text-shadow: none; }
 .item .lock { position: absolute; right: 6px; bottom: 6px; z-index: 3; }
-.item .now { text-align: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; color: var(--ok); padding: .25rem 0; }
+.item .now { text-align: center; font-family: var(--display); font-weight: 800; color: var(--ok); padding: .25rem 0; }
 .item-thumb .pet-preview { background: none; width: 84%; height: 84%; }
 .item-thumb .pet-preview img { width: 80%; }
 .item-thumb .pet-preview.body { width: 100%; height: 100%; border-radius: 0; background: none; }
@@ -525,12 +525,12 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .t { font-size: 15.5px; }
 .t-head { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding: 14px 0 6px; }
 .t-head .grow { flex: 1; }
-.t-tag { background: var(--ink); color: #fff; border-radius: 10px; padding: .15rem .6rem; font-family: 'Baloo 2', sans-serif; font-size: 1rem; }
+.t-tag { background: var(--ink); color: #fff; border-radius: 10px; padding: .15rem .6rem; font-family: var(--display); font-size: 1rem; }
 .badge { background: var(--gold); border: 2.5px solid var(--ink); color: var(--ink); border-radius: 9px; padding: .05rem .5rem; font-weight: 900; font-size: .75rem; letter-spacing: .08em; }
 .t-links { display: flex; align-items: center; gap: .3rem; background: #fff; border: var(--edge); border-radius: 14px; padding: .2rem .3rem; box-shadow: 0 3px 0 var(--ink); }
 .tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 0; }
 .tabs button { display: inline-flex; align-items: center; gap: .4rem; border: var(--edge); background: #fff; border-radius: 16px; padding: .4rem 1rem .4rem .6rem;
-  font-family: 'Baloo 2', sans-serif; font-size: 1.15rem; font-weight: 800; box-shadow: inset 0 -4px 0 #d9d3c4, 0 4px 0 var(--ink); transition: transform .08s; }
+  font-family: var(--display); font-size: 1.15rem; font-weight: 800; box-shadow: inset 0 -4px 0 #d9d3c4, 0 4px 0 var(--ink); transition: transform .08s; }
 .tabs button:active { transform: translateY(3px); }
 .tabs button.on { background: var(--purple); color: #fff; box-shadow: inset 0 -4px 0 var(--purple-dark), 0 4px 0 var(--ink); }
 .t .panel { margin-top: 1.2rem; }
@@ -542,7 +542,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .tbl tr:last-child td { border-bottom: 0; }
 .tbl th { font-size: .75rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); background: var(--paper-2); }
 .tbl tbody tr:hover { background: #fffbe9; }
-.grade-pill { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; border: 2.5px solid var(--ink); color: #fff; font-family: 'Baloo 2', sans-serif; font-weight: 800; background: var(--blue); }
+.grade-pill { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; border: 2.5px solid var(--ink); color: #fff; font-family: var(--display); font-weight: 800; background: var(--blue); }
 .grade-pill.g4 { background: var(--red); }
 .status { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; font-weight: 900; border: 2px solid var(--ink); border-radius: 99px; padding: 0 .6rem; background: #eceef5; }
 .status.open { background: #c9f2d5; }
@@ -566,7 +566,7 @@ input.mini { width: 74px; padding: .25rem .4rem; }
 .t-who { display: inline-flex; align-items: center; gap: .5rem; font-weight: 800; }
 .t-stat { display: flex; gap: .8rem; flex-wrap: wrap; margin: .6rem 0; }
 .t-stat > div { background: #fff; border: 2.5px solid var(--ink); border-radius: 14px; padding: .4rem .9rem; box-shadow: 0 3px 0 var(--ink); }
-.t-stat b { font-family: 'Baloo 2', sans-serif; font-size: 1.6rem; display: block; line-height: 1.1; }
+.t-stat b { font-family: var(--display); font-size: 1.6rem; display: block; line-height: 1.1; }
 .t-stat span { font-size: .8rem; color: var(--ink-2); }
 .toast { display: inline-block; font-weight: 800; background: #c9f2d5; border: 2.5px solid var(--ink); border-radius: 12px; padding: .2rem .7rem; }
 .login-card { margin-top: 2.2rem; padding-top: 1.8rem; }

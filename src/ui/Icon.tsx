@@ -6,7 +6,16 @@ type Name =
   | 'star' | 'lock' | 'bag' | 'home' | 'play' | 'check' | 'x' | 'back' | 'next' | 'chest' | 'chest-open' | 'flag'
   | 'door' | 'trophy' | 'eye' | 'backspace' | 'clock' | 'sparkle' | 'crown' | 'map' | 'pencil' | 'users' | 'chart' | 'target'
 
+// Baskı atlası teması: öne çıkan ikonlar ImageGen'le basılmış risograf çizimleri (public/ui). Küçük işlev ikonları SVG kalır.
+const UI = (import.meta.env?.BASE_URL ?? '/') + 'ui/'
+const PRINTED: Partial<Record<Name, string>> = {
+  star: 'star', chest: 'chest', 'chest-open': 'chest_open', bag: 'bag', lock: 'lock', flag: 'flag', trophy: 'trophy', map: 'compass', pencil: 'pencil',
+}
+export const uiImg = (f: string) => UI + f + '.webp'
+
 export function Icon({ name, size = 24, style, className }: { name: Name; size?: number; style?: CSSProperties; className?: string }) {
+  const printed = PRINTED[name]
+  if (printed) return <img src={uiImg(printed)} width={size} height={size} style={style} className={'ic ic-print ic-' + name + ' ' + (className ?? '')} alt="" aria-hidden draggable={false} />
   const p = { width: size, height: size, viewBox: '0 0 32 32', style, className: 'ic ' + (className ?? ''), 'aria-hidden': true } as const
   const s = { stroke: INK, strokeWidth: 2.6, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const }
   switch (name) {
@@ -182,13 +191,7 @@ export function StarCount({ n, big, bump, plus }: { n: number; big?: boolean; bu
 export function Logo({ small }: { small?: boolean }) {
   return (
     <span className={'logo' + (small ? ' small' : '')}>
-      <svg className="logo-badge" viewBox="0 0 40 40" aria-hidden>
-        <circle cx="20" cy="20" r="17" fill="#fff" stroke="var(--ink)" strokeWidth="3.4" />
-        <circle cx="20" cy="20" r="12" fill="var(--sky-2)" />
-        <path d="M20 9l4.5 11H15.5z" fill="var(--red)" stroke="var(--ink)" strokeWidth="2.2" strokeLinejoin="round" />
-        <path d="M20 31l-4.5-11h9z" fill="#fff" stroke="var(--ink)" strokeWidth="2.2" strokeLinejoin="round" />
-        <circle cx="20" cy="20" r="2.2" fill="var(--ink)" />
-      </svg>
+      <img className="logo-badge" src={uiImg('compass')} alt="" aria-hidden draggable={false} />
       <span className="logo-text"><span>Ödev</span> <i>Rotası</i></span>
     </span>
   )
