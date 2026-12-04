@@ -1,19 +1,21 @@
 """Parti 3'ün kanonik PNG'lerinden kart, poz ve tepki WebP'lerini üretir."""
+import argparse
 import json
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from v2_hayvan import OUTPUT
+from v2_hayvan import OUTPUT, SOURCE
 from v2_hayvan_parti2 import AV, clean, mesh_warp, place, rotate_point, save, smooth
 
 
 REACH = {
     # Kutu, Akış T'nin ortak el katmanına göre 512 px sahne koordinatlarında.
-    'horse': ((313, 279, 172, 205), 'Tayın burnunu sev', 'Hiii!'),
+    'horse': ((312, 313, 153, 171), 'Atın burnunu sev', 'Hiii!'),
     'unicorn': ((294, 277, 191, 204), 'Unicorn’un burnunu sev', 'Pırıl!'),
-    'trex': ((315, 282, 172, 200), 'T-Rex ile çak yap', 'Raawr!'),
+    'trex': ((313, 279, 172, 203), 'T-Rex ile çak yap', 'Raawr!'),
     'kuromi': ((318, 246, 173, 235), 'Kuromi’nin elini tut', 'Hihi!'),
 }
+UPDATED = ('lion', 'horse', 'trex')
 
 
 def bezier(start, first, second, end):
@@ -25,25 +27,21 @@ def bezier(start, first, second, end):
 
 
 def lion_cradle(art, crop):
-    # Yalnız ağız ve çevresini değiştir. Yele ve taşıyan önkol sabit kalır.
-    rect = (200, 246, 173, 227)
+    rect = (215, 246, 141, 227)
     base = place(art.crop(crop), rect)
+    # ImageGen tepki çizimini buruna hizala. Yalnız ağız içindeki yumuşak
+    # geçişli alanı birleştir, ana çizimin silueti ve yelesi hep sabit kalsın.
+    generated = clean('lion-roar', trim=False)
+    mouth = (338, 424, 515, 520)
+    patch = generated.crop(tuple(n + offset for n, offset in zip(mouth, (2, 4, 2, 4), strict=True)))
+    blend = Image.new('L', patch.size)
+    ImageDraw.Draw(blend).rounded_rectangle((8, 4, patch.width - 9, patch.height - 5), radius=12, fill=255)
     reaction = art.copy()
-    pen = ImageDraw.Draw(reaction)
-    upper = list(bezier((396, 541), (425, 568), (463, 563), (489, 540)))
-    lower = list(bezier((489, 540), (485, 578), (447, 625), (396, 541)))
-    tongue = list(bezier((425, 576), (439, 561), (458, 567), (467, 575)))
-    tongue += list(bezier((467, 575), (453, 589), (438, 586), (425, 576)))
-    pen.polygon(upper + lower, fill='#6e362b')
-    pen.polygon(tongue, fill='#dd877e')
-    pen.line(upper + lower, fill='#603a24', width=5, joint='curve')
-
-    # Ayrıntıyı ölçeklemeden sonra ayır; iki ayrı yeniden örnekleme dikiş yapmasın.
-    mouth = (217, 323, 264, 350)
-    detail = Image.new('RGBA', base.size)
-    detail.paste(base.crop(mouth), mouth[:2])
-    roar = Image.new('RGBA', base.size)
-    roar.paste(place(reaction.crop(crop), rect).crop(mouth), mouth[:2])
+    reaction.paste(patch, mouth[:2], blend.filter(ImageFilter.GaussianBlur(3)))
+    # Tam örtüşen alanı ayrı görüntüye al; animasyon yalnız ağızda oynar.
+    detail_box = (231, 316, 271, 340)
+    detail = isolate(base, detail_box)
+    roar = isolate(place(reaction.crop(crop), rect), detail_box)
     routes = {}
     for key, name, layer in [('pet', 'pet', base), ('detail', 'detail', detail), ('reactionDetail', 'roar', roar)]:
         path = f'pose/v2/cradle-lion-{name}.webp'
@@ -51,16 +49,22 @@ def lion_cradle(art, crop):
         routes[key] = path
     return {
         **routes, 'petRect': list(rect),
-        'reaction': {'type': 'roar', 'pivot': [243, 328], 'label': 'Aslana dokun', 'reply': 'Rrr!'},
+        'reaction': {'type': 'roar', 'pivot': [249, 326], 'label': 'Aslana dokun', 'reply': 'Rrr!'},
     }
+
+
+def isolate(scene, box):
+    layer = Image.new('RGBA', scene.size)
+    layer.paste(scene.crop(box), box[:2])
+    return layer
 
 
 def horse_nod(scene, angle):
     def source(x, y):
         # Burnun ele değdiği yer sabit. Üst yele başla birlikte daha geniş salınır.
-        neck = (1 - smooth(410, 452, x)) * (1 - smooth(368, 415, y))
-        mane = smooth(378, 425, x) * (1 - smooth(426, 459, x)) * (1 - smooth(351, 395, y))
-        return rotate_point(x, y, 319, 376, angle * neck + angle * mane * .55)
+        neck = (1 - smooth(373, 402, x)) * (1 - smooth(378, 416, y))
+        mane = smooth(350, 380, x) * (1 - smooth(383, 402, x)) * (1 - smooth(375, 402, y))
+        return rotate_point(x, y, 316, 374, angle * neck + angle * mane * .55)
     return mesh_warp(scene, source)
 
 
@@ -116,20 +120,48 @@ def reactions(animal, scene, art, crop, rect):
     return [kuromi_wag(wink, 9), kuromi_wag(scene, -8)]
 
 
-def build():
+def write_held_frames(animal, rest, frames, held, scene):
+    x1, y1, x2, y2 = scene.getchannel('A').point(lambda a: 255 if a > 20 else 0).getbbox()
+    held[animal] = {
+        'rest': rest, 'frames': frames,
+        'bounds': [x1 / scene.width, y1 / scene.height, (x2 - x1) / scene.width, (y2 - y1) / scene.height],
+    }
+
+
+def build(animals=('lion', *REACH)):
     path = OUTPUT / 'manifest.json'
     manifest = json.loads(path.read_text())
-    for animal in ('lion', *REACH):
+    held_path = AV / 'held/pet-frames.json'
+    held = json.loads(held_path.read_text())
+    for animal in animals:
         art = clean(animal, trim=False)
         crop = art.getbbox()
         pet = art.crop(crop)
 
         card = pet.copy()
-        card.thumbnail((236, 236), Image.Resampling.LANCZOS)
-        save(place(card, ((256-card.width)//2, (256-card.height)//2, card.width, card.height), 256),
-             f'pet/{animal}.webp')
+        if animal in UPDATED:
+            # Eski Faz 4 paketleyicisi tekrar çalışırsa aynı çizimi kullanır.
+            card.thumbnail((472, 472), Image.Resampling.LANCZOS)
+            master = place(card, ((512-card.width)//2, (512-card.height)//2, card.width, card.height))
+            master.save(SOURCE.parent / 'pet' / f'{animal}.png')
+            if animal == 'lion':
+                master.save(SOURCE.parent / 'pet_poz/lion.png')
+            card = master.resize((256, 256), Image.Resampling.LANCZOS)
+        else:
+            card.thumbnail((236, 236), Image.Resampling.LANCZOS)
+            card = place(card, ((256-card.width)//2, (256-card.height)//2, card.width, card.height), 256)
+        save(card, f'pet/{animal}.webp')
         if animal == 'lion':
-            manifest['companions'][animal] = lion_cradle(art, crop)
+            cradle = lion_cradle(art, crop)
+            manifest['companions'][animal] = cradle
+            with Image.open(AV / cradle['pet']) as image:
+                base = image.convert('RGBA')
+            rest, roar = 'held/pet-lion-rest.webp', 'held/pet-lion-roar.webp'
+            save(base, rest)
+            write_held_frames(animal, rest, [roar, rest], held, base)
+            with Image.open(AV / cradle['reactionDetail']) as reaction:
+                base.alpha_composite(reaction.convert('RGBA'))
+            save(base, roar)
             continue
 
         rect, label, reply = REACH[animal]
@@ -143,8 +175,14 @@ def build():
             'rest': rest, 'box': [0, 0, 1], 'target': [round(n/512, 6) for n in rect],
             'reaction': {'label': label, 'reply': reply, 'frames': frames},
         }
+        if animal in UPDATED:
+            write_held_frames(animal, rest, frames, held, scene)
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
+    held_path.write_text(json.dumps(held, indent=2) + '\n')
 
 
 if __name__ == '__main__':
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    all_animals = ('lion', *REACH)
+    parser.add_argument('--animals', nargs='+', choices=all_animals, default=all_animals)
+    build(parser.parse_args().animals)

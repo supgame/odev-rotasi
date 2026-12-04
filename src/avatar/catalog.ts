@@ -166,8 +166,11 @@ function eyeArt(shape: keyof typeof eyeRefs) {
     open: path + '_open.webp',
   }
 }
+const softEyeArt = (shape: keyof typeof eyeRefs) => ({
+  ...eyeArt(shape), clear: 'features/clear_eyes_soft.webp',
+})
 /** Aynı göz, kirpikleri kırpılmış (gelistirme/avatar_uretim/kirpiksiz_goz.py). Maske, iris ve açıklık ortak. */
-function plainEyeArt(shape: keyof typeof eyeRefs) {
+function plainEyeArt(shape: 'round' | 'almond') {
   const art = eyeArt(shape)
   const path = `features/eshape_${shape}_plain`
   return { ...art, layer: path + '.webp', closed: path + '_closed.webp', empty: path + '_empty.webp' }
@@ -182,7 +185,11 @@ export const FACE_ITEMS: CatalogItem[] = [
     ['green', 'Yeşil', 0, { color: '5fae4e' }], ['blue', 'Mavi', 0, { color: '4f95e8' }], ['gray', 'Gri', 0, { color: '9aa8b8' }],
     ['purple', 'Mor', 10, { color: 'a46be8' }], ['gold', 'Altın', 15, { color: 'f2b632' }], ['red', 'Kırmızı', 15, { color: 'e8505b' }],
   ]),
-  ...I('cheek', [['none', 'Sade', 0], ['blush', 'Pembe yanak', 0], ['freckles', 'Çilli', 0], ['both', 'Çil ve allık', 0]]),
+  ...I('cheek', [
+    ['none', 'Sade', 0], ['blush', 'Pembe yanak', 0], ['freckles', 'Çilli', 0], ['both', 'Çil ve allık', 0],
+    ['bandaid', 'Yara bandı', 0, { layer: 'cheeks/cheek_bandaid.webp' }],
+    ['dirt', 'Toz lekesi', 0, { layer: 'cheeks/cheek_dirt.webp' }],
+  ]),
   ...I('mouth', [
     ['expression', 'İfadeye göre', 0],
     ['smile', 'Kapalı gülümseme', 0],
@@ -190,6 +197,8 @@ export const FACE_ITEMS: CatalogItem[] = [
     ['smirk', 'Yarım gülüş', 0, { sourceFace: 'face_smirk' }],
     ['surprised', 'Yuvarlak ağız', 0, { sourceFace: 'face_surprised' }],
     ['tongue', 'Dil çıkarma', 0, { sourceFace: 'face_tongue' }],
+    ['grin', 'Yan sırıtış', 0, { layer: 'mouths/mouth_grin.webp' }],
+    ['confident', 'Kendinden emin', 0, { layer: 'mouths/mouth_confident.webp' }],
   ]),
   ...I('nose', [
     ['original', 'Klasik burun', 0, { layer: 'features/nose_classic.webp' }],
@@ -202,6 +211,9 @@ export const FACE_ITEMS: CatalogItem[] = [
     ['soft', 'Yumuşak kavis', 0, { layer: 'features/brow_soft.webp' }],
     ['straight', 'Düz kaş', 0, { layer: 'features/brow_straight.webp' }],
     ['bold', 'Kalın kaş', 0, { layer: 'features/brow_bold.webp' }],
+    ['angled', 'Kararlı kaş', 0, { layer: 'features/brow_angled.webp' }],
+    ['thick_flat', 'Gür düz kaş', 0, { layer: 'features/brow_thick_flat.webp' }],
+    ['scar', 'Çizikli kaş', 0, { layer: 'features/brow_scar.webp' }],
   ]),
   ...I('eshape', [
     ['expression', 'Klasik göz', 0, eyeArt('round')],
@@ -212,6 +224,12 @@ export const FACE_ITEMS: CatalogItem[] = [
     ['upturned', 'Uçları yukarı göz', 0, eyeArt('upturn')],
     ['plain', 'Sade göz', 0, plainEyeArt('round')],
     ['plain_almond', 'Sade badem göz', 0, plainEyeArt('almond')],
+    ['sharp', 'Keskin göz', 0, softEyeArt('sharp')],
+    ['bold', 'Cesur göz', 0, softEyeArt('bold')],
+    ['small', 'Küçük gülen göz', 0, softEyeArt('small')],
+    ['plain_gentle', 'Sade yumuşak göz', 0, softEyeArt('plain_gentle')],
+    ['plain_sparkle', 'Sade iri göz', 0, softEyeArt('plain_sparkle')],
+    ['plain_upturned', 'Sade çekik göz', 0, softEyeArt('plain_upturned')],
   ]),
 ]
 

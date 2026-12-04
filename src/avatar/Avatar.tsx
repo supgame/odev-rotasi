@@ -39,7 +39,7 @@ const DEF: Partial<Record<ItemSlot, CatalogItem[]>> = {
   skin: FREE('skin'), hair: ['hair_short', 'hair_curly', 'hair_bob', 'hair_side_part', 'hair_afro'].flatMap(ONE),
   hcolor: FREE('hcolor'), clothes: FREE('clothes'), ccolor: FREE('ccolor'),
   fshape: FREE('fshape'), ears: [...ONE('ears_small'), ...ONE('ears_small'), ...ONE('ears_medium')], eyes: FREE('eyes'),
-  cheek: [...ONE('cheek_none'), ...FREE('cheek')],
+  cheek: [...ONE('cheek_none'), ...FREE('cheek', ['cheek_bandaid', 'cheek_dirt'])],
   mouth: ONE('mouth_expression'), nose: ONE('nose_original'), brow: ONE('brow_expression'), eshape: ONE('eshape_expression'),
 }
 // Cinsiyetli havuzlar; cinsiyeti boş kayıt yalnız DEF'i görür (eski görünüm birebir kalır).
@@ -180,7 +180,7 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
   const shape = (pick(eq, 'fshape', seed, g)?.raw.key as string) ?? 'oval'
   const ears = (pick(eq, 'ears', seed, g)?.raw.key as string) ?? 'small'
   const eyes = pick(eq, 'eyes', seed, g)?.raw.color as string | undefined
-  const cheek = pick(eq, 'cheek', seed, g)?.raw.key as string | undefined
+  const cheek = pick(eq, 'cheek', seed, g)?.raw
   const b = MANIFEST.base
   const sub = (t: string) => t.replace('{shape}', shape).replace('{ears}', ears)
   const brow = part(pick(eq, 'brow', seed, g)?.raw, null)
@@ -194,12 +194,13 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
   const wink = faceIt?.id === 'face_wink'
   const movingIris = !!V?.eyes && !openEye && !V.eyes.ownEyes.includes(faceIt?.id ?? '')
   const moving = movingIris || !!openEye
-  const clearSkin = (feature: string): Part => ({ src: `features/clear_${feature}.webp`, color: skin, ref: b.skinRef })
+  const clearSkin = (feature: string, src = `features/clear_${feature}.webp`): Part => ({ src, color: skin, ref: b.skinRef })
+  const eyeClear = clearSkin('eyes', eyeStyle?.clear as string | undefined)
   // Göz kırpma ifadesi seçildiyse biçim yalnız açık kalan göze uygulanır.
   const openColumns: [number, number] | undefined = wink ? [256, 512] : undefined
   const eyeDraw = openEye && { ...openEye, sourceColumns: openColumns }
   const gazeEyes = !!openEye && !!eyeStyle?.empty && !!eyeStyle?.iris
-  const clearEyes = openEye ? { ...clearSkin('eyes'), sourceColumns: openColumns } : null
+  const clearEyes = openEye ? { ...eyeClear, sourceColumns: openColumns } : null
   const P = (x: Part | null | undefined) => (x && x.src ? [x] : [])
   const { back: backHair, front } = headParts({
     hair: hairItem, hcol, hat, glasses: gl, skin, backDx: V?.hairBackDx?.[shape] ?? 0,
@@ -222,19 +223,24 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
     ...(brow ? [] : [{ ...expression, sourceRows: [0, EYES_TOP] as [number, number] }]),
     { ...expression, sourceRows: [249, expressionBottom] },
   ] : [{ ...expression, sourceRows: [expressionTop, expressionBottom] }]
-  const mouthLayer = overrideMouth && mouth.raw.sourceFace ? part(ITEM.get(mouth.raw.sourceFace)?.raw, null, skin) : null
-  if (mouthLayer) mouthLayer.sourceRows = [MOUTH_TOP, 512]
+  const mouthLayer = overrideMouth ? part(mouth.raw, null) : null
+  const mouthExpression = overrideMouth && mouth.raw.sourceFace ? part(ITEM.get(mouth.raw.sourceFace)?.raw, null, skin) : null
+  if (mouthExpression) mouthExpression.sourceRows = [MOUTH_TOP, 512]
+  const cheekKey = cheek?.key as string | undefined
   const deeperSkin = ['skin_brown', 'skin_tan', 'skin_dark'].includes(currentId(eq, 'skin', seed, g) ?? '')
   const mid = [
-    ...P(V && cheek && V.cheek[cheek] ? { src: V.cheek[cheek], stronger: deeperSkin } : null),
+    ...P(V && cheekKey && V.cheek[cheekKey] ? { src: V.cheek[cheekKey], stronger: deeperSkin } : null),
     ...expressionLayers,
     ...P(brow && clearSkin('brows')),
     ...P(nose && clearSkin('nose')),
     ...P(clearEyes),
     ...P(eyeDraw),
     ...P(brow),
+    ...P(mouthLayer && clearSkin('mouth')),
     ...P(nose && { ...nose, color: skin, ref: b.skinRef }),
+    ...P(mouthExpression),
     ...P(mouthLayer),
+    ...P(part(cheek, null)),
   ]
   const movingMid = gazeEyes ? mid.map((p) => p === eyeDraw
     ? { src: eyeStyle!.empty as string, sourceColumns: openColumns } : p) : mid
@@ -255,7 +261,7 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
       : movingIris && ir ? [eyes ? { src: ir.layer, mask: ir.mask, ref: ir.ref, color: eyes } : { src: ir.layer }] : [],
     eyeOpen: gazeEyes ? eyeStyle!.open as string : undefined,
     blink: V && !NO_BLINK.includes(faceIt?.id ?? '') ? [
-      ...(closedEye ? [clearSkin('eyes'), closedEye] : [{ src: V.blink.layer, mask: V.blink.mask, ref: V.blink.ref, color: skin }]),
+      ...(closedEye ? [eyeClear, closedEye] : [{ src: V.blink.layer, mask: V.blink.mask, ref: V.blink.ref, color: skin }]),
     ] : [],
     // Tek katmanlı çizimde kırpma resmin en üstüne biner: gözlük, ön saç ve şapka yine üstte kalsın.
     blinkCover: front,
@@ -560,9 +566,47 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
 function ProductLayer({ layer, kind }: { layer: Part; kind: 'hat' | 'clothes' | 'glasses' | 'costume' }) {
   const src = useComp([layer], 320)
   const base = BASE_URL + 'av/' + layer.src
+  const fit = useProductFit(src ?? base, kind)
   return <div className={`av-product av-product-${kind}`}>
-    <img src={src ?? base} alt="" draggable={false} />
+    <img src={src ?? base} alt="" draggable={false} style={fit} />
   </div>
+}
+
+/** Şapka ve gözlükte çizimin boş kenarlarını kırpar: küçük eşya (parti külahı, saç bandı) da kartı doldursun. */
+const FIT_CACHE = new Map<string, CSSProperties | undefined>()
+function useProductFit(src: string, kind: string) {
+  const on = kind === 'hat' || kind === 'glasses'
+  const [fit, setFit] = useState<CSSProperties | undefined>(() => FIT_CACHE.get(src))
+  useEffect(() => {
+    if (!on) return
+    if (FIT_CACHE.has(src)) { setFit(FIT_CACHE.get(src)); return }
+    let alive = true
+    const img = new Image()
+    img.onload = () => {
+      const n = 96, c = document.createElement('canvas')
+      c.width = c.height = n
+      const g = c.getContext('2d', { willReadFrequently: true })
+      if (!g) return
+      g.drawImage(img, 0, 0, n, n)
+      const d = g.getImageData(0, 0, n, n).data
+      let x0 = n, y0 = n, x1 = -1, y1 = -1
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 24) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
+      }
+      let style: CSSProperties | undefined
+      if (x1 >= 0) {
+        const w = (x1 - x0 + 1) / n, h = (y1 - y0 + 1) / n
+        const k = Math.min(0.82 / w, 0.72 / h, 4)
+        const cx = (x0 + x1 + 1) / 2 / n, cy = (y0 + y1 + 1) / 2 / n
+        style = { width: `${k * 100}%`, height: `${k * 100}%`, left: `${(0.5 - cx * k) * 100}%`, top: `${(0.5 - cy * k) * 100}%`, transform: 'none' }
+      }
+      FIT_CACHE.set(src, style)
+      if (alive) setFit(style)
+    }
+    img.src = src
+    return () => { alive = false }
+  }, [src, on])
+  return on ? fit : undefined
 }
 
 export function ItemPreview({ id, slot, animal, equipped, seed, gender }: { id: string; slot: string; animal: string; equipped: Equipped; seed: string; gender?: Gender | null }) {

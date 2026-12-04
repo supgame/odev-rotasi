@@ -14,8 +14,8 @@ export const GENDER_DEFAULTS: Record<Gender, Partial<Record<Slot, string[]>>> = 
   erkek: {
     hair: ['hair_short', 'hair_side_part', 'hair_short', 'hair_side_part', 'hair_curly', 'hair_afro', 'hair_buzz', 'hair_fringe', 'hair_messy'],
     ccolor: ['ccolor_blue', 'ccolor_navy', 'ccolor_gray', 'ccolor_black', 'ccolor_red'],
-    brow: ['brow_straight', 'brow_bold', 'brow_expression'],
-    eshape: ['eshape_plain', 'eshape_plain_almond'],
+    brow: ['brow_straight', 'brow_bold', 'brow_thick_flat', 'brow_angled'],
+    eshape: ['eshape_plain', 'eshape_plain_almond', 'eshape_sharp', 'eshape_small', 'eshape_plain_gentle'],
     cheek: ['cheek_none'], // erkekte otomatik çil/allık yok (4 Ara 2026); isteyen dükkândan takar
   },
 }
@@ -44,7 +44,10 @@ const RECOMMENDED: Record<Gender, string[]> = {
     'clothes_denim_jacket', 'clothes_plaid_shirt', 'clothes_vest', 'clothes_firefighter', 'clothes_pirate', 'clothes_chef',
     'ccolor_navy', 'ccolor_black', 'ccolor_green', 'ccolor_orange', 'ccolor_sky',
     'held_football', 'held_toycar', 'held_kite',
-    'eshape_plain', 'brow_straight', 'brow_bold',
+    'eshape_plain', 'eshape_plain_almond', 'eshape_sharp', 'eshape_bold', 'eshape_small',
+    'eshape_plain_gentle', 'eshape_plain_sparkle', 'eshape_plain_upturned',
+    'brow_straight', 'brow_bold', 'brow_angled', 'brow_thick_flat', 'brow_scar',
+    'mouth_grin', 'mouth_confident', 'cheek_bandaid', 'cheek_dirt',
   ],
 }
 

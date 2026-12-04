@@ -656,3 +656,56 @@ Her iki betik de kıyafet kısa adlarıyla seçili çalıştırılabilir. Önizl
 
 - Basketbol formasında ayakta omuz ve kollar ayrı ten maskesiyle doğru boyandı. Ancak kucakta ve Elimde’de kısa kollu poz tabanının kol dikişi iki uyarlama sonrasında da seçiliyordu. Bu yüzden formanın ham çizimi ve renkli kontrol örnekleri saklandı. Forma mağaza manifesti, poz manifestleri ve SQL dışında bırakıldı. Kontakt kâğıdının son kısmı bu 12. çizimin kontrollere giren son halini gösterir.
 - Önceden var olan 947 varlık dosyası SHA-256 ile bayt bayt doğrulandı. Mevcut manifest girdileri aynı değerleri koruyor. `held/poses.json` dahil poz manifestlerine yalnız yeni kıyafet girdileri eklendi.
+
+## Erkeksi yüz
+
+Dükkânın **Görünüşüm → Yüz** bölümüne 13 ücretsiz parça eklendi. Erkek başlangıç havuzları ve önerileri güncellendi. Kız başlangıç havuzu ile kayıtlı eşya kimlikleri korundu. `0021_erkeksi_yuz.sql` dükkân satırlarını ekler. Migration çalışma sırasında Supabase’e uygulanmadı.
+
+Yerleşik ImageGen ile on kaynak PNG üretildi. Çizimler `kaynak/imagegen/erkeksi_yuz/` altında. Yeniden paketlemek ve 128 px önizlemeyi üretmek için depo kökünden şu iki komutu çalıştırın.
+
+```bash
+gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/erkeksi_yuz_uret.py
+gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/onizle_erkeksi_yuz.py
+```
+
+- Üç yeni göz ve üç kirpiği kırpılmış göz, 512 px açık, kapalı, boş ve hareketli iris katmanları ile açıklık ve renk maskelerine sahip. Renk referansları `public/av/features/refs.json` içinde. Yeni gözlerin ten geçişi, tabandaki ve yeni katmanlardaki gözlerin kapladığı alanın çevresinde yumuşatıldı. Sade gözler `kirpiksiz_goz.py` ile mevcut yumuşak, iri parlak ve çekik gözden türetildi.
+- İki ağız çizimi saydam katman olarak bağlandı. Taban gülümsemesinin üstüne, komşu ten piksellerinden hazırlanmış ve seçili tene göre boyanan bir katman gelir. Yara bandı ve toz kendi renklerinde kalır ve gözlükten önce birleşir.
+- `kaynak/onizleme_erkeksi_yuz.png` 234 portrede altı yüz şekli, açık ve koyu ten ile üç gözlük durumunu gösterir. Son sırada altı yeni gözün kırpma, sola ve sağa bakma kareleri yer alır. Üretim katman seçimleri ayrıca beş ten, dokuz ifade ve portre, kucak, temas, uzanma, Elimde sahnelerinde denetlendi.
+
+### Yerleşik ImageGen istemleri
+
+Her çağrıda gerçek alfa istendi. Stil ve ölçek referansı olarak pilot `gelistirme/pilot_avatar/kaynak/imagegen/base.png`, yerleşim referansı olarak Faz 8 `features_atlas.png` verildi. Ortak istem, Türkçe okul oyunu için önden görülen, sıcak kahverengi mürekkepli ve hafif gölgeli 2B sprite’lar istedi. Kare tuvalde yalnız parça çizildi. Cilt, yüz, arka plan, gölge, yazı ve ızgara çizgileri çıkarıldı.
+
+| Kaynak | İstemin parça tarifi |
+| --- | --- |
+| `sharp.png` | Üstte iki açık, altta karşılık gelen iki kapalı göz. Keskin ve düz üst kapak, hafif alçak iç uçlar, krem göz akı, merkezde kahverengi iris. |
+| `bold.png` | Üstte iki açık, altta karşılık gelen iki kapalı göz. Gevşek ve biraz kısık açıklık, kalın ve neredeyse düz üst kapak. |
+| `small.png` | Üstte iki açık, altta karşılık gelen iki kapalı göz. Küçük yuvarlak göz, hafifçe yükselen alt kapak, gülerek kapanan iki yay. |
+| `angled.png` | Kalın, köşeli, iç uçları hafif alçalan iki kararlı kaş. |
+| `thick_flat.png` | Üstü ve altı neredeyse yatay, dışa doğru hafif incelen iki gür kaş. |
+| `scar.png` | İki kalın düz kaş. Sağdakinde gerçek alfaya açılan küçük çapraz çentik. |
+| `grin.png` | Sağ ucu yükselen küçük yamuk sırıtış, ince kahverengi kontur ve az miktarda krem diş. |
+| `confident.png` | Sağ köşesi hafif yukarı kalkan, tek çizgiden oluşan küçük kapalı gülümseme. |
+| `bandaid.png` | Sağa doğru yaklaşık 25 derece yükselen küçük bej yara bandı, yuvarlak uçlar ve ortada bez ped. |
+| `dirt.png` | Kompakt, düzensiz, yarı saydam kuru toprak lekesi, kahverengi benekler ve kesik kenarlar. |
+
+Açık gözlerde kirpik, eyeliner, kapak çizgisi, ten ve süs kullanılmadı. Her iriste bir küçük parıltı istendi.
+
+## Erkeksi hayvanlar
+
+Yerleşik ImageGen ile üç ana çizim ve aslanın ağız tepki çizimi üretildi. Türlerin önceki kanonik çizimleri poz ve kadraj, onaylı tavşan çizimi ise kontur ve mat boyama için referans alındı. Yeni saydam PNG'ler `kaynak/v2/` altında. Önceki hamlar ve dükkân kartları `kaynak/imagegen/erkeksi_hayvan/eski/` altında.
+
+- Aslanın altın gövdesi, koyu kızıl kenarlı gür yelesi ve belirgin kaşları var. Ön patileri göğüs hizasında, oturuşu dik ve gülümsemesi kapalı. Tepki istemi aynı çizimin yalnızca ağzını, koyu ağız içi ve küçük bir dille, yumuşak bir kükremeye açtı.
+- Atın koyu kestane gövdesi, siyaha yakın dalgalı yelesi ve kuyruğu, beyaz akıtması, uzun bacakları ve boynu var. Sola bakan burun mevcut ele oturacak şekilde yerleştirildi. Baş ve yele tepkisi burun temasını koruyor.
+- T‑Rex'in orman yeşili gövdesi, koyu yeşil-lacivert sırt şeritleri, açık yeşil karnı, küçük beyaz dişleri ve kalın bacakları var. Sola uzanan ön pati çak yapıyor ve ikinci tepki karesinde hayvan sıçrıyor.
+
+Dükkân ve Yanımda aynı kartı kullanıyor. Kucak ve uzanma ana çizimden paketlendi. Elimde, bu sahnelerin tepki karelerini kendi yerleşim sınırlarıyla kullanıyor.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python gelistirme/avatar_uretim/v2_hayvan_parti3.py --animals lion horse trex
+PYTHONDONTWRITEBYTECODE=1 python gelistirme/avatar_uretim/onizle_erkeksi_hayvan.py
+```
+
+[kaynak/onizleme_erkeksi_hayvan.png](kaynak/onizleme_erkeksi_hayvan.png) eski ve yeni dükkân kartlarını ve 126 sahnenin 336 karesini 160 pikselde gösteriyor. Kucak, uzanma, Yanımda ve beş Elimde eşyası tişört, tulum ve formayla, açık ve koyu tende incelendi. Uzanma karesinde burun ve pati teması alfa örtüşmesiyle de doğrulandı.
+
+Üretim derlemesi ve `git diff --check` geçti. Lint başarılı çıktı ve başlangıçtaki 26 uyarı değişmedi. SHA‑256 karşılaştırmasında `public/av` altındaki 1.282 dosya aynı kaldı. Yalnızca üç türe ait 14 WebP ve iki manifestin ilgili kayıtları güncellendi.

@@ -1176,16 +1176,16 @@
       "detail": "pose/v2/cradle-lion-detail.webp",
       "reactionDetail": "pose/v2/cradle-lion-roar.webp",
       "petRect": [
-        200,
+        215,
         246,
-        173,
+        141,
         227
       ],
       "reaction": {
         "type": "roar",
         "pivot": [
-          243,
-          328
+          249,
+          326
         ],
         "label": "Aslana dokun",
         "reply": "Rrr!"
@@ -1267,13 +1267,13 @@
         1
       ],
       "target": [
+        0.609375,
         0.611328,
-        0.544922,
-        0.335938,
-        0.400391
+        0.298828,
+        0.333984
       ],
       "reaction": {
-        "label": "Tayın burnunu sev",
+        "label": "Atın burnunu sev",
         "reply": "Hiii!",
         "frames": [
           "pose/v2/horse-reach-react-1.webp",
@@ -1311,10 +1311,10 @@
         1
       ],
       "target": [
-        0.615234,
-        0.550781,
+        0.611328,
+        0.544922,
         0.335938,
-        0.390625
+        0.396484
       ],
       "reaction": {
         "label": "T-Rex ile çak yap",

@@ -4,3 +4,5 @@ faz 3 bitti rc=0 09:01
 faz 4 bitti rc=0 09:08
 sapka2 bitti rc=0 18:48
 kiyafet2 bitti rc=0 19:07
+erkeksi_yuz bitti rc=0 22:33
+erkeksi_hayvan bitti rc=0 22:45
