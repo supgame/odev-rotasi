@@ -16,7 +16,7 @@ export const GENDER_DEFAULTS: Record<Gender, Partial<Record<Slot, string[]>>> = 
     ccolor: ['ccolor_blue', 'ccolor_navy', 'ccolor_gray', 'ccolor_black', 'ccolor_red'],
     brow: ['brow_straight', 'brow_bold', 'brow_expression'],
     eshape: ['eshape_plain', 'eshape_plain_almond'],
-    cheek: ['cheek_none', 'cheek_none', 'cheek_freckles'],
+    cheek: ['cheek_none'], // erkekte otomatik çil/allık yok (4 Ara 2026); isteyen dükkândan takar
   },
 }
 
