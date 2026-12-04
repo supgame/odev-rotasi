@@ -106,3 +106,78 @@
 }
 /* Cinsiyete göre öneri: yalnız sıralama ve küçük etiket, kilit yok. */
 .shop-refresh .item-thumb .pick-tag { position: absolute; z-index: 5; bottom: 6px; left: 6px; display: inline-flex; align-items: center; gap: 2px; background: #fff4d1; color: var(--ink); border: 1px solid #c79a2b; border-radius: 9px; padding: 1px 6px; font-size: .72rem; font-weight: 800; }
+
+/* ---------- Cila (4 Ara 2026): dükkân da sitenin kalın çizgili oyun diline uysun ---------- */
+/* Bölüm sekmeleri: tek parça "oyun" anahtarı, seçili olan mor ve basık. */
+.shop-refresh .shop-sections {
+  gap: 4px; padding: 4px; border: var(--edge); border-bottom: var(--edge); border-radius: 18px;
+  background: #fff; box-shadow: 0 4px 0 var(--ink);
+}
+.shop-refresh .shop-sections button {
+  min-height: 44px; border: 0; border-radius: 13px; color: var(--ink-2);
+  font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 1.05rem; font-weight: 800;
+  transition: background .15s, color .15s;
+}
+.shop-refresh .shop-sections button:hover { background: #f3efff; color: var(--ink); }
+.shop-refresh .shop-sections button[aria-pressed="true"] {
+  background: var(--purple); color: #fff; border: 0;
+  box-shadow: inset 0 -4px 0 var(--purple-dark), inset 0 2px 0 rgba(255,255,255,.3);
+  text-shadow: 0 2px 0 rgba(0,0,0,.18);
+}
+/* Kategoriler: kaç tane varsa tek sıra; kalın çizgili çipler. */
+.shop-refresh .shop-categories { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .4rem; }
+.shop-refresh :is(.shop-categories, .shop-face-options) button {
+  border: 2.5px solid var(--ink); border-radius: 14px; background: var(--paper);
+  box-shadow: 0 3px 0 var(--ink); transition: transform .08s, box-shadow .08s, background .15s;
+}
+.shop-refresh :is(.shop-categories, .shop-face-options) button:hover { background: #fff; }
+.shop-refresh :is(.shop-categories, .shop-face-options) button:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.shop-refresh :is(.shop-categories, .shop-face-options) button[aria-pressed="true"] {
+  background: var(--gold); border-color: var(--ink); color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--gold-dark), 0 3px 0 var(--ink);
+}
+/* Ürün kartları: sitenin panelleri gibi kalın çizgi ve gölge; vitrin hafif ışıklı. */
+.shop-refresh .item { border-radius: 20px; box-shadow: 0 5px 0 var(--ink); transition: transform .12s, box-shadow .12s; }
+@media (hover: hover) {
+  .shop-refresh .item:hover { transform: translateY(-3px); box-shadow: 0 8px 0 var(--ink); }
+}
+.shop-refresh .item-thumb {
+  border: 2.5px solid var(--ink);
+  background: radial-gradient(circle at 50% 42%, #fff 0 38%, #ece8ff 75%);
+}
+.shop-refresh .slot-pet { background: radial-gradient(circle at 50% 45%, #fff 0 35%, #e2f4dc 78%); }
+.shop-refresh .slot-clothes, .shop-refresh .slot-hat, .shop-refresh .slot-glasses { background: radial-gradient(circle at 50% 42%, #fff 0 38%, #e6f2ff 78%); }
+.shop-refresh .item-name { font-family: 'Baloo 2', 'Nunito', sans-serif; font-size: 1.05rem; line-height: 1.15; }
+.shop-refresh .item.worn { border-color: var(--ink); box-shadow: 0 5px 0 var(--ink), 0 0 0 4px var(--green); background: #f1fbea; }
+.shop-refresh .item-thumb .worn-tag { background: var(--green); color: #fff; border: 2px solid var(--ink); font-weight: 900; }
+.shop-refresh .item-thumb .pick-tag { border: 2px solid var(--ink); background: #fff3c4; }
+.shop-refresh .try-item { border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); }
+.shop-refresh .try-item:active { transform: translateY(3px); box-shadow: none; }
+.shop-refresh .item-foot .need {
+  align-self: center; margin-top: .15rem; padding: .1rem .55rem; border-radius: 99px;
+  background: #f1ecdf; color: var(--ink-2); font-size: .78rem; line-height: 1.25;
+}
+.shop-refresh .product-colors { gap: 2px; }
+.shop-refresh .product-colors button { width: 38px; height: 38px; flex-basis: 38px; padding: 5px; }
+.shop-refresh .product-colors button span { width: 24px; height: 24px; border: 2.5px solid var(--ink); }
+.shop-refresh .product-colors button.selected { border-color: var(--ink); box-shadow: 0 0 0 2px var(--gold); }
+.shop-refresh .clothing-colors { border: var(--edge); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); background: var(--paper); }
+/* Masaüstünde sekmeler kaydırınca kaybolmasın. */
+@media (min-width: 781px) {
+  .shop-refresh .shop-controls { position: sticky; top: 74px; z-index: 11; padding: .35rem; margin: -.35rem; border-radius: 22px;
+    background: color-mix(in srgb, var(--sky-1) 82%, transparent); backdrop-filter: blur(6px); }
+}
+@media (max-width: 780px) {
+  .shop-refresh .shop-editor { background: color-mix(in srgb, #81cef7 88%, transparent); backdrop-filter: blur(6px); }
+  .shop-refresh .shop-sections button { font-size: .98rem; min-height: 40px; }
+  .shop-refresh .shop-categories button { min-height: 40px; font-size: .92rem; }
+}
+@media (max-width: 780px) {
+  /* Yüz ayrıntıları tek sıra kaysın: yapışkan üst alan ekranı yemesin. */
+  .shop-refresh .shop-face-options {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: .35rem; padding: 2px 2px 6px; margin: 0 -2px;
+    scrollbar-width: none; scroll-snap-type: x proximity;
+  }
+  .shop-refresh .shop-face-options::-webkit-scrollbar { display: none; }
+  .shop-refresh .shop-face-options button { flex: none; min-height: 38px; padding: .2rem .75rem; font-size: .85rem; scroll-snap-align: start; white-space: nowrap; }
+}
