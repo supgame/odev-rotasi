@@ -154,7 +154,7 @@ function clothesPart(cl: Raw | undefined, color: CatalogItem | undefined, skin?:
 }
 
 type Pilot = ReturnType<typeof poseV2Parts> & { stage?: number }
-export interface Layers { all: Part[]; lower: Part[]; iris: Part[]; blink: Part[]; upper: Part[]; moving: boolean; skin?: string; garment: Part | null; eyeOpen?: string; pilot?: Pilot; contactArm: ReturnType<typeof posedContact>; heldKid?: Part[]; heldPose?: ReturnType<typeof heldPose> }
+export interface Layers { all: Part[]; lower: Part[]; iris: Part[]; blink: Part[]; blinkCover: Part[]; upper: Part[]; moving: boolean; skin?: string; garment: Part | null; eyeOpen?: string; pilot?: Pilot; contactArm: ReturnType<typeof posedContact>; heldKid?: Part[]; heldPose?: ReturnType<typeof heldPose> }
 const fitStage = (ps: Part[]) => staged(ps, stageFor(ps))
 function fitPilot(p: ReturnType<typeof poseV2Parts>): Pilot {
   const k = stageFor(p.base)
@@ -257,6 +257,8 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
     blink: V && !NO_BLINK.includes(faceIt?.id ?? '') ? [
       ...(closedEye ? [clearSkin('eyes'), closedEye] : [{ src: V.blink.layer, mask: V.blink.mask, ref: V.blink.ref, color: skin }]),
     ] : [],
+    // Tek katmanlı çizimde kırpma resmin en üstüne biner: gözlük, ön saç ve şapka yine üstte kalsın.
+    blinkCover: front,
     upper,
     moving,
     skin,
@@ -379,7 +381,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   const uriLow = useComp(split ? L.lower : [], px)
   const uriIris = useComp(split ? L.iris : [], px)
   const uriUp = useComp(split ? L.upper : [], px)
-  const uriBlink = useComp(live ? L.blink : [], px)
+  const uriBlink = useComp(live && L.blink.length ? (split ? L.blink : [...L.blink, ...L.blinkCover]) : [], px)
   const uriContact = useComp(contact && !encounter
     ? L.contactArm ? [{ src: contact.pet }] : contactParts(contact, L.skin, L.garment)
     : [], px)
