@@ -63,7 +63,7 @@ POSES = {
         'forearm': (902, 805), 'wrist_lift': 0,
     },
 }
-SHORT = {'tshirt', 'striped_tee', 'overalls', 'football'}
+SHORT = {'tshirt', 'striped_tee', 'overalls', 'football', 'dress', 'princess', 'plaid_shirt'}
 # Kesitler, omuzdan bileğe dış ve iç dikişi takip eder (kart koordinatları).
 # Son değer aynı kesitin ayaktaki kıyafetteki satırıdır.
 SLEEVE_SECTIONS = {
@@ -117,7 +117,7 @@ SCENES = {
 
 def donor_samples(item, config, pos, alpha, anatomic, right, left):
     """Göğüs satırlarını ve boyuna kol dokularını pozun piksel ızgarasına taşır."""
-    donor = load(AV / item['layer'])
+    donor = load(AV / item.get('poseLayer', item['layer']))
     cloth = load(AV / item['mask'], 'L') / 255 if item.get('mask') else np.zeros((N, N))
     opaque = donor[..., 3] > 100
     lo, hi = row_extents(opaque)
@@ -272,7 +272,7 @@ def mapped_sleeve(name, side, key, donor, mask, chest, chest_mask, chest_x, ches
     source_lab = srgb_to_lab(native)
     textile_lab = source_lab.copy()
     measure = (weight[area] > .9) & (edge[area] > 4) & (fabric[area] > .99)
-    for material, bounds in sleeve_materials(key, native):
+    for material, bounds in sleeve_materials(key, native) if key in TORSO_SWATCHES else ():
         sample = material & measure
         ref = swatch_mask(chest_x, chest_y, bounds) & (fabric > .99)
         ref &= next(zone for zone, swatch in sleeve_materials(key, chest) if swatch == bounds)
@@ -400,7 +400,7 @@ def garment_color_metrics(records):
     }
 
 
-def build_garments(name, config, items):
+def build_garments(name, config, items, selected=None):
     body, pos = register(config)
     silhouette = body[..., 3] > 12
     neck = polygon(pos['neck_skin'])
@@ -421,6 +421,8 @@ def build_garments(name, config, items):
     registered = {}
     for item in items:
         gid = item['id']
+        if selected is not None and gid not in selected and gid.removeprefix('clothes_') not in selected:
+            continue
         key = gid.removeprefix('clothes_')
         cfg = GARMENTS[gid]
         (chest, cm, left, lm, right, rm, along, donor, chest_x, chest_y) = donor_samples(
@@ -533,11 +535,18 @@ def elephant_encounter(art, pet_box):
             'reaction': {**art['reaction'], 'frames': frames}}
 
 
-def main():
+def main(selected=None):
     OUT.mkdir(exist_ok=True)
     items = json.loads((AV / 'manifest.json').read_text())['slots']['clothes']['items']
-    assert len(items) == len(GARMENTS) == 14
-    poses = {name: build_garments(name, config, items) for name, config in POSES.items()}
+    assert {item['id'] for item in items}.issubset(GARMENTS)
+    poses = {name: build_garments(name, config, items, selected) for name, config in POSES.items()}
+    manifest_path = OUT / 'manifest.json'
+    if selected:
+        manifest = json.loads(manifest_path.read_text())
+        for name, pose in poses.items():
+            manifest['poses'][name]['garments'].update(pose['garments'])
+        manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
+        return
     encounters = json.loads((AV / 'pose/v2/manifest.json').read_text())['encounters']
     legacy = json.loads((AV / 'pose/hero/placement.json').read_text())
     scenes = {}
@@ -576,10 +585,9 @@ def main():
                 'target': [x+x0*size/N, y+y0*size/N, (x1-x0)*size/N, (y1-y0)*size/N],
                 'reaction': {'label': label, 'reply': reply, 'frames': frames},
             }
-    (OUT / 'manifest.json').write_text(json.dumps({
-        'skinRef': SKIN_REF, 'poses': poses, 'scenes': scenes, 'encounters': side_encounters,
-    }, indent=2) + '\n')
+    manifest = {'skinRef': SKIN_REF, 'poses': poses, 'scenes': scenes, 'encounters': side_encounters}
+    manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
 
 
 if __name__ == '__main__':
-    main()
+    main(sys.argv[1:] or None)

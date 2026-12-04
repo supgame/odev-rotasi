@@ -145,8 +145,11 @@ const staged = (ps: Part[], k?: number) => (k && ps.length ? [{ ...ps[0], stage:
 const SOLO_SCALE = 1.2
 const SOLO_TOP = 0.045 - 6 / 512 * SOLO_SCALE
 
-function clothesPart(cl: Raw | undefined, color: CatalogItem | undefined) {
+function clothesPart(cl: Raw | undefined, color: CatalogItem | undefined, skin?: string) {
   const layer = part(cl, null, cl?.tintable === false ? undefined : color?.raw.color)
+  if (layer && skin && cl?.skinMask) {
+    layer.dyes = [{ mask: cl.skinMask, ref: cl.skinRef, color: skin }]
+  }
   return layer && color?.id === 'ccolor_gold' && layer.mask ? { ...layer, metallic: true } : layer
 }
 
@@ -202,7 +205,7 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
     hair: hairItem, hcol, hat, glasses: gl, skin, backDx: V?.hairBackDx?.[shape] ?? 0,
     ear: V?.ears ? { layer: sub(V.ears.layer), mask: sub(V.ears.mask), ref: V.ears.ref } : undefined,
   })
-  const garment = clothesPart(clothes?.raw, ccol)
+  const garment = clothesPart(clothes?.raw, ccol, skin)
   const heldLayers = heldItem && heldPose(clothes?.id, skin, ccol?.raw.color, ccol?.id === 'ccolor_gold', shape)
   const contactArm = posedContact(garment, skin, shape, layout)
   const head = [
@@ -575,6 +578,10 @@ export function ItemPreview({ id, slot, animal, equipped, seed, gender }: { id: 
   if (slot === 'clothes' || slot === 'ccolor') {
     const color = slot === 'ccolor' ? ITEM.get(id) : pick(equipped, 'ccolor', seed, gender)
     const garment = slot === 'ccolor' ? ITEM.get('clothes_tshirt')?.raw : raw
+    if (garment?.card) {
+      const card = clothesPart(garment.card, color)
+      if (card) return <ProductLayer layer={card} kind="costume" />
+    }
     const layer = clothesPart(garment, color)
     if (layer && id === 'clothes_dinosaur') {
       return <ProductLayer layer={{ src: 'clothes/dinosaur-card.webp' }} kind="costume" />

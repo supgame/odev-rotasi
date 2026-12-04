@@ -1692,6 +1692,851 @@
             "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 116, 95, 85, 78, 74, 72, 72, 72, 74, 79, 88, 99, 95, 91, 89, 88, 87, 87, 88, 89, 91, 95, 99, 88, 80, 74, 72, 72, 72, 74, 78, 85, 95, 116, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
             "cut": "hat/bear_cut.webp"
           }
+        },
+        {
+          "id": "hat_beret_red",
+          "name": "Fransız beresi (kırmızı)",
+          "price": 15,
+          "layer": "hat/beret.webp",
+          "back": null,
+          "mask": "hat/beret_mask.webp",
+          "ref": 72.0678,
+          "color": "d83a3a",
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 153, 138, 130, 124, 118, 114, 110, 107, 104, 102, 100, 88, 84, 84, 85, 94, 94, 94, 95, 96, 98, 101, 104, 107, 111, 116, 120, 124, 128, 133, 140, 155, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_headscarf": -7
+            },
+            "cut": "hat/beret_cut.webp",
+            "tuckedTop": {
+              "hair_short": 152,
+              "hair_ponytail": 152,
+              "hair_curly": 161,
+              "hair_straight_long": 156,
+              "hair_bob": 152,
+              "hair_bun": 168,
+              "hair_braids": 155,
+              "hair_space_buns": 153,
+              "hair_wavy_long": 153,
+              "hair_bangs_long": 152,
+              "hair_spiky": 153,
+              "hair_side_part": 165,
+              "hair_buzz": 166,
+              "hair_fringe": 152,
+              "hair_quiff": 166,
+              "hair_mohawk": 166,
+              "hair_messy": 152,
+              "hair_wavy_medium": 152,
+              "hair_pigtails": 153,
+              "hair_half_up": 154,
+              "hair_curly_long": 155
+            }
+          }
+        },
+        {
+          "id": "hat_beret_navy",
+          "name": "Fransız beresi (lacivert)",
+          "price": 15,
+          "layer": "hat/beret.webp",
+          "back": null,
+          "mask": "hat/beret_mask.webp",
+          "ref": 72.0678,
+          "color": "304779",
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 153, 138, 130, 124, 118, 114, 110, 107, 104, 102, 100, 88, 84, 84, 85, 94, 94, 94, 95, 96, 98, 101, 104, 107, 111, 116, 120, 124, 128, 133, 140, 155, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_headscarf": -7
+            },
+            "cut": "hat/beret_cut.webp",
+            "tuckedTop": {
+              "hair_short": 152,
+              "hair_ponytail": 152,
+              "hair_curly": 161,
+              "hair_straight_long": 156,
+              "hair_bob": 152,
+              "hair_bun": 168,
+              "hair_braids": 155,
+              "hair_space_buns": 153,
+              "hair_wavy_long": 153,
+              "hair_bangs_long": 152,
+              "hair_spiky": 153,
+              "hair_side_part": 165,
+              "hair_buzz": 166,
+              "hair_fringe": 152,
+              "hair_quiff": 166,
+              "hair_mohawk": 166,
+              "hair_messy": 152,
+              "hair_wavy_medium": 152,
+              "hair_pigtails": 153,
+              "hair_half_up": 154,
+              "hair_curly_long": 155
+            }
+          }
+        },
+        {
+          "id": "hat_beret_black",
+          "name": "Fransız beresi (siyah)",
+          "price": 15,
+          "layer": "hat/beret.webp",
+          "back": null,
+          "mask": "hat/beret_mask.webp",
+          "ref": 72.0678,
+          "color": "352e39",
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 153, 138, 130, 124, 118, 114, 110, 107, 104, 102, 100, 88, 84, 84, 85, 94, 94, 94, 95, 96, 98, 101, 104, 107, 111, 116, 120, 124, 128, 133, 140, 155, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_headscarf": -7
+            },
+            "cut": "hat/beret_cut.webp",
+            "tuckedTop": {
+              "hair_short": 152,
+              "hair_ponytail": 152,
+              "hair_curly": 161,
+              "hair_straight_long": 156,
+              "hair_bob": 152,
+              "hair_bun": 168,
+              "hair_braids": 155,
+              "hair_space_buns": 153,
+              "hair_wavy_long": 153,
+              "hair_bangs_long": 152,
+              "hair_spiky": 153,
+              "hair_side_part": 165,
+              "hair_buzz": 166,
+              "hair_fringe": 152,
+              "hair_quiff": 166,
+              "hair_mohawk": 166,
+              "hair_messy": 152,
+              "hair_wavy_medium": 152,
+              "hair_pigtails": 153,
+              "hair_half_up": 154,
+              "hair_curly_long": 155
+            }
+          }
+        },
+        {
+          "id": "hat_straw_cream",
+          "name": "Hasır güneş şapkası (krem kurdeleli)",
+          "price": 20,
+          "layer": "hat/straw.webp",
+          "back": null,
+          "mask": "hat/straw_mask.webp",
+          "ref": 79.316,
+          "color": "d8c29d",
+          "fit": {
+            "kind": "brim",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 166, 159, 155, 151, 149, 146, 144, 142, 139, 132, 120, 112, 105, 101, 97, 94, 92, 90, 89, 88, 88, 88, 88, 89, 90, 92, 94, 97, 101, 107, 114, 118, 118, 118, 142, 144, 146, 149, 152, 155, 159, 167, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_headscarf": -6
+            },
+            "cut": "hat/straw_cut.webp",
+            "tuckedTop": {
+              "hair_short": 137,
+              "hair_ponytail": 137,
+              "hair_curly": 137,
+              "hair_straight_long": 139,
+              "hair_bob": 137,
+              "hair_bun": 163,
+              "hair_braids": 138,
+              "hair_wavy_long": 138,
+              "hair_bangs_long": 137,
+              "hair_spiky": 137,
+              "hair_side_part": 137,
+              "hair_buzz": 163,
+              "hair_fringe": 137,
+              "hair_quiff": 137,
+              "hair_mohawk": 137,
+              "hair_messy": 137,
+              "hair_wavy_medium": 137,
+              "hair_pigtails": 137,
+              "hair_half_up": 139,
+              "hair_curly_long": 139
+            }
+          }
+        },
+        {
+          "id": "hat_straw_pink",
+          "name": "Hasır güneş şapkası (pembe kurdeleli)",
+          "price": 20,
+          "layer": "hat/straw.webp",
+          "back": null,
+          "mask": "hat/straw_mask.webp",
+          "ref": 79.316,
+          "color": "e27da4",
+          "fit": {
+            "kind": "brim",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 166, 159, 155, 151, 149, 146, 144, 142, 139, 132, 120, 112, 105, 101, 97, 94, 92, 90, 89, 88, 88, 88, 88, 89, 90, 92, 94, 97, 101, 107, 114, 118, 118, 118, 142, 144, 146, 149, 152, 155, 159, 167, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_headscarf": -6
+            },
+            "cut": "hat/straw_cut.webp",
+            "tuckedTop": {
+              "hair_short": 137,
+              "hair_ponytail": 137,
+              "hair_curly": 137,
+              "hair_straight_long": 139,
+              "hair_bob": 137,
+              "hair_bun": 163,
+              "hair_braids": 138,
+              "hair_wavy_long": 138,
+              "hair_bangs_long": 137,
+              "hair_spiky": 137,
+              "hair_side_part": 137,
+              "hair_buzz": 163,
+              "hair_fringe": 137,
+              "hair_quiff": 137,
+              "hair_mohawk": 137,
+              "hair_messy": 137,
+              "hair_wavy_medium": 137,
+              "hair_pigtails": 137,
+              "hair_half_up": 139,
+              "hair_curly_long": 139
+            }
+          }
+        },
+        {
+          "id": "hat_bow_band_pink",
+          "name": "Fiyonklu saç bandı (pembe)",
+          "price": 10,
+          "layer": "hat/bow_band.webp",
+          "back": null,
+          "mask": "hat/bow_band_mask.webp",
+          "ref": 95.5316,
+          "color": "e27da4",
+          "fit": {
+            "kind": "top",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 124, 117, 112, 109, 106, 104, 102, 101, 100, 99, 99, 98, 98, 99, 91, 87, 83, 83, 83, 85, 88, 96, 102, 100, 99, 99, 99, 100, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512]
+          }
+        },
+        {
+          "id": "hat_bow_band_red",
+          "name": "Fiyonklu saç bandı (kırmızı)",
+          "price": 10,
+          "layer": "hat/bow_band.webp",
+          "back": null,
+          "mask": "hat/bow_band_mask.webp",
+          "ref": 95.5316,
+          "color": "d83a3a",
+          "fit": {
+            "kind": "top",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 124, 117, 112, 109, 106, 104, 102, 101, 100, 99, 99, 98, 98, 99, 91, 87, 83, 83, 83, 85, 88, 96, 102, 100, 99, 99, 99, 100, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512]
+          }
+        },
+        {
+          "id": "hat_bow_band_purple",
+          "name": "Fiyonklu saç bandı (mor)",
+          "price": 10,
+          "layer": "hat/bow_band.webp",
+          "back": null,
+          "mask": "hat/bow_band_mask.webp",
+          "ref": 95.5316,
+          "color": "8655b0",
+          "fit": {
+            "kind": "top",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 124, 117, 112, 109, 106, 104, 102, 101, 100, 99, 99, 98, 98, 99, 91, 87, 83, 83, 83, 85, 88, 96, 102, 100, 99, 99, 99, 100, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512]
+          }
+        },
+        {
+          "id": "hat_bow_band_turquoise",
+          "name": "Fiyonklu saç bandı (turkuaz)",
+          "price": 10,
+          "layer": "hat/bow_band.webp",
+          "back": null,
+          "mask": "hat/bow_band_mask.webp",
+          "ref": 95.5316,
+          "color": "39b3a7",
+          "fit": {
+            "kind": "top",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 124, 117, 112, 109, 106, 104, 102, 101, 100, 99, 99, 98, 98, 99, 91, 87, 83, 83, 83, 85, 88, 96, 102, 100, 99, 99, 99, 100, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512]
+          }
+        },
+        {
+          "id": "hat_flower_crown",
+          "name": "Çiçek taç",
+          "price": 30,
+          "layer": "hat/flower_crown.webp",
+          "back": null,
+          "fit": {
+            "kind": "top",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 137, 125, 118, 116, 114, 109, 108, 106, 104, 105, 103, 101, 100, 99, 98, 99, 101, 102, 102, 104, 105, 108, 109, 114, 116, 117, 124, 131, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512]
+          }
+        },
+        {
+          "id": "hat_party_blue",
+          "name": "Parti külahı (mavi)",
+          "price": 20,
+          "layer": "hat/party.webp",
+          "back": null,
+          "mask": "hat/party_mask.webp",
+          "ref": 115.4401,
+          "color": "448acd",
+          "fit": {
+            "kind": "top",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 61, 52, 43, 36, 15, 9, 8, 8, 12, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_short": 29,
+              "hair_ponytail": 36,
+              "hair_curly": 27,
+              "hair_afro": 0,
+              "hair_straight_long": 30,
+              "hair_bob": 23,
+              "hair_bun": 0,
+              "hair_braids": 30,
+              "hair_space_buns": 34,
+              "hair_wavy_long": 30,
+              "hair_bangs_long": 34,
+              "hair_spiky": 21,
+              "hair_side_part": 20,
+              "hair_headscarf": 32,
+              "hair_buzz": 39,
+              "hair_fringe": 38,
+              "hair_quiff": 11,
+              "hair_mohawk": 36,
+              "hair_messy": 18,
+              "hair_wavy_medium": 27,
+              "hair_pigtails": 34,
+              "hair_half_up": 0,
+              "hair_curly_long": 29
+            }
+          }
+        },
+        {
+          "id": "hat_party_pink",
+          "name": "Parti külahı (pembe)",
+          "price": 20,
+          "layer": "hat/party.webp",
+          "back": null,
+          "mask": "hat/party_mask.webp",
+          "ref": 115.4401,
+          "color": "e27da4",
+          "fit": {
+            "kind": "top",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 61, 52, 43, 36, 15, 9, 8, 8, 12, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_short": 29,
+              "hair_ponytail": 36,
+              "hair_curly": 27,
+              "hair_afro": 0,
+              "hair_straight_long": 30,
+              "hair_bob": 23,
+              "hair_bun": 0,
+              "hair_braids": 30,
+              "hair_space_buns": 34,
+              "hair_wavy_long": 30,
+              "hair_bangs_long": 34,
+              "hair_spiky": 21,
+              "hair_side_part": 20,
+              "hair_headscarf": 32,
+              "hair_buzz": 39,
+              "hair_fringe": 38,
+              "hair_quiff": 11,
+              "hair_mohawk": 36,
+              "hair_messy": 18,
+              "hair_wavy_medium": 27,
+              "hair_pigtails": 34,
+              "hair_half_up": 0,
+              "hair_curly_long": 29
+            }
+          }
+        },
+        {
+          "id": "hat_party_yellow",
+          "name": "Parti külahı (sarı)",
+          "price": 20,
+          "layer": "hat/party.webp",
+          "back": null,
+          "mask": "hat/party_mask.webp",
+          "ref": 115.4401,
+          "color": "e6bb49",
+          "fit": {
+            "kind": "top",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 61, 52, 43, 36, 15, 9, 8, 8, 12, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_short": 29,
+              "hair_ponytail": 36,
+              "hair_curly": 27,
+              "hair_afro": 0,
+              "hair_straight_long": 30,
+              "hair_bob": 23,
+              "hair_bun": 0,
+              "hair_braids": 30,
+              "hair_space_buns": 34,
+              "hair_wavy_long": 30,
+              "hair_bangs_long": 34,
+              "hair_spiky": 21,
+              "hair_side_part": 20,
+              "hair_headscarf": 32,
+              "hair_buzz": 39,
+              "hair_fringe": 38,
+              "hair_quiff": 11,
+              "hair_mohawk": 36,
+              "hair_messy": 18,
+              "hair_wavy_medium": 27,
+              "hair_pigtails": 34,
+              "hair_half_up": 0,
+              "hair_curly_long": 29
+            }
+          }
+        },
+        {
+          "id": "hat_chef",
+          "name": "Aşçı şapkası",
+          "price": 35,
+          "layer": "hat/chef.webp",
+          "back": null,
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 95, 75, 65, 59, 56, 54, 54, 49, 42, 38, 34, 32, 30, 29, 29, 30, 31, 34, 37, 42, 48, 55, 55, 57, 62, 70, 81, 104, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "cut": "hat/chef_cut.webp",
+            "tuckedTop": {
+              "hair_short": 152,
+              "hair_ponytail": 153,
+              "hair_curly": 141,
+              "hair_straight_long": 150,
+              "hair_bob": 145,
+              "hair_bun": 146,
+              "hair_braids": 152,
+              "hair_space_buns": 132,
+              "hair_wavy_long": 151,
+              "hair_bangs_long": 151,
+              "hair_spiky": 136,
+              "hair_side_part": 139,
+              "hair_buzz": 157,
+              "hair_fringe": 154,
+              "hair_quiff": 145,
+              "hair_mohawk": 155,
+              "hair_messy": 140,
+              "hair_wavy_medium": 142,
+              "hair_pigtails": 151,
+              "hair_half_up": 148,
+              "hair_curly_long": 138
+            }
+          }
+        },
+        {
+          "id": "hat_fire",
+          "name": "İtfaiyeci kaskı",
+          "price": 45,
+          "layer": "hat/fire.webp",
+          "back": null,
+          "fit": {
+            "kind": "brim",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 179, 171, 166, 149, 130, 116, 106, 99, 93, 88, 84, 80, 77, 75, 73, 65, 62, 61, 61, 62, 64, 73, 75, 77, 80, 83, 87, 92, 99, 106, 116, 129, 149, 166, 171, 179, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "cut": "hat/fire_cut.webp",
+            "tuckedTop": {
+              "hair_short": 162,
+              "hair_ponytail": 162,
+              "hair_curly": 168,
+              "hair_straight_long": 166,
+              "hair_bob": 163,
+              "hair_bun": 170,
+              "hair_braids": 167,
+              "hair_wavy_long": 164,
+              "hair_bangs_long": 162,
+              "hair_spiky": 169,
+              "hair_side_part": 169,
+              "hair_buzz": 170,
+              "hair_fringe": 162,
+              "hair_quiff": 170,
+              "hair_mohawk": 170,
+              "hair_messy": 162,
+              "hair_wavy_medium": 162,
+              "hair_pigtails": 164,
+              "hair_half_up": 165,
+              "hair_curly_long": 166
+            }
+          }
+        },
+        {
+          "id": "hat_grad_black",
+          "name": "Mezuniyet kepi (siyah)",
+          "price": 40,
+          "layer": "hat/grad.webp",
+          "back": null,
+          "mask": "hat/grad_mask.webp",
+          "ref": 55.1434,
+          "color": "352e39",
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 131, 128, 125, 123, 120, 117, 115, 112, 110, 107, 104, 102, 99, 97, 94, 91, 89, 87, 87, 89, 91, 94, 96, 99, 102, 104, 107, 109, 111, 114, 117, 120, 123, 125, 128, 131, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_headscarf": -4
+            },
+            "cut": "hat/grad_cut.webp",
+            "tuckedTop": {
+              "hair_short": 146,
+              "hair_ponytail": 147,
+              "hair_curly": 144,
+              "hair_straight_long": 146,
+              "hair_bob": 144,
+              "hair_bun": 145,
+              "hair_braids": 147,
+              "hair_space_buns": 136,
+              "hair_wavy_long": 147,
+              "hair_bangs_long": 147,
+              "hair_spiky": 139,
+              "hair_side_part": 143,
+              "hair_buzz": 149,
+              "hair_fringe": 148,
+              "hair_quiff": 144,
+              "hair_mohawk": 148,
+              "hair_messy": 142,
+              "hair_wavy_medium": 143,
+              "hair_pigtails": 147,
+              "hair_half_up": 146,
+              "hair_curly_long": 142
+            }
+          }
+        },
+        {
+          "id": "hat_grad_navy",
+          "name": "Mezuniyet kepi (lacivert)",
+          "price": 40,
+          "layer": "hat/grad.webp",
+          "back": null,
+          "mask": "hat/grad_mask.webp",
+          "ref": 55.1434,
+          "color": "304779",
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 131, 128, 125, 123, 120, 117, 115, 112, 110, 107, 104, 102, 99, 97, 94, 91, 89, 87, 87, 89, 91, 94, 96, 99, 102, 104, 107, 109, 111, 114, 117, 120, 123, 125, 128, 131, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_headscarf": -4
+            },
+            "cut": "hat/grad_cut.webp",
+            "tuckedTop": {
+              "hair_short": 146,
+              "hair_ponytail": 147,
+              "hair_curly": 144,
+              "hair_straight_long": 146,
+              "hair_bob": 144,
+              "hair_bun": 145,
+              "hair_braids": 147,
+              "hair_space_buns": 136,
+              "hair_wavy_long": 147,
+              "hair_bangs_long": 147,
+              "hair_spiky": 139,
+              "hair_side_part": 143,
+              "hair_buzz": 149,
+              "hair_fringe": 148,
+              "hair_quiff": 144,
+              "hair_mohawk": 148,
+              "hair_messy": 142,
+              "hair_wavy_medium": 143,
+              "hair_pigtails": 147,
+              "hair_half_up": 146,
+              "hair_curly_long": 142
+            }
+          }
+        },
+        {
+          "id": "hat_viking",
+          "name": "Boynuzlu miğfer",
+          "price": 50,
+          "layer": "hat/viking.webp",
+          "back": null,
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 80, 67, 60, 56, 56, 87, 92, 92, 87, 81, 76, 72, 68, 66, 59, 50, 46, 45, 45, 46, 49, 58, 66, 68, 72, 76, 81, 87, 92, 92, 87, 56, 56, 60, 67, 80, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "cut": "hat/viking_cut.webp",
+            "tuckedTop": {
+              "hair_short": 163,
+              "hair_ponytail": 163,
+              "hair_curly": 179,
+              "hair_straight_long": 170,
+              "hair_bob": 166,
+              "hair_bun": 180,
+              "hair_braids": 173,
+              "hair_space_buns": 107,
+              "hair_wavy_long": 166,
+              "hair_bangs_long": 163,
+              "hair_spiky": 135,
+              "hair_side_part": 177,
+              "hair_buzz": 179,
+              "hair_fringe": 163,
+              "hair_quiff": 178,
+              "hair_mohawk": 178,
+              "hair_messy": 143,
+              "hair_wavy_medium": 157,
+              "hair_pigtails": 168,
+              "hair_half_up": 168,
+              "hair_curly_long": 157
+            }
+          }
+        },
+        {
+          "id": "hat_bunny_white",
+          "name": "Tavşan kulaklı bere (beyaz)",
+          "price": 30,
+          "layer": "hat/bunny.webp",
+          "back": null,
+          "mask": "hat/bunny_mask.webp",
+          "ref": 100.9812,
+          "color": "efebe4",
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 161, 48, 29, 18, 14, 13, 14, 17, 21, 27, 35, 45, 61, 91, 91, 91, 91, 58, 44, 35, 27, 21, 16, 14, 13, 14, 19, 30, 50, 162, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_headscarf": -6
+            },
+            "cut": "hat/bunny_cut.webp",
+            "tuckedTop": {
+              "hair_short": 158,
+              "hair_ponytail": 158,
+              "hair_curly": 170,
+              "hair_straight_long": 164,
+              "hair_bob": 159,
+              "hair_bun": 178,
+              "hair_braids": 167,
+              "hair_space_buns": 161,
+              "hair_wavy_long": 160,
+              "hair_bangs_long": 158,
+              "hair_spiky": 173,
+              "hair_side_part": 174,
+              "hair_buzz": 175,
+              "hair_fringe": 158,
+              "hair_quiff": 174,
+              "hair_mohawk": 175,
+              "hair_messy": 158,
+              "hair_wavy_medium": 158,
+              "hair_pigtails": 161,
+              "hair_half_up": 162,
+              "hair_curly_long": 165
+            }
+          }
+        },
+        {
+          "id": "hat_bunny_pink",
+          "name": "Tavşan kulaklı bere (pembe)",
+          "price": 30,
+          "layer": "hat/bunny.webp",
+          "back": null,
+          "mask": "hat/bunny_mask.webp",
+          "ref": 100.9812,
+          "color": "e27da4",
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 161, 48, 29, 18, 14, 13, 14, 17, 21, 27, 35, 45, 61, 91, 91, 91, 91, 58, 44, 35, 27, 21, 16, 14, 13, 14, 19, 30, 50, 162, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_headscarf": -6
+            },
+            "cut": "hat/bunny_cut.webp",
+            "tuckedTop": {
+              "hair_short": 158,
+              "hair_ponytail": 158,
+              "hair_curly": 170,
+              "hair_straight_long": 164,
+              "hair_bob": 159,
+              "hair_bun": 178,
+              "hair_braids": 167,
+              "hair_space_buns": 161,
+              "hair_wavy_long": 160,
+              "hair_bangs_long": 158,
+              "hair_spiky": 173,
+              "hair_side_part": 174,
+              "hair_buzz": 175,
+              "hair_fringe": 158,
+              "hair_quiff": 174,
+              "hair_mohawk": 175,
+              "hair_messy": 158,
+              "hair_wavy_medium": 158,
+              "hair_pigtails": 161,
+              "hair_half_up": 162,
+              "hair_curly_long": 165
+            }
+          }
+        },
+        {
+          "id": "hat_bunny_gray",
+          "name": "Tavşan kulaklı bere (gri)",
+          "price": 30,
+          "layer": "hat/bunny.webp",
+          "back": null,
+          "mask": "hat/bunny_mask.webp",
+          "ref": 100.9812,
+          "color": "91939d",
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 161, 48, 29, 18, 14, 13, 14, 17, 21, 27, 35, 45, 61, 91, 91, 91, 91, 58, 44, 35, 27, 21, 16, 14, 13, 14, 19, 30, 50, 162, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "hairDy": {
+              "hair_headscarf": -6
+            },
+            "cut": "hat/bunny_cut.webp",
+            "tuckedTop": {
+              "hair_short": 158,
+              "hair_ponytail": 158,
+              "hair_curly": 170,
+              "hair_straight_long": 164,
+              "hair_bob": 159,
+              "hair_bun": 178,
+              "hair_braids": 167,
+              "hair_space_buns": 161,
+              "hair_wavy_long": 160,
+              "hair_bangs_long": 158,
+              "hair_spiky": 173,
+              "hair_side_part": 174,
+              "hair_buzz": 175,
+              "hair_fringe": 158,
+              "hair_quiff": 174,
+              "hair_mohawk": 175,
+              "hair_messy": 158,
+              "hair_wavy_medium": 158,
+              "hair_pigtails": 161,
+              "hair_half_up": 162,
+              "hair_curly_long": 165
+            }
+          }
+        },
+        {
+          "id": "hat_bike_red",
+          "name": "Bisiklet kaskı (kırmızı)",
+          "price": 25,
+          "layer": "hat/bike.webp",
+          "back": null,
+          "mask": "hat/bike_mask.webp",
+          "ref": 113.4578,
+          "color": "d83a3a",
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 147, 135, 127, 121, 113, 108, 104, 102, 101, 97, 94, 92, 91, 90, 90, 90, 90, 91, 92, 94, 96, 101, 102, 104, 108, 112, 120, 126, 134, 146, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "cut": "hat/bike_cut.webp",
+            "tuckedTop": {
+              "hair_short": 163,
+              "hair_ponytail": 163,
+              "hair_curly": 171,
+              "hair_straight_long": 170,
+              "hair_bob": 165,
+              "hair_bun": 171,
+              "hair_braids": 171,
+              "hair_space_buns": 168,
+              "hair_wavy_long": 166,
+              "hair_bangs_long": 163,
+              "hair_spiky": 171,
+              "hair_side_part": 171,
+              "hair_buzz": 171,
+              "hair_fringe": 163,
+              "hair_quiff": 171,
+              "hair_mohawk": 171,
+              "hair_messy": 163,
+              "hair_wavy_medium": 164,
+              "hair_pigtails": 168,
+              "hair_half_up": 168,
+              "hair_curly_long": 171
+            }
+          }
+        },
+        {
+          "id": "hat_bike_blue",
+          "name": "Bisiklet kaskı (mavi)",
+          "price": 25,
+          "layer": "hat/bike.webp",
+          "back": null,
+          "mask": "hat/bike_mask.webp",
+          "ref": 113.4578,
+          "color": "448acd",
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 147, 135, 127, 121, 113, 108, 104, 102, 101, 97, 94, 92, 91, 90, 90, 90, 90, 91, 92, 94, 96, 101, 102, 104, 108, 112, 120, 126, 134, 146, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "cut": "hat/bike_cut.webp",
+            "tuckedTop": {
+              "hair_short": 163,
+              "hair_ponytail": 163,
+              "hair_curly": 171,
+              "hair_straight_long": 170,
+              "hair_bob": 165,
+              "hair_bun": 171,
+              "hair_braids": 171,
+              "hair_space_buns": 168,
+              "hair_wavy_long": 166,
+              "hair_bangs_long": 163,
+              "hair_spiky": 171,
+              "hair_side_part": 171,
+              "hair_buzz": 171,
+              "hair_fringe": 163,
+              "hair_quiff": 171,
+              "hair_mohawk": 171,
+              "hair_messy": 163,
+              "hair_wavy_medium": 164,
+              "hair_pigtails": 168,
+              "hair_half_up": 168,
+              "hair_curly_long": 171
+            }
+          }
+        },
+        {
+          "id": "hat_bike_green",
+          "name": "Bisiklet kaskı (yeşil)",
+          "price": 25,
+          "layer": "hat/bike.webp",
+          "back": null,
+          "mask": "hat/bike_mask.webp",
+          "ref": 113.4578,
+          "color": "579765",
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 147, 135, 127, 121, 113, 108, 104, 102, 101, 97, 94, 92, 91, 90, 90, 90, 90, 91, 92, 94, 96, 101, 102, 104, 108, 112, 120, 126, 134, 146, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "cut": "hat/bike_cut.webp",
+            "tuckedTop": {
+              "hair_short": 163,
+              "hair_ponytail": 163,
+              "hair_curly": 171,
+              "hair_straight_long": 170,
+              "hair_bob": 165,
+              "hair_bun": 171,
+              "hair_braids": 171,
+              "hair_space_buns": 168,
+              "hair_wavy_long": 166,
+              "hair_bangs_long": 163,
+              "hair_spiky": 171,
+              "hair_side_part": 171,
+              "hair_buzz": 171,
+              "hair_fringe": 163,
+              "hair_quiff": 171,
+              "hair_mohawk": 171,
+              "hair_messy": 163,
+              "hair_wavy_medium": 164,
+              "hair_pigtails": 168,
+              "hair_half_up": 168,
+              "hair_curly_long": 171
+            }
+          }
+        },
+        {
+          "id": "hat_sailor",
+          "name": "Denizci şapkası",
+          "price": 30,
+          "layer": "hat/sailor.webp",
+          "back": null,
+          "fit": {
+            "kind": "wrap",
+            "top": [512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 129, 114, 104, 97, 92, 88, 84, 81, 79, 77, 76, 75, 67, 64, 63, 63, 64, 67, 75, 76, 77, 79, 82, 84, 88, 93, 99, 106, 115, 129, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512],
+            "cut": "hat/sailor_cut.webp",
+            "tuckedTop": {
+              "hair_short": 158,
+              "hair_ponytail": 158,
+              "hair_curly": 146,
+              "hair_straight_long": 155,
+              "hair_bob": 151,
+              "hair_bun": 153,
+              "hair_braids": 157,
+              "hair_space_buns": 144,
+              "hair_wavy_long": 156,
+              "hair_bangs_long": 155,
+              "hair_spiky": 144,
+              "hair_side_part": 146,
+              "hair_buzz": 160,
+              "hair_fringe": 158,
+              "hair_quiff": 152,
+              "hair_mohawk": 159,
+              "hair_messy": 144,
+              "hair_wavy_medium": 146,
+              "hair_pigtails": 156,
+              "hair_half_up": 155,
+              "hair_curly_long": 144
+            }
+          }
         }
       ]
     },
@@ -1955,6 +2800,156 @@
           "layer": "clothes/winter_coat.webp",
           "mask": "clothes/winter_coat_mask.webp",
           "ref": 64.9358
+        },
+        {
+          "id": "clothes_knit_sweater",
+          "name": "Örgü kazak",
+          "price": 20,
+          "tintable": true,
+          "layer": "clothes/knit_sweater.webp",
+          "mask": "clothes/knit_sweater_mask.webp",
+          "ref": 76.209,
+          "card": {
+            "layer": "clothes/knit_sweater-card.webp",
+            "mask": "clothes/knit_sweater-card_mask.webp",
+            "ref": 76.3237
+          }
+        },
+        {
+          "id": "clothes_denim_jacket",
+          "name": "Kot ceket",
+          "price": 30,
+          "tintable": false,
+          "layer": "clothes/denim_jacket.webp",
+          "card": {
+            "layer": "clothes/denim_jacket-card.webp"
+          }
+        },
+        {
+          "id": "clothes_raincoat",
+          "name": "Yağmurluk",
+          "price": 25,
+          "tintable": true,
+          "layer": "clothes/raincoat.webp",
+          "mask": "clothes/raincoat_mask.webp",
+          "ref": 101.2874,
+          "card": {
+            "layer": "clothes/raincoat-card.webp",
+            "mask": "clothes/raincoat-card_mask.webp",
+            "ref": 101.2643
+          }
+        },
+        {
+          "id": "clothes_dress",
+          "name": "Fırfır yakalı elbise",
+          "price": 25,
+          "tintable": true,
+          "skinMask": "clothes/dress_skin_mask.webp",
+          "skinRef": 157.3067,
+          "poseLayer": "clothes/dress_fabric.webp",
+          "layer": "clothes/dress.webp",
+          "mask": "clothes/dress_mask.webp",
+          "ref": 78.0926,
+          "card": {
+            "layer": "clothes/dress-card.webp",
+            "mask": "clothes/dress-card_mask.webp",
+            "ref": 78.1368
+          }
+        },
+        {
+          "id": "clothes_vest",
+          "name": "Yelek ve gömlek",
+          "price": 25,
+          "tintable": true,
+          "layer": "clothes/vest.webp",
+          "mask": "clothes/vest_mask.webp",
+          "ref": 80.722,
+          "card": {
+            "layer": "clothes/vest-card.webp",
+            "mask": "clothes/vest-card_mask.webp",
+            "ref": 80.932
+          }
+        },
+        {
+          "id": "clothes_plaid_shirt",
+          "name": "Kareli gömlek",
+          "price": 20,
+          "tintable": true,
+          "skinMask": "clothes/plaid_shirt_skin_mask.webp",
+          "skinRef": 122.4928,
+          "poseLayer": "clothes/plaid_shirt_fabric.webp",
+          "layer": "clothes/plaid_shirt.webp",
+          "mask": "clothes/plaid_shirt_mask.webp",
+          "ref": 76.5631,
+          "card": {
+            "layer": "clothes/plaid_shirt-card.webp",
+            "mask": "clothes/plaid_shirt-card_mask.webp",
+            "ref": 76.5752
+          }
+        },
+        {
+          "id": "clothes_chef",
+          "name": "Aşçı ceketi",
+          "price": 40,
+          "tintable": false,
+          "layer": "clothes/chef.webp",
+          "card": {
+            "layer": "clothes/chef-card.webp"
+          }
+        },
+        {
+          "id": "clothes_pirate",
+          "name": "Korsan kıyafeti",
+          "price": 45,
+          "tintable": false,
+          "skinMask": "clothes/pirate_skin_mask.webp",
+          "skinRef": 158.3915,
+          "poseLayer": "clothes/pirate_fabric.webp",
+          "layer": "clothes/pirate.webp",
+          "card": {
+            "layer": "clothes/pirate-card.webp"
+          }
+        },
+        {
+          "id": "clothes_pajama",
+          "name": "Yıldızlı pijama",
+          "price": 15,
+          "tintable": true,
+          "layer": "clothes/pajama.webp",
+          "mask": "clothes/pajama_mask.webp",
+          "ref": 81.8755,
+          "card": {
+            "layer": "clothes/pajama-card.webp",
+            "mask": "clothes/pajama-card_mask.webp",
+            "ref": 82.1614
+          }
+        },
+        {
+          "id": "clothes_princess",
+          "name": "Prenses elbisesi",
+          "price": 55,
+          "tintable": true,
+          "skinMask": "clothes/princess_skin_mask.webp",
+          "skinRef": 154.9161,
+          "poseLayer": "clothes/princess_fabric.webp",
+          "layer": "clothes/princess.webp",
+          "mask": "clothes/princess_mask.webp",
+          "ref": 80.2445,
+          "card": {
+            "layer": "clothes/princess-card.webp",
+            "mask": "clothes/princess-card_mask.webp",
+            "ref": 80.4643
+          }
+        },
+        {
+          "id": "clothes_firefighter",
+          "name": "İtfaiyeci ceketi",
+          "price": 50,
+          "tintable": false,
+          "layer": "clothes/firefighter.webp",
+          "card": {
+            "layer": "clothes/firefighter-card.webp"
+          }
         }
       ]
     },

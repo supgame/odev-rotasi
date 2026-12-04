@@ -74,6 +74,64 @@
           "skinMask": "pose/reach/reach-low-winter_coat-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-winter_coat-cloth-mask.webp",
           "clothRef": 64.9358
+        },
+        "clothes/knit_sweater.webp": {
+          "body": "pose/reach/reach-low-knit_sweater-body.webp",
+          "skinMask": "pose/reach/reach-low-knit_sweater-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-knit_sweater-cloth-mask.webp",
+          "clothRef": 76.209
+        },
+        "clothes/denim_jacket.webp": {
+          "body": "pose/reach/reach-low-denim_jacket-body.webp",
+          "skinMask": "pose/reach/reach-low-denim_jacket-skin-mask.webp"
+        },
+        "clothes/raincoat.webp": {
+          "body": "pose/reach/reach-low-raincoat-body.webp",
+          "skinMask": "pose/reach/reach-low-raincoat-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-raincoat-cloth-mask.webp",
+          "clothRef": 101.2874
+        },
+        "clothes/dress.webp": {
+          "body": "pose/reach/reach-low-dress-body.webp",
+          "skinMask": "pose/reach/reach-low-dress-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-dress-cloth-mask.webp",
+          "clothRef": 78.0926
+        },
+        "clothes/vest.webp": {
+          "body": "pose/reach/reach-low-vest-body.webp",
+          "skinMask": "pose/reach/reach-low-vest-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-vest-cloth-mask.webp",
+          "clothRef": 80.722
+        },
+        "clothes/plaid_shirt.webp": {
+          "body": "pose/reach/reach-low-plaid_shirt-body.webp",
+          "skinMask": "pose/reach/reach-low-plaid_shirt-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-plaid_shirt-cloth-mask.webp",
+          "clothRef": 76.5631
+        },
+        "clothes/chef.webp": {
+          "body": "pose/reach/reach-low-chef-body.webp",
+          "skinMask": "pose/reach/reach-low-chef-skin-mask.webp"
+        },
+        "clothes/pirate.webp": {
+          "body": "pose/reach/reach-low-pirate-body.webp",
+          "skinMask": "pose/reach/reach-low-pirate-skin-mask.webp"
+        },
+        "clothes/pajama.webp": {
+          "body": "pose/reach/reach-low-pajama-body.webp",
+          "skinMask": "pose/reach/reach-low-pajama-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-pajama-cloth-mask.webp",
+          "clothRef": 81.8755
+        },
+        "clothes/princess.webp": {
+          "body": "pose/reach/reach-low-princess-body.webp",
+          "skinMask": "pose/reach/reach-low-princess-skin-mask.webp",
+          "clothMask": "pose/reach/reach-low-princess-cloth-mask.webp",
+          "clothRef": 80.2445
+        },
+        "clothes/firefighter.webp": {
+          "body": "pose/reach/reach-low-firefighter-body.webp",
+          "skinMask": "pose/reach/reach-low-firefighter-skin-mask.webp"
         }
       },
       "palmClip": "M439.81 0H512V512H378.48Z",
@@ -152,6 +210,64 @@
           "skinMask": "pose/reach/reach-mid-winter_coat-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-winter_coat-cloth-mask.webp",
           "clothRef": 64.9358
+        },
+        "clothes/knit_sweater.webp": {
+          "body": "pose/reach/reach-mid-knit_sweater-body.webp",
+          "skinMask": "pose/reach/reach-mid-knit_sweater-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-knit_sweater-cloth-mask.webp",
+          "clothRef": 76.209
+        },
+        "clothes/denim_jacket.webp": {
+          "body": "pose/reach/reach-mid-denim_jacket-body.webp",
+          "skinMask": "pose/reach/reach-mid-denim_jacket-skin-mask.webp"
+        },
+        "clothes/raincoat.webp": {
+          "body": "pose/reach/reach-mid-raincoat-body.webp",
+          "skinMask": "pose/reach/reach-mid-raincoat-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-raincoat-cloth-mask.webp",
+          "clothRef": 101.2874
+        },
+        "clothes/dress.webp": {
+          "body": "pose/reach/reach-mid-dress-body.webp",
+          "skinMask": "pose/reach/reach-mid-dress-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-dress-cloth-mask.webp",
+          "clothRef": 78.0926
+        },
+        "clothes/vest.webp": {
+          "body": "pose/reach/reach-mid-vest-body.webp",
+          "skinMask": "pose/reach/reach-mid-vest-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-vest-cloth-mask.webp",
+          "clothRef": 80.722
+        },
+        "clothes/plaid_shirt.webp": {
+          "body": "pose/reach/reach-mid-plaid_shirt-body.webp",
+          "skinMask": "pose/reach/reach-mid-plaid_shirt-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-plaid_shirt-cloth-mask.webp",
+          "clothRef": 76.5631
+        },
+        "clothes/chef.webp": {
+          "body": "pose/reach/reach-mid-chef-body.webp",
+          "skinMask": "pose/reach/reach-mid-chef-skin-mask.webp"
+        },
+        "clothes/pirate.webp": {
+          "body": "pose/reach/reach-mid-pirate-body.webp",
+          "skinMask": "pose/reach/reach-mid-pirate-skin-mask.webp"
+        },
+        "clothes/pajama.webp": {
+          "body": "pose/reach/reach-mid-pajama-body.webp",
+          "skinMask": "pose/reach/reach-mid-pajama-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-pajama-cloth-mask.webp",
+          "clothRef": 81.8755
+        },
+        "clothes/princess.webp": {
+          "body": "pose/reach/reach-mid-princess-body.webp",
+          "skinMask": "pose/reach/reach-mid-princess-skin-mask.webp",
+          "clothMask": "pose/reach/reach-mid-princess-cloth-mask.webp",
+          "clothRef": 80.2445
+        },
+        "clothes/firefighter.webp": {
+          "body": "pose/reach/reach-mid-firefighter-body.webp",
+          "skinMask": "pose/reach/reach-mid-firefighter-skin-mask.webp"
         }
       },
       "palmClip": "M240.48 0H512V512H465.03Z",

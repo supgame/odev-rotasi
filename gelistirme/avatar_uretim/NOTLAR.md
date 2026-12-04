@@ -568,3 +568,91 @@ gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/onizle_sac2.py
 ```
 
 `kaynak/onizleme_sac2.png` dosyasında oval ve geniş yüzlerle 180 adet 128 px birleşim ve dört saç rengiyle 36 adet 96 px portre incelendi. Tarayıcısız kontrol, gerçek sahne katmanlarından 135 portre, v2 tavşan kucak ve file uzanma birleşiminde saçın yüzle aynı dönüşümü aldığını doğruladı. Kucak ve uzanma örnekleri katmanlardan birleştirilerek gözle de incelendi. 911 mevcut grafik dosyasının SHA-256 özeti ve mevcut 14 saç dahil önceki manifest kayıtları aynı kaldı. `npm run build` geçti. `npm run lint` sıfır hata verdi ve 25 mevcut uyarı başlangıçla birebir aynıydı. SQL satırları üretilen katalogla eşleşti, veritabanına uygulanmadı.
+
+## Şapka partisi 2
+
+On iki çizim için ayrı yerleşik ImageGen çağrısı yapıldı. Faz 2'deki üç pilot referansı aynı sırayla kullanıldı: `base_skin1.png` baş geometrisi, `hat_cap.png` görünüş ve ölçek, `pet_fox_imagegen.png` kontur ve boyama. Çağrılarda `transparent_background=true` seçildi. Ham PNG'ler `kaynak/imagegen/sapka2/`, 1024 px ana kopyalar ve boya maskeleri `kaynak/hat/` altında.
+
+### ImageGen istemleri
+
+> Use case: stylized-concept. Create a single isolated headwear accessory layer for the supplied original child avatar. Subject: {subject}. Image 1 is the avatar geometry reference; Image 2 is the accessory viewpoint and scale reference; Image 3 is the contour and cel-painted style reference. Deliver only the requested accessory on genuine transparent RGBA, like a removed paper-doll wardrobe layer. No child, head, hair, skin, face, hands, display stand, ground, drop shadow, background, writing or logos. Straight-on front-facing orthographic view. Clean rich tapered outlines, broad painted 2D cel shading and smooth well-defined silhouette matching Image 3. Leave generous fully transparent margins. {fit}
+
+- Fiyonklu bant, çiçek taç ve parti külahı için `{fit}`, “This is hair decoration with an open crown.”
+- Diğer çizimler için `{fit}`, “The lower main front edge must cover the upper scalp down to the pilot cap line, with a smooth broad brow contact. Leave eyebrow area and face opening entirely clear.”
+
+| PNG | `{subject}` |
+| --- | --- |
+| `beret.png` | a soft slanted French beret, overhang tilted to viewer right, visorless with a gently curved broad brow hem, entire fabric saturated petrol blue and teal |
+| `straw.png` | a wide-brimmed woven honey-gold straw sunhat, straw in strictly warm yellow brown tones, with a broad saturated blue-teal ribbon around the crown; use no blue outside the ribbon |
+| `bow_band.png` | an open, thin curved blue-teal fabric hairband with a large matching tied bow on viewer right, all blue-teal; curve over a broad round hair silhouette like an inverted U, with genuine transparency everywhere below the thin arc and no filled crown |
+| `flower_crown.png` | an open curved flower wreath hairband with white daisies, pink roses, tiny green leaves, inverted U shaped narrow connected garland with clear transparent opening below, full arrangement curves from temple to temple over a broad hair silhouette |
+| `party.png` | a small blue-teal party cone tilted gently to viewer right, with warm ivory polka dots and a little matching blue-teal pompom at the tip; this tiny perch accessory sits on the hair, narrow cone base, no straps |
+| `chef.png` | a white puffy chef toque with broad rounded gathered crown, readable warm off-white shading, deep fitted white brow band and a gentle arch to the lower edge |
+| `fire.png` | a glossy red firefighter helmet, wide broad curved brim with longer rear lip subtly visible at the sides from the front, a single plain gold shield emblem without lettering at the front; ends above ears |
+| `grad.png` | a saturated deep petrol blue mortarboard graduation cap with a broad square top, visible shallow diamond top surface above a rounded fitted skull cap, warm gold tassel drapes from the right edge and stays to the side of the temple, entirely blue-teal cloth |
+| `viking.png` | a whimsical polished gray-silver Viking helmet with two curved small creamy ivory horns, soft rounded dome and gently curved brow band, ends above ears, no nose guard |
+| `bunny.png` | a fitted blue-teal soft fabric bunny-ear beanie with two upright long rabbit ears, wide folded cuff, blue-teal wool and warm ivory inner ear inserts, like a beanie with clearly readable rabbit ears |
+| `bike.png` | a rounded sporty bicycle helmet with blue-teal hard shell, charcoal vents and a broad curved lower helmet edge, two fine dark strap ends at the outermost sides kept short and close to the shell, clear temple and eye zone |
+| `sailor.png` | a round white sailor cap with a softly puffed white crown, wide distinct navy blue brow band with gently curved lower edge and no emblem, writing, or visor |
+
+### Oturuş ve yeniden üretim
+
+Fiyonklu bant ve çiçek taç tam saçın üstüne oturur. Küçük külah da saçı kesmeden başa oturur. Külahın alt ortası ile saçın o noktadaki tepe kesiti arasındaki fark her saç için yerleşim kaydırması olarak ölçülür. Kapalı başlıklar kendi oturma çizgisine göre tam ön saçtan kesilir. Hacimli saç mevcut sıkıştırma kuralıyla şapkanın iki yanına çıkar. Başörtüsü görünümünü korur. Renk maskesi turkuaz kumaştan çıkarılır. Hasır, puantiyeler, mezuniyet püskülü ve tavşan kulağının içi kaynak rengini korur.
+
+Depo kökünden sırasıyla çalıştırın.
+
+```sh
+gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/faz2_katmanlari_hazirla.py --sapka2
+gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/paketle.py --sapka2
+gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/bas/uret.py --sapka2
+gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/onizle_sapka2.py
+```
+
+Hazırlama betiği yalnız yeni ana kopyaları yazar. Paketleme betiği bunlardan WebP, boya maskesi ve katalog rengini üretir. Baş betiği yeni şapkaların kesme maskelerini ve oturuşunu ekler. Saç partisi 2'nin ortak kesimi kendi önceki şapka setinden hesaplanır. Yeni fiyatlar manifestten okunur. Yerel SQL geçişi `0019_sapka_partisi_2.sql` aynı katalog satırlarını kullanır.
+
+Bere, hasır ve tavşan başlıklarının yerleşimi, tepe çizgisinin üstündeki ince ten açıklığını kapatacak biçimde yükseltildi. Bere, hasır, mezuniyet kepi ve tavşan beresi başörtüsünde biraz daha yukarı oturur. İtfaiyeci kaskı ve boynuzlu miğfer hiçbir yüz ve kulak boyutunda opak kulak alanına girmedi. Bisiklet kaskının ince kayış ucu kulağın üst kenarına oturur. Kulaklar mevcut kuralla çizilir.
+
+`kaynak/onizleme_sapka2.png` içinde 384 adet 128 px portre ve altta 25 eşyalık tek renk sırası incelendi. Gerçek `sceneParts` çıktısından sekiz saç ve on iki şapka için kucak, köpekle temas, file uzanma ve Elimde sahnelerinde 384 dönüşüm karşılaştırıldı. Eşyanın kendi oturuşu çıkarıldığında yüzle şapkanın ölçeği ve konumu eşleşti. Önceki manifest kayıtları ve 1.038 dosyanın SHA-256 özeti aynı kaldı. `npm run build` geçti. `npm run lint` sıfır hata verdi ve 25 mevcut uyarı değişmedi. SQL kayıtları çalışma zamanı kataloğuyla eşleşti. Geçiş veritabanına uygulanmadı.
+
+## Kıyafet partisi 2
+
+Yerleşik ImageGen’de her kıyafet için ayrı çağrı yapıldı. 12 ham RGBA kaynağı `kaynak/imagegen/kiyafet2/` altında. Düzenleme hedefi `../pilot_avatar/kaynak/imagegen/base.png`, stil referansı `kaynak/imagegen/faz3_clothes_collared_sweater.png`. Her çağrıda `transparent_background=true` seçildi.
+
+### ImageGen istemleri
+
+Ortak başlangıç, kıyafet cümlesi ve ortak bitiş birleştirildi.
+
+> Use case: precise-object-edit. Image 1 is the edit target for an original 2D paper-doll avatar. Image 2 is a style reference only for garment outlines and painting. Replace ONLY the T-shirt and bare arms below the sleeve if appropriate, with this garment:
+
+- `knit_sweater` — Chunky saturated teal cable-knit sweater, ribbed round neck and cuffs, a single ivory snowflake on the high chest.
+- `denim_jacket` — Medium denim blue button-front jacket with two distinct buttoned flap chest pockets, open just enough at the top to show a white tee.
+- `plaid_shirt` — Buttoned lumberjack shirt in saturated teal and darker teal buffalo check, elbow-length sleeves, neutral buttons and neatly folded collar. All plaids and their shading are shades of teal.
+- `pajama` — Soft saturated teal pajama top with little golden yellow stars, long sleeves and an ivory piped collar.
+- `raincoat` — Shiny saturated teal raincoat with chunky charcoal buttons and an empty hood folded down behind the neck, clear below chin.
+- `dress` — A short ruffled sleeve dress bodice in saturated teal, with an ivory white round Peter Pan collar. Short sleeves above elbow; bare skin below.
+- `vest` — Buttoned saturated teal fitted vest over a plain white long-sleeved collared shirt, no bow tie. White sleeves, buttons and collar are fixed-color.
+- `basketball` — A sleeveless saturated teal basketball jersey with an ivory star on the high chest and simple white piping. Bare exposed shoulders and upper arms below the jersey armholes.
+- `firefighter` — Dark ochre yellow firefighter turnout jacket with wide yellow and gray reflective bands across chest and sleeves, no helmet.
+- `chef` — Plain white double-breasted chef coat with two rows of charcoal buttons and a small red tied neckerchief, no hat.
+- `pirate` — Open-front warm brown pirate frock coat over a burgundy and ivory horizontal striped shirt, with a plain dark belt and a brass clasp high enough to fit the portrait crop. No weapon or hat.
+- `princess` — A saturated teal princess dress bodice with puffy short sleeves, a small gold-and-pink jewel ornament on the high chest and a few subtle ivory glints. Bare skin below the short sleeves, no crown.
+
+> Preserve the exact bald head, ears, jaw, chin, neck, expression, horizontally centered pose, square canvas, and size and position of the full bust. Original warm hand drawn game ink and soft cel shading. Keep the avatar body extending through the very bottom edge with no hem visible. Match or slightly expand the original torso outline so this garment can be cut out and composited over the same child; keep the torso center, neck opening and framing. Sleeve anatomy should follow the original shoulders. For teal fabric use distinct cyan-teal hues even in highlights and shadows for pixel-based recoloring. No hands, brand, logo, lettering, extra accessory or backdrop. True transparent RGBA.
+
+### Katmanlar ve yeniden üretim
+
+- Baş ve bel hizaları ayrı referanslarla sabitlendi. Böylece yüz hizalamasındaki küçük farklar en alttaki kol çizgisini dışa açmıyor. Turkuaz kumaş piksel maskesiyle boyanıyor. Kar tanesi, yıldız, beyaz parçalar, taş ve fermuar/düğme ayrıntıları kendi renklerini koruyor. Ayakta kısa kollu parçalarda açık kol için ayrı ten maskesi var. İtfaiyeci ve korsan yakalarında renk seçimi yerine ImageGen’deki yaka hattı izlendi. Korsanın açık yakasındaki ten ayrı maskelendi.
+- Dükkan kartları aynı ImageGen çiziminden kırpıldı. Kucak ve avuç için `v2_kiyafet/uyarla.py`, temas için `temas_kolu/uyarla.py`, uzanma ve Elimde için ilgili `uret.py` kullanıldı. Kedi ve köpek kucağı ortak kucak gövdesini kendi hayvan katmanıyla kullanıyor.
+- Katalog fiyatları ana manifestte. Denetim listesi manifestten türetiliyor. `0020_kiyafet_partisi_2.sql` kabul edilen 11 kaydı içeriyor.
+
+Depo kökünden çalıştır:
+
+```sh
+OPENBLAS_NUM_THREADS=1 gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/kiyafet2_uret.py
+gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/onizle_kiyafet2.py
+```
+
+Her iki betik de kıyafet kısa adlarıyla seçili çalıştırılabilir. Önizleme açık ve koyu tende, boyanabilir parçalarda mavi, kırmızı ve yeşille 128 px örnekler içerir. Yağmurluk uzun dalgalı saçla, dört takım kendi şapkasıyla gösterilir.
+
+- Basketbol formasında ayakta omuz ve kollar ayrı ten maskesiyle doğru boyandı. Ancak kucakta ve Elimde’de kısa kollu poz tabanının kol dikişi iki uyarlama sonrasında da seçiliyordu. Bu yüzden formanın ham çizimi ve renkli kontrol örnekleri saklandı. Forma mağaza manifesti, poz manifestleri ve SQL dışında bırakıldı. Kontakt kâğıdının son kısmı bu 12. çizimin kontrollere giren son halini gösterir.
+- Önceden var olan 947 varlık dosyası SHA-256 ile bayt bayt doğrulandı. Mevcut manifest girdileri aynı değerleri koruyor. `held/poses.json` dahil poz manifestlerine yalnız yeni kıyafet girdileri eklendi.

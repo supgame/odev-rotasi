@@ -28,7 +28,7 @@ export function part(r: Raw | undefined, k: string | null, color?: string): Part
 
 type HatKind = 'top' | 'brim' | 'wrap'
 type HairMode = 'tuck' | 'puff' | 'cover'
-interface HatFit { kind: HatKind; top: number[]; place?: { scale?: number; dy?: number; dx?: number }; cut?: string }
+interface HatFit { kind: HatKind; top: number[]; place?: { scale?: number; dy?: number; dx?: number }; cut?: string; tuckedTop?: Record<string, number>; hairDy?: Record<string, number> }
 interface HairFit { brim: HairMode; wrap: HairMode; top: number[]; tuckedTop?: Record<string, number>; minSquash?: number; useUnderHat?: boolean }
 
 const PROFILE_STEP = 512 / 64
@@ -97,12 +97,14 @@ export function headParts({ hair: hairItem, hcol, hat, glasses: gl, skin, ear: e
   const hair = hairItem?.raw
   const hatFit = hat?.fit as HatFit | undefined
   const hairFit = hair?.fit as HairFit | undefined
+  const hairId = hairItem?.id ?? ''
   const kind = hatFit?.kind
   const mode: HairMode | undefined = !hat || !hatFit || !hairFit || kind === 'top' ? undefined : hairFit[kind === 'brim' ? 'brim' : 'wrap']
   // Şapkanın oturma çizgisinin üstünü sil: kesim maskesi şapkanın yerleşimiyle saç parçasının kaynak tuvaline konur.
   const cut = (p: Part | null, front = false): Part | null => {
     if (!p || mode !== 'tuck' || !hatFit?.cut) return p
-    const c: Cut = { src: hatFit.cut, ...hatFit.place, top: front ? hairFit?.tuckedTop?.[hatFit.cut] : undefined }
+    const top = hatFit.tuckedTop ? hatFit.tuckedTop[hairId] : hairFit?.tuckedTop?.[hatFit.cut]
+    const c: Cut = { src: hatFit.cut, ...hatFit.place, top: front ? top : undefined }
     if (p.dx) c.dx = (c.dx ?? 0) - p.dx
     return { ...p, cut: [c] }
   }
@@ -110,25 +112,26 @@ export function headParts({ hair: hairItem, hcol, hat, glasses: gl, skin, ear: e
   const squashed = (p: Part | null): Part | null =>
     p && squash < 1 ? { ...p, scaleY: squash, dy: (SQUASH_ANCHOR - 256) * (1 - squash) } : p
 
-  const useUnderHat = mode === 'tuck' && hairFit?.useUnderHat
+  const useUnderHat = mode === 'tuck' && hairFit?.useUnderHat && !hatFit?.tuckedTop
   const hairPart = (key: string) => (useUnderHat ? part(hair, key + 'UnderHat', hcol) : null) ?? part(hair, key, hcol)
   const back = hairPart('back')
   const backHair = [
     ...P(squashed(cut(back && backDx ? { ...back, dx: backDx } : back))),
     ...P(squashed(cut(hairPart('fill')))), // yüzün arkasındaki saç (dar yüzde boşluk kalmasın)
   ]
-  const hairId = hairItem?.id ?? ''
   const ear = earArt && !COVERED_EARS.has(hairId) ? { src: earArt.layer, mask: earArt.mask, ref: earArt.ref, color: skin } : null
   const earBehind = hairId === PARTLY_COVERED_EARS
   const glasses = part(gl, null, gl?.color)
   const headwear = part(hat, null, hat?.color)
+  const hairDy = hatFit?.hairDy?.[hairId]
+  const hatPlace = hairDy === undefined ? hatFit?.place : { ...hatFit?.place, dy: (hatFit?.place?.dy ?? 0) + hairDy }
   const front = [
     ...P(earBehind ? ear : null),
     ...P(squashed(cut(hairPart('front'), true))),
     // Short styles expose the ears in front of the hair; covered styles omit
     // them so the original extraction cannot punch holes through the locks.
     ...P(earBehind ? null : ear),
-    ...P(headwear && placed(headwear, hatFit?.place)),
+    ...P(headwear && placed(headwear, hatPlace)),
     ...P(glasses && { ...glasses, scale: 0.92, dy: -4 }),
   ]
   return { back: backHair, front }

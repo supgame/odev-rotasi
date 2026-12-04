@@ -112,5 +112,96 @@
     "frontSkinMask": "held/winter_coat-skin-mask.webp",
     "clothMask": "held/winter_coat-cloth-mask.webp",
     "clothRef": 64.9358
+  },
+  "clothes_knit_sweater": {
+    "skinRef": 184,
+    "body": "held/knit_sweater-body.webp",
+    "skinMask": "held/knit_sweater-skin-mask.webp",
+    "front": "held/knit_sweater-front.webp",
+    "frontSkinMask": "held/knit_sweater-skin-mask.webp",
+    "clothMask": "held/knit_sweater-cloth-mask.webp",
+    "clothRef": 76.209
+  },
+  "clothes_denim_jacket": {
+    "skinRef": 184,
+    "body": "held/denim_jacket-body.webp",
+    "skinMask": "held/denim_jacket-skin-mask.webp",
+    "front": "held/denim_jacket-front.webp",
+    "frontSkinMask": "held/denim_jacket-skin-mask.webp"
+  },
+  "clothes_raincoat": {
+    "skinRef": 184,
+    "body": "held/raincoat-body.webp",
+    "skinMask": "held/raincoat-skin-mask.webp",
+    "front": "held/raincoat-front.webp",
+    "frontSkinMask": "held/raincoat-skin-mask.webp",
+    "clothMask": "held/raincoat-cloth-mask.webp",
+    "clothRef": 101.2874
+  },
+  "clothes_dress": {
+    "skinRef": 184,
+    "body": "held/dress-body.webp",
+    "skinMask": "held/dress-skin-mask.webp",
+    "front": "held/dress-front.webp",
+    "frontSkinMask": "held/dress-skin-mask.webp",
+    "clothMask": "held/dress-cloth-mask.webp",
+    "clothRef": 78.0926
+  },
+  "clothes_vest": {
+    "skinRef": 184,
+    "body": "held/vest-body.webp",
+    "skinMask": "held/vest-skin-mask.webp",
+    "front": "held/vest-front.webp",
+    "frontSkinMask": "held/vest-skin-mask.webp",
+    "clothMask": "held/vest-cloth-mask.webp",
+    "clothRef": 80.722
+  },
+  "clothes_plaid_shirt": {
+    "skinRef": 184,
+    "body": "held/plaid_shirt-body.webp",
+    "skinMask": "held/plaid_shirt-skin-mask.webp",
+    "front": "held/plaid_shirt-front.webp",
+    "frontSkinMask": "held/plaid_shirt-skin-mask.webp",
+    "clothMask": "held/plaid_shirt-cloth-mask.webp",
+    "clothRef": 76.5631
+  },
+  "clothes_chef": {
+    "skinRef": 184,
+    "body": "held/chef-body.webp",
+    "skinMask": "held/chef-skin-mask.webp",
+    "front": "held/chef-front.webp",
+    "frontSkinMask": "held/chef-skin-mask.webp"
+  },
+  "clothes_pirate": {
+    "skinRef": 184,
+    "body": "held/pirate-body.webp",
+    "skinMask": "held/pirate-skin-mask.webp",
+    "front": "held/pirate-front.webp",
+    "frontSkinMask": "held/pirate-skin-mask.webp"
+  },
+  "clothes_pajama": {
+    "skinRef": 184,
+    "body": "held/pajama-body.webp",
+    "skinMask": "held/pajama-skin-mask.webp",
+    "front": "held/pajama-front.webp",
+    "frontSkinMask": "held/pajama-skin-mask.webp",
+    "clothMask": "held/pajama-cloth-mask.webp",
+    "clothRef": 81.8755
+  },
+  "clothes_princess": {
+    "skinRef": 184,
+    "body": "held/princess-body.webp",
+    "skinMask": "held/princess-skin-mask.webp",
+    "front": "held/princess-front.webp",
+    "frontSkinMask": "held/princess-skin-mask.webp",
+    "clothMask": "held/princess-cloth-mask.webp",
+    "clothRef": 80.2445
+  },
+  "clothes_firefighter": {
+    "skinRef": 184,
+    "body": "held/firefighter-body.webp",
+    "skinMask": "held/firefighter-skin-mask.webp",
+    "front": "held/firefighter-front.webp",
+    "frontSkinMask": "held/firefighter-skin-mask.webp"
   }
 }

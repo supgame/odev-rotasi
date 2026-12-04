@@ -75,6 +75,17 @@ GARMENTS = {
     'clothes_doctor': dict(src='doctor', base='hoodie', kind='full'),
     'clothes_dinosaur': dict(src='dinosaur', base='hoodie', kind='full'),
     'clothes_winter_coat': dict(src='winter_coat', base='hoodie', kind='full', slices=True),
+    'clothes_knit_sweater': dict(src='knit_sweater', base='hoodie', kind='full', fit_stride=4, preserve_shoulder=True),
+    'clothes_denim_jacket': dict(src='denim_jacket', base='hoodie', kind='full', fit_stride=4, preserve_shoulder=True),
+    'clothes_plaid_shirt': dict(src='plaid_shirt', base='tshirt', kind='full', fit_stride=4, donor='plaid_shirt_fabric'),
+    'clothes_pajama': dict(src='pajama', base='hoodie', kind='full', fit_stride=4, preserve_shoulder=True),
+    'clothes_raincoat': dict(src='raincoat', base='hoodie', kind='full', fit_stride=4, preserve_shoulder=True),
+    'clothes_dress': dict(src='dress', base='tshirt', kind='full', fit_stride=4, donor='dress_fabric'),
+    'clothes_vest': dict(src='vest', base='hoodie', kind='full', fit_stride=4, preserve_shoulder=True),
+    'clothes_firefighter': dict(src='firefighter', base='hoodie', kind='full', fit_stride=4, preserve_shoulder=True),
+    'clothes_chef': dict(src='chef', base='hoodie', kind='full', fit_stride=4, preserve_shoulder=True),
+    'clothes_pirate': dict(src='pirate', base='hoodie', kind='full', fit_stride=4, preserve_shoulder=True, donor='pirate_fabric'),
+    'clothes_princess': dict(src='princess', base='tshirt', kind='full', fit_stride=4, donor='princess_fabric'),
 }
 
 
@@ -170,15 +181,18 @@ def extend_down(img: np.ndarray, extra=160) -> np.ndarray:
     return out
 
 
-def fit_affine(gal: np.ndarray, target: np.ndarray, ylim: int):
+def fit_affine(gal: np.ndarray, target: np.ndarray, ylim: int, stride=1):
     """Ayaktaki alfa -> poz kumaşı (ters eşleme): kaynak = (hedef - 256 - t) / s + 256."""
     g = blur(gal / 255, 1.5)
     t = blur(target.astype(np.float32), 1.5)
-    region = YY < ylim
+    y = YY[::stride, ::stride]
+    x = XX[::stride, ::stride]
+    t = t[::stride, ::stride]
+    region = y < ylim
 
     def cost(p):
         s, r, tx, ty = p
-        w = ndi.map_coordinates(g, [(YY - 256 - ty) / (s * r) + 256, (XX - 256 - tx) / s + 256], order=1)
+        w = ndi.map_coordinates(g, [(y - 256 - ty) / (s * r) + 256, (x - 256 - tx) / s + 256], order=1)
         inter = (np.minimum(w, t) * region).sum()
         uni = (np.maximum(w, t) * region).sum()
         return -inter / uni + 4 * max(0, abs(np.log(r)) - .08)
@@ -225,8 +239,8 @@ def row_stretch(src_aff: np.ndarray, target: np.ndarray, y0: int, y1: int):
     return a, b
 
 
-def warp_map(g_alpha: np.ndarray, target: np.ndarray, band):
-    (sx, sy, tx, ty), iou = fit_affine(g_alpha, target, band[1])
+def warp_map(g_alpha: np.ndarray, target: np.ndarray, band, stride=1):
+    (sx, sy, tx, ty), iou = fit_affine(g_alpha, target, band[1], stride)
     ax = (XX - 256 - tx) / sx + 256
     ay = (YY - 256 - ty) / sy + 256
     aff_alpha = ndi.map_coordinates(g_alpha, [ay, ax], order=1) > 128
@@ -356,12 +370,13 @@ def build(pose: str, gid: str, cfg: dict, base_entry: dict):
     arm = polygon(pc['arm'][base]) if base in pc['arm'] else np.zeros((512, 512), bool)
     armS = blur(arm.astype(np.float32), 2.5)
 
-    g = load(AV / f'clothes/{cfg["src"]}.webp')
+    donor = cfg.get('donor', cfg['src'])
+    g = load(AV / f'clothes/{donor}.webp')
     mpath = AV / f'clothes/{cfg["src"]}_mask.webp'
     gm = load(mpath, 'L') / 255 if mpath.exists() else np.zeros((512, 512), np.float32)
     aB = body[..., 3] / 255
     target = (aB > .5) & (skinB < 128) & ~arm
-    mx, my, scale, fit = warp_map(g[..., 3], target, band)
+    mx, my, scale, fit = warp_map(g[..., 3], target, band, cfg.get('fit_stride', 1))
     print(f'  {pose}/{cfg["src"]}: ölçek {fit[0]:.3f}x{fit[1]:.3f} kayma {fit[2]:.1f},{fit[3]:.1f} IoU {fit[4]:.3f}')
     if cfg['kind'] == 'pattern' or cfg.get('slices'):
         gx, gmx = extend_down(g), extend_down(gm)
@@ -559,6 +574,8 @@ def main(only: list[str]):
         for gid, cfg in GARMENTS.items():
             if names and gid not in names and cfg['src'] not in names:
                 continue
+            if not (AV / f"clothes/{cfg['src']}.webp").is_file() and not names:
+                continue
             base_entry = tpl['garments'][f"clothes_{cfg['base']}"]
             body, front, skin, cloth = build(pose, gid, cfg, base_entry)
             stem = f"{pose}-{cfg['src'].replace('_', '-')}"
@@ -590,7 +607,7 @@ def main(only: list[str]):
                     entry['reaction'] = base_entry['reaction']
                 if 'reaction' in old:
                     entry['reaction'] = old['reaction']
-                tpl['garments'][gid] = entry
+            tpl['garments'][gid] = entry
             preview(entry, DEBUG / f'{stem}.png', skin_color=(120, 72, 45))
             if garment_ref(gid):
                 preview(entry, DEBUG / f'{stem}-kirmizi.png', (200, 50, 50), (120, 72, 45))

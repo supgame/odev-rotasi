@@ -25,8 +25,19 @@ GARMENTS = {
     'doctor': (347, 350, 507, 507, 354),
     'dinosaur': (346, 349, 507, 507, 353),
     'winter_coat': (351, 350, 508, 508, 355),
+    'knit_sweater': (350, 351, 508, 508, 357),
+    'denim_jacket': (350, 348, 508, 508, 352),
+    'plaid_shirt': (346, 359, 481, 470, 360),
+    'pajama': (346, 359, 507, 507, 361),
+    'raincoat': (346, 349, 507, 507, 353),
+    'dress': (346, 359, 481, 470, 360),
+    'vest': (347, 350, 507, 507, 354),
+    'firefighter': (351, 350, 508, 508, 355),
+    'chef': (347, 350, 507, 507, 354),
+    'pirate': (350, 348, 508, 508, 352),
+    'princess': (346, 359, 481, 470, 360),
 }
-SHORT = {'tshirt', 'overalls', 'striped_tee', 'football'}
+SHORT = {'tshirt', 'overalls', 'striped_tee', 'football', 'plaid_shirt', 'dress', 'princess'}
 # El kaynağında manşetin geçtiği enine kesit. Pet ve el aynı dönüşümü kullanır.
 WRISTS = {
     'cat': (((108, 298), (139, 351)), ((61, 308), (85, 373))),
@@ -79,7 +90,7 @@ def is_cape(red, green, blue):
     return red > green * 1.45 and red > blue * 1.15
 
 
-def sleeve_art(src, dye, key, wrist):
+def sleeve_art(src, dye, key, wrist, skin=None):
     inner_start, inner_end, end_i, end_o, seam = GARMENTS[key]
     short = key in SHORT
     # Yüksek uç omuz başında, alçak uç koltuk altında. Bilekte çizimin
@@ -110,10 +121,12 @@ def sleeve_art(src, dye, key, wrist):
 
     result = Image.new('RGBA', src.size)
     mask = Image.new('L', src.size)
+    sleeve_skin = Image.new('L', src.size) if skin else None
     px, mp = result.load(), mask.load()
     # Örnekleme premultiplied; şeffaf kaynak kenarı siyah saçak bırakmaz.
     cloth = src.convert('RGBa').load()
     md = dye.convert('RGB').load() if dye else None
+    ms = skin.convert('RGB').load() if skin else None
     x_values, y_values = zip(root_top, root_bottom, end_top, end_bottom)
     for y in range(int(min(y_values)) - 12, int(max(y_values)) + 13):
         for x in range(int(min(x_values)) - 7, int(max(x_values)) + 7):
@@ -154,7 +167,9 @@ def sleeve_art(src, dye, key, wrist):
                         round(alpha * opacity))
             if md:
                 mp[x, y] = round(bilinear(md, fx, fy)[0])
-    return result, mask
+            if ms:
+                sleeve_skin.putpixel((x, y), round(bilinear(ms, fx, fy)[0]))
+    return result, mask, sleeve_skin
 
 
 def standing_torso(src, key):
@@ -181,44 +196,61 @@ def save(im, name):
     return f'pose/contact/{name}'
 
 
-def main():
+def main(selected=None):
+    """Package contact sleeves. With selected, only those new garment stems are written."""
     OUT.mkdir(parents=True, exist_ok=True)
     manifest = json.loads((AV / 'manifest.json').read_text())
     placement = json.loads((AV / 'pose/hero/placement.json').read_text())
     clothes = manifest['slots']['clothes']['items']
-    assert {Path(item['layer']).stem for item in clothes} == GARMENTS.keys()
-    results = {}
+    available = {Path(item['layer']).stem for item in clothes}
+    full = selected is None
+    selected = available if full else set(selected)
+    missing = selected - available
+    if missing:
+        raise ValueError(f'Kıyafet manifestinde bulunamadı: {sorted(missing)}')
+    if not selected <= GARMENTS.keys():
+        raise ValueError(f'Kol ayarı eksik: {sorted(selected - GARMENTS.keys())}')
+    manifest_path = OUT / 'manifest.json'
+    existing = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    results = {} if full else existing.get('garments', {})
     for item in clothes:
         path = item['layer']
         key = Path(path).stem
+        if key not in selected:
+            continue
         source = Image.open(AV / path).convert('RGBA')
         dye = Image.open(AV / item['mask']).convert('L') if item.get('mask') else None
+        skin = Image.open(AV / item['skinMask']).convert('L') if item.get('skinMask') else None
         torso = standing_torso(source.copy(), key)
         torso_path = save(torso, f'{key}-torso.webp')
         results[path] = {'torso': torso_path, 'animals': {}}
         for pet, (long_wrist, short_wrist) in WRISTS.items():
             pos = placement[f'{pet}-side']
             wrist = short_wrist if key in SHORT else long_wrist
-            arm, mask = sleeve_art(source, dye, key, [kid_point(p, pos) for p in wrist])
+            arm, mask, sleeve_skin = sleeve_art(source, dye, key, [kid_point(p, pos) for p in wrist], skin)
             stem = f'{pet}-{key}'
             parts = {'sleeve': save(arm, f'{stem}-sleeve.webp')}
             if dye:
                 parts['mask'] = save(mask, f'{stem}-mask.webp')
+            if sleeve_skin and sleeve_skin.getbbox():
+                parts['skinMask'] = save(sleeve_skin, f'{stem}-skin-mask.webp')
+                parts['skinRef'] = item['skinRef']
             results[path]['animals'][pos['pet']] = parts
-    hands = {}
-    for pet, wrists in WRISTS.items():
-        pos = placement[f'{pet}-side']
-        hands[pos['pet']] = {}
-        for kind, wrist in zip(('long', 'short'), wrists):
-            hand = Image.open(AV / pos['hand']).convert('RGBA')
-            hands[pos['pet']][kind] = save(trim_hand(hand, wrist), f'{pet}-{kind}-hand.webp')
-    (OUT / 'manifest.json').write_text(json.dumps({
-        'xShift': X_SHIFT,
-        'kidBox': KID_BOX,
-        'short': [item['layer'] for item in clothes if Path(item['layer']).stem in SHORT],
-        'hands': hands,
-        'garments': results,
-    }, indent=2) + '\n')
+    if full or not existing:
+        hands = {}
+        for pet, wrists in WRISTS.items():
+            pos = placement[f'{pet}-side']
+            hands[pos['pet']] = {}
+            for kind, wrist in zip(('long', 'short'), wrists):
+                hand = Image.open(AV / pos['hand']).convert('RGBA')
+                hands[pos['pet']][kind] = save(trim_hand(hand, wrist), f'{pet}-{kind}-hand.webp')
+        existing = {'xShift': X_SHIFT, 'kidBox': KID_BOX, 'hands': hands, 'garments': {}}
+    paths = existing.get('short', []) + [
+        item['layer'] for item in clothes if Path(item['layer']).stem in SHORT
+    ]
+    existing['short'] = list(dict.fromkeys(paths))
+    existing['garments'] = results
+    manifest_path.write_text(json.dumps(existing, indent=2) + '\n')
 
 
 if __name__ == '__main__':

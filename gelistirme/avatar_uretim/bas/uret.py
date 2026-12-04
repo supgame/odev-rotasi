@@ -40,6 +40,20 @@ SAPKA = {
     'pilot': dict(kind='wrap', flaps=True),
     'crown': dict(kind='top', place=dict(scale=0.85, dy=-24)),
 }
+SAPKA2 = {
+    'beret': dict(kind='wrap', scarf_dy=-7),
+    'straw': dict(kind='brim', scarf_dy=-6),
+    'bow_band': dict(kind='top'),
+    'flower_crown': dict(kind='top'),
+    'party': dict(kind='top', perch=True),
+    'chef': dict(kind='wrap'),
+    'fire': dict(kind='brim'),
+    'grad': dict(kind='wrap', flaps=True, scarf_dy=-4),
+    'viking': dict(kind='wrap'),
+    'bunny': dict(kind='wrap', scarf_dy=-6),
+    'bike': dict(kind='wrap', flaps=True),
+    'sailor': dict(kind='wrap'),
+}
 HANG = 26        # oturma çizgisi, şapkanın orta alt kenarından en fazla bu kadar aşağı iner
 OVERLAP = 3      # saç, şapka kenarının bu kadar altına (içine) kadar silinir; kenarda boşluk kalmaz
 SLOPE = 1.25     # şapka genişliğinin dışında oturma çizgisi dışa doğru bu eğimle iner (basamak yerine yumuşak omuz)
@@ -191,15 +205,23 @@ def fill_fit(hair, reach):
     return f'hair/{hair}_fill_fit.webp', f'hair/{hair}_fill_fit_mask.webp'
 
 
-def hat_fits():
+def hat_fits(specs):
     hats = {}
     cuts = {}
-    for name, spec in SAPKA.items():
+    for name, spec in specs.items():
         layer = f'hat/{name}.webp'
         a = alpha(layer)
         fit = {'kind': spec['kind'], 'top': profile(a)}
         if spec.get('place'):
             fit['place'] = spec['place']
+        if 'scarf_dy' in spec:
+            # The crown sits higher over the scarf while its fabric stays intact.
+            fit['hairDy'] = {'hair_headscarf': spec['scarf_dy']}
+        if spec.get('perch'):
+            # The cone is aligned to the head at the center of its base.
+            x = int(np.median(np.where(a > 0.5)[1]))
+            base = int(np.where(a[:, x] > 0.5)[0][-1])
+            fit['perch'] = {'x': x, 'y': base}
         if spec['kind'] != 'top':
             im = cut_mask(a, spec.get('flaps', False))
             save_alpha(im, f'hat/{name}_cut.webp')
@@ -209,23 +231,57 @@ def hat_fits():
     return hats, cuts
 
 
+def sapka2_fits(man):
+    slots = man['slots']
+    layers = {it['layer'] for it in slots['hat']['items']}
+    hats, cuts = hat_fits({name: spec for name, spec in SAPKA2.items() if f'hat/{name}.webp' in layers})
+    front = {}
+    for hair in slots['hair']['items']:
+        front[hair['id']] = alpha(hair['layers']['front'])
+    for fit in hats.values():
+        if 'cut' in fit:
+            fit['tuckedTop'] = {
+                hair['id']: visible_top(front[hair['id']], cuts[fit['cut']], fit.get('place', {}))
+                for hair in slots['hair']['items'] if hair['fit'][fit['kind']] == 'tuck'
+            }
+        if 'perch' in fit:
+            perch = fit.pop('perch')
+            x, y = perch['x'], perch['y']
+            fit['hairDy'] = {}
+            for hair_id, a in front.items():
+                area = a[:, x - 8:x + 9] > 0.5
+                cols = area[:, area.any(axis=0)]
+                if cols.shape[1]:
+                    contact = int(np.median(np.argmax(cols, axis=0)))
+                    fit['hairDy'][hair_id] = max(0, contact + 9 - y)
+    for it in slots['hat']['items']:
+        if it['layer'] in hats:
+            it['fit'] = hats[it['layer']]
+    return hats
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--sac2', action='store_true', help='Yalnız ikinci saç partisinin oturuşunu ölç')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--sac2', action='store_true', help='Yalnız ikinci saç partisinin oturuşunu ölç')
+    group.add_argument('--sapka2', action='store_true', help='Yalnız ikinci şapka partisinin oturuşunu ölç')
     args = parser.parse_args()
     man = json.loads((AV / 'manifest.json').read_text())
-    if args.sac2:
+    if args.sapka2:
+        hats = sapka2_fits(man)
+    elif args.sac2:
         hats = {it['layer']: it['fit'] for it in man['slots']['hat']['items']}
         cuts = {}
         for fit in hats.values():
-            if 'cut' in fit:
+            if 'cut' in fit and 'tuckedTop' not in fit:
                 with Image.open(AV / fit['cut']) as im:
                     cuts[fit['cut']] = im.getchannel('A')
     else:
-        hats, cuts = hat_fits()
+        hats, cuts = hat_fits(SAPKA)
         for it in man['slots']['hat']['items']:
-            it['fit'] = hats[it['layer']]
-    for it in man['slots']['hair']['items']:
+            if it['layer'] in hats:
+                it['fit'] = hats[it['layer']]
+    for it in [] if args.sapka2 else man['slots']['hair']['items']:
         name = it['id'][len('hair_'):]
         spec = SAC[name]
         if args.sac2 and not spec.get('under_hat'):
@@ -240,7 +296,7 @@ def main():
             fit['minSquash'] = spec['min_squash']
         tucked = {
             hat['cut']: visible_top(tucked_front, cuts[hat['cut']], hat.get('place', {}))
-            for hat in hats.values() if 'cut' in hat and spec.get(hat['kind']) == 'tuck'
+            for hat in hats.values() if hat.get('cut') in cuts and spec.get(hat['kind']) == 'tuck'
         }
         if tucked:
             fit['tuckedTop'] = tucked
@@ -251,6 +307,8 @@ def main():
                 it['mask'][k] = mask
                 it['ref'][k] = it['ref']['front']
         it['fit'] = fit
+    if not args.sapka2:
+        hats.update(sapka2_fits(man))
     text = json.dumps(man, ensure_ascii=False, indent=2)
     # Tepe profilleri tek satırda kalsın.
     text = re.sub(r'"top": \[\s+([\d,\s]+?)\s+\]', lambda m: '"top": [' + re.sub(r'\s+', ' ', m.group(1)) + ']', text)

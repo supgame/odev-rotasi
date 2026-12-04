@@ -222,7 +222,8 @@ def common_hat_cut():
     """Area covered by every brim/wrap cut, in the master canvas coordinates."""
     manifest = json.loads((PUBLIC / "manifest.json").read_text())
     fits = {item["fit"]["cut"]: item["fit"].get("place", {})
-            for item in manifest["slots"]["hat"]["items"] if "cut" in item["fit"]}
+            for item in manifest["slots"]["hat"]["items"]
+            if "cut" in item["fit"] and "tuckedTop" not in item["fit"]}
     common = np.full((1024, 1024), 255, dtype=np.uint8)
     for path, place in fits.items():
         scale = place.get("scale", 1)

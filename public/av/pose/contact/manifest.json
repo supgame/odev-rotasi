@@ -9,7 +9,10 @@
     "clothes/tshirt.webp",
     "clothes/overalls.webp",
     "clothes/striped_tee.webp",
-    "clothes/football.webp"
+    "clothes/football.webp",
+    "clothes/dress.webp",
+    "clothes/plaid_shirt.webp",
+    "clothes/princess.webp"
   ],
   "hands": {
     "pose/hero/cat-side-pet.webp": {
@@ -243,6 +246,193 @@
         "pose/hero/rabbit-side-pet.webp": {
           "sleeve": "pose/contact/rabbit-winter_coat-sleeve.webp",
           "mask": "pose/contact/rabbit-winter_coat-mask.webp"
+        }
+      }
+    },
+    "clothes/knit_sweater.webp": {
+      "torso": "pose/contact/knit_sweater-torso.webp",
+      "animals": {
+        "pose/hero/cat-side-pet.webp": {
+          "sleeve": "pose/contact/cat-knit_sweater-sleeve.webp",
+          "mask": "pose/contact/cat-knit_sweater-mask.webp"
+        },
+        "pose/hero/dog-side-pet.webp": {
+          "sleeve": "pose/contact/dog-knit_sweater-sleeve.webp",
+          "mask": "pose/contact/dog-knit_sweater-mask.webp"
+        },
+        "pose/hero/rabbit-side-pet.webp": {
+          "sleeve": "pose/contact/rabbit-knit_sweater-sleeve.webp",
+          "mask": "pose/contact/rabbit-knit_sweater-mask.webp"
+        }
+      }
+    },
+    "clothes/denim_jacket.webp": {
+      "torso": "pose/contact/denim_jacket-torso.webp",
+      "animals": {
+        "pose/hero/cat-side-pet.webp": {
+          "sleeve": "pose/contact/cat-denim_jacket-sleeve.webp"
+        },
+        "pose/hero/dog-side-pet.webp": {
+          "sleeve": "pose/contact/dog-denim_jacket-sleeve.webp"
+        },
+        "pose/hero/rabbit-side-pet.webp": {
+          "sleeve": "pose/contact/rabbit-denim_jacket-sleeve.webp"
+        }
+      }
+    },
+    "clothes/raincoat.webp": {
+      "torso": "pose/contact/raincoat-torso.webp",
+      "animals": {
+        "pose/hero/cat-side-pet.webp": {
+          "sleeve": "pose/contact/cat-raincoat-sleeve.webp",
+          "mask": "pose/contact/cat-raincoat-mask.webp"
+        },
+        "pose/hero/dog-side-pet.webp": {
+          "sleeve": "pose/contact/dog-raincoat-sleeve.webp",
+          "mask": "pose/contact/dog-raincoat-mask.webp"
+        },
+        "pose/hero/rabbit-side-pet.webp": {
+          "sleeve": "pose/contact/rabbit-raincoat-sleeve.webp",
+          "mask": "pose/contact/rabbit-raincoat-mask.webp"
+        }
+      }
+    },
+    "clothes/dress.webp": {
+      "torso": "pose/contact/dress-torso.webp",
+      "animals": {
+        "pose/hero/cat-side-pet.webp": {
+          "sleeve": "pose/contact/cat-dress-sleeve.webp",
+          "mask": "pose/contact/cat-dress-mask.webp",
+          "skinMask": "pose/contact/cat-dress-skin-mask.webp",
+          "skinRef": 157.3067
+        },
+        "pose/hero/dog-side-pet.webp": {
+          "sleeve": "pose/contact/dog-dress-sleeve.webp",
+          "mask": "pose/contact/dog-dress-mask.webp",
+          "skinMask": "pose/contact/dog-dress-skin-mask.webp",
+          "skinRef": 157.3067
+        },
+        "pose/hero/rabbit-side-pet.webp": {
+          "sleeve": "pose/contact/rabbit-dress-sleeve.webp",
+          "mask": "pose/contact/rabbit-dress-mask.webp",
+          "skinMask": "pose/contact/rabbit-dress-skin-mask.webp",
+          "skinRef": 157.3067
+        }
+      }
+    },
+    "clothes/vest.webp": {
+      "torso": "pose/contact/vest-torso.webp",
+      "animals": {
+        "pose/hero/cat-side-pet.webp": {
+          "sleeve": "pose/contact/cat-vest-sleeve.webp",
+          "mask": "pose/contact/cat-vest-mask.webp"
+        },
+        "pose/hero/dog-side-pet.webp": {
+          "sleeve": "pose/contact/dog-vest-sleeve.webp",
+          "mask": "pose/contact/dog-vest-mask.webp"
+        },
+        "pose/hero/rabbit-side-pet.webp": {
+          "sleeve": "pose/contact/rabbit-vest-sleeve.webp",
+          "mask": "pose/contact/rabbit-vest-mask.webp"
+        }
+      }
+    },
+    "clothes/plaid_shirt.webp": {
+      "torso": "pose/contact/plaid_shirt-torso.webp",
+      "animals": {
+        "pose/hero/cat-side-pet.webp": {
+          "sleeve": "pose/contact/cat-plaid_shirt-sleeve.webp",
+          "mask": "pose/contact/cat-plaid_shirt-mask.webp"
+        },
+        "pose/hero/dog-side-pet.webp": {
+          "sleeve": "pose/contact/dog-plaid_shirt-sleeve.webp",
+          "mask": "pose/contact/dog-plaid_shirt-mask.webp"
+        },
+        "pose/hero/rabbit-side-pet.webp": {
+          "sleeve": "pose/contact/rabbit-plaid_shirt-sleeve.webp",
+          "mask": "pose/contact/rabbit-plaid_shirt-mask.webp"
+        }
+      }
+    },
+    "clothes/chef.webp": {
+      "torso": "pose/contact/chef-torso.webp",
+      "animals": {
+        "pose/hero/cat-side-pet.webp": {
+          "sleeve": "pose/contact/cat-chef-sleeve.webp"
+        },
+        "pose/hero/dog-side-pet.webp": {
+          "sleeve": "pose/contact/dog-chef-sleeve.webp"
+        },
+        "pose/hero/rabbit-side-pet.webp": {
+          "sleeve": "pose/contact/rabbit-chef-sleeve.webp"
+        }
+      }
+    },
+    "clothes/pirate.webp": {
+      "torso": "pose/contact/pirate-torso.webp",
+      "animals": {
+        "pose/hero/cat-side-pet.webp": {
+          "sleeve": "pose/contact/cat-pirate-sleeve.webp"
+        },
+        "pose/hero/dog-side-pet.webp": {
+          "sleeve": "pose/contact/dog-pirate-sleeve.webp"
+        },
+        "pose/hero/rabbit-side-pet.webp": {
+          "sleeve": "pose/contact/rabbit-pirate-sleeve.webp"
+        }
+      }
+    },
+    "clothes/pajama.webp": {
+      "torso": "pose/contact/pajama-torso.webp",
+      "animals": {
+        "pose/hero/cat-side-pet.webp": {
+          "sleeve": "pose/contact/cat-pajama-sleeve.webp",
+          "mask": "pose/contact/cat-pajama-mask.webp"
+        },
+        "pose/hero/dog-side-pet.webp": {
+          "sleeve": "pose/contact/dog-pajama-sleeve.webp",
+          "mask": "pose/contact/dog-pajama-mask.webp"
+        },
+        "pose/hero/rabbit-side-pet.webp": {
+          "sleeve": "pose/contact/rabbit-pajama-sleeve.webp",
+          "mask": "pose/contact/rabbit-pajama-mask.webp"
+        }
+      }
+    },
+    "clothes/princess.webp": {
+      "torso": "pose/contact/princess-torso.webp",
+      "animals": {
+        "pose/hero/cat-side-pet.webp": {
+          "sleeve": "pose/contact/cat-princess-sleeve.webp",
+          "mask": "pose/contact/cat-princess-mask.webp",
+          "skinMask": "pose/contact/cat-princess-skin-mask.webp",
+          "skinRef": 154.9161
+        },
+        "pose/hero/dog-side-pet.webp": {
+          "sleeve": "pose/contact/dog-princess-sleeve.webp",
+          "mask": "pose/contact/dog-princess-mask.webp",
+          "skinMask": "pose/contact/dog-princess-skin-mask.webp",
+          "skinRef": 154.9161
+        },
+        "pose/hero/rabbit-side-pet.webp": {
+          "sleeve": "pose/contact/rabbit-princess-sleeve.webp",
+          "mask": "pose/contact/rabbit-princess-mask.webp",
+          "skinMask": "pose/contact/rabbit-princess-skin-mask.webp",
+          "skinRef": 154.9161
+        }
+      }
+    },
+    "clothes/firefighter.webp": {
+      "torso": "pose/contact/firefighter-torso.webp",
+      "animals": {
+        "pose/hero/cat-side-pet.webp": {
+          "sleeve": "pose/contact/cat-firefighter-sleeve.webp"
+        },
+        "pose/hero/dog-side-pet.webp": {
+          "sleeve": "pose/contact/dog-firefighter-sleeve.webp"
+        },
+        "pose/hero/rabbit-side-pet.webp": {
+          "sleeve": "pose/contact/rabbit-firefighter-sleeve.webp"
         }
       }
     }

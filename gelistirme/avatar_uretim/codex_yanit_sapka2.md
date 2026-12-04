@@ -1,0 +1,5 @@
+Yerleşik `image_gen` ile 12 yeni şapka çizdim ve renk varyantlarıyla birlikte dükkân kataloğuna 25 eşya ekledim.
+
+[Kontakt kâğıdında](/home/Edrow/ChatGPT/odev-rotasi/gelistirme/avatar_uretim/kaynak/onizleme_sapka2.png) 384 saç, ten ve yüz birleşimini ve tüm renk seçeneklerini inceledim. Kucak, uzanma ve Elimde pozlarında şapkanın yüzle aynı dönüşümü aldığını doğruladım. Önceki 30 şapka ile 23 saçın çıktıları bayt düzeyinde aynı kaldı.
+
+`npm run build` geçti. `npm run lint` sıfır hata verdi ve mevcut 25 uyarı aynı kaldı. [SQL geçişi](/home/Edrow/ChatGPT/odev-rotasi/supabase/migrations/0019_sapka_partisi_2.sql) hazır ve veritabanına uygulanmadı. İstemleri ve üretim sırasını [NOTLAR.md](/home/Edrow/ChatGPT/odev-rotasi/gelistirme/avatar_uretim/NOTLAR.md) dosyasına ekledim ve `sapka2.bitti` işaretini oluşturdum.

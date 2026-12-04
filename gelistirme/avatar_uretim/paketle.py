@@ -234,41 +234,53 @@ def package_phase1(manifest: dict) -> None:
         manifest["notes"] = "\n".join(part for part in (notes, phase_note) if part)
 
 
+def accessory_items(slot, accessories, colors, variant_name):
+    source = SOURCE / slot
+    for stem, _, _, variants in accessories:
+        for suffix in ("", "_mask") if variants else ("",):
+            path = source / f"{stem}{suffix}.png"
+            if not path.is_file():
+                raise FileNotFoundError(path)
+
+    items = []
+    for stem, name, price, variants in accessories:
+        layer = _rgba_at_512(source / f"{stem}.png")
+        mask = None
+        if variants:
+            mask = _mask_at_512(source / f"{stem}_mask.png")
+            layer = _gray_in_mask(layer, mask)
+        path, mask_path, ref = _save_layer(f"{slot}/{stem}.webp", layer, mask)
+        item = {"id": f"{slot}_{stem}", "name": name, "price": price, "layer": path}
+        if slot == "hat":
+            item["back"] = None
+        if not variants:
+            items.append(item)
+        for color_id in variants:
+            items.append({**item, "id": f"{item['id']}_{color_id}",
+                          "name": variant_name(stem, name, color_id), "mask": mask_path,
+                          "ref": ref, "color": colors[color_id][1]})
+    return items
+
+
 def package_phase2(manifest: dict) -> None:
     from faz2_katalog import ACCESSORIES, COLORS
+    from sapka2_katalog import HATS
 
+    slots = manifest.setdefault("slots", {})
+    later_hats = {f"hat/{stem}.webp" for stem, *_ in HATS}
+    preserved = [item for item in slots.get("hat", {}).get("items", []) if item["layer"] in later_hats]
     for slot, accessories in ACCESSORIES.items():
-        for stem, _, _, variants in accessories:
-            suffixes = ("", "_mask") if variants else ("",)
-            for suffix in suffixes:
-                path = SOURCE / slot / f"{stem}{suffix}.png"
-                if not path.is_file():
-                    raise FileNotFoundError(path)
+        items = accessory_items(slot, accessories, COLORS, lambda _, name, color: f"{COLORS[color][0]} {name}")
+        slots[slot] = {"items": items + (preserved if slot == "hat" else [])}
 
-    slots = {}
-    for slot, accessories in ACCESSORIES.items():
-        items = []
-        for stem, name, price, variants in accessories:
-            source = SOURCE / slot
-            layer = _rgba_at_512(source / f"{stem}.png")
-            mask = None
-            if variants:
-                mask = _mask_at_512(source / f"{stem}_mask.png")
-                layer = _gray_in_mask(layer, mask)
-            path, mask_path, ref = _save_layer(f"{slot}/{stem}.webp", layer, mask)
-            item = {"id": f"{slot}_{stem}", "name": name, "price": price, "layer": path}
-            if slot == "hat":
-                item["back"] = None
-            if not variants:
-                items.append(item)
-                continue
-            for color_id in variants:
-                color_name, hex_color = COLORS[color_id]
-                items.append({**item, "id": f"{item['id']}_{color_id}",
-                              "name": f"{color_name} {name}", "mask": mask_path,
-                              "ref": ref, "color": hex_color})
-        slots[slot] = {"items": items}
-    manifest.setdefault("slots", {}).update(slots)
+
+def package_sapka2(manifest: dict) -> None:
+    from sapka2_katalog import COLORS, HATS, variant_name
+
+    items = accessory_items("hat", HATS, COLORS, variant_name)
+    hats = manifest["slots"]["hat"]
+    updated = {item["layer"] for item in items}
+    hats["items"] = [item for item in hats["items"] if item["layer"] not in updated] + items
 
 
 def package_phase3(manifest: dict) -> None:
@@ -342,6 +354,7 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--phase", type=int, choices=(1, 2, 3, 4))
     group.add_argument("--sac2", action="store_true", help="Yalnız ikinci saç partisini paketle")
+    group.add_argument("--sapka2", action="store_true", help="Yalnız ikinci şapka partisini paketle")
     args = parser.parse_args()
     phase = args.phase
     manifest_path = PUBLIC / "manifest.json"
@@ -352,6 +365,8 @@ def main() -> None:
         manifest = {"version": 2, "canvas": 512, "palette": {}, "slots": {}}
     if args.sac2:
         package_sac2(manifest)
+    elif args.sapka2:
+        package_sapka2(manifest)
     else:
         if phase in (None, 1):
             package_phase1(manifest)

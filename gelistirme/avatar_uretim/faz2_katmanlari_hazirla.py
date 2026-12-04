@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Clean and align the ImageGen accessory drawings on the 1024 px avatar."""
 
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -8,6 +9,7 @@ from PIL import Image
 
 from faz2_katalog import ACCESSORIES
 from paketle import SOURCE, _gray_in_mask
+from sapka2_katalog import HATS
 
 
 PILOT = Path(__file__).resolve().parent.parent / "pilot_avatar" / "kaynak"
@@ -28,6 +30,21 @@ HAT_FITS = {
     "crown": (490, 343, 341),
     "pilot": (545, 388, 342),
     "bear": (520, 360, 338),
+}
+
+SAPKA2_FITS = {
+    "beret": (486, 212, 311, 0),
+    "straw": (645, 210, 281, 0),
+    "bow_band": (442, 134, 208, 0),
+    "flower_crown": (444, 126, 235, 0),
+    "party": (126, 127, 140, 42),
+    "chef": (449, 320, 329, 0),
+    "fire": (560, 280, 330, 0),
+    "grad": (560, 239, 324, 0),
+    "viking": (558, 310, 333, 0),
+    "bunny": (469, 365, 322, 0),
+    "bike": (482, 242, 332, 0),
+    "sailor": (462, 240, 330, 0),
 }
 
 # Bounds are calibrated to the eye centers / hinge span of the round pilot
@@ -66,12 +83,16 @@ def clean_source(image):
 def fit(stem, slot, artwork):
     layer = Image.new("RGBA", CANVAS)
     if slot == "hat":
-        width, height, anchor = HAT_FITS[stem]
+        if stem in SAPKA2_FITS:
+            width, height, anchor, shift = SAPKA2_FITS[stem]
+        else:
+            width, height, anchor = HAT_FITS[stem]
+            shift = 0
         sprite = artwork.resize((width, height), LANCZOS)
         solid = np.array(sprite.getchannel("A")) > 190
         bottom = np.max(np.where(solid, np.arange(height)[:, None], 0), axis=0)
         center = round(float(np.median(bottom[width // 2 - 12:width // 2 + 12])))
-        x, y = (CANVAS[0] - width) // 2, anchor - center
+        x, y = (CANVAS[0] - width) // 2 + shift, anchor - center
     else:
         x, y, right, bottom = GLASSES_FITS[stem]
         sprite = artwork.resize((right - x, bottom - y), LANCZOS)
@@ -99,6 +120,20 @@ def dye_mask(layer, stem):
     return Image.fromarray(np.uint8(np.rint(dye * 255)))
 
 
+def prepare_sapka2():
+    for stem, _, _, variants in HATS:
+        layer = fit(stem, "hat", clean_source(read_rgba(SOURCE / "imagegen" / "sapka2" / f"{stem}.png")))
+        if variants:
+            pixels = np.asarray(layer, dtype=np.float32)
+            red, green, blue, alpha = np.moveaxis(pixels, -1, 0)
+            # Warm straw, polka dots, tassel and ear lining keep their source colors.
+            coverage = ramp(np.maximum(green, blue) - red, 3, 19) * ramp(alpha, 0, 120)
+            mask = Image.fromarray(np.uint8(np.rint(coverage * 255)))
+            mask.save(SOURCE / "hat" / f"{stem}_mask.png", optimize=True)
+            layer = _gray_in_mask(layer, mask)
+        layer.save(SOURCE / "hat" / f"{stem}.png", optimize=True)
+
+
 def main():
     pilot_art = {"cap": "hat_cap.png", "round": "glasses_round.png"}
     for slot, accessories in ACCESSORIES.items():
@@ -118,4 +153,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sapka2", action="store_true")
+    if parser.parse_args().sapka2:
+        prepare_sapka2()
+    else:
+        main()

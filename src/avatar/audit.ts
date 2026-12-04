@@ -677,7 +677,6 @@ function standingSleeve(garment: Part) {
 }
 // Avatar.tsx ile aynı: siperlikli şapkada hacimli saç bilerek şapkanın etrafından görünür.
 const VOLUME = new Set(['hair_afro', 'hair_bun', 'hair_spiky', 'hair_space_buns', 'hair_curly'])
-const BRIMMED = new Set(['hat/cap.webp', 'hat/bucket.webp', 'hat/cowboy.webp', 'hat/pirate.webp', 'hat/wizard.webp'])
 const HAT_FITS = new Map(ITEMS.filter(({ slot }) => slot === 'hat').map(({ id, raw }) => [id, raw.fit?.kind]))
 const HAIR_FITS = new Map(ITEMS.filter(({ slot }) => slot === 'hair').map(({ id, raw }) => [id, raw.fit]))
 
@@ -912,8 +911,8 @@ export async function check(c: Combo, group: string): Promise<Result> {
         if (x >= left + margin && x <= right - margin) center++
       }
       m.top = fit === 'top' ? 0 : center * 4
-      if (m.top > T.top && !(VOLUME.has(c.eq.hair ?? '') && BRIMMED.has(sp.kid.find(isHat)?.src ?? ''))) f.push({ kind: 'tepe', value: m.top, note: 'saç şapkanın üstünden çıkıyor' })
-      const tipCount = BRIMMED.has(sp.kid.find(isHat)?.src ?? '') ? hairTipCount(tips) : 0
+      if (m.top > T.top && !(VOLUME.has(c.eq.hair ?? '') && fit === 'brim')) f.push({ kind: 'tepe', value: m.top, note: 'saç şapkanın üstünden çıkıyor' })
+      const tipCount = fit === 'brim' ? hairTipCount(tips) : 0
       m.hairTips = tipCount
       if (tipCount >= 3 && n * 4 < T.top) f.push({ kind: 'sac-kanat', value: tipCount, note: `${tipCount} ayrı saç ucu siperliğin üstünden taşıyor` })
     }

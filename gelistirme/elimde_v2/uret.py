@@ -20,7 +20,7 @@ from uyarla import (  # noqa: E402
     save_mask, save_rgba,
 )
 
-SHORT = {'tshirt', 'overalls', 'striped_tee', 'football'}
+SHORT = {'tshirt', 'overalls', 'striped_tee', 'football', 'dress', 'princess', 'plaid_shirt'}
 SKIN_REF = 184
 SCALE_X, SCALE_Y = .244, .216
 NECK_X, NECK_Y = 252, 276
@@ -106,10 +106,12 @@ def garment_layers(item, body, neck, arms, hands):
         cloth = fabric * (alpha > 0)
         return body, skin_mask, cloth, float(np.median(light[(cloth > .99) & (YY > 333) & (YY < 400) & (XX > 214) & (XX < 291)]))
 
-    donor = load(AV / item['layer'])
+    cfg = GARMENTS[gid]
+    donor = load(AV / item.get('poseLayer', item['layer']))
     mask = load(AV / item['mask'], 'L') / 255 if item.get('mask') else np.zeros_like(XX)
     opaque = donor[..., 3] > 230
-    nearest = tuple(ndi.distance_transform_edt(~opaque, return_distances=False, return_indices=True))
+    interior = ndi.binary_erosion(opaque, iterations=3, border_value=1) if cfg.get('preserve_shoulder') else opaque
+    nearest = tuple(ndi.distance_transform_edt(~interior, return_distances=False, return_indices=True))
     rgb = donor[..., :3]
     if GARMENTS[gid]['kind'] == 'pattern':
         rgb, _ = albedo_pattern(donor)
@@ -126,6 +128,9 @@ def garment_layers(item, body, neck, arms, hands):
     else:
         lo, hi = row_extents(opaque)
         valid = np.flatnonzero(np.isfinite(lo))
+        # The new donors already carry their drawn shoulder seams. Keep that
+        # chest artwork above the bend and blend to the arm texture at the elbow.
+        transition = np.clip((YY - 365) / 62, 0, 1) if GARMENTS[gid].get('preserve_shoulder') else 1
         for side, points in (
             ('left', [(40, 590), (212, 320), (381, 349), (358, 546), (308, 702),
                       (245, 779), (303, 869), (354, 918), (349, 1043), (25, 1035)]),
@@ -137,6 +142,7 @@ def garment_layers(item, body, neck, arms, hands):
             # Parts of the bent arm below the original tee seam are guaranteed
             # sleeve; the upper join continues smoothly into the chest donor.
             weight = np.maximum(weight, blur((arms & sleeve).astype(np.float32), .8))
+            weight *= transition
             region = (weight > .003) & (alpha > 0)
             across, row = arm_coordinates(side, region)
             if key == 'superhero':
@@ -168,12 +174,14 @@ def garment_layers(item, body, neck, arms, hands):
     return np.dstack([pixels, alpha]), skin_mask, tint * fabric * (alpha > 0), item.get('ref')
 
 
-def make_poses():
+def make_poses(selected=None):
     body, neck, arms, hands = register()
     hands_alpha = blur(hands.astype(np.float32), .44)
     catalog = json.loads((AV / 'manifest.json').read_text())['slots']['clothes']['items']
     result = {}
     for item in catalog:
+        if selected is not None and item['id'] not in selected and item['id'].removeprefix('clothes_') not in selected:
+            continue
         torso, skin, tint, cloth_ref = garment_layers(item, body, neck, arms, hands)
         prefix = GARMENTS[item['id']]['src']
         front = torso.copy()
@@ -196,7 +204,13 @@ def make_poses():
             entry['clothMask'] = f'held/{path}'
             entry['clothRef'] = cloth_ref
         result[item['id']] = entry
-    (OUT / 'poses.json').write_text(json.dumps(result, indent=2) + '\n')
+    poses_path = OUT / 'poses.json'
+    if selected and poses_path.exists():
+        poses = json.loads(poses_path.read_text())
+        poses.update(result)
+    else:
+        poses = result
+    poses_path.write_text(json.dumps(poses, indent=2) + '\n')
 
 
 def object_sprite(name, bounds, rotation=0):
@@ -314,6 +328,8 @@ def register_pet_frames():
 
 
 if __name__ == '__main__':
-    make_poses()
-    make_objects()
-    register_pet_frames()
+    selected = sys.argv[1:] or None
+    make_poses(selected)
+    if selected is None:
+        make_objects()
+        register_pet_frames()

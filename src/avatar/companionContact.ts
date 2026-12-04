@@ -85,10 +85,15 @@ const FIXED_SLEEVE: Partial<Record<string, string>> = {
   // Tulumun kolu altındaki sarı tişört; askı mavisi değil (#/denetim G3 kol-rengi).
   'clothes/overalls.webp': 'e0a139',
   'clothes/striped_tee.webp': 'e9e2c8',
+  'clothes/denim_jacket.webp': '557fa7',
+  'clothes/firefighter.webp': '72501b',
+  'clothes/chef.webp': 'f1eee5',
+  'clothes/pirate.webp': '79513a',
 }
 
 /** Kıyafetin kol rengi: boyanabilirse seçilen renk, değilse çizimin kendi kol rengi. */
-export const clothColor = (garment: Part | null) => garment?.color ?? FIXED_SLEEVE[garment?.src ?? ''] ?? '665565'
+export const clothColor = (garment: Part | null) =>
+  garment?.src === 'clothes/vest.webp' ? 'f1eee5' : garment?.color ?? FIXED_SLEEVE[garment?.src ?? ''] ?? '665565'
 
 export function gripLayers(art: Pick<ContactArt, 'hand' | 'skinRef' | 'sleeveRef'> & { sleeve?: string }, skin: string | undefined, garment: Part | null): { hand: Part; sleeve?: Part } {
   return {
