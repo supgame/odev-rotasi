@@ -145,6 +145,8 @@ export const MANIFEST = M as unknown as {
 const PRICE: Record<string, number> = {
   hair_curly: 0, hair_afro: 0, hair_straight_long: 0, hair_bob: 0, hair_bun: 0, hair_braids: 0, hair_side_part: 0, hair_headscarf: 0,
   hair_spiky: 15,
+  hair_buzz: 0, hair_fringe: 0, hair_quiff: 10, hair_mohawk: 15, hair_messy: 10, hair_wavy_medium: 10,
+  hair_pigtails: 10, hair_half_up: 10, hair_curly_long: 10,
 }
 const fromManifest = (slot: ItemSlot): CatalogItem[] =>
   (MANIFEST.slots[slot]?.items ?? []).map((r) => ({ id: r.id, slot, name: r.name, price: PRICE[r.id] ?? r.price, raw: r }))

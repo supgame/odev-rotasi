@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Align and isolate ImageGen pixels for phase 1."""
 
+import argparse
+import json
 from pathlib import Path
 import runpy
 
 import numpy as np
 from PIL import Image, ImageFilter
+from scipy import ndimage
+
+from paketle import HAIRSTYLES_SAC2, PUBLIC
+from sac_kulak_onar import SAC2_STYLES, bridge_ear_cutouts
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "kaynak"
@@ -212,6 +218,57 @@ def save_layer(layer, destination, mask=None):
     mask.save(mask_path)
 
 
+def common_hat_cut():
+    """Area covered by every brim/wrap cut, in the master canvas coordinates."""
+    manifest = json.loads((PUBLIC / "manifest.json").read_text())
+    fits = {item["fit"]["cut"]: item["fit"].get("place", {})
+            for item in manifest["slots"]["hat"]["items"] if "cut" in item["fit"]}
+    common = np.full((1024, 1024), 255, dtype=np.uint8)
+    for path, place in fits.items():
+        scale = place.get("scale", 1)
+        dx = (1 - scale) * 256 + place.get("dx", 0)
+        dy = (1 - scale) * 256 + place.get("dy", 0)
+        mask = rgba(PUBLIC / path).getchannel("A").transform(
+            (1024, 1024), Image.Transform.AFFINE,
+            (0.5 / scale, 0, -dx / scale, 0, 0.5 / scale, -dy / scale),
+            Image.Resampling.BILINEAR,
+        )
+        common = np.minimum(common, np.asarray(mask))
+    return curve(common.astype(np.float32), 250, 255)
+
+
+def discard_fragments(layer):
+    pixels = np.array(layer)
+    # Keep the actual hair silhouette and lock tips, discard isolated specks
+    # in the transparent background and cool reflections on unrelated areas.
+    solid = pixels[..., 3] > 60
+    labels, _ = ndimage.label(solid)
+    counts = np.bincount(labels.ravel())
+    counts[0] = 0
+    keep = ndimage.binary_dilation(counts[labels] >= 200, iterations=4)
+    pixels[~keep] = 0
+    return Image.fromarray(pixels)
+
+
+def prepare_sac2(styles):
+    base = rgba(PILOT / "imagegen" / "base.png")
+    shared_cut = common_hat_cut()
+    hair_dir = SOURCE / "hair"
+    for stem in styles:
+        edit = raw(stem)
+        transform = face_transform(base, edit)
+        print(f"{stem}: {tuple(round(value, 3) for value in transform)}")
+        layer = discard_fragments(align_canvas(isolate_hair(edit).transform(
+            base.size, Image.Transform.AFFINE, transform, Image.Resampling.BICUBIC,
+        )))
+        if stem in SAC2_STYLES:
+            layer = bridge_ear_cutouts(layer)
+        pixels = np.array(layer)
+        pixels[..., 3] = np.rint(pixels[..., 3] * (1 - shared_cut)).astype(np.uint8)
+        save_layer(layer, hair_dir / f"{stem}_front.png")
+        save_layer(Image.fromarray(pixels), hair_dir / f"{stem}_front_hat.png")
+
+
 def main():
     base_dir, hair_dir = SOURCE / "base", SOURCE / "hair"
     for folder in (base_dir, hair_dir):
@@ -243,4 +300,13 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sac2", action="store_true", help="Yalnız ikinci saç partisinin ana kopyalarını yaz")
+    parser.add_argument("--style", action="append", choices=HAIRSTYLES_SAC2)
+    args = parser.parse_args()
+    if args.sac2:
+        prepare_sac2(args.style or HAIRSTYLES_SAC2)
+    elif args.style:
+        parser.error("--style için --sac2 gerekli")
+    else:
+        main()

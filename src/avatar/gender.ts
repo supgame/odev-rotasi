@@ -2,7 +2,7 @@
 // Hiçbir eşyayı kilitlemez, gövde çizimi ortaktır. Cinsiyeti boş (eski) kayıt Avatar.tsx'teki DEF'i kullanır, görünümü değişmez.
 import type { Gender, Slot } from '../data/types'
 
-/** Başlangıç havuzları (hepsi bedava). Listede olmayan yuva ortak DEF'ten gelir. */
+/** Takılmamış yuvaların başlangıç havuzları. Listede olmayan yuva ortak DEF'ten gelir. */
 export const GENDER_DEFAULTS: Record<Gender, Partial<Record<Slot, string[]>>> = {
   kiz: {
     hair: ['hair_ponytail', 'hair_straight_long', 'hair_bob', 'hair_bun', 'hair_braids'],
@@ -12,7 +12,7 @@ export const GENDER_DEFAULTS: Record<Gender, Partial<Record<Slot, string[]>>> = 
     cheek: ['cheek_none', 'cheek_blush', 'cheek_blush', 'cheek_both', 'cheek_freckles'],
   },
   erkek: {
-    hair: ['hair_short', 'hair_side_part', 'hair_short', 'hair_side_part', 'hair_curly', 'hair_afro'],
+    hair: ['hair_short', 'hair_side_part', 'hair_short', 'hair_side_part', 'hair_curly', 'hair_afro', 'hair_buzz', 'hair_fringe', 'hair_messy'],
     ccolor: ['ccolor_blue', 'ccolor_navy', 'ccolor_gray', 'ccolor_black', 'ccolor_red'],
     brow: ['brow_straight', 'brow_bold', 'brow_expression'],
     eshape: ['eshape_plain', 'eshape_plain_almond'],
@@ -24,6 +24,7 @@ export const GENDER_DEFAULTS: Record<Gender, Partial<Record<Slot, string[]>>> = 
 const RECOMMENDED: Record<Gender, string[]> = {
   kiz: [
     'hair_ponytail', 'hair_straight_long', 'hair_bob', 'hair_bun', 'hair_braids', 'hair_space_buns', 'hair_wavy_long', 'hair_bangs_long', 'hair_headscarf',
+    'hair_pigtails', 'hair_half_up', 'hair_curly_long', 'hair_wavy_medium',
     'hat_pom_', 'hat_cat_', 'hat_bear_pink', 'hat_bucket_pink', 'hat_crown',
     'glasses_heart_', 'glasses_star_', 'glasses_round_',
     'clothes_overalls', 'clothes_striped_tee', 'clothes_collared_sweater', 'clothes_winter_coat', 'clothes_doctor',
@@ -33,6 +34,7 @@ const RECOMMENDED: Record<Gender, string[]> = {
   ],
   erkek: [
     'hair_short', 'hair_side_part', 'hair_spiky', 'hair_afro',
+    'hair_buzz', 'hair_fringe', 'hair_quiff', 'hair_mohawk', 'hair_messy', 'hair_wavy_medium',
     'hat_cap_', 'hat_cowboy_', 'hat_pirate', 'hat_pilot', 'hat_wizard_', 'hat_earflap_',
     'glasses_aviator_', 'glasses_sunglasses_', 'glasses_square_', 'glasses_eyepatch',
     'clothes_football', 'clothes_tracksuit', 'clothes_astronaut', 'clothes_knight', 'clothes_superhero', 'clothes_dinosaur',

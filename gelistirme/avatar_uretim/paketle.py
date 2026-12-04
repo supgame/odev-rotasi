@@ -60,6 +60,19 @@ HAIRSTYLES = [
 ]
 
 
+HAIRSTYLES_SAC2 = {
+    "buzz": ("Asker tıraşı", 0),
+    "fringe": ("Kâküllü kısa", 0),
+    "quiff": ("Kabarık perçem", 10),
+    "mohawk": ("İbik", 15),
+    "messy": ("Dağınık kısa", 10),
+    "wavy_medium": ("Dalgalı orta boy", 10),
+    "pigtails": ("İki yandan kuyruk", 10),
+    "half_up": ("Yarım topuz", 10),
+    "curly_long": ("Uzun kıvırcık", 10),
+}
+
+
 def _rgba_at_512(path: Path) -> Image.Image:
     with Image.open(path) as image:
         return image.convert("RGBA").resize(CANVAS, Image.Resampling.LANCZOS)
@@ -126,6 +139,48 @@ def _palette_entry(name: str, hex_color: str) -> dict[str, str]:
     return {"name": name, "hex": hex_color}
 
 
+def package_hair(stem: str, name: str, price: int) -> dict:
+    layers: dict[str, str | None] = {}
+    masks: dict[str, str] = {}
+    refs: dict[str, float] = {}
+    for source_kind, manifest_kind in (
+        ("back", "back"),
+        ("front", "front"),
+        ("back_hat", "backUnderHat"),
+        ("front_hat", "frontUnderHat"),
+    ):
+        source_path = SOURCE / "hair" / f"{stem}_{source_kind}.png"
+        if not source_path.is_file():
+            if source_kind.startswith("front"):
+                raise FileNotFoundError(source_path)
+            continue
+        mask_source = SOURCE / "hair" / f"{stem}_{source_kind}_mask.png"
+        if not mask_source.is_file():
+            raise FileNotFoundError(f"Missing tint mask for {source_path}")
+        mask = _mask_at_512(mask_source)
+        layer = _gray_in_mask(_rgba_at_512(source_path), mask)
+        relative = f"hair/{stem}_{source_kind}.webp"
+        saved_layer, saved_mask, ref = _save_layer(relative, layer, mask)
+        layers[manifest_kind] = saved_layer
+        masks[manifest_kind] = saved_mask or ""
+        refs[manifest_kind] = float(ref)
+
+    for key in ("back", "front", "backUnderHat", "frontUnderHat"):
+        layers.setdefault(key, None)
+    return {"id": f"hair_{stem}", "name": name, "price": price,
+            "layers": layers, "mask": masks, "ref": refs}
+
+
+def package_sac2(manifest: dict) -> None:
+    items = manifest["slots"]["hair"]["items"]
+    updated = [package_hair(stem, name, price) for stem, (name, price) in HAIRSTYLES_SAC2.items()]
+    for item in updated:
+        # Cropping the hidden roots does not change the visible strands' dye.
+        item["ref"]["frontUnderHat"] = item["ref"]["front"]
+    updated_ids = {item["id"] for item in updated}
+    items[:] = [item for item in items if item["id"] not in updated_ids] + updated
+
+
 def package_phase1(manifest: dict) -> None:
     required = [SOURCE / "base" / f"{name}.png" for name in ("base", "base_skinmask")]
     required.extend(
@@ -148,41 +203,10 @@ def package_phase1(manifest: dict) -> None:
         skin_items.append({"id": item_id, "name": name, "price": 0, "color": color})
         palette[item_id] = _palette_entry(name, color)
 
-    hair_items = []
-    for stem, name in HAIRSTYLES:
-        layers: dict[str, str | None] = {}
-        masks: dict[str, str] = {}
-        refs: dict[str, float] = {}
-        for source_kind, manifest_kind in (
-            ("back", "back"),
-            ("front", "front"),
-            ("back_hat", "backUnderHat"),
-            ("front_hat", "frontUnderHat"),
-        ):
-            source_path = SOURCE / "hair" / f"{stem}_{source_kind}.png"
-            if not source_path.is_file():
-                continue
-            mask_source = SOURCE / "hair" / f"{stem}_{source_kind}_mask.png"
-            if not mask_source.is_file():
-                raise FileNotFoundError(f"Missing tint mask for {source_path}")
-            mask = _mask_at_512(mask_source)
-            layer = _gray_in_mask(_rgba_at_512(source_path), mask)
-            relative = f"hair/{stem}_{source_kind}.webp"
-            saved_layer, saved_mask, ref = _save_layer(relative, layer, mask)
-            layers[manifest_kind] = saved_layer
-            masks[manifest_kind] = saved_mask or ""
-            refs[manifest_kind] = float(ref)
-
-        for key in ("back", "front", "backUnderHat", "frontUnderHat"):
-            layers.setdefault(key, None)
-        hair_items.append({
-            "id": f"hair_{stem}",
-            "name": name,
-            "price": 0 if stem in ("short", "ponytail") else 10,
-            "layers": layers,
-            "mask": masks,
-            "ref": refs,
-        })
+    hair_items = [package_hair(stem, name, 0 if stem in ("short", "ponytail") else 10)
+                  for stem, name in HAIRSTYLES]
+    hair_items.extend(item for item in manifest.get("slots", {}).get("hair", {}).get("items", [])
+                      if item["id"].removeprefix("hair_") in HAIRSTYLES_SAC2)
 
     hcolor_items = []
     for color_id, name, color, price in HAIR_COLORS:
@@ -315,22 +339,28 @@ def package_phase4(manifest: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", type=int, choices=(1, 2, 3, 4))
-    phase = parser.parse_args().phase
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--phase", type=int, choices=(1, 2, 3, 4))
+    group.add_argument("--sac2", action="store_true", help="Yalnız ikinci saç partisini paketle")
+    args = parser.parse_args()
+    phase = args.phase
     manifest_path = PUBLIC / "manifest.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     else:
         manifest = {"version": 2, "canvas": 512, "palette": {}, "slots": {}}
-    if phase in (None, 1):
-        package_phase1(manifest)
-    if phase == 2 or (phase is None and (SOURCE / "hat").is_dir()):
-        package_phase2(manifest)
-    if phase == 3 or (phase is None and (SOURCE / "clothes").is_dir()):
-        package_phase3(manifest)
-    if phase == 4 or (phase is None and (SOURCE / "pet").is_dir()):
-        package_phase4(manifest)
+    if args.sac2:
+        package_sac2(manifest)
+    else:
+        if phase in (None, 1):
+            package_phase1(manifest)
+        if phase == 2 or (phase is None and (SOURCE / "hat").is_dir()):
+            package_phase2(manifest)
+        if phase == 3 or (phase is None and (SOURCE / "clothes").is_dir()):
+            package_phase3(manifest)
+        if phase == 4 or (phase is None and (SOURCE / "pet").is_dir()):
+            package_phase4(manifest)
     staging = manifest_path.with_suffix(".json.tmp")
     staging.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     staging.replace(manifest_path)

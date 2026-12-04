@@ -8,6 +8,7 @@ head.ts bu "fit" alanlarını okur; yeni şapka/saç eklenince tabloya bir satı
 
 Çalıştır: gelistirme/.venv/bin/python3 gelistirme/avatar_uretim/bas/uret.py
 """
+import argparse
 import json
 import re
 from pathlib import Path
@@ -64,6 +65,15 @@ SAC = {
     'spiky': dict(brim='tuck', wrap='tuck'),
     'side_part': dict(brim='tuck', wrap='tuck'),
     'headscarf': dict(brim='cover', wrap='cover'),
+    'buzz': dict(brim='tuck', wrap='tuck', under_hat=True),
+    'fringe': dict(brim='tuck', wrap='tuck', under_hat=True),
+    'quiff': dict(brim='tuck', wrap='tuck', under_hat=True),
+    'mohawk': dict(brim='tuck', wrap='tuck', under_hat=True),
+    'messy': dict(brim='tuck', wrap='tuck', under_hat=True),
+    'wavy_medium': dict(brim='tuck', wrap='tuck', under_hat=True),
+    'pigtails': dict(brim='tuck', wrap='tuck', under_hat=True),
+    'half_up': dict(brim='tuck', wrap='tuck', under_hat=True),
+    'curly_long': dict(brim='tuck', wrap='tuck', under_hat=True),
 }
 FILL_CURVE = 60  # dolgu alt kavisinin genişliği (büyüdükçe daha yayvan)
 CURL_INSET = 26  # özgün yan kıvrımı kulağa doğru içeri al
@@ -181,8 +191,7 @@ def fill_fit(hair, reach):
     return f'hair/{hair}_fill_fit.webp', f'hair/{hair}_fill_fit_mask.webp'
 
 
-def main():
-    man = json.loads((AV / 'manifest.json').read_text())
+def hat_fits():
     hats = {}
     cuts = {}
     for name, spec in SAPKA.items():
@@ -197,17 +206,40 @@ def main():
             fit['cut'] = f'hat/{name}_cut.webp'
             cuts[fit['cut']] = im
         hats[layer] = fit
-    for it in man['slots']['hat']['items']:
-        it['fit'] = hats[it['layer']]
+    return hats, cuts
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--sac2', action='store_true', help='Yalnız ikinci saç partisinin oturuşunu ölç')
+    args = parser.parse_args()
+    man = json.loads((AV / 'manifest.json').read_text())
+    if args.sac2:
+        hats = {it['layer']: it['fit'] for it in man['slots']['hat']['items']}
+        cuts = {}
+        for fit in hats.values():
+            if 'cut' in fit:
+                with Image.open(AV / fit['cut']) as im:
+                    cuts[fit['cut']] = im.getchannel('A')
+    else:
+        hats, cuts = hat_fits()
+        for it in man['slots']['hat']['items']:
+            it['fit'] = hats[it['layer']]
     for it in man['slots']['hair']['items']:
         name = it['id'][len('hair_'):]
         spec = SAC[name]
+        if args.sac2 and not spec.get('under_hat'):
+            continue
         front = alpha(it['layers']['front'])
         fit = {'brim': spec['brim'], 'wrap': spec['wrap'], 'top': profile(front)}
+        tucked_front = front
+        if spec.get('under_hat'):
+            fit['useUnderHat'] = True
+            tucked_front = alpha(it['layers']['frontUnderHat'])
         if 'min_squash' in spec:
             fit['minSquash'] = spec['min_squash']
         tucked = {
-            hat['cut']: visible_top(front, cuts[hat['cut']], hat.get('place', {}))
+            hat['cut']: visible_top(tucked_front, cuts[hat['cut']], hat.get('place', {}))
             for hat in hats.values() if 'cut' in hat and spec.get(hat['kind']) == 'tuck'
         }
         if tucked:

@@ -533,3 +533,38 @@ A small classic diamond paper kite flying in the air, four sections of red, gold
 ```text
 A simple compact wooden kite string spool, wide and horizontal, a short cylinder flanked by flat round reddish wood end discs, wound golden cream string prominent in the center, side view with little depth. Draw only the spool, the string does not extend outside the silhouette.
 ```
+
+## Saç partisi 2
+
+Dokuz saç, yerleşik ImageGen ile ayrı ayrı düzenlendi ve her stil için ilk çıktı kullanıldı. `transparent_background=true` istendi. Düzenleme hedefi pilotun `../pilot_avatar/kaynak/imagegen/base.png` portresi, çizgi ve gölge referansı `../pilot_avatar/kaynak/pet_fox_imagegen.png` idi. Ham PNG’ler `kaynak/imagegen/` altında. Aşağıdaki ortak istemde `{style}` yerine tablodaki metin kullanıldı.
+
+> Use case: precise-object-edit. Make a layered paper-doll source 2D sprite. Image 1 is the edit target. Image 2 fox is a line/shading style reference only. Change ONLY the hairstyle, adding {style}. Absolutely keep the child's facial anatomy, forehead width, eyes, ears, placement, skin, shirt, size, straight-on angle and framing pixel-matched to Image 1. Keep the same square composition. Match clean tapered contours and broad warm cel-painted highlights. For extraction use distinctive saturated cool BLUE-TEAL (deep petrol blue, cyan-teal highlights, and dark saturated navy outline) for EVERY hair pixel including shadows and edges. Keep eyebrows and both eyes clear. Cover the bald crown all the way from temple to temple with hair. Background truly transparent, no objects, logos or text. Keep the face landmarks and crown precisely in the original positions. No changes to poses or scale.
+
+| Ham PNG | `{style}` |
+| --- | --- |
+| `buzz.png` | an ultra-short military buzz cut, with visible fine blue-teal stubble, close-fitting scalp silhouette and a neat defined natural hairline high on the forehead; both ears completely uncovered |
+| `fringe.png` | a short neat haircut with a straight blunt horizontal fringe ending just above the eyebrows, compact crown, tight short sides ending above both completely exposed ears |
+| `quiff.png` | a short hairstyle with a strong lifted front quiff brushed upward and backward in two broad readable sculpted locks, tight cropped sides, ears clear |
+| `mohawk.png` | a narrow raised front-to-back mohawk strip centered on top of the scalp, recognizable straight from the front, cropped very short blue-teal hair stubble covering the entire scalp on both sides, ears clear |
+| `messy.png` | a short windswept tousled haircut with several small overlapping softly bent locks pointing in differing directions, slightly asymmetrical, tight at the sides with visible ears; not a spiked crew cut |
+| `wavy_medium.png` | medium-length loose broad S-shaped waves, ending at the level of both earlobes, with front locks partly covering both ears while leaving the cheeks and eyebrows open |
+| `pigtails.png` | two matching low side ponytails hanging down forward onto the shoulders, one on each side, smooth center-parted crown, small teal hair ties near the bottom of each ear, full separate tails with visible ends, no braids or buns; leave both ears open above the ties |
+| `half_up.png` | straight long silky hair along both sides of the face down over the shoulders and a small centered top bun made from only the upper half of the hair, distinct compact bun, front locks framing the cheeks and covering the ears |
+| `curly_long.png` | long abundant defined soft round ringlet curls with broad painted highlights and clean lobed contour, framing both sides of the face and covering the ears, curling forward and extending below both shoulders; clear forehead and eyebrows |
+
+- Yüz işaretleriyle hizalanan mavi-turkuaz saç piksellerinden 1024 px gri ana katmanlar ve maskeler çıkarıldı. 512 px WebP’ler `public/av/hair/` altında.
+- Şapka altı ana kopyadan siperlikli ve başı saran bütün şapkaların ortak kestiği tepe alanı çıkarıldı. Her şapkanın kendi oturma maskesi görünür kenarı belirliyor. Kabarık perçem, ibik ve yarım topuz kapalı şapkaların içine giriyor. Açık taç tam saç katmanının üzerinde duruyor.
+- Dalgalı orta boyda kulak katmanı ön dalgaların arkasına alındı. Yarım topuz ve uzun kıvırcıkta saç kulağı örttüğü için kulak çizimi gizleniyor. Kapalı kulak boşluğu denetimi, şapka varyantı ve boya referansı çıkarılmadan önce ana kopyada çalışıyor. Yan tutamların arasındaki koyu dolgu mevcut yöntemle başın arkasına eklendi.
+- Erkek başlangıç havuzu asker tıraşı, kâküllü kısa ve dağınık kısayı içeriyor. Dağınık kısa, başlangıç görünümünde çıkabiliyor ve dükkânda 10 yıldız. Dalgalı orta boy iki öneri listesinde de yer alıyor. Denetim saç listesini katalogdan alıyor. Supabase dükkân satırları `0018_sac_partisi_2.sql` dosyasına eklendi.
+
+Depo kökünden yeniden üretim sırası:
+
+```sh
+gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/katmanlari_hazirla.py --sac2
+gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/paketle.py --sac2
+gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/sac_dolgu.py --sac2
+gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/bas/uret.py --sac2
+gelistirme/.venv/bin/python -B gelistirme/avatar_uretim/onizle_sac2.py
+```
+
+`kaynak/onizleme_sac2.png` dosyasında oval ve geniş yüzlerle 180 adet 128 px birleşim ve dört saç rengiyle 36 adet 96 px portre incelendi. Tarayıcısız kontrol, gerçek sahne katmanlarından 135 portre, v2 tavşan kucak ve file uzanma birleşiminde saçın yüzle aynı dönüşümü aldığını doğruladı. Kucak ve uzanma örnekleri katmanlardan birleştirilerek gözle de incelendi. 911 mevcut grafik dosyasının SHA-256 özeti ve mevcut 14 saç dahil önceki manifest kayıtları aynı kaldı. `npm run build` geçti. `npm run lint` sıfır hata verdi ve 25 mevcut uyarı başlangıçla birebir aynıydı. SQL satırları üretilen katalogla eşleşti, veritabanına uygulanmadı.

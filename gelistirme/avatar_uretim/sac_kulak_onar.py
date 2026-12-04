@@ -8,6 +8,7 @@ Run after paketle.py: gelistirme/.venv/bin/python -B .../sac_kulak_onar.py
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent
 AV = ROOT.parents[1] / 'public/av/hair'
@@ -15,6 +16,32 @@ SOURCE = ROOT / 'kaynak/hair'
 # Full side locks continue past the original ears. Afro ends at ear height and
 # intentionally leaves the ear exposed, so it is kept behind the ear layer.
 STYLES = ('straight_long', 'bob', 'wavy_long', 'bangs_long', 'braids')
+# The second batch is repaired on the master, before generating the hat copy
+# or calculating published dye references. Medium wavy hair keeps its ears.
+SAC2_STYLES = ('half_up', 'curly_long')
+
+
+def bridge_ear_cutouts(layer):
+    """Close enclosed ear holes while keeping the generated outer contour."""
+    pixels = np.array(layer)
+    solid = pixels[..., 3] > 96
+    holes = ndimage.binary_fill_holes(solid) & ~solid
+    columns = np.arange(layer.width)
+    ear_columns = (columns >= 248) & (columns <= 358)
+    ear_columns |= ear_columns[::-1]
+    ear_rows = (np.arange(layer.height) >= 405) & (np.arange(layer.height) <= 545)
+    holes &= ear_rows[:, None] & ear_columns
+    labels, _ = ndimage.label(holes)
+    counts = np.bincount(labels.ravel())
+    counts[0] = 0
+    for y in np.flatnonzero((counts[labels] >= 20).any(axis=1)):
+        xs = np.flatnonzero(counts[labels[y]] >= 20)
+        for span in np.split(xs, np.flatnonzero(np.diff(xs) > 1) + 1):
+            left, right = span[0] - 1, span[-1] + 1
+            if solid[y, left] and solid[y, right]:
+                t = ((span - left) / (right - left))[:, None]
+                pixels[y, span] = np.rint(pixels[y, left] * (1 - t) + pixels[y, right] * t)
+    return Image.fromarray(pixels)
 
 
 def repair(image, mask):

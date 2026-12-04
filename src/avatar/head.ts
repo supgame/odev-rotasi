@@ -29,15 +29,19 @@ export function part(r: Raw | undefined, k: string | null, color?: string): Part
 type HatKind = 'top' | 'brim' | 'wrap'
 type HairMode = 'tuck' | 'puff' | 'cover'
 interface HatFit { kind: HatKind; top: number[]; place?: { scale?: number; dy?: number; dx?: number }; cut?: string }
-interface HairFit { brim: HairMode; wrap: HairMode; top: number[]; tuckedTop?: Record<string, number>; minSquash?: number }
+interface HairFit { brim: HairMode; wrap: HairMode; top: number[]; tuckedTop?: Record<string, number>; minSquash?: number; useUnderHat?: boolean }
 
 const PROFILE_STEP = 512 / 64
 const SQUASH_ANCHOR = 260 // hacimli saç yanak hizasında sabit kalır, tepesi aşağı iner
 const SQUASH_MIN = 0.55
 const SQUASH_MARGIN = 6
 
-// These styles cover the original ears; their restored locks form one continuous silhouette.
-const COVERED_EARS = new Set(['hair_straight_long', 'hair_bob', 'hair_wavy_long', 'hair_bangs_long', 'hair_braids', 'hair_headscarf'])
+// Wavy medium hair leaves part of the ear visible behind the front locks.
+const PARTLY_COVERED_EARS = 'hair_wavy_medium'
+const COVERED_EARS = new Set([
+  'hair_straight_long', 'hair_bob', 'hair_wavy_long', 'hair_bangs_long', 'hair_braids', 'hair_headscarf',
+  'hair_half_up', 'hair_curly_long',
+])
 
 // Çizimlerin kaynak tuvalindeki en üst dolu satırı: sahne başı büyütülünce tepe tuvalden çıkmasın (Avatar.stageFor).
 const HEAD_TOP: Partial<Record<string, number>> = {}
@@ -106,19 +110,24 @@ export function headParts({ hair: hairItem, hcol, hat, glasses: gl, skin, ear: e
   const squashed = (p: Part | null): Part | null =>
     p && squash < 1 ? { ...p, scaleY: squash, dy: (SQUASH_ANCHOR - 256) * (1 - squash) } : p
 
-  const back = part(hair, 'back', hcol)
+  const useUnderHat = mode === 'tuck' && hairFit?.useUnderHat
+  const hairPart = (key: string) => (useUnderHat ? part(hair, key + 'UnderHat', hcol) : null) ?? part(hair, key, hcol)
+  const back = hairPart('back')
   const backHair = [
     ...P(squashed(cut(back && backDx ? { ...back, dx: backDx } : back))),
-    ...P(squashed(cut(part(hair, 'fill', hcol)))), // yüzün arkasındaki saç (dar yüzde boşluk kalmasın)
+    ...P(squashed(cut(hairPart('fill')))), // yüzün arkasındaki saç (dar yüzde boşluk kalmasın)
   ]
-  const ear = earArt && !COVERED_EARS.has(hairItem?.id ?? '') ? { src: earArt.layer, mask: earArt.mask, ref: earArt.ref, color: skin } : null
+  const hairId = hairItem?.id ?? ''
+  const ear = earArt && !COVERED_EARS.has(hairId) ? { src: earArt.layer, mask: earArt.mask, ref: earArt.ref, color: skin } : null
+  const earBehind = hairId === PARTLY_COVERED_EARS
   const glasses = part(gl, null, gl?.color)
   const headwear = part(hat, null, hat?.color)
   const front = [
-    ...P(squashed(cut(part(hair, 'front', hcol), true))),
+    ...P(earBehind ? ear : null),
+    ...P(squashed(cut(hairPart('front'), true))),
     // Short styles expose the ears in front of the hair; covered styles omit
     // them so the original extraction cannot punch holes through the locks.
-    ...P(ear),
+    ...P(earBehind ? null : ear),
     ...P(headwear && placed(headwear, hatFit?.place)),
     ...P(glasses && { ...glasses, scale: 0.92, dy: -4 }),
   ]
