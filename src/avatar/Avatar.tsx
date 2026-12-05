@@ -110,9 +110,10 @@ export const poseOf = (eq: Equipped, petId: string) => {
   return touch(poses[0].slice('pose_'.length))
 }
 
-function kidBoxFor(p: Species | null, pose: string, held: boolean, contactArm: boolean, layout?: ContactLayout) {
+function kidBoxFor(p: Species | null, pose: string, held: ReturnType<typeof heldKind>, contactArm: boolean, layout?: ContactLayout) {
   if (contactArm) return layout?.kidBox ?? CONTACT_KID_BOX
   if (!held && pose === 'shoulder') return ENCOUNTER_KID_BOX
+  if (held === 'kite') return { x: -0.07, y: 0.035, size: 0.98 }
   const broad = p && (SIDE_PETS.has(p.id) || BULKY_PETS.has(p.id))
   const size = held ? 0.98 : p ? (broad ? 1.02 : 1.16) : SOLO_SCALE
   const y = held ? -0.015 : p ? 0.035 : SOLO_TOP
@@ -253,6 +254,16 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
     ? [contactArm.body, ...front]
     : [...P(garment), ...front]
   const ir = V?.eyes?.iris
+  const iris: Part[] = gazeEyes
+    ? [{ src: eyeStyle!.iris as string, mask: eyeStyle!.mask as string, ref: eyeStyle!.ref as number, color: eyes, sourceColumns: openColumns }]
+    : movingIris && ir ? [eyes ? { src: ir.layer, mask: ir.mask, ref: ir.ref, color: eyes } : { src: ir.layer }] : []
+  const kiteWindow = heldItem === 'kite' && (gazeEyes ? eyeStyle?.open as string : movingIris ? V?.eyes?.open : undefined)
+  const heldFace: Part[] = kiteWindow ? [
+    ...(movingIris ? head.slice(0, 1) : head),
+    ...P(movingIris && V?.eyes ? { src: V.eyes.layer } : null),
+    ...movingMid,
+    ...iris.map((p): Part => ({ ...p, sourceWindow: { mask: kiteWindow, offset: [6, -5] } })),
+  ] : [...head, ...mid]
   const tshirt = clothes?.id === 'clothes_tshirt'
   const shirtDye = garment ? { color: clothColor(garment), metallic: garment.metallic } : undefined
   const jaw = POSE_JAWS[shape] ?? POSE_JAWS.oval
@@ -262,8 +273,7 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
       ? fitStage(cradleParts(cradle, backHair, [...head, ...mid], front, tshirt ? null : garment, skin, shirtDye))
       : [...lowerBase, ...mid, ...upper],
     lower: movingIris && V?.eyes ? [...lowerBase, { src: V.eyes.layer }, ...mid] : [...lowerBase, ...movingMid],
-    iris: gazeEyes ? [{ src: eyeStyle!.iris as string, mask: eyeStyle!.mask as string, ref: eyeStyle!.ref as number, color: eyes, sourceColumns: openColumns }]
-      : movingIris && ir ? [eyes ? { src: ir.layer, mask: ir.mask, ref: ir.ref, color: eyes } : { src: ir.layer }] : [],
+    iris,
     eyeOpen: gazeEyes ? eyeStyle!.open as string : undefined,
     blink: V && !NO_BLINK.includes(faceIt?.id ?? '') ? [
       ...(closedEye ? [eyeClear, closedEye] : [{ src: V.blink.layer, mask: V.blink.mask, ref: V.blink.ref, color: skin }]),
@@ -277,7 +287,7 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
     contactArm,
     pilot: pilot ? fitPilot(poseV2Parts(pilot, backHair, [...head, ...mid], front, skin, ccol?.raw.color, ccol?.id === 'ccolor_gold', shape)) : undefined,
     heldKid: heldLayers ? [...backHair, heldLayers.body,
-      ...[...head, ...mid].map((p) => ({ ...p, sourceClip: heldHeadClip })), ...front] : undefined,
+      ...heldFace.map((p) => ({ ...p, sourceClip: heldHeadClip })), ...front] : undefined,
     heldPose: heldLayers,
   }
 }
@@ -310,7 +320,7 @@ export function sceneParts(animal: string, eq: Equipped, sd: string, gender?: Ge
   const grip: ReturnType<typeof gripLayers> | null = L.contactArm
     ? { hand: L.contactArm.hand }
     : gripArt ? gripLayers(gripArt, L.skin, L.garment) : null
-  const kidBox = kidBoxFor(s.p, s.pose, !!s.held, !!L.contactArm, s.contactLayout)
+  const kidBox = kidBoxFor(s.p, s.pose, s.item, !!L.contactArm, s.contactLayout)
   return {
     ...s, contact, mode, kid, grip, contactSleeve: L.contactArm?.arm, contactBody: L.contactArm?.body,
     contactFlesh: L.contactArm?.hand,
@@ -440,7 +450,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
     ? ({ ['--ex' as string]: `${look.x * EX}%`, ['--ey' as string]: `${look.y * EX * 0.5}%`, ['--tl' as string]: `${look.x * 4}deg`, ['--tx' as string]: '0%' } as CSSProperties)
     : {}
   const broadPet = p && (SIDE_PETS.has(p.id) || BULKY_PETS.has(p.id))
-  const kidBox = kidBoxFor(p, pose, !!held, !!L.contactArm, contactLayout)
+  const kidBox = kidBoxFor(p, pose, item, !!L.contactArm, contactLayout)
   const kidStyle: CSSProperties | undefined = frame || L.contactArm
     ? { top: kidBox.y * size, left: kidBox.x * size, width: kidBox.size * size }
     : undefined
@@ -494,6 +504,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
     'avatar', frame ? '' : 'bare', bounce ? 'bounce' : '', mood === 'happy' ? 'happy' : '',
     live ? 'alive' : '', (isPlaying && !action && !encounter) || heldPlaying ? 'tap' : '', p ? 'with-pet' : '',
     p && `scene-${pose}`, contact || L.contactArm || held ? 'scene-contact' : '', held ? 'scene-held' : '',
+    item === 'kite' ? 'scene-kite' : '',
     pilotReady ? 'scene-v2' : '',
   ].filter(Boolean).join(' ')
   const h = hash(sd)

@@ -18,6 +18,7 @@ from PIL import Image, ImageChops, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 AV = ROOT / 'public/av'
 OUT = ROOT / 'gelistirme/elimde_v2/kontrol'
+POLISH = ROOT / 'gelistirme/polish'
 SIZE = 512
 CELL = 300
 BG = (232, 238, 230, 255)
@@ -41,6 +42,7 @@ def export_layers(path: Path) -> None:
 import { createServer } from 'vite'
 import { writeFile, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import assert from 'node:assert/strict'
 const root = process.cwd()
 const server = await createServer({configFile:false,configLoader:'runner',root,appType:'custom',server:{middlewareMode:true,hmr:false,ws:false,watch:null},optimizeDeps:{noDiscovery:true,include:[]}})
 try {
@@ -50,6 +52,8 @@ try {
   server.ssrLoadModule('/src/avatar/bg.ts')])
  const held = JSON.parse(await readFile(resolve(root,'public/av/held/art.json'),'utf8'))
  const clothes = ITEMS.filter(x=>x.slot==='clothes')
+ const skins = ITEMS.filter(x=>x.slot==='skin')
+ const hairs = ITEMS.filter(x=>x.slot==='hair')
  const base={hcolor:'hcolor_dark_brown',ccolor:'ccolor_gray',fshape:'fshape_oval',ears:'ears_small',eyes:'eyes_brown',face:'face_smile',brow:'brow_expression',nose:'nose_original',cheek:'cheek_none'}
  const records=[]
  const add=(animal, kind, key, eq, showPet=false)=>{
@@ -61,10 +65,32 @@ try {
   for (const skin of ['skin_light','skin_wheat','skin_brown','skin_tan','skin_dark'])
    for (const hair of ['hair_straight_long','hair_braids','hair_headscarf'])
     add('dog',item,`variant:${skin}:${hair}`,{...base,held:'held_'+item,clothes:'clothes_tshirt',skin,hair})
+  for (const garment of clothes) for (const skin of skins) for (const hair of hairs) {
+   const eq={...base,held:'held_'+item,clothes:garment.id,skin:skin.id,hair:hair.id,pet:'pet_dog'}
+   for (const pet of [false,true]) {
+    const scene=sceneParts('dog',eq,'held-matrix',null,pet)
+    assert.equal(scene.heldKind,item)
+    assert.equal(scene.mode,'elimde')
+    assert(scene.heldPose && scene.heldObject && scene.heldKid.length, JSON.stringify(eq))
+   }
+  }
+ }
+ for (const pet of [false,true]) {
+  const frame=pet?'kemer':'daire'
+  for (const hair of hairs)
+   add('dog','kite',`hair:${frame}:${hair.id}`,{...base,held:'held_kite',clothes:'clothes_tshirt',skin:'skin_tan',hair:hair.id},pet)
+  for (const [key,item,clothes,hair,skin] of [
+   ['Uçurtma','kite','tshirt','short','wheat'],
+   ['Uçurtma · Afro','kite','hoodie','afro','brown'],
+   ['Uçurtma · Uzun saç','kite','raincoat','curly_long','tan'],
+   ['Tahta araba','toycar','overalls','bob','light'],
+   ['Kapüşonlu','toycar','hoodie','short','dark'],
+  ]) add('dog',item,`polish:${frame}:${key}`,{...base,held:'held_'+item,clothes:'clothes_'+clothes,skin:'skin_'+skin,hair:'hair_'+hair},pet)
  }
  for (const animal of ACTIVE_PETS)
   add(animal,'football','pet:'+animal,{...base,pet:'pet_'+animal,held:'held_football',clothes:'clothes_tshirt',skin:'skin_wheat',hair:'hair_short'},true)
  await writeFile(process.argv[2],JSON.stringify({records,background:BG.none,held,clothes:clothes.map(x=>({id:x.id,name:x.name}))}))
+ console.log(`SSR: ${Object.keys(held).length * clothes.length * skins.length * hairs.length * 2} eşya × kıyafet × ten × saç × çerçeve sahnesi`)
 } finally { await server.close() }
 '''
     with tempfile.NamedTemporaryFile('w', suffix='.mjs', dir=OUT, delete=False) as handle:
@@ -112,6 +138,19 @@ try {
             pil.AV = previous_av
 
 
+def kite_line(art: dict) -> Image.Image:
+    overlay = Image.new('RGBA', (SIZE, SIZE))
+    line = art.get('string')
+    if line:
+        points = []
+        for step in range(65):
+            t = step / 64
+            points.append(tuple(round(SIZE * ((1 - t)**2 * start + 2 * (1 - t) * t * control + t**2 * end))
+                                for start, control, end in zip(line['from'], line['control'], line['to'])))
+        ImageDraw.Draw(overlay).line(points, fill=(84, 54, 38, 255), width=2)
+    return overlay
+
+
 def compose_held(record: dict, held: dict, background: Image.Image) -> Image.Image:
     """Compose the kid, held object, front fingers, and companion layers."""
     frame = Image.new('RGBA', (SIZE, SIZE))
@@ -134,19 +173,7 @@ def compose_held(record: dict, held: dict, background: Image.Image) -> Image.Ima
         frame.alpha_composite(animal, (round(float(pet['left']) * SIZE),
                                        round((1 - float(pet['bottom'])) * SIZE) - height))
     art = record.get('heldObject') or held[record['kind']]
-    overlay = Image.new('RGBA', (SIZE, SIZE))
-    line = art.get('string')
-    if line:
-        draw = ImageDraw.Draw(overlay)
-        start, end = line['from'], line['to']
-        control = (end[0] + 12 / SIZE, start[1] - 115 / SIZE)
-        points = []
-        for step in range(33):
-            t = step / 32
-            inverse = 1 - t
-            points.append((round(SIZE * (inverse**2 * start[0] + 2 * inverse * t * control[0] + t**2 * end[0])),
-                           round(SIZE * (inverse**2 * start[1] + 2 * inverse * t * control[1] + t**2 * end[1]))))
-        draw.line(points, fill=(84, 54, 38, 255), width=2)
+    overlay = kite_line(art)
     fixed = art.get('fixed')
     if fixed:
         overlay.alpha_composite(pil.load(fixed))
@@ -158,7 +185,10 @@ def compose_held(record: dict, held: dict, background: Image.Image) -> Image.Ima
     overlay = overlay.resize((extent, extent), Image.Resampling.LANCZOS)
     frame.alpha_composite(overlay, (round(float(box['x']) * SIZE), round(float(box['y']) * SIZE)))
     result = background.copy()
-    result.alpha_composite(party.apply_mask(frame, scene_clip(bool(pet))))
+    clip = scene_clip(bool(pet))
+    if pet and record['kind'] != 'football':
+        clip = ImageChops.multiply(clip, party.rounded_mask('0 2% 1%', '0 0 22% 22% / 0 0 15% 15%'))
+    result.alpha_composite(party.apply_mask(frame, clip))
     return result
 
 
@@ -217,6 +247,85 @@ def sheet(records: list[dict], held: dict, background: Image.Image, title: str,
     return output
 
 
+def frame_mask(with_pet: bool, kite: bool, border: float = 0) -> Image.Image:
+    if with_pet:
+        return party.rounded_mask('1% 2% 1%' if kite else '15% 2% 1%',
+                                  '46% 46% 22% 22% / 36% 36% 18% 18%', border)
+    return party.rounded_mask('0%', '50% / 50%', border)
+
+
+def verify_kite(records: list[dict], art: dict) -> None:
+    """Check the string/reel joins, animated sail clearance, and each hair silhouette."""
+    sail = pil.load(art['item'])
+    reel = pil.load(art['fixed'])
+    line = kite_line(art)
+    pivot = tuple(value * SIZE for value in art['pivot'])
+    def solid(image: Image.Image) -> Image.Image:
+        return image.getchannel('A').point(lambda alpha: 255 if alpha > 20 else 0)
+
+    start, end = (tuple(round(value * SIZE) for value in art['string'][point]) for point in ('from', 'to'))
+    assert solid(reel).getpixel(start) and solid(sail).getpixel(end), 'Uçurtma ipinin bağlantısı açıkta.'
+
+    def placed(image: Image.Image, box: dict) -> Image.Image:
+        extent = round(box['size'] * image.width)
+        rendered = Image.new('RGBA', (SIZE, SIZE))
+        rendered.alpha_composite(image.resize((extent, extent), Image.Resampling.LANCZOS),
+                                 tuple(round(box[axis] * SIZE) for axis in ('x', 'y')))
+        return solid(rendered)
+
+    # Extend the work canvas before rotating the sail around its attachment.
+    # CSS rotates the full image and can move pixels beyond the sprite bounds.
+    tail_top = 210
+    for with_pet in (False, True):
+        samples = [r for r in records if r['key'].startswith(
+            'hair:kemer:' if with_pet else 'hair:daire:')]
+        box = samples[0]['kidBox']
+        safe = frame_mask(with_pet, True, 8)
+        assert not ImageChops.subtract(placed(line, box), safe).getbbox(), 'İp çerçeveye taşıyor.'
+        assert not ImageChops.subtract(placed(reel, box), safe).getbbox(), 'Makara çerçeveye taşıyor.'
+        hair = Image.new('L', (SIZE, SIZE))
+        for record in samples:
+            parts = [part for part in record['heldKid'] if part['src'].startswith('hair/')]
+            hair = ImageChops.lighter(hair, placed(pil.compose_parts(parts), box))
+        for angle, scale in ((0, 1), (6, 1), (3, 1.0125), (0, 1.025)):
+            # The SVG string ends at the CSS transform origin.
+            for tail_only in (False, True):
+                sprite = sail.copy()
+                if tail_only:
+                    sprite.paste((0, 0, 0, 0), (0, 0, SIZE, tail_top))
+                sprite = sprite.transform((SIZE + 32, SIZE + 32), Image.Transform.AFFINE,
+                                          (1 / scale, 0, pivot[0] * (1 - 1 / scale),
+                                           0, 1 / scale, pivot[1] * (1 - 1 / scale)),
+                                          Image.Resampling.BICUBIC)
+                sprite = sprite.rotate(angle, Image.Resampling.BICUBIC, center=pivot)
+                pixels = placed(sprite, box)
+                assert not ImageChops.subtract(pixels, safe).getbbox(), f'Uçurtma kenara taşıyor: {with_pet}, {angle}'
+                if tail_only:
+                    assert not ImageChops.multiply(pixels, hair).getbbox(), f'Kuyruk saça biniyor: {with_pet}, {angle}'
+
+
+def polish_sheets(records: list[dict], held: dict) -> None:
+    POLISH.mkdir(exist_ok=True)
+    polish = [r for r in records if r['key'].startswith('polish:')]
+    for size in (160, 240):
+        font = pil.font(13 if size == 160 else 15)
+        output = Image.new('RGB', (2 * size, (size + 26) * (len(polish) // 2)), '#fcf8f0')
+        for index, record in enumerate(polish):
+            _, shape, label = record['key'].split(':')
+            with_pet = shape == 'kemer'
+            outer = frame_mask(with_pet, record['kind'] == 'kite')
+            inner = frame_mask(with_pet, record['kind'] == 'kite', (1 if with_pet else 3) * SIZE / size)
+            background = Image.new('RGBA', (SIZE, SIZE), '#fcf8f0')
+            background.paste('#d7d5cd' if with_pet else 'white', mask=outer)
+            background.paste(BG, mask=inner)
+            scene = compose_held(record, held, background).resize((size, size), Image.Resampling.LANCZOS)
+            column, row = divmod(index, len(polish) // 2)
+            x, y = column * size, row * (size + 26)
+            output.paste(scene, (x, y + 26))
+            ImageDraw.Draw(output).text((x + 8, y + 4), label, font=font, fill='#302621')
+        output.save(POLISH / f'kemer-daire_{size}px.png')
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     payload_path = OUT / 'katmanlar.json'
@@ -225,6 +334,8 @@ def main() -> None:
     background = Image.new('RGBA', (SIZE, SIZE), BG)
     records = payload['records']
     held = payload['held']
+    verify_kite(records, held['kite'])
+    polish_sheets(records, held)
     for kind in ITEMS:
         group = [r for r in records if r['kind'] == kind and r['key'].startswith('outfit:')]
         sheet(group, held, background, kind).save(OUT / f'{kind}_14-kiyafet.png')

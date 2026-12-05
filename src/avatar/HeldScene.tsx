@@ -7,7 +7,7 @@ export function HeldScene({ art, kind, front, style, playing }: {
   art: HeldArt; kind: HeldKind; front?: string; style: CSSProperties; playing: boolean
 }) {
   const line = art.string
-  const d = line && `M ${line.from[0] * 512} ${line.from[1] * 512} Q ${line.to[0] * 512 + 12} ${line.from[1] * 512 - 115} ${line.to[0] * 512} ${line.to[1] * 512}`
+  const d = line && `M ${line.from[0] * 512} ${line.from[1] * 512} Q ${line.control[0] * 512} ${line.control[1] * 512} ${line.to[0] * 512} ${line.to[1] * 512}`
   const pivot = art.pivot ?? [0.5, 0.5]
   return <div className={`av-held av-held-${kind}${playing ? ' av-held-playing' : ''}`}
     style={{ ...style, ['--held-pivot-x' as string]: `${pivot[0] * 100}%`, ['--held-pivot-y' as string]: `${pivot[1] * 100}%` }} aria-hidden="true">

@@ -12,7 +12,7 @@ export interface HeldArt {
   fixed?: string
   page?: string
   pivot?: [number, number]
-  string?: { from: [number, number]; to: [number, number] }
+  string?: { from: [number, number]; control: [number, number]; to: [number, number] }
 }
 
 export interface HeldPose {

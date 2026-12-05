@@ -21,6 +21,8 @@ export interface Part {
   sourceColumns?: [number, number] // aynı tuvalde görünen yatay aralık
   /** 512 px kaynak tuvalinde kesim yolu; parçanın ölçek/kaydırmasıyla birlikte taşınır. */
   sourceClip?: string
+  /** Keeps an offset iris inside the original eye opening on the source canvas. */
+  sourceWindow?: { mask: string; offset: [number, number] }
   /** Yalnız ilk parçada: bütün sahne alt-ortaya sabit bu oranla küçülür (şapka tepesi tuvalde kalsın). */
   stage?: number
   metallic?: boolean
@@ -148,6 +150,7 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
     pt, im: await load(pt.src), mk: pt.mask && pt.color ? await load(pt.mask) : null,
     dyes: await Promise.all((pt.dyes ?? []).map(async (dye) => ({ dye, mask: await load(dye.mask) }))),
     cuts: await Promise.all((pt.cut ?? []).map(async (cut) => ({ cut, im: await load(cut.src) }))),
+    windowMask: pt.sourceWindow ? await load(pt.sourceWindow.mask) : null,
   })))
   const c = document.createElement('canvas')
   c.width = c.height = n
@@ -157,7 +160,7 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
   if (stage && stage !== 1) x.setTransform(stage, 0, 0, stage, n * (1 - stage) / 2, n * (1 - stage))
   const dyes = new Map<string, HTMLCanvasElement>()
   let cutCanvas: HTMLCanvasElement | undefined
-  for (const { pt, im, mk, dyes: materialDyes, cuts } of loaded) {
+  for (const { pt, im, mk, dyes: materialDyes, cuts, windowMask } of loaded) {
     const size = n * (pt.scale ?? 1)
     const height = pt.scaleY === undefined ? size : n * pt.scaleY
     const ox = (n - size) / 2 + ((pt.dx ?? 0) * n) / 512
@@ -209,7 +212,7 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
       x.rotate(angle * Math.PI / 180)
       x.drawImage(layer, left * sourcePixel, top * sourcePixel, w * sourcePixel, h * sourcePixel,
         -width / 2, -length / 2, width, length)
-    } else if (cuts.length) {
+    } else if (cuts.length || windowMask) {
       if (!cutCanvas) {
         cutCanvas = document.createElement('canvas')
         cutCanvas.width = cutCanvas.height = n
@@ -218,7 +221,12 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
       o.imageSmoothingQuality = 'high'
       o.clearRect(0, 0, n, n)
       o.globalCompositeOperation = 'source-over'
-      o.drawImage(layer, 0, 0, n, n)
+      const [dx, dy] = pt.sourceWindow?.offset ?? [0, 0]
+      o.drawImage(layer, dx * n / 512, dy * n / 512, n, n)
+      if (windowMask) {
+        o.globalCompositeOperation = 'destination-in'
+        o.drawImage(windowMask, 0, 0, n, n)
+      }
       o.globalCompositeOperation = 'destination-out'
       for (const { cut, im: cm } of cuts) {
         const cs = cut.scale ?? 1, csy = cut.scaleY ?? cs

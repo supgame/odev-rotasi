@@ -46,3 +46,15 @@ Araba, yerleşik ImageGen ile önceki çizim stil referansı alınarak tek üret
 [Arabanın ham ImageGen çizimi](kontrol/imagegen_ham/toycar-2.png)
 
 Paftalar aynı dosya adlarıyla yeniden üretildi. Beş eşya 160 px paftada görsel olarak incelendi ve her biri ilk bakışta ayırt edilebildi. `tsc -b --force`, `npm run build` ve 350 eşya-kıyafet-ten birleşimini kapsayan SSR kontrolü geçti. [160 px telefon paftası](kontrol/telefon_160px.png)
+
+## Polish 5 Ara
+
+- Uçurtma katmanı, 512 px kaynak tuvalinde alfa değeri 20'nin üzerinde ölçüldüğünde 125 × 165 px'ten 135 × 230 px'e çıktı. Yelkenin 135 px genişliği oval baş katmanının 212 px genişliğinin %64'ü. Üç açı önizlemesinden 36° seçildi ve iki çerçeveye göre iki yerleşim denendi. Yan yana sahnenin kemeri yukarı genişletildi. İp makaradan yelkenin dönüş merkezine tek bir Bézier eğrisiyle uzanıyor. İki elli poz korundu. Açık normal gözlerde iris mevcut göz açıklığı maskesi içinde 6 px sağa ve 5 px yukarı kayıyor. Kırpma ve kendi çizimiyle gelen özel göz ifadeleri korunuyor.
+- Tahta araba adı korundu. Yeni çizimde açık kayın gövde ve belirgin damar, koyu ahşap tekerlekler ve küçük boyalı ayrıntılar var. 154 × 85 px çizim mevcut iki elin arasına oturuyor. Katalog ve SQL değişikliği gerekmedi.
+- Eşya tutan kapüşonlu için normal pozun kapüşonu ve kumaş dokusu yeniden hizalandı. Üç uyarlamada kıvrım boyna yaklaştırıldı ve geçiş omuz dikişine doğru yumuşatıldı. Yağmurluk, kışlık mont, eşofman, astronot, yakalı kazak ve dinozor yakaları da kontrol edildi. Bu çizimlerde ayrı değişiklik gerekmedi.
+
+Toplam bir yerleşik ImageGen üretimi kullanıldı. [Arabanın ham çizimi](kontrol/imagegen_ham/toycar-3.png)
+
+> Precise object edit of one children's game sprite. Use the input car as a reference for silhouette, three-quarter view nose pointing right, wheels and warm brown gouache outlines. Replace its shiny red body with unmistakably natural pale honey-beech wood: large unpainted light wooden hood, door and roof, a few broad curved visible woodgrain marks across side and hood readable at 45 px. Small painted muted teal roof stripe and bumper accents only, soft muted blue window cutouts with warm dark outlines, dark walnut wheels with prominent circular light wooden hubs. This is a simple solid carved wooden push toy with a classic rounded recognizable car silhouette, approximate width:height 1.82:1. Tactile matte hand-painted gouache volume with warm brown contour. Isolated transparent alpha background, roomy margins, no text, no floor shadow, no hands, no other object. Entire silhouette and wheels fully visible.
+
+`kontrol.py` paftaları aynı adlarla yeniden üretildi. Çerçeve paftalarında solda daire, sağda kemer var. SSR kontrolünde 5 eşya × 25 kıyafet × 5 ten × 23 saç × 2 çerçeve olmak üzere 28.750 sahnenin katmanları doğrulandı. İp ve makaranın çerçeve payı ile kuyruğun 23 saçla kesişimi, durma ve örnek animasyon konumlarında alfa maskelerinden kontrol edildi. Canlı animasyon tarayıcıda izlenmedi. [160 px pafta](../polish/kemer-daire_160px.png) · [240 px pafta](../polish/kemer-daire_240px.png)

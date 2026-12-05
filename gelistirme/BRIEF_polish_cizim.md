@@ -1,0 +1,13 @@
+# Polish · çizim turu (Codex Sol, 5 Ara 2026)
+
+Bu worktree (`polish-cizim` dalı) senin. Elimde v2 düzeninin üstüne çalış: `gelistirme/elimde_v2/akis_elimde.md`, `uret.py`, `kontrol.py`, `public/av/held/`, `src/avatar/held.ts`. Stil: mevcut ImageGen çizimleri (sıcak kahve kontur, guaj gölge). Kullanıcının kuralı: her kıyafet × ten × saç kombini düzgün olmalı, bozuk kombini çocuğa gösterme. ImageGen az kullan (toplam en fazla ~8 üretim).
+
+Kullanıcının şikâyetleri (demo, 5 Ara):
+
+1. **Uçurtma duruşu kötü.** Çocuk dimdik kameraya bakıp göğsünde makara tutuyor; uçurtma sağ üst köşede küçük kalıyor ve kemer çerçevede/daire çerçevede kesiliyor, ip çerçeveden dışarı çıkıyor. Hedef: "uçurtma uçuruyor" hissi. Uçurtma belirgin büyük (yaklaşık başın %70'i), hem kemer (Avatar frame) hem daire (dükkân kartı) çerçevenin İÇİNDE tamamen görünsün, ip makaradan uçurtmaya kesintisiz ve kavisli gitsin, kuyruk saça binmesin. Mümkünse çocuğun bakışı yukarı/uçurtmaya (göz kayması mekanizması zaten var: Avatar `look`; yalnız uçurtmada sabit yukarı bakış). Poz değişikliği gerekirse (bir kol yukarı) yalnız tek gövde çizip 14 kıyafete `uyarla` yöntemiyle türet; kol kütüğü/yapıştırma kol kesinlikle olmasın, olmuyorsa iki el önde pozda kal.
+2. **Araba.** Adı "Tahta araba" ama şimdiki çizim parlak kırmızı plastik araba gibi okunuyor, göğüs önünde kutu gibi duruyor. Ya gerçekten tahta okunan (açık ahşap gövde, görünür damar, boyalı küçük detaylar, ahşap tekerlek) bir oyuncak araba çiz, ya da çizimi koru ve adı "Oyuncak araba" yap — hangisi daha iyi duruyorsa; karar ve gerekçeyi yaz. Ad değişirse `src/avatar/catalog.ts` + `held.ts` etiketi + SQL gerekmez mi kontrol et (shop_items adı canlı DB'de; gerekiyorsa `supabase/migrations/` altına yeni numaralı küçük bir UPDATE dosyası yaz, ÇALIŞTIRMA).
+3. **Eşya tutarken kapüşonlu bozuk.** `public/av/held/hoodie-body.webp`'de kapüşon omuzlarda koyu, kesik zırh pedleri gibi duruyor (normal pozdaki kapüşonlu gibi değil). Kapüşonu normal pozdakiyle tutarlı (boynun arkasında yumuşak kapüşon kıvrımı, aynı renk/doku) yap. Aynı sorunu yağmurluk, kışlık mont, eşofman, astronot gibi kapüşonlu/yakalı kıyafetlerde de ara; bozuk olanı düzelt.
+
+Kontrol: `kontrol.py` paftalarını yeniden üret (aynı adlar) + `gelistirme/polish/` altına 160 px ve 240 px'te kemer ve daire çerçevede uçurtma/araba/kapüşonlu paftası koy ve kendin bak. `akis_elimde.md` sonuna "Polish 5 Ara" bölümü ekle (ne değişti, ölçüler, deneme sayısı).
+
+`npx --no-install tsc -b` + `npm run build` temiz olsun. Tarayıcı açma, commit atma, push yok, Supabase'e dokunma. Son mesaj ≤6 satır, dürüst: neyi yapamadın/şüphelisin.

@@ -107,10 +107,11 @@ def garment_layers(item, body, neck, arms, hands):
         return body, skin_mask, cloth, float(np.median(light[(cloth > .99) & (YY > 333) & (YY < 400) & (XX > 214) & (XX < 291)]))
 
     cfg = GARMENTS[gid]
+    preserve_shoulder = key == 'hoodie' or cfg.get('preserve_shoulder', False)
     donor = load(AV / item.get('poseLayer', item['layer']))
     mask = load(AV / item['mask'], 'L') / 255 if item.get('mask') else np.zeros_like(XX)
     opaque = donor[..., 3] > 230
-    interior = ndi.binary_erosion(opaque, iterations=3, border_value=1) if cfg.get('preserve_shoulder') else opaque
+    interior = ndi.binary_erosion(opaque, iterations=3, border_value=1) if preserve_shoulder else opaque
     nearest = tuple(ndi.distance_transform_edt(~interior, return_distances=False, return_indices=True))
     rgb = donor[..., :3]
     if GARMENTS[gid]['kind'] == 'pattern':
@@ -120,7 +121,20 @@ def garment_layers(item, body, neck, arms, hands):
 
     x = 256 + (XX - 252) * 1.05
     y = np.interp(YY, [286, 312, 344, 395, 511], [307, 321, 363, 422, 511])
+    if key == 'hoodie':
+        # Wrap the normal hood closer to the neckline. The soft outside fold
+        # ends above the shoulder seam when the arms bend forward.
+        hood = np.interp(YY, [285, 312, 346, 385], [.1, .35, .3, 0])
+        x += (XX - 252) * hood
+        y = np.interp(YY, [286, 312, 344, 395, 511], [302, 321, 369, 422, 511])
     textile, tint = sample(rgb, x, y), sample(mask, x, y)
+    if key == 'hoodie':
+        shoulder = np.clip((np.abs(XX - 252) - 72) / 26, 0, 1)
+        shoulder *= np.interp(YY, [300, 335, 365, 387], [0, 1, .85, 0])
+        sleeve_x = 256 + (XX - 252) * .83
+        sleeve_y = y + 53
+        textile = textile * (1 - shoulder[..., None]) + sample(rgb, sleeve_x, sleeve_y) * shoulder[..., None]
+        tint = tint * (1 - shoulder) + sample(mask, sleeve_x, sleeve_y) * shoulder
     # The short donor sleeves already terminate at the pose sleeve seam.
     if key in SHORT:
         fold = np.clip(1 + (light - blur(light, 3)) / 145, .83, 1.14)
@@ -130,7 +144,7 @@ def garment_layers(item, body, neck, arms, hands):
         valid = np.flatnonzero(np.isfinite(lo))
         # The new donors already carry their drawn shoulder seams. Keep that
         # chest artwork above the bend and blend to the arm texture at the elbow.
-        transition = np.clip((YY - 365) / 62, 0, 1) if GARMENTS[gid].get('preserve_shoulder') else 1
+        transition = np.clip((YY - 365) / 62, 0, 1) if preserve_shoulder else 1
         for side, points in (
             ('left', [(40, 590), (212, 320), (381, 349), (358, 546), (308, 702),
                       (245, 779), (303, 869), (354, 918), (349, 1043), (25, 1035)]),
@@ -243,12 +257,12 @@ def make_objects():
         'book': ((161, 360, 182, 99), (251, 416), 0),
         'toycar': ((175, 360, 154, 85), (252, 403), 0),
         'flower': ((194, 318, 152, 170), (247, 445), -26),
-        'kite': ((361, 71, 125, 165), (438, 123), 0),
+        'kite': ((377, 79, 135, 230), (450, 147), 36),
     }
     art = {}
     reel = (208, 416, 87, 58)
     for name, (bounds, pivot, rotation) in layouts.items():
-        source = 'toycar-2' if name == 'toycar' else f'{name}-1'
+        source = 'toycar-3' if name == 'toycar' else f'{name}-1'
         image = object_sprite(source, bounds, rotation)
         x, y, width, height = reel if name == 'kite' else bounds
         entry = {
@@ -265,7 +279,9 @@ def make_objects():
             entry['page'] = save_object('book-page', image)
         if name == 'kite':
             entry['fixed'] = save_object('kite-reel', object_sprite('reel-1', reel))
-            entry['string'] = {'from': normalized(245, 430), 'to': normalized(*pivot)}
+            entry['string'] = {
+                'from': normalized(245, 430), 'control': normalized(443, 346), 'to': normalized(*pivot),
+            }
         art[name] = entry
     (OUT / 'art.json').write_text(json.dumps(art, indent=2) + '\n')
 
