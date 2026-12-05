@@ -661,7 +661,7 @@ export function ItemPreview({ id, slot, animal, equipped, seed, gender }: { id: 
     return <Avatar animal={pet.id} equipped={eq} seed={seed} gender={gender} size={128} pet alive={false} />
   }
   const portrait = ['face', 'mouth', 'skin', 'ears', 'fshape', 'cheek', 'eyes', 'eshape', 'brow', 'nose'].includes(slot)
-  const size = slot === 'fshape' || slot === 'ears' ? 200 : portrait ? 112 : 84
+  const size = slot === 'fshape' || slot === 'ears' ? 200 : portrait ? 112 : 116
   // Yüz şekli ve kulak saçın altında kalıyor: kartta kısa saç ve başlıksız göster ki farkı görünsün.
   const shown: Equipped = slot === 'fshape' || slot === 'ears' ? { ...eq, hair: 'hair_buzz', hat: undefined, glasses: undefined } : eq
   const face = <Avatar animal={animal} equipped={shown} seed={seed} gender={gender} size={size} pet={false} alive={false} />

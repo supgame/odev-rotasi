@@ -36,3 +36,10 @@ Kaynak: demo (localhost:5198), 13 aktif hayvan × duruş ve 5 eşya × hayvan ı
 - ✅ 8-9 Papağan havada / kenar kesilmesi: Yanımda kuralıyla gitti.
 - ✅ 10-11 Yüz şekli/kulak kartı yakın plan + kısa saçla; poz ve Elimde kartları büyüdü.
 - ⏸ 12 Küçük şapkalar (parti külahı, çiçek taç) kafada küçük: çizim gerektirir, açık.
+
+## 5 Ara üçüncü tur
+- ✅ 12 Küçük şapkalar: parti külahı 1.7×, çiçek taç ve fiyonklu bant 1.12× (manifest fit.place); kucakta çerçeve içinde.
+- ✅ Dükkân "Büyüt" penceresi sayfayı en başa kaydırıyordu (dialog sabit değildi): ortada sabit + karartma.
+- ✅ Damalı arka plan şeffaf görsel gibi duruyordu: yeşil piknik deseni.
+- ✅ Takılı eşyada gereksiz "Dene" gizlendi (başka deneme varken görünür).
+- ✅ Saç kartı önizlemesi 84 → 116 px.

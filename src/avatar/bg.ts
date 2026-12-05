@@ -6,7 +6,7 @@ export const BG: Record<string, string> = {
   bg_space: 'radial-gradient(circle at 30% 30%,#5b4bdb,#141043)',
   bg_rainbow: 'conic-gradient(from 200deg,#ff6b6b,#ffd93d,#6bcb77,#4d96ff,#c77dff,#ff6b6b)',
   bg_polka: 'radial-gradient(circle,#ffa8c5 22%,transparent 24%) 0 0/14px 14px,#fff0f6',
-  bg_checker: 'conic-gradient(#c5e3ff 25%,#fff 0 50%,#c5e3ff 0 75%,#fff 0) 0 0/20px 20px',
+  bg_checker: 'repeating-linear-gradient(0deg,#4fb98a5c 0 11px,transparent 11px 22px),repeating-linear-gradient(90deg,#4fb98a5c 0 11px,transparent 11px 22px),#fffaf3',
   bg_sunset: 'linear-gradient(180deg,#ffb347,#ff5e78 60%,#6a4c93)',
   bg_sea: 'linear-gradient(180deg,#a5d8ff 52%,#339af0 52%,#1864ab)',
   bg_board: 'linear-gradient(180deg,#2f5233,#22401f)',

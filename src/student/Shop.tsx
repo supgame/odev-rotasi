@@ -145,7 +145,7 @@ export function Shop({ home, token, onBack, onChange }: {
     const canBuy = home.me.stars >= it.price
     const removable = REMOVABLE.includes(it.slot) && it.id !== basePet
     return <div className="item-foot">
-      {showTry && <button className="try-item" aria-pressed={draft[it.slot] === it.id} disabled={busy} onClick={() => tryItem(it)}>Dene</button>}
+      {showTry && !(worn && !draft[it.slot]) && <button className="try-item" aria-pressed={draft[it.slot] === it.id} disabled={busy} onClick={() => tryItem(it)}>Dene</button>}
       {worn ? removable ? <button className="btn small ghost" disabled={busy} onClick={() => {
         void act(async () => {
           await api.equip(token, it.slot, null)
