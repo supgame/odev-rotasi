@@ -3,7 +3,7 @@ import { uiImg } from './Icon'
 // Baskı atlası zemini: sıcak kâğıt dokusu + kenarlarda silik basılmış atlas süsleri (dağ, ağaç, okul, köprü). İçerik bunun üstünde kayar.
 if (typeof document !== 'undefined') {
   const r = document.documentElement.style
-  r.setProperty('--tex-paper', `url(${uiImg('paper')})`)
+  r.setProperty('--tex-paper', `url(${new URL(uiImg('paper'), document.baseURI).href})`)
 }
 
 export function World({ calm }: { calm?: boolean }) {
