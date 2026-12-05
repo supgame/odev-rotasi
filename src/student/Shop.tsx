@@ -88,14 +88,14 @@ export function Shop({ home, token, onBack, onChange }: {
   const basePet = petItemId(speciesOf(animal).id)
   const slotId = (look: Equipped, s: Slot) => {
     if (s === 'pet') return petItemId(petOf(animal, look).id)
-    if (s === 'pose') return 'pose_' + poseOf(look, petOf(animal, look).id)
+    if (s === 'pose') { const pose = poseOf(look, petOf(animal, look).id); return 'pose_' + (pose === 'reach' ? 'side' : pose) }
     return REMOVABLE.includes(s) ? look[s] : currentId(look, s, seed, gender)
   }
   const wornId = (s: Slot) => slotId(eq, s)
   const owned = (it: ShopItem) => it.id === basePet || it.price === 0 || home.owned.includes(it.id)
   const ownedPetIds = new Set([...ACTIVE_PETS.map(petItemId), ...home.owned, basePet, petItemId(petOf(animal, eq).id)])
   const previewPet = petOf(animal, previewEq)
-  const poses = availablePoses(previewPet.id)
+  const poses = availablePoses(previewPet.id, previewEq.held)
   const handsFull = poseOf(previewEq, previewPet.id) === 'hug'
   const list = items.filter((it) => {
     if (it.slot !== slot) return false
@@ -241,13 +241,6 @@ export function Shop({ home, token, onBack, onChange }: {
           {slot === 'face' && (currentId(previewEq, 'brow', seed, gender) !== 'brow_expression' || currentId(previewEq, 'eshape', seed, gender) !== 'eshape_expression') &&
             <p className="shop-caption">Seçtiğin kaş ve göz biçimi ifadeden bağımsız kalır.</p>}
           {slot === 'pose' && <p className="shop-caption"><b>{previewPet.name} için duruşlar</b></p>}
-          {slot === 'pose' && poseOf({}, previewPet.id) === 'reach' && petOf(animal, eq).id === previewPet.id && eq.pose === 'pose_side' &&
-            <button className="btn small ghost" disabled={busy} onClick={() => {
-              void act(async () => {
-                await api.equip(token, 'pose', null)
-                clearTrial('pose')
-              }, 'Varsayılan duruş seçildi.')
-            }}>Varsayılan duruşa dön</button>}
           {slot === 'held' && <p className="shop-caption">{handsFull
             ? 'Eşyanı aynada görmek için Yanımda pozunu seç.'
             : 'Dene, aynayı büyüt ve eşyana dokun.'}</p>}

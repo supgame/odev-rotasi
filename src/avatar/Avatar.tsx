@@ -89,20 +89,25 @@ const BASE_URL = import.meta.env.BASE_URL
 const SIDE_PETS = new Set(['giraffe', 'elephant', 'flamingo', 'llama', 'camel', 'mammoth', 'sauropod', 'moose', 'whale'])
 const BULKY_PETS = new Set(['dragon', 'trex', 'unicorn', 'phoenix', 'rhino', 'hippo', 'bison', 'croc', 'shark', 'peacock'])
 
-export function availablePoses(petId: string): string[] {
-  if (petId === 'parrot') return ['pose_shoulder', 'pose_side']
-  if (hasV2CradleCompanion(petId)) return ['pose_hug', 'pose_side']
-  return cradleFor(petId) || contactFor(petId, 'hug')
-    ? ['pose_side', 'pose_hug']
-    : ['pose_side']
+/** Yanımda yalnız çocuk hayvana dokunuyorsa (temas, avuç ya da uzanma çizimi) sunulur.
+ * Çizimi olmayan hayvanda Yanımda yalnız elde eşya varken çıkar: o zaman sahneyi eşya taşır. */
+export const sideTouches = (petId: string) => !!(contactFor(petId, 'side') || encounterFor(petId, 'side') || encounterFor(petId, 'reach'))
+
+export function availablePoses(petId: string, held?: string): string[] {
+  const extra = petId === 'parrot' ? ['pose_shoulder']
+    : hasV2CradleCompanion(petId) || cradleFor(petId) || contactFor(petId, 'hug') ? ['pose_hug'] : []
+  if (extra.length && !sideTouches(petId) && !heldKind(held)) return extra
+  return petId === 'parrot' || hasV2CradleCompanion(petId) ? [...extra, 'pose_side'] : ['pose_side', ...extra]
 }
 
-/** Kayıtlı poz çizilemiyorsa birincil poz, elde eşya varsa Yanımda kullanılır. */
+/** Kayıtlı poz çizilemiyorsa birincil poz, elde eşya varsa Yanımda kullanılır.
+ * Yanımda, uzanma çizimi olan hayvanda (at, fil, unicorn…) dokunma sahnesine bağlanır. */
 export const poseOf = (eq: Equipped, petId: string) => {
-  const poses = availablePoses(petId)
-  if (eq.pose && poses.includes(eq.pose)) return eq.pose.slice('pose_'.length)
+  const poses = availablePoses(petId, eq.held)
+  const touch = (pose: string) => pose === 'side' && !heldKind(eq.held) && encounterFor(petId, 'reach') ? 'reach' : pose
+  if (eq.pose && poses.includes(eq.pose)) return touch(eq.pose.slice('pose_'.length))
   if (heldKind(eq.held)) return 'side'
-  return encounterFor(petId, 'reach') ? 'reach' : poses[0].slice('pose_'.length)
+  return touch(poses[0].slice('pose_'.length))
 }
 
 function kidBoxFor(p: Species | null, pose: string, held: boolean, contactArm: boolean, layout?: ContactLayout) {
