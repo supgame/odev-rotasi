@@ -24,3 +24,15 @@ Kaynak: demo (localhost:5198), 13 aktif hayvan × duruş ve 5 eşya × hayvan ı
 ## Önerilen sıra
 
 1-2-8 (Yanımda'yı hep dokunma/etkileşim sahnesine bağla) → 4-5 (uçurtma ve araba pozu, Sol ile az çizim) → 6 (eşya tutarken kapüşon) → 7 karar → 3 boy tablosu → geri kalan cila.
+
+## 5 Ara ikinci tur (bc342de, canlıda)
+
+- ✅ 2 Aslan: yandaki heykel hali gitti (Yanımda kuralı); kucak çizimi kedi/panda ile aynı hizada ölçüldü, dokunulmadı.
+- ✅ 3 Boylar: yüzen küçük fil/at gitti; kalan fark: at yavru tay gibi biraz küçük, bilerek bırakıldı.
+- ✅ 4 Uçurtma (Codex Sol): büyüdü, çerçeve içinde, ip makaraya kavisli, bakış yukarı.
+- ✅ 5 Araba (Codex Sol): gerçekten ahşap çizildi, ad "Tahta araba" kaldı.
+- ✅ 6 Kapüşon (Codex Sol): eşya tutarken zırh pedi gitti.
+- ✅ 7/13 "Bonus kafa" = kafa/saç çerçeveden taşması: sahne panel içinde %90'a küçülüp panel biçiminde kırpılıyor (index.css .av-frame/.av-scene). Başımda pozu zaten hiçbir yerde gösterilmiyor.
+- ✅ 8-9 Papağan havada / kenar kesilmesi: Yanımda kuralıyla gitti.
+- ✅ 10-11 Yüz şekli/kulak kartı yakın plan + kısa saçla; poz ve Elimde kartları büyüdü.
+- ⏸ 12 Küçük şapkalar (parti külahı, çiçek taç) kafada küçük: çizim gerektirir, açık.
