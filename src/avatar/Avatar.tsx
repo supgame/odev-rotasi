@@ -511,6 +511,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   return (
     <div ref={root} className={cls} style={{ width: size, height: size, ['--breath-delay' as string]: `-${h % 3000}ms`, ...lookVars }} onPointerDown={action || (interactive && held) ? undefined : () => play(held && item ? item : companionKey)}>
       {frame && <div className="av-bg" style={{ background: BG[eq.bg ?? 'none'] ?? BG.none }} />}
+      <div className="av-frame"><div className="av-scene">
       {pilotReady ? (
         <div className="av-stage av-v2" role="img" aria-label={p ? `${p.name} tutan çocuk` : undefined}>
           <img src={uriPilotBase} alt="" draggable={false} />
@@ -573,6 +574,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
         style={encounterLayout ? boxStyle(encounterLayout.target) : pilotTarget} onClick={() => play(companionKey)} aria-label={action.label} title={action.label} />}
       {interactive && held && item && <button type="button" className="av-play-held"
         style={heldTargetStyle} onClick={() => play(item)} aria-label={HELD_ACTION[item]} title={HELD_ACTION[item]} />}
+      </div></div>
       {isPlaying && action && <span key={tap} className="av-companion-reply" role="status">{action.reply}</span>}
       {isPlaying && !action && <span className="av-hearts" key={tap} aria-hidden><i>💖</i><i>✨</i><i>💛</i></span>}
     </div>
@@ -653,12 +655,15 @@ export function ItemPreview({ id, slot, animal, equipped, seed, gender }: { id: 
     }
     if (layer) return <ProductLayer layer={layer} kind="clothes" />
   }
-  if (slot === 'held') return <Avatar animal={animal} equipped={eq} seed={seed} gender={gender} size={90} pet={false} alive={false} />
+  if (slot === 'held') return <Avatar animal={animal} equipped={eq} seed={seed} gender={gender} size={116} pet={false} alive={false} />
   if (slot === 'pose') {
     const pet = petOf(animal, eq)
-    return <Avatar animal={pet.id} equipped={eq} seed={seed} gender={gender} size={84} pet alive={false} />
+    return <Avatar animal={pet.id} equipped={eq} seed={seed} gender={gender} size={128} pet alive={false} />
   }
   const portrait = ['face', 'mouth', 'skin', 'ears', 'fshape', 'cheek', 'eyes', 'eshape', 'brow', 'nose'].includes(slot)
-  const size = slot === 'fshape' ? 122 : portrait ? 112 : 84
-  return <Avatar animal={animal} equipped={eq} seed={seed} gender={gender} size={size} pet={false} alive={false} />
+  const size = slot === 'fshape' || slot === 'ears' ? 200 : portrait ? 112 : 84
+  // Yüz şekli ve kulak saçın altında kalıyor: kartta kısa saç ve başlıksız göster ki farkı görünsün.
+  const shown: Equipped = slot === 'fshape' || slot === 'ears' ? { ...eq, hair: 'hair_buzz', hat: undefined, glasses: undefined } : eq
+  const face = <Avatar animal={animal} equipped={shown} seed={seed} gender={gender} size={size} pet={false} alive={false} />
+  return shown === eq ? face : <div className="shape-zoom">{face}</div>
 }
