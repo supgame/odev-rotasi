@@ -375,7 +375,11 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
   mask-image: radial-gradient(ellipse 49% 54% at 50% 46%, #000 98%, transparent 100%), linear-gradient(#000 58%, transparent 58%);
 }
 .av-placeholder { position: absolute; width: 46%; height: 52%; top: 25%; left: 27%; border-radius: 47% 47% 44% 44%; opacity: .34; }
-.avatar.with-pet .av-bg { inset: 15% 2% 1%; border-radius: 46% 46% 22% 22% / 36% 36% 18% 18%; border: 1px solid #29254d34; box-shadow: none; }
+.avatar.with-pet .av-bg { inset: 4% 2% 1%; border-radius: 40% 40% 22% 22% / 30% 30% 17% 17%; border: 1px solid #29254d34; box-shadow: none; }
+/* Sahne kartın içinde kalsın: çocuk + hayvan alttan sabit küçülür, kafa ve saç çerçeveden taşmaz (5 Ara 2026). */
+.av-frame, .av-scene { position: absolute; inset: 0; }
+.avatar.with-pet:not(.bare) .av-frame { clip-path: inset(4% 2% 1% round 38.5% 38.5% 21% 21% / 28.5% 28.5% 16% 16%); }
+.avatar.with-pet:not(.bare) .av-scene { scale: .9; transform-origin: 50% 99%; }
 .avatar.scene-head .av-bg { inset-block-start: 4%; }
 .av-illustration img { position: absolute; width: 90%; height: 92%; inset: 4% 5%; object-fit: contain; user-select: none; pointer-events: none; }
 .av-free { position: absolute; inset: 0; }
@@ -489,6 +493,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 .item.legend .item-thumb::before { content: ''; position: absolute; inset: -40%; background: repeating-conic-gradient(rgba(255,255,255,.55) 0 12deg, transparent 12deg 36deg); animation: spin 14s linear infinite; }
 .item.epic .item-thumb::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 25% 25%, rgba(255,255,255,.9) 0 3%, transparent 4%), radial-gradient(circle at 78% 30%, rgba(255,255,255,.8) 0 2%, transparent 3%), radial-gradient(circle at 70% 80%, rgba(255,255,255,.8) 0 2.5%, transparent 3.5%); }
 .item-thumb > * { position: relative; }
+.item-thumb .shape-zoom { translate: 0 -24%; } /* yüz şekli/kulak kartı: çene ve yanaklar ortada */
 .rarity { position: absolute; top: -11px; right: 10px; z-index: 5; background: var(--rc); color: #fff; border: 2.5px solid var(--ink); border-radius: 9px; padding: 0 .45rem;
   font-size: .7rem; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0,0,0,.3); }
 .item-name { font-size: 1rem; font-weight: 800; line-height: 1.2; margin: .5rem .3rem .45rem; min-height: 2.4em; }
