@@ -15,7 +15,6 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageFilter
-from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[3]
 AV = ROOT / 'public' / 'av'
@@ -62,13 +61,12 @@ SLOPE = 1.25     # şapka genişliğinin dışında oturma çizgisi dışa doğr
 #   tuck : oturma çizgisinin üstü silinir (şapkanın içinde kalır), altı tam.
 #   puff : hiçbir şey silinmez; şapkanın tepesinden çıkmasın diye dikeyde sıkıştırılır (yanlardan taşar).
 #   cover: örtü (başörtüsü); hiç dokunulmaz, şapka üstüne oturur.
-# fill_reach: üst dolgunun ön saçın alt hattından ne kadar aşağı uzayabileceği.
 # min_squash: şapkanın iki yanında görünmesi gereken topuzların en küçük dikey ölçeği.
 SAC = {
     'short': dict(brim='tuck', wrap='tuck'),
     'ponytail': dict(brim='tuck', wrap='tuck'),
     'curly': dict(brim='tuck', wrap='tuck'),
-    'afro': dict(brim='puff', wrap='puff', fill_reach=0),
+    'afro': dict(brim='puff', wrap='puff'),
     'straight_long': dict(brim='tuck', wrap='tuck'),
     'bob': dict(brim='tuck', wrap='tuck'),
     'bun': dict(brim='tuck', wrap='tuck'),
@@ -89,11 +87,6 @@ SAC = {
     'half_up': dict(brim='tuck', wrap='tuck', under_hat=True),
     'curly_long': dict(brim='tuck', wrap='tuck', under_hat=True),
 }
-FILL_CURVE = 60  # dolgu alt kavisinin genişliği (büyüdükçe daha yayvan)
-CURL_INSET = 26  # özgün yan kıvrımı kulağa doğru içeri al
-CURL_DROP = 24   # kıvrımı ön saçın biraz altına indir
-CURL_BLEND_START, CURL_BLEND_END = 218, 238
-CURL_TIP_RADIUS = 4  # alttaki kıvrımın sivri ucunu yuvarlat
 PROFILE_STEP = 8  # tepe profili: her 8 px sütunda ilk dolu satır (512 = boş)
 
 
@@ -167,42 +160,40 @@ def save_alpha(im_l, path):
     rgba.save(AV / path, lossless=True)
 
 
-def fill_fit(hair, reach):
-    """Yanağın boşluğunu, ön saçın yakındaki dokusuyla doldur."""
-    front_rgba = np.asarray(Image.open(AV / f'hair/{hair}_front.webp').convert('RGBA'))
-    front_mask = np.asarray(Image.open(AV / f'hair/{hair}_front_mask.webp').convert('RGB'))
-    front = front_rgba[..., 3] > 127
-    bottom = np.array([np.where(front[:, x])[0][-1] if front[:, x].any() else -1 for x in range(N)])
-    # Üst dolgu, ön saçla yüz arasında boşluk kalmaması için yanlara doğru genişler.
-    d = np.arange(-48, 49)
-    bottom = ndimage.grey_dilation(bottom.astype(float), structure=-(d ** 2) / FILL_CURVE)
-    yy = np.arange(N)[:, None]
-    near = yy <= bottom[None, :] + reach
-    keep = np.asarray(Image.fromarray((near * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
-    y = np.maximum(0, yy - CURL_DROP)
-    x = np.arange(N)
-    x = np.clip(x + np.where(x < N / 2, -CURL_INSET, CURL_INSET), 0, N - 1)
-    # Alt kenarda dolgunun düz biten alfasından özgün kıvrımın alfasına geç.
-    fill_alpha = alpha(f'hair/{hair}_fill.webp')
-    tip_grid = np.arange(-CURL_TIP_RADIUS, CURL_TIP_RADIUS + 1)
-    tip_disk = tip_grid[:, None] ** 2 + tip_grid[None, :] ** 2 <= CURL_TIP_RADIUS ** 2
-    curl = ndimage.grey_opening(front_rgba[y, x, 3], footprint=tip_disk)
-    curl_alpha = curl / 255 * fill_alpha.max(axis=0)
-    blend = np.clip((yy - CURL_BLEND_START) / (CURL_BLEND_END - CURL_BLEND_START), 0, 1)
-    blend = blend ** 2 * (3 - 2 * blend)
-    fitted_alpha = fill_alpha * keep * (1 - blend) + curl_alpha * blend
-    # Üst dolguda kaynak kıvrımın dışına taşan renk ve boya maskesini en yakın opak pikselden al.
-    sample_y, sample_x = ndimage.distance_transform_edt(
-        front_rgba[..., 3] < 240, return_distances=False, return_indices=True,
-    )
-    source = (sample_y[y, x], sample_x[y, x])
-    rgba = front_rgba[source].copy()
-    rgba[..., 3] = (fitted_alpha * 255).round().astype(np.uint8)
-    rgba[rgba[..., 3] == 0] = 0
-    Image.fromarray(rgba, 'RGBA').save(AV / f'hair/{hair}_fill_fit.webp', lossless=True)
-    mask = np.where(rgba[..., 3, None] > 0, front_mask[source], 0)
-    Image.fromarray(mask, 'RGB').save(AV / f'hair/{hair}_fill_fit_mask.webp', lossless=True)
-    return f'hair/{hair}_fill_fit.webp', f'hair/{hair}_fill_fit_mask.webp'
+def afro_temple_fill():
+    """Ön bukleleri şakak içlerine kaydırıp kulakların arkasına yerleştir."""
+    front_path = AV / 'hair/afro_front.webp'
+    with Image.open(front_path) as art, Image.open(front_path.with_stem('afro_front_mask')) as mask:
+        front = np.asarray(art.convert('RGBA'))
+        dye = np.asarray(mask.convert('L'))
+
+    def fade(values, start, end):
+        t = np.clip((values - start) / (end - start), 0, 1)
+        return t * t * (3 - 2 * t)
+
+    rows, columns = np.ogrid[:N, :N]
+    edge = np.minimum(columns, N - 1 - columns)
+    # Alt bukleyi kulak çizgisine yaklaştır, üstteki birleşimi koru.
+    inset = 22 + np.rint(8 * fade(rows, 205, 222) * fade(edge, 125, 154)).astype(int)
+    shift = np.where(columns < N / 2, inset, -inset)
+    source = ((rows - 3).clip(0, N - 1), (columns - shift).clip(0, N - 1))
+    pixels = front[source].copy()
+
+    # Üstte ve yanlarda dolguyu şakakla sınırla. Alt ucu kaynak buklenin
+    # mürekkepli kenarı bitirsin; dikey solma açık zemini saçın içinden gösterir.
+    coverage = fade(edge, 109, 129) * (1 - fade(edge, 179, 194))
+    coverage = coverage * fade(rows, 158, 178)
+    pixels[..., 3] = np.rint(pixels[..., 3] * coverage).astype(np.uint8)
+    pixels[pixels[..., 3] == 0] = 0
+    weights = np.where(pixels[..., 3] > 8, dye[source], 0)
+
+    layer_path = 'hair/afro_fill_fit.webp'
+    mask_path = 'hair/afro_fill_fit_mask.webp'
+    Image.fromarray(pixels).save(AV / layer_path, lossless=True)
+    Image.fromarray(weights).save(AV / mask_path, lossless=True)
+    lum = pixels[..., :3] @ np.array([0.2126, 0.7152, 0.0722])
+    ref = round(float(np.average(lum, weights=weights)), 4)
+    return layer_path, mask_path, ref
 
 
 def hat_fits(specs):
@@ -300,12 +291,12 @@ def main():
         }
         if tucked:
             fit['tuckedTop'] = tucked
-        if spec.get('fill_reach') is not None:
-            src, mask = fill_fit(name, spec['fill_reach'])
+        if name == 'afro':
+            src, mask, ref = afro_temple_fill()
             for k in ('fill', 'fillUnderHat'):
                 it['layers'][k] = src
                 it['mask'][k] = mask
-                it['ref'][k] = it['ref']['front']
+                it['ref'][k] = ref
         it['fit'] = fit
     if not args.sapka2:
         hats.update(sapka2_fits(man))
