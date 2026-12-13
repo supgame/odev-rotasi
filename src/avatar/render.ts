@@ -33,6 +33,18 @@ export interface Part {
   /** Silme maskeleri (alfa): parçanın 512 px kaynak tuvalinde, kendi ölçek/kaydırmasıyla yerleşir; parçayla birlikte taşınır.
    *  Şapka altında kalan saçı şapkanın oturma çizgisine göre siler (head.ts). */
   cut?: Cut[]
+  /** Şapkanın altındaki saça ve başa düşen dar temas gölgesi (head.ts kurar). */
+  shade?: Shade
+}
+/** Yerleşim, 512 px sahne biriminde: X = ax + sx * u, Y = ay + sy * v (u, v kaynak pikseli). */
+export type Place = [ax: number, ay: number, sx: number, sy: number]
+export interface Shade {
+  /** Parçanın head.ts'teki yerleşimi; sahne dönüşümü (kucak, v2 poz) buna göre çözülür. */
+  from: Place
+  /** Gölgenin düşebileceği katmanlar (arka/ön saç, baş, kulak), aynı baş çerçevesinde. */
+  on: { src: string; at: Place; cut?: Cut[] }[]
+  /** Baş çerçevesinde gölgenin tamamen bittiği satır (göz çizgisinin üstü). */
+  stop: number
 }
 export interface Cut {
   src: string
@@ -123,6 +135,122 @@ function tinted(im: CanvasImageSource, mask: HTMLImageElement | null, part: Part
   return c
 }
 
+// Şapka temas gölgesi: şapkanın gerçek alfa konturundan aşağı kısa ve yumuşak düşer,
+// yalnız altındaki saç/baş/kulak piksellerinde kalır (boşluğa ve göze taşmaz).
+const SHADE_REACH = 6 // kenardan aşağı uzanım, 512 px baş biriminde (dar)
+const SHADE_SOFT = 1 // yatay/dikey yumuşatma yarıçapı, aynı birimde
+const SHADE_FADE = 10 // göz çizgisinden önce sönme payı
+const SHADE_ALPHA = 0.34 // kenara değdiği yerdeki en koyu ton (denetimin şapka eşiği 100/255'in altında)
+const SHADE_RGB = [46, 28, 20]
+
+/** Saf hesap (test edilebilir): şapka ve alt katman alfa düzlemlerinden gölge alfası (0..255).
+ *  step = 4 RGBA verisi (alfa 4. kanal), step = 1 düz alfa; unit = 512 px biriminin piksel karşılığı;
+ *  stopY bu düzlemde gölgenin sıfırlandığı satır. */
+export function shadeAlpha(hat: ArrayLike<number>, under: ArrayLike<number>, w: number, h: number, step: number, unit: number, stopY: number): Uint8ClampedArray {
+  const A = (p: ArrayLike<number>, i: number) => p[i * step + step - 1] / 255
+  const reach = Math.max(2, Math.round(SHADE_REACH * unit))
+  const fall = Array.from({ length: reach + 1 }, (_, d) => (d ? Math.pow(1 - (d - 1) / reach, 1.6) : 0))
+  const drop = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let v = 0
+      for (let d = 1; d <= reach && d <= y; d++) v = Math.max(v, A(hat, (y - d) * w + x) * fall[d])
+      drop[y * w + x] = v
+    }
+  }
+  // Ayrılabilir kutu yumuşatma: sert piksel basamağı olmasın, yayılma dar kalsın.
+  const r = Math.max(1, Math.round(SHADE_SOFT * unit))
+  const blur = (src: Float32Array, horizontal: boolean) => {
+    const out = new Float32Array(w * h)
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let s = 0, c = 0
+        for (let k = -r; k <= r; k++) {
+          const xx = horizontal ? x + k : x, yy = horizontal ? y : y + k
+          if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue
+          s += src[yy * w + xx]; c++
+        }
+        out[y * w + x] = s / c
+      }
+    }
+    return out
+  }
+  const soft = blur(blur(drop, true), false)
+  const fade = Math.max(1, SHADE_FADE * unit)
+  const out = new Uint8ClampedArray(w * h)
+  for (let y = 0; y < h; y++) {
+    const f = Math.min(1, Math.max(0, (stopY - y) / fade))
+    if (!f) continue
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x
+      out[i] = 255 * SHADE_ALPHA * soft[i] * (1 - A(hat, i)) * A(under, i) * f
+    }
+  }
+  return out
+}
+
+type CutIm = { cut: Cut; im: HTMLImageElement }
+/** Kesim maskelerini parçanın kaynak tuvalinde (n × n) siler. */
+function eraseCuts(o: CanvasRenderingContext2D, cuts: CutIm[], n: number) {
+  o.globalCompositeOperation = 'destination-out'
+  for (const { cut, im: cm } of cuts) {
+    const cs = cut.scale ?? 1, csy = cut.scaleY ?? cs
+    const u = (1 - cs) / 2 + (cut.dx ?? 0) / 512
+    const v = (1 - csy) / 2 + (cut.dy ?? 0) / 512
+    o.drawImage(cm, u * n, v * n, cs * n, csy * n)
+  }
+  o.globalCompositeOperation = 'source-over'
+}
+
+type ShadeOn = { at: Place; im: HTMLImageElement; cuts: CutIm[] }
+/** Gölge katmanı (n × n, sahne koordinatında). box: şapkanın bu çizimdeki yeri. */
+function shadeLayer(shade: Shade, hat: HTMLImageElement, on: ShadeOn[], [ox, oy, size, height]: number[], n: number) {
+  const [ax, ay, sx] = shade.from
+  const px = n / 512
+  // Baş çerçevesinden bu sahneye dönüşüm (kucak/v2 pozda baş birlikte küçülüp kayar).
+  const k = size / n / sx
+  const tx = ox / px - k * ax, ty = oy / px - k * ay
+  const unit = k * px
+  const stopY = (ty + k * shade.stop) * px
+  const y0 = Math.max(0, Math.floor(oy))
+  const y1 = Math.min(n, Math.ceil(Math.min(oy + height, stopY) + SHADE_REACH * unit + 2))
+  if (y1 - y0 < 2) return null
+  const c = document.createElement('canvas')
+  c.width = c.height = n
+  const g = c.getContext('2d', { willReadFrequently: true })!
+  g.imageSmoothingQuality = 'high'
+  let tmp: CanvasRenderingContext2D | undefined
+  for (const { at: [bx, by, bsx, bsy], im, cuts } of on) {
+    const X = (tx + k * bx) * px, Y = (ty + k * by) * px, W = k * bsx * n, H = k * bsy * n
+    if (!cuts.length) { g.drawImage(im, X, Y, W, H); continue }
+    if (!tmp) {
+      const t = document.createElement('canvas')
+      t.width = t.height = n
+      tmp = t.getContext('2d')!
+      tmp.imageSmoothingQuality = 'high'
+    }
+    tmp.clearRect(0, 0, n, n)
+    tmp.drawImage(im, 0, 0, n, n)
+    eraseCuts(tmp, cuts, n)
+    g.drawImage(tmp.canvas, X, Y, W, H)
+  }
+  const rows = y1 - y0
+  const under = g.getImageData(0, y0, n, rows).data
+  g.clearRect(0, 0, n, n)
+  g.drawImage(hat, ox, oy, size, height)
+  const hatA = g.getImageData(0, y0, n, rows).data
+  const a = shadeAlpha(hatA, under, n, rows, 4, unit, stopY - y0)
+  const img = g.createImageData(n, rows)
+  const d = img.data
+  for (let i = 0; i < a.length; i++) {
+    if (!a[i]) continue
+    d[i * 4] = SHADE_RGB[0]; d[i * 4 + 1] = SHADE_RGB[1]; d[i * 4 + 2] = SHADE_RGB[2]; d[i * 4 + 3] = a[i]
+  }
+  g.clearRect(0, 0, n, n)
+  g.putImageData(img, 0, y0)
+  return c
+}
+
 const done = new Map<string, string>()
 const pending = new Map<string, Promise<string>>()
 
@@ -151,6 +279,10 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
     dyes: await Promise.all((pt.dyes ?? []).map(async (dye) => ({ dye, mask: await load(dye.mask) }))),
     cuts: await Promise.all((pt.cut ?? []).map(async (cut) => ({ cut, im: await load(cut.src) }))),
     windowMask: pt.sourceWindow ? await load(pt.sourceWindow.mask) : null,
+    // Gölge süs: alt katmanlardan biri yüklenemezse şapka gölgesiz çizilir, avatar bozulmaz.
+    shadeOn: pt.shade ? await Promise.all(pt.shade.on.map(async ({ src, at, cut }) => ({
+      at, im: await load(src), cuts: await Promise.all((cut ?? []).map(async (c) => ({ cut: c, im: await load(c.src) }))),
+    }))).catch(() => null) : null,
   })))
   const c = document.createElement('canvas')
   c.width = c.height = n
@@ -160,11 +292,15 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
   if (stage && stage !== 1) x.setTransform(stage, 0, 0, stage, n * (1 - stage) / 2, n * (1 - stage))
   const dyes = new Map<string, HTMLCanvasElement>()
   let cutCanvas: HTMLCanvasElement | undefined
-  for (const { pt, im, mk, dyes: materialDyes, cuts, windowMask } of loaded) {
+  for (const { pt, im, mk, dyes: materialDyes, cuts, windowMask, shadeOn } of loaded) {
     const size = n * (pt.scale ?? 1)
     const height = pt.scaleY === undefined ? size : n * pt.scaleY
     const ox = (n - size) / 2 + ((pt.dx ?? 0) * n) / 512
     const oy = (n - height) / 2 + ((pt.dy ?? 0) * n) / 512
+    if (pt.shade && shadeOn) {
+      const s = shadeLayer(pt.shade, im, shadeOn, [ox, oy, size, height], n)
+      if (s) x.drawImage(s, 0, 0, n, n)
+    }
     let layer: CanvasImageSource = im
     if (pt.color || materialDyes.length) {
       const dyeKey = JSON.stringify([pt.src, pt.mask, pt.ref, pt.color, pt.metallic, pt.iris, pt.dyes])
@@ -227,13 +363,7 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
         o.globalCompositeOperation = 'destination-in'
         o.drawImage(windowMask, 0, 0, n, n)
       }
-      o.globalCompositeOperation = 'destination-out'
-      for (const { cut, im: cm } of cuts) {
-        const cs = cut.scale ?? 1, csy = cut.scaleY ?? cs
-        const u = (1 - cs) / 2 + (cut.dx ?? 0) / 512
-        const v = (1 - csy) / 2 + (cut.dy ?? 0) / 512
-        o.drawImage(cm, u * n, v * n, cs * n, csy * n)
-      }
+      eraseCuts(o, cuts, n)
       x.drawImage(cutCanvas, ox, oy, size, height)
       if (pt.stronger) x.drawImage(cutCanvas, ox, oy, size, height)
     } else {

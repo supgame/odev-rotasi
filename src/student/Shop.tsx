@@ -4,7 +4,7 @@ import { SLOT_NAMES } from '../data/shopItems'
 import { errText, type Equipped, type ShopItem, type Slot, type StudentHome } from '../data/types'
 import { Avatar, ItemPreview, availablePoses, currentId, petOf, poseOf, speciesOf } from '../avatar/Avatar'
 import { ACTIVE_PETS, ITEMS, petItemId } from '../avatar/catalog'
-import { isRecommended } from '../avatar/gender'
+import { SHOP_FILTERS, defaultFilter, inFilter, isRecommended, type ShopFilter } from '../avatar/gender'
 import { goalKey, jerseyKey, sportOf } from '../avatar/goal'
 import { Icon, StarCount } from '../ui/Icon'
 import { Confetti } from './Confetti'
@@ -47,6 +47,8 @@ export function Shop({ home, token, onBack, onChange }: {
   const [slot, setSlot] = useState<Slot>('hat')
   const [variants, setVariants] = useState<Record<string, string>>({})
   const [draft, setDraft] = useState<Equipped>({})
+  // Seçilmediyse profilin grubu; seçim kategoriler arasında korunur.
+  const [picked, setPicked] = useState<ShopFilter | null>(null)
   const [msg, setMsg] = useState<{ text: string; ok: boolean; preview?: boolean } | null>(null)
   const [party, setParty] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -116,12 +118,16 @@ export function Shop({ home, token, onBack, onChange }: {
   const heldHidden = !sport ? '' : sport.goal && sport.jersey
     ? `Eşyan için iki şey yap: ${leaveGoal}, ${wornJersey ? 'formayı çıkar' : 'forma denemesini geri al'}.`
     : sport.goal ? `Eşyan için ${leaveGoal}.` : `Eşyan için ${wornJersey ? 'formayı çıkar' : 'forma denemesini geri al'}.`
-  const list = items.filter((it) => {
+  const filter = picked ?? defaultFilter(gender)
+  // Satın alınan, takılı ve aynada denenen parça her filtrede görünür (bedava olmak tek başına yetmez).
+  const kept = (it: ShopItem) => home.owned.includes(it.id) || wornId(it.slot) === it.id || draft[it.slot] === it.id
+  const available = items.filter((it) => {
     if (it.slot !== slot) return false
     if (slot === 'pose') return poses.includes(it.id) || !!goalKey(it.id) || (!!previewJersey && it.id === 'pose_side')
     if (slot === 'pet') return ownedPetIds.has(it.id)
     return true
-  }).sort((a, b) => Number(isRecommended(b.id, gender)) - Number(isRecommended(a.id, gender)) || a.price - b.price)
+  })
+  const list = available.filter((it) => inFilter(it.id, filter) || kept(it)).sort((a, b) => Number(isRecommended(b.id, gender)) - Number(isRecommended(a.id, gender)) || a.price - b.price)
   // Formalar boyanmaz: renk seçimi normal kıyafete kalır, forma denenirken gizlenir.
   const colorSlot = slot === 'hair' ? 'hcolor' : slot === 'clothes' && !previewJersey && !sport?.goal ? 'ccolor' : null
   const colors = colorSlot ? items.filter((it) => it.slot === colorSlot) : []
@@ -268,6 +274,10 @@ export function Shop({ home, token, onBack, onChange }: {
           </div>
         </div>
         <section className="shop-products" aria-label="Ürünler">
+          <div className="shop-filters" role="group" aria-label="Kime göre">
+            {SHOP_FILTERS.map(({ value, label }) => <button type="button" key={value} aria-pressed={filter === value}
+              onClick={() => setPicked(value)}>{label}</button>)}
+          </div>
           {colorSlot && chosenColor && <details key={colorSlot} className="clothing-colors">
             <summary className="color-heading"><strong>{SLOT_NAMES[colorSlot]}</strong><span><i style={{ background: '#' + CATALOG.get(chosenColor.id)?.raw.color }} />{chosenColor.name}</span></summary>
             {colorChoices(colors, chosenColor.id, tryItem)}
@@ -289,6 +299,12 @@ export function Shop({ home, token, onBack, onChange }: {
             ? 'Eşyanı aynada görmek için Yanımda pozunu seç.'
             : 'Dene, aynayı büyüt ve eşyana dokun.'}</p>}
           {!items.length && <p className="center-text loading">Raflar diziliyor…</p>}
+          {!!items.length && !list.length && <div className="shop-empty">
+            {available.length ? <>
+              <p>Bu filtrede burada bir şey yok.</p>
+              <button type="button" className="btn small blue" onClick={() => setPicked('all')}>Tümünü göster</button>
+            </> : <p>Bu rafta henüz bir şey yok.</p>}
+          </div>}
           {[list.filter((it) => !goalKey(it.id)), list.filter((it) => goalKey(it.id))].map((part, gi) => part.length > 0 && <div key={gi}>
           {gi === 1 && <p className="shop-caption"><b>Gol sevinçleri</b><br />{wornJersey
             ? 'Forman sevinçte de görünür.'

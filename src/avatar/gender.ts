@@ -1,5 +1,5 @@
 // Cinsiyet yalnız iki şeyi belirler: takılmamış yuvaların başlangıç havuzu ve dükkânda öneri sırası.
-// Hiçbir eşyayı kilitlemez, gövde çizimi ortaktır. Cinsiyeti boş (eski) kayıt Avatar.tsx'teki DEF'i kullanır, görünümü değişmez.
+// Dükkânda ayrıca Kız/Erkek/Unisex filtresi var. Hiçbir eşyayı kilitlemez (Tümü her zaman açık), gövde çizimi ortaktır. Cinsiyeti boş (eski) kayıt Avatar.tsx'teki DEF'i kullanır, görünümü değişmez.
 import type { Gender, Slot } from '../data/types'
 
 /** Takılmamış yuvaların başlangıç havuzları. Listede olmayan yuva ortak DEF'ten gelir. */
@@ -58,3 +58,36 @@ export function isRecommended(id: string, gender?: Gender | null): boolean {
 }
 
 export const GENDER_LABEL: Record<Gender, string> = { kiz: 'Kız', erkek: 'Erkek' }
+
+export type Audience = Gender | 'unisex'
+export type ShopFilter = Audience | 'all'
+export const SHOP_FILTERS: { value: ShopFilter; label: string }[] = [
+  { value: 'kiz', label: 'Kız' }, { value: 'erkek', label: 'Erkek' }, { value: 'unisex', label: 'Unisex' }, { value: 'all', label: 'Tümü' },
+]
+
+// Dükkân filtresi. Öneri listesinden (RECOMMENDED) ayrıdır: orası yalnız sıralar, burada yazmayan her şey unisex.
+// Renkler, hayvanlar, meslekler, yüz, ten ve arka planlar bilerek listede yok. "_" ile biten önek; renk çeşitleri birlikte kalır.
+const AUDIENCE: Record<Gender, string[]> = {
+  kiz: [
+    'hair_ponytail', 'hair_straight_long', 'hair_bob', 'hair_bun', 'hair_braids', 'hair_space_buns', 'hair_wavy_long',
+    'hair_bangs_long', 'hair_headscarf', 'hair_pigtails', 'hair_half_up', 'hair_curly_long',
+    'hat_bow_band_', 'hat_flower_crown', 'glasses_heart_', 'clothes_dress', 'clothes_princess', 'held_flower',
+  ],
+  erkek: [
+    'hair_short', 'hair_side_part', 'hair_spiky', 'hair_buzz', 'hair_fringe', 'hair_quiff', 'hair_mohawk', 'hair_messy',
+    'clothes_football', 'clothes_jersey_', 'pose_goal_', 'held_football', 'held_toycar',
+  ],
+}
+
+export function audienceOf(id: string): Audience {
+  const matches = (g: Gender) => AUDIENCE[g].some((r) => (r.endsWith('_') ? id.startsWith(r) : id === r))
+  return matches('kiz') ? 'kiz' : matches('erkek') ? 'erkek' : 'unisex'
+}
+
+/** Kız ve Erkek kendi grubunu ortaklarla birlikte gösterir; Unisex yalnız ortakları. */
+export function inFilter(id: string, filter: ShopFilter): boolean {
+  const audience = audienceOf(id)
+  return filter === 'all' || audience === 'unisex' || audience === filter
+}
+
+export const defaultFilter = (gender?: Gender | null): ShopFilter => gender ?? 'all'

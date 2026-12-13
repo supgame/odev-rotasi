@@ -13,7 +13,7 @@
 //   puff  hacimli saç kesilmez; şapka tepesinden çıkmayacak kadar dikeyde sıkışır, yanlardan doğal taşar.
 //   cover örtü (başörtüsü): olduğu gibi kalır, şapka örtünün üstüne oturur.
 import { MANIFEST, type CatalogItem, type Raw } from './catalog'
-import type { Cut, Part } from './render'
+import type { Cut, Part, Place, Shade } from './render'
 
 // Manifest alanları eşyadan eşyaya biraz farklı olabilir: layer | layers[k], mask (yol ya da {k: yol}), ref (sayı ya da {k: sayı}).
 const at = (v: unknown, k: string) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : v)
@@ -57,6 +57,24 @@ export function headTop(p: Part): number | undefined {
 
 const placed = (p: Part, place?: HatFit['place']): Part => (place ? { ...p, ...place } : p)
 
+/** render.draw ile aynı yerleşim: X = ax + sx * u (512 px birim). */
+function placeOf(p: Part): Place {
+  const sx = p.scale ?? 1, sy = p.scaleY ?? sx
+  return [256 * (1 - sx) + (p.dx ?? 0), 256 * (1 - sy) + (p.dy ?? 0), sx, sy]
+}
+// Gölge göz çizgisinin (Avatar EYES_TOP = 188) üstünde biter; kaşa kadar inen bere/kask gölgesi bile göze değmez.
+const SHADE_STOP = 182
+
+/** Şapka gölgesinin düşebileceği katmanlar. Kendi içinde kırpılır: katmanlar ayrı çizilince
+ *  (alt: arka saç + baş, üst: ön saç + şapka) de gölge yalnız saç/baş/kulak üstünde kalır. */
+function shadeFor(hat: Part, under: (Part | null | undefined)[]): Shade {
+  return {
+    from: placeOf(hat),
+    on: under.filter((p): p is Part => !!p?.src).map((p) => ({ src: p.src, at: placeOf(p), ...(p.cut ? { cut: p.cut } : {}) })),
+    stop: SHADE_STOP,
+  }
+}
+
 /** Hacimli saçın şapka tepesinden çıkmaması için dikey sıkıştırma (1 = gerek yok). */
 function squashFor(hair: HairFit, hat: HatFit): number {
   const S = hat.place?.scale ?? 1, dy = hat.place?.dy ?? 0, dx = hat.place?.dx ?? 0
@@ -87,13 +105,22 @@ export interface HeadInput {
   ear?: { layer: string; mask: string; ref: number }
   /** Yüz şekline göre arka saç kaydırması. */
   backDx?: number
+  /** Taban baş katmanı (gölge yalnız bunun ve saçın üstüne düşer). Verilmezse kulak katmanının yüz şeklinden bulunur. */
+  face?: string
+}
+
+// Kulak yolu "ears/{ears}_{shape}.webp": taban baş "base/base_{shape}.webp".
+function faceOf(ear?: { layer: string }): string {
+  const shape = ear?.layer.match(/_([a-z]+)\.webp$/)?.[1]
+  const v = MANIFEST.variants?.base
+  return shape && v ? v.replace('{shape}', shape) : MANIFEST.base.layer
 }
 export interface HeadParts { back: Part[]; front: Part[] }
 
 const P = (x: Part | null | undefined) => (x && x.src ? [x] : [])
 
 /** Saç × şapka × gözlük × kulak: yüzün arkasındaki ve önündeki baş katmanları. */
-export function headParts({ hair: hairItem, hcol, hat, glasses: gl, skin, ear: earArt, backDx = 0 }: HeadInput): HeadParts {
+export function headParts({ hair: hairItem, hcol, hat, glasses: gl, skin, ear: earArt, backDx = 0, face }: HeadInput): HeadParts {
   const hair = hairItem?.raw
   const hatFit = hat?.fit as HatFit | undefined
   const hairFit = hair?.fit as HairFit | undefined
@@ -125,13 +152,15 @@ export function headParts({ hair: hairItem, hcol, hat, glasses: gl, skin, ear: e
   const headwear = part(hat, null, hat?.color)
   const hairDy = hatFit?.hairDy?.[hairId]
   const hatPlace = hairDy === undefined ? hatFit?.place : { ...hatFit?.place, dy: (hatFit?.place?.dy ?? 0) + hairDy }
+  const frontHair = squashed(cut(hairPart('front'), true))
+  const hatPart = headwear && placed(headwear, hatPlace)
   const front = [
     ...P(earBehind ? ear : null),
-    ...P(squashed(cut(hairPart('front'), true))),
+    ...P(frontHair),
     // Short styles expose the ears in front of the hair; covered styles omit
     // them so the original extraction cannot punch holes through the locks.
     ...P(earBehind ? null : ear),
-    ...P(headwear && placed(headwear, hatPlace)),
+    ...P(hatPart && { ...hatPart, shade: shadeFor(hatPart, [...backHair, { src: face ?? faceOf(earArt) }, frontHair, ear]) }),
     ...P(glasses && { ...glasses, scale: 0.92, dy: -4 }),
   ]
   return { back: backHair, front }

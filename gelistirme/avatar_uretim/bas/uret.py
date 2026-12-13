@@ -10,11 +10,12 @@ head.ts bu "fit" alanlarını okur; yeni şapka/saç eklenince tabloya bir satı
 """
 import argparse
 import json
-import re
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageFilter
+
+import sapka_otur
 
 ROOT = Path(__file__).resolve().parents[3]
 AV = ROOT / 'public' / 'av'
@@ -41,9 +42,9 @@ SAPKA = {
 }
 SAPKA2 = {
     'beret': dict(kind='wrap', scarf_dy=-7),
-    'straw': dict(kind='brim', scarf_dy=-6),
+    'straw': dict(kind='brim', scarf_dy=-6, opening=True),
     'bow_band': dict(kind='top'),
-    'flower_crown': dict(kind='top'),
+    'flower_crown': dict(kind='top', place=dict(scale=1.12, dy=15)),
     'party': dict(kind='top', perch=True),
     'chef': dict(kind='wrap'),
     'fire': dict(kind='brim'),
@@ -116,7 +117,7 @@ def visible_top(hair_alpha, cut, place):
     return int(top[0]) if top.size else N
 
 
-def seat_line(a, flaps):
+def seat_line(a, flaps, opening=False):
     """Her sütunda şapkanın oturduğu satır (şapkanın kendi tuvalinde)."""
     solid = a > 0.5
     cols = np.where(solid.any(0))[0]
@@ -125,7 +126,10 @@ def seat_line(a, flaps):
     for x in range(L, R + 1):
         ys = np.where(solid[:, x])[0]
         if len(ys):
-            bottom[x] = ys[-1]
+            # Yüz açıklığı olan siperlikte (hasır) oturma çizgisi açıklığın üst
+            # kavisini izler; alt kanada inerse şakakta saçta dik çentik açar.
+            gap = np.where(np.diff(ys) > 8)[0] if opening else []  # fiyonk içi küçük boşluk sayılmaz
+            bottom[x] = ys[gap[0]] if len(gap) else ys[-1]
     mid = np.median(bottom[N // 2 - 16:N // 2 + 16])
     limit = mid + HANG
     if flaps:
@@ -146,8 +150,8 @@ def seat_line(a, flaps):
     return seat - OVERLAP
 
 
-def cut_mask(a, flaps):
-    seat = seat_line(a, flaps)
+def cut_mask(a, flaps, opening=False):
+    seat = seat_line(a, flaps, opening)
     yy = np.arange(N)[:, None]
     m = (yy < seat[None, :]).astype(np.float32)
     # 1.5 px yumuşak kenar (şapkanın dışında kalan kısa kesik kenarları için).
@@ -214,7 +218,7 @@ def hat_fits(specs):
             base = int(np.where(a[:, x] > 0.5)[0][-1])
             fit['perch'] = {'x': x, 'y': base}
         if spec['kind'] != 'top':
-            im = cut_mask(a, spec.get('flaps', False))
+            im = cut_mask(a, spec.get('flaps', False), spec.get('opening', False))
             save_alpha(im, f'hat/{name}_cut.webp')
             fit['cut'] = f'hat/{name}_cut.webp'
             cuts[fit['cut']] = im
@@ -248,6 +252,8 @@ def sapka2_fits(man):
     for it in slots['hat']['items']:
         if it['layer'] in hats:
             it['fit'] = hats[it['layer']]
+    # Bant ve külahın saça oturuşu (yerleşim + saç başına kaydırma).
+    sapka_otur.apply(man)
     return hats
 
 
@@ -300,10 +306,7 @@ def main():
         it['fit'] = fit
     if not args.sapka2:
         hats.update(sapka2_fits(man))
-    text = json.dumps(man, ensure_ascii=False, indent=2)
-    # Tepe profilleri tek satırda kalsın.
-    text = re.sub(r'"top": \[\s+([\d,\s]+?)\s+\]', lambda m: '"top": [' + re.sub(r'\s+', ' ', m.group(1)) + ']', text)
-    (AV / 'manifest.json').write_text(text + '\n')
+    (AV / 'manifest.json').write_text(sapka_otur.dump(man))
     print('şapka:', ', '.join(f"{k.split('/')[1][:-5]}={v['kind']}" for k, v in hats.items()))
 
 
