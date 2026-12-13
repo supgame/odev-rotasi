@@ -5,6 +5,7 @@ import { errText, type Equipped, type ShopItem, type Slot, type StudentHome } fr
 import { Avatar, ItemPreview, availablePoses, currentId, petOf, poseOf, speciesOf } from '../avatar/Avatar'
 import { ACTIVE_PETS, ITEMS, petItemId } from '../avatar/catalog'
 import { isRecommended } from '../avatar/gender'
+import { goalKey, jerseyKey, sportOf } from '../avatar/goal'
 import { Icon, StarCount } from '../ui/Icon'
 import { Confetti } from './Confetti'
 import './shop.css'
@@ -88,7 +89,10 @@ export function Shop({ home, token, onBack, onChange }: {
   const basePet = petItemId(speciesOf(animal).id)
   const slotId = (look: Equipped, s: Slot) => {
     if (s === 'pet') return petItemId(petOf(animal, look).id)
-    if (s === 'pose') { const pose = poseOf(look, petOf(animal, look).id); return 'pose_' + (pose === 'reach' ? 'side' : pose) }
+    if (s === 'pose') {
+      if (goalKey(look.pose)) return look.pose
+      const pose = poseOf(look, petOf(animal, look).id); return 'pose_' + (pose === 'reach' ? 'side' : pose)
+    }
     return REMOVABLE.includes(s) ? look[s] : currentId(look, s, seed, gender)
   }
   const wornId = (s: Slot) => slotId(eq, s)
@@ -97,13 +101,29 @@ export function Shop({ home, token, onBack, onChange }: {
   const previewPet = petOf(animal, previewEq)
   const poses = availablePoses(previewPet.id, previewEq.held)
   const handsFull = poseOf(previewEq, previewPet.id) === 'hug'
+  // Forma ya da gol sevinci: hayvan yalnız yanda, eldeki eşya görünmez (kayıtlı poz/eşya silinmez).
+  const sport = sportOf(previewEq)
+  const previewJersey = jerseyKey(previewEq.clothes)
+  const wornJersey = jerseyKey(eq.clothes)
+  const nameOf = (id?: string) => (id && (items.find((item) => item.id === id)?.name ?? CATALOG.get(id)?.name)) || ''
+  // Formayla yalnız Yanımda çizili: diğer arkadaş pozları kapalı görünür (açıklamasıyla), seçince yanıltmasın.
+  // Takılı forma, aynada normal kıyafet denense de kucak/omuz takmayı engeller.
+  const formBlocked = (it: ShopItem) => it.slot === 'pose' && !!(wornJersey || previewJersey) && !goalKey(it.id) && it.id !== 'pose_side'
+  // Gol pozunda normal kıyafet ve rengi aynada görünmez; formalar görünür.
+  const goalBlocked = (it: ShopItem) => it.slot === 'clothes' && !!sport?.goal && !jerseyKey(it.id)
+  // Sevinci bırakmanın yolu: takılıysa Poz bölümündeki düğme, yalnız deneniyorsa denemeyi geri almak.
+  const leaveGoal = goalKey(eq.pose) ? "Poz'da sevinci bırak" : 'Poz denemesini geri al'
+  const heldHidden = !sport ? '' : sport.goal && sport.jersey
+    ? `Eşyan için iki şey yap: ${leaveGoal}, ${wornJersey ? 'formayı çıkar' : 'forma denemesini geri al'}.`
+    : sport.goal ? `Eşyan için ${leaveGoal}.` : `Eşyan için ${wornJersey ? 'formayı çıkar' : 'forma denemesini geri al'}.`
   const list = items.filter((it) => {
     if (it.slot !== slot) return false
-    if (slot === 'pose') return poses.includes(it.id)
+    if (slot === 'pose') return poses.includes(it.id) || !!goalKey(it.id) || (!!previewJersey && it.id === 'pose_side')
     if (slot === 'pet') return ownedPetIds.has(it.id)
     return true
   }).sort((a, b) => Number(isRecommended(b.id, gender)) - Number(isRecommended(a.id, gender)) || a.price - b.price)
-  const colorSlot = slot === 'hair' ? 'hcolor' : slot === 'clothes' ? 'ccolor' : null
+  // Formalar boyanmaz: renk seçimi normal kıyafete kalır, forma denenirken gizlenir.
+  const colorSlot = slot === 'hair' ? 'hcolor' : slot === 'clothes' && !previewJersey && !sport?.goal ? 'ccolor' : null
   const colors = colorSlot ? items.filter((it) => it.slot === colorSlot) : []
   const chosenColor = colorSlot ? colors.find((it) => it.id === slotId(previewEq, colorSlot)) : undefined
   const trials = Object.entries(draft) as [Slot, string][]
@@ -143,15 +163,24 @@ export function Shop({ home, token, onBack, onChange }: {
     const has = owned(it)
     const worn = wornId(it.slot) === it.id
     const canBuy = home.me.stars >= it.price
-    const removable = REMOVABLE.includes(it.slot) && it.id !== basePet
+    const jersey = !!jerseyKey(it.id), goal = !!goalKey(it.id)
+    // Forma çıkınca varsayılan kıyafet, sevinç bitince varsayılan poz gelir.
+    const removable = (REMOVABLE.includes(it.slot) || jersey || goal) && it.id !== basePet
+    if (formBlocked(it)) return <div className="item-foot">
+      {showTry && !previewJersey && <button className="try-item" aria-pressed={draft[it.slot] === it.id} disabled={busy} onClick={() => tryItem(it)}>Dene</button>}
+      <span className="need">{wornJersey ? 'Önce formayı çıkar.' : 'Önce forma denemesini geri al.'}</span>
+    </div>
+    if (goalBlocked(it)) return <div className="item-foot">
+      <span className="need">Önce {leaveGoal}.</span>
+    </div>
     return <div className="item-foot">
       {showTry && !(worn && !draft[it.slot]) && <button className="try-item" aria-pressed={draft[it.slot] === it.id} disabled={busy} onClick={() => tryItem(it)}>Dene</button>}
       {worn ? removable ? <button className="btn small ghost" disabled={busy} onClick={() => {
         void act(async () => {
           await api.equip(token, it.slot, null)
           clearTrial(it.slot)
-        }, 'Çıkardın.')
-      }}>Çıkar</button> : !showTry ? <span className="now">Takılı</span> : null : has ?
+        }, jersey ? 'Formayı çıkardın.' : goal ? 'Sevinci bıraktın.' : 'Çıkardın.')
+      }}>{jersey ? 'Formayı çıkar' : goal ? 'Sevinci bırak' : 'Çıkar'}</button> : !showTry ? <span className="now">Takılı</span> : null : has ?
         <button className="btn small blue" disabled={busy} onClick={() => applyItem(it)}>Tak</button> :
         <button className="btn small gold" disabled={busy || !canBuy} aria-label={`${it.name}, ${it.price} yıldızla satın al`} onClick={() => setPurchase(it)}>
           <Icon name="star" size={20} />{it.price} · Satın al
@@ -174,6 +203,13 @@ export function Shop({ home, token, onBack, onChange }: {
         {purchase && <>
           <h2 id="purchase-title">{purchase.name} alınsın mı?</h2>
           <p>{purchase.price} yıldız harcayacaksın. Geriye {home.me.stars - purchase.price} yıldızın kalacak.</p>
+          {goalKey(purchase.id) && <p className="buy-note">{wornJersey
+            ? `Sevinçte ${nameOf(eq.clothes)} forman görünür.`
+            : previewJersey
+            ? 'Denediğin forma takılı değil. Sevinçte mavi antrenman forması giyersin.'
+            : 'Sevinçte mavi antrenman forması giyersin.'}
+            {' '}Arkadaşın yanında durur.</p>}
+          {jerseyKey(purchase.id) && <p className="buy-note">Formayla arkadaşın yanında durur. Kucak, omuz ve eldeki eşya formayı çıkarınca geri gelir.</p>}
           <div className="row">
             <button className="btn ghost" autoFocus disabled={busy} onClick={() => dialog.current?.close()}>Vazgeç</button>
             <button className="btn gold" disabled={busy || owned(purchase) || home.me.stars < purchase.price} onClick={() => {
@@ -187,11 +223,12 @@ export function Shop({ home, token, onBack, onChange }: {
       <dialog ref={mirrorDialog} className="panel mirror-dialog" aria-label="Büyük ayna">
         <Avatar animal={animal} equipped={previewEq} seed={seed} gender={gender} size={260} pet interactive />
         {previewEq.held && handsFull && <p className="shop-caption">Ellerin kucaktaki arkadaşını tutuyor. Eşyanı görmek için Yanımda pozunu seç.</p>}
+        {previewEq.held && sport && <p className="shop-caption">{heldHidden}</p>}
         <button className="btn ghost" onClick={() => mirrorDialog.current?.close()}>Kapat</button>
       </dialog>
       {party > 0 && <Confetti key={party} n={16} />}
       <div className="hud">
-        <button className="icon-btn" onClick={onBack} aria-label="Ana sayfa"><Icon name="back" size={26} /></button>
+        <button className="icon-btn" disabled={busy} onClick={onBack} aria-label="Ana sayfa"><Icon name="back" size={26} /></button>
         <span className="hud-title pop">Dükkân</span>
         <span className="grow" />
         <StarCount n={home.me.stars} key={home.me.stars} bump={party > 0} />
@@ -240,19 +277,31 @@ export function Shop({ home, token, onBack, onChange }: {
             <p className="shop-caption">Seçtiğin ağız korunur. İfadenin kendi ağzını görmek için Ağız bölümünde <b>İfadeye göre</b> seç.</p>}
           {slot === 'face' && (currentId(previewEq, 'brow', seed, gender) !== 'brow_expression' || currentId(previewEq, 'eshape', seed, gender) !== 'eshape_expression') &&
             <p className="shop-caption">Seçtiğin kaş ve göz biçimi ifadeden bağımsız kalır.</p>}
-          {slot === 'pose' && <p className="shop-caption"><b>{previewPet.name} için duruşlar</b></p>}
-          {slot === 'held' && <p className="shop-caption">{handsFull
+          {slot === 'pose' && <p className="shop-caption"><b>{previewPet.name} için duruşlar</b>
+            {(wornJersey || previewJersey) && <><br />Kucak ve omuz için {wornJersey ? "Kıyafet'ten formayı çıkar" : 'forma denemesini geri al'}.</>}</p>}
+          {slot === 'clothes' && previewJersey && <p className="shop-caption">Formayla {previewPet.name.toLocaleLowerCase('tr-TR')} yanında durur.
+            {eq.pose && !goalKey(eq.pose) && eq.pose !== 'pose_side' ? ` ${nameOf(eq.pose)} pozun formayı çıkarınca geri gelir.` : ''}
+            {' '}Formalar boyanmaz, renk seçimin normal kıyafette kalır.</p>}
+          {slot === 'clothes' && sport?.goal && <p className="shop-caption">Sevinçte yalnız formalar görünür. Diğerleri için {leaveGoal}.</p>}
+          {slot === 'held' && <p className="shop-caption">{sport
+            ? heldHidden
+            : handsFull
             ? 'Eşyanı aynada görmek için Yanımda pozunu seç.'
             : 'Dene, aynayı büyüt ve eşyana dokun.'}</p>}
           {!items.length && <p className="center-text loading">Raflar diziliyor…</p>}
+          {[list.filter((it) => !goalKey(it.id)), list.filter((it) => goalKey(it.id))].map((part, gi) => part.length > 0 && <div key={gi}>
+          {gi === 1 && <p className="shop-caption"><b>Gol sevinçleri</b><br />{wornJersey
+            ? 'Forman sevinçte de görünür.'
+            : 'Forman takılı değilse mavi antrenman forması giyersin.'}</p>}
           <div className="shop-grid">
-            {productGroups(list).map(([key, group]) => {
+            {productGroups(part).map(([key, group]) => {
               const it = group.find((item) => item.id === variants[key]) ?? group.find((item) => wornId(slot) === item.id) ?? group[0]
               const worn = wornId(slot) === it.id
               const tier = slot === 'held' ? (it.price >= 20 ? ' rare' : ' common') : ''
               return <article key={key} className={'item' + tier + (worn ? ' worn' : '')}>
                 <div className={'item-thumb slot-' + slot}>
-                  <ItemPreview id={it.id} slot={it.slot} animal={animal} equipped={previewEq} seed={seed} gender={gender} />
+                  <ItemPreview id={it.id} slot={it.slot} animal={animal} seed={seed} gender={gender}
+                    equipped={formBlocked(it) && previewJersey ? { ...previewEq, clothes: wornJersey ? undefined : eq.clothes } : previewEq} />
                   {worn && <span className="worn-tag"><Icon name="check" size={14} />Takılı</span>}
                   {!worn && group.some((item) => isRecommended(item.id, gender)) && <span className="pick-tag"><Icon name="star" size={12} />Sana önerilen</span>}
                 </div>
@@ -261,10 +310,12 @@ export function Shop({ home, token, onBack, onChange }: {
                   setVariants((previous) => ({ ...previous, [key]: item.id }))
                   tryItem(item)
                 })}
+                {goalKey(it.id) && !wornJersey && !owned(it) && <span className="item-note">Mavi antrenman formasıyla</span>}
                 {itemActions(it)}
               </article>
             })}
           </div>
+          </div>)}
         </section>
       </div>
     </div>

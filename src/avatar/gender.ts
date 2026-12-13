@@ -40,6 +40,7 @@ const RECOMMENDED: Record<Gender, string[]> = {
     'hat_cap_', 'hat_cowboy_', 'hat_pirate', 'hat_pilot', 'hat_wizard_', 'hat_earflap_',
     'hat_beret_', 'hat_fire', 'hat_viking', 'hat_bike_', 'hat_sailor', 'hat_grad_',
     'glasses_aviator_', 'glasses_sunglasses_', 'glasses_square_', 'glasses_eyepatch',
+    'clothes_jersey_', 'pose_goal_', // takım formaları ve gol sevinçleri: yalnız öneri, kız da alabilir
     'clothes_football', 'clothes_tracksuit', 'clothes_astronaut', 'clothes_knight', 'clothes_superhero', 'clothes_dinosaur',
     'clothes_denim_jacket', 'clothes_plaid_shirt', 'clothes_vest', 'clothes_firefighter', 'clothes_pirate', 'clothes_chef',
     'ccolor_navy', 'ccolor_black', 'ccolor_green', 'ccolor_orange', 'ccolor_sky',

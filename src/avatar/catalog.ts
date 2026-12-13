@@ -5,6 +5,7 @@
 import M from '../../public/av/manifest.json' with { type: 'json' }
 import eyeRefs from '../../public/av/features/refs.json' with { type: 'json' }
 import type { Equipped, Slot } from '../data/types'
+import { GOAL_POSES, JERSEYS, jerseyCard, sideJersey } from './goal.ts'
 
 export const RABBIT_CRADLE: Equipped = {
   skin: 'skin_tan', hair: 'hair_side_part', hcolor: 'hcolor_dark_brown', clothes: 'clothes_tshirt', ccolor: 'ccolor_gray',
@@ -236,10 +237,17 @@ export const FACE_ITEMS: CatalogItem[] = [
 // Arkadaşın duruşu: yalnız konum ve hareket (Avatar.tsx + index.css .pose-*).
 export const POSE_ITEMS: CatalogItem[] = I('pose', [
   ['side', 'Yanımda', 0], ['shoulder', 'Omzumda', 0], ['hug', 'Kucağımda', 0], ['peek', 'Arkamdan bakıyor', 0], ['head', 'Başımda', 10],
+  // Gol sevinçleri: çocuğun duruşu; hayvan yanda kalır (goal.ts).
+  ...GOAL_POSES.map(({ key, name, price }): [string, string, number, Raw] => ['goal_' + key, name, price, { goal: key }]),
 ])
+
+// Takım formaları: Yanımda'da taban gövdenin üstüne tek katman, boyanmaz; kart SVG (goal.ts).
+export const JERSEY_ITEMS: CatalogItem[] = I('clothes', JERSEYS.map(({ key, name, price }): [string, string, number, Raw] =>
+  ['jersey_' + key, name, price, { layer: sideJersey(key), tintable: false, jersey: key, cardSvg: jerseyCard(key) }]))
 
 export const ITEMS: CatalogItem[] = [
   ...(['skin', 'hair', 'hcolor', 'hat', 'glasses', 'clothes', 'ccolor', 'face'] as ItemSlot[]).flatMap(fromManifest),
+  ...JERSEY_ITEMS,
   ...FACE_ITEMS,
   ...POSE_ITEMS,
   ...I('held', [

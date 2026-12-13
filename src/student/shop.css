@@ -181,3 +181,7 @@
   .shop-refresh .shop-face-options::-webkit-scrollbar { display: none; }
   .shop-refresh .shop-face-options button { flex: none; min-height: 38px; padding: .2rem .75rem; font-size: .85rem; scroll-snap-align: start; white-space: nowrap; }
 }
+
+/* Gol sevinci ve takım formaları: satın almadan önceki açıklamalar */
+.shop-refresh .item-note { display: block; margin: -.15rem .3rem .4rem; font-size: .82rem; line-height: 1.25; font-weight: 700; color: #1f5fa8; }
+.buy-dialog .buy-note { margin: .25rem 0 .75rem; padding: .55rem .7rem; border-radius: 12px; background: #e9f2ff; color: #183f6e; font-size: .95rem; line-height: 1.35; }
