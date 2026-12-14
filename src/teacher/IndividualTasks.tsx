@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Avatar } from '../avatar/Avatar'
+import { InitialsBadge } from '../ui/InitialsBadge'
 import { api } from '../data/api'
 import { errText, type TeacherTask, type TStudent } from '../data/types'
 
@@ -156,7 +157,7 @@ export function IndividualTasks({ formatDate, dateInput }: {
                         const checked = e.target.checked
                         setSelected(current => checked ? [...current, student.id] : current.filter(id => id !== student.id))
                       }} />
-                      <Avatar animal={student.animal} seed={student.id} gender={student.gender} size={34} />
+                      {student.gender ? <Avatar animal={student.animal} seed={student.id} gender={student.gender} size={34} /> : <InitialsBadge name={student.display_name} size={34} />}
                       <span>{student.display_name}<small>{student.grade}. sınıf</small></span>
                     </label>
                   ))}

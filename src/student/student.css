@@ -1,7 +1,7 @@
 /* Student-only layout and interaction refinements. */
 .page.student-home { max-width: 1120px; }
 .student-columns { display: grid; grid-template-columns: minmax(340px, .9fr) minmax(360px, 1.1fr); align-items: start; gap: 1.2rem; }
-.student-main > .quest { margin-top: 1.6rem; }
+.student-main > .student-homework { margin-top: 1.6rem; }
 .student-main, .student-side { min-width: 0; }
 .student-profile { display: grid; place-items: center; padding: 1.2rem 0 .5rem; }
 .student-side > .panel:first-child { margin-top: 1.6rem; }
@@ -61,7 +61,7 @@
 @media (max-width: 760px) {
   .page.student-home { max-width: 600px; }
   .student-columns { display: block; }
-  .student-main > .quest, .student-side > .panel:first-child { margin-top: 1.6rem; }
+  .student-main > .student-homework, .student-side > .panel:first-child { margin-top: 1.6rem; }
   .student-side .panel { margin-top: 1.6rem; }
   .route-chest { padding: .6rem; }
 }
@@ -99,11 +99,14 @@
 .gender-name { font-family: var(--display); font-weight: 800; font-size: clamp(1.5rem, 6vw, 2rem); padding: .45rem .3rem .55rem; }
 .gender-hint { text-align: center; max-width: 30ch; margin-top: 1.2rem; }
 
-.student-individual-tasks { margin-top: 1.6rem; overflow-wrap: anywhere; }
-.student-individual-tasks h2 { display: flex; align-items: center; gap: .45rem; margin: 0; }
-.student-individual-tasks h2 .ic { flex: none; }
-.individual-task { border-top: 1px solid #e5dfd4; padding: .85rem 0 .2rem; }
-.individual-task h3 { margin: 0; font-size: 1.1rem; }
+.student-homework { overflow-wrap: anywhere; }
+.hw-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem 0; }
+.hw-row + .hw-row { border-top: 1px solid #e5dfd4; }
+.hw-row > span { flex: 1; min-width: 0; font-weight: 800; }
+.hw-row > .btn { flex: none; max-width: 55%; min-width: 44px; min-height: 44px; }
+.hw-empty { margin: 0; text-align: center; }
+.hw-back, .hw-retry { min-height: 44px; min-width: 44px; }
+.individual-task h3 { margin: .65rem 0 0; font-size: 1.1rem; }
 .individual-task p { margin: .35rem 0; }
 .individual-instruction { white-space: pre-wrap; }
 .individual-task small { color: var(--ink-2); }
@@ -121,3 +124,5 @@
   .task-preview { align-items: stretch; flex-direction: column; }
   .task-preview button, .task-photo-actions .btn { width: 100%; }
 }
+/* Uzun tek isimler komşuya taşmasın; kelime bölünmez. */
+.mates { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }

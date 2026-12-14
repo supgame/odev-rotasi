@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Avatar } from '../avatar/Avatar'
+import { InitialsBadge } from '../ui/InitialsBadge'
 import { ACTIVE_SPECIES, fx } from '../avatar/catalog'
 import { api } from '../data/api'
 import { resetDemo } from '../data/mock'
@@ -260,7 +261,7 @@ function Results() {
                 const sub = subs.find((x) => x.student_id === s.id)
                 return (
                   <tr key={s.id}>
-                    <td><span className="t-who"><Avatar animal={s.animal} seed={s.id} gender={s.gender} size={34} /> {s.display_name}</span></td>
+                    <td><span className="t-who">{s.gender ? <Avatar animal={s.animal} seed={s.id} gender={s.gender} size={34} /> : <InitialsBadge name={s.display_name} size={34} />} {s.display_name}</span></td>
                     <td>{sub ? (sub.source === 'kagit' ? <span className="status paper">Kâğıttan</span> : <span className="status open">Online</span>) : <span className="status">Yapmadı</span>}</td>
                     <td>{sub ? `${sub.correct}/${sub.total}` : ''}</td>
                     <td>{sub ? `+${sub.stars_earned}` : ''}</td>
@@ -322,7 +323,7 @@ function Students() {
         <tbody>
           {list.map((s) => (
             <tr key={s.id}>
-              <td><span className="t-who"><Avatar animal={s.animal} seed={s.id} gender={s.gender} size={34} /> {s.display_name}</span></td>
+              <td><span className="t-who">{s.gender ? <Avatar animal={s.animal} seed={s.id} gender={s.gender} size={34} /> : <InitialsBadge name={s.display_name} size={34} />} {s.display_name}</span></td>
               <td><span className={'grade-pill g' + s.grade}>{s.grade}</span></td>
               <td>
                 <select className="mini-select" aria-label={`${s.display_name} cinsiyeti`} value={s.gender ?? ''} onChange={async (e) => {

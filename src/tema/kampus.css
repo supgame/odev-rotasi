@@ -1,0 +1,421 @@
+/* Öğrenci girişi: okul bahçesi, sınıf portreleri ve şifre panosu. */
+.page.kampus {
+  --ink: #102d46;
+  --kampus-paper: #fff9ec;
+  --kampus-teal: #08776e;
+  --kampus-orange: #ff904b;
+  --kampus-line: #ded2b9;
+  --kampus-gutter: clamp(15px, 4vw, 56px);
+  --display: 'Bricolage Grotesque', 'Nunito', system-ui, sans-serif;
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0 0 max(44px, env(safe-area-inset-bottom));
+  background: var(--kampus-paper);
+  color: var(--ink);
+}
+
+.kampus .kampus-inner,
+.kampus .kampus-bar-inner {
+  width: min(100% - 2 * var(--kampus-gutter), 1136px);
+  margin-inline: auto;
+}
+
+.kampus .kampus-bar {
+  display: block;
+  color: var(--kampus-paper);
+  background: var(--ink);
+  border: 0;
+  padding: 0;
+}
+
+.kampus .kampus-bar-inner {
+  display: flex;
+  gap: .8rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: clamp(65px, 7.4vw, 96px);
+  padding-block: 8px;
+}
+
+.kampus .kampus-bar .logo {
+  flex: none;
+  font-size: clamp(1.62rem, 4vw, 3.15rem);
+}
+
+.kampus .kampus-bar .logo-badge {
+  width: 1.25em;
+  height: 1.25em;
+  animation: none;
+}
+
+.kampus .kampus-bar .logo-text { color: var(--kampus-paper); }
+.kampus .kampus-bar .logo-text i { color: var(--kampus-orange); text-shadow: none; }
+
+.kampus .kampus-bar .album-class {
+  max-width: 29ch;
+  padding-inline-start: clamp(8px, 2.1vw, 28px);
+  color: #f9e8c8;
+  border-inline-start: 1px solid #ffffff40;
+  font-size: clamp(.8rem, 1.45vw, 1rem);
+  line-height: 1.25;
+}
+
+.kampus .album-intro {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: clamp(211px, 26vw, 370px);
+  margin: 0;
+  padding-block: clamp(25px, 4vw, 60px);
+  border-block-end: 1px solid #9eab86;
+  background: url('./okul.webp') center 22% / cover no-repeat #c8e3e7;
+}
+
+.kampus .album-intro h1 {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(3rem, 6.7vw, 6.2rem);
+  line-height: .95;
+  letter-spacing: -.018em;
+}
+
+.kampus .album-intro p {
+  max-width: 24ch;
+  margin: .7em 0 0;
+  color: var(--ink);
+  font-size: clamp(.96rem, 1.65vw, 1.28rem);
+  line-height: 1.28;
+}
+
+.kampus .kampus-roster-list { padding-block: clamp(22px, 4vw, 47px) 0; }
+.kampus .class-group { --grade: var(--kampus-teal); margin: 0; }
+.kampus .class-group.g4 { --grade: #ab4d27; }
+.kampus .class-group + .class-group { margin-top: clamp(29px, 4vw, 52px); }
+
+.kampus .class-group h2 {
+  justify-content: flex-start;
+  gap: .58rem;
+  margin: 0 0 clamp(16px, 2vw, 26px);
+  color: var(--grade);
+  font-size: clamp(1.3rem, 2.25vw, 2rem);
+  letter-spacing: -.035em;
+}
+
+.kampus .class-group h2::before {
+  content: '';
+  width: .27em;
+  height: .88em;
+  border-radius: .1em;
+  background-color: var(--grade);
+}
+
+.kampus .class-group h2::after {
+  border-top: 1px solid var(--grade);
+  opacity: .29;
+}
+
+.kampus.album .name-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(96px, 13vw, 138px)), 1fr));
+  align-items: stretch;
+  gap: clamp(12px, 2.5vw, 26px) clamp(8px, 2.1vw, 23px);
+  margin: 0;
+}
+
+.kampus.album .name-grid .player-card {
+  grid-column: auto;
+  justify-self: center;
+  align-items: center;
+  width: 100%;
+  max-width: 155px;
+  min-width: 0;
+  overflow: visible;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 44% 44% 12px 12px;
+  background: transparent;
+  box-shadow: none;
+  rotate: none;
+  transform: none;
+}
+
+.kampus.album .pc-stage,
+.kampus .kampus-pin-portrait {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 132px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--pc) 72%, var(--ink));
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #ffffff3b 0 37%, transparent 38%),
+    repeating-conic-gradient(from 45deg, #102d4609 0deg 45deg, transparent 45deg 90deg),
+    var(--pc);
+  transition: transform .17s ease, border-color .17s ease;
+}
+
+.kampus.album .pc-stage::after,
+.kampus .kampus-pin-portrait::after,
+.kampus .gender-stage::after {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  border: 1px solid #fff9ece0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.kampus .gender-stage .avatar {
+  width: 92cqi !important;
+  height: 92cqi !important;
+  margin: 0;
+  zoom: 1;
+}
+
+.kampus .kampus-initials {
+  font: 800 35cqi/.94 var(--display);
+  letter-spacing: -.05em;
+  padding-inline-end: .05em;
+}
+
+.kampus.album .name-grid .player-card { container-type: inline-size; }
+
+/* Kelimeler asla ortadan bölünmez: çift isim boşluktan kayar, uzun kelimede yazı küçülür. */
+.kampus.album .pc-name {
+  display: block;
+  width: 100%;
+  padding: .5rem .05rem 0;
+  color: var(--ink);
+  font-size: min(clamp(.94rem, 1.45vw, 1.16rem), calc((100cqi - .1rem) / (var(--len) * .77)));
+  line-height: 1.18;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  hyphens: none;
+}
+
+.kampus button:focus-visible {
+  outline: 3px solid var(--kampus-teal);
+  outline-offset: 4px;
+}
+
+.kampus .kampus-gate { max-width: 860px; padding-top: clamp(14px, 4vw, 42px); }
+
+.kampus .kampus-back {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  width: auto;
+  min-height: 44px;
+  height: auto;
+  padding: 0 .8rem;
+  border: 1px solid var(--kampus-line);
+  border-radius: 12px;
+  background: #fffcf4;
+  box-shadow: none;
+  color: var(--ink);
+  font: 800 .94rem/1.15 var(--display);
+  cursor: pointer;
+}
+
+.kampus .pin-panel {
+  display: grid;
+  grid-template-columns: .83fr 1.17fr;
+  min-width: 0;
+  overflow: hidden;
+  margin: .8rem 0 0;
+  padding: 0;
+  border: 1px solid var(--kampus-line);
+  border-radius: 23px;
+  background: #fffdf6;
+  box-shadow: 0 16px 40px -26px #102d4670;
+}
+
+.kampus .pin-panel::after { content: none; }
+
+.kampus .kampus-pin-identity {
+  container-type: inline-size;
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .8rem;
+  padding: clamp(17px, 4vw, 42px);
+  background: #d5e9dd;
+  border-inline-end: 1px solid #b8d3c6;
+}
+
+.kampus .kampus-pin-portrait {
+  --pc: #fad4a3;
+  width: min(100%, 153px);
+}
+
+.kampus .pin-panel h2 {
+  margin: 0;
+  font-size: min(clamp(1.45rem, 3.8vw, 2.35rem), calc(100cqi / (var(--len) * .68)));
+  letter-spacing: -.035em;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+
+.kampus .kampus-pin-entry { min-width: 0; padding: clamp(18px, 3.6vw, 44px); }
+
+.kampus .kampus-pin-entry .say {
+  margin: 0;
+  font-size: clamp(1.58rem, 4.3vw, 2.4rem);
+  letter-spacing: -.035em;
+}
+
+.kampus .pin-hint {
+  min-height: 0;
+  margin: .4rem auto .9rem;
+  max-width: 36ch;
+  color: #405b63;
+  font-size: clamp(.86rem, 1.6vw, 1.02rem);
+}
+
+.kampus .pin-slots { gap: .5rem; margin: 0 0 .5rem; }
+
+.kampus .pin-slots span {
+  width: clamp(32px, 7vw, 44px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px dashed #55847e;
+  border-radius: 11px;
+  background: #eff5e8;
+}
+
+.kampus .pin-slots span.on {
+  border: 1px solid #da9630;
+  background: #ffecd0;
+}
+
+.kampus .pin-err.has-error { margin: .3rem auto .6rem; }
+
+.kampus .pinpad {
+  gap: 6px;
+  max-width: 325px;
+  margin: .45rem auto 0;
+}
+
+.kampus .pinpad button {
+  height: clamp(44px, 6.7vw, 55px);
+  padding: 0;
+  color: var(--ink);
+  border: 1px solid #c8c7b5;
+  border-radius: 10px;
+  background: #fff9ec;
+  box-shadow: 0 2px 0 #e6dcc6;
+  font-size: clamp(1.35rem, 3vw, 1.9rem);
+}
+
+.kampus .pinpad button.del { background: #ffe8dc; }
+.kampus .pinpad button:active:not(:disabled) { background: #ffca92; transform: translateY(2px); box-shadow: none; }
+
+.kampus .kampus-avatar-choice {
+  display: grid;
+  justify-items: center;
+  max-width: 600px;
+  padding-top: clamp(34px, 7vw, 83px);
+}
+
+.kampus .gender-head .choose {
+  margin: 0;
+  font-size: clamp(1.8rem, 5.5vw, 3.3rem);
+  letter-spacing: -.04em;
+  overflow-wrap: normal;
+}
+
+.kampus .gender-head .say { color: #405b63; font-size: clamp(1rem, 2.5vw, 1.25rem); }
+.kampus .gender-cards { max-width: 470px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.kampus .gender-card {
+  align-items: stretch;
+  min-width: 0;
+  padding: clamp(5px, 1vw, 10px);
+  border: 1px solid var(--kampus-line);
+  border-radius: 49% 49% 15px 15px / 36% 36% 15px 15px;
+  background: #fffcf4;
+  box-shadow: 0 4px 0 #ebdfc9;
+  rotate: none;
+}
+
+.kampus .gender-card.kiz { --gc: #f2bca4; }
+.kampus .gender-card.erkek { --gc: #b2dcd3; }
+.kampus .gender-card.picked { outline: 3px solid var(--kampus-teal); }
+
+.kampus .gender-stage {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  padding: 8% 0 2%;
+  border: 0;
+  border-radius: 49% 49% 9px 9px / 42% 42% 9px 9px;
+  background: radial-gradient(ellipse at 50% 75%, #ffffff60 0 43%, transparent 44%), var(--gc);
+}
+
+.kampus .gender-name {
+  padding: .6em .1em .23em;
+  font-size: clamp(1.12rem, 4vw, 1.65rem);
+  line-height: 1.1;
+}
+
+.kampus .gender-hint { max-width: 36ch; color: #405b63; }
+
+@media (hover: hover) {
+  .kampus .player-card:hover .pc-stage {
+    border-color: var(--kampus-teal);
+    transform: translateY(-4px);
+  }
+  .kampus .pinpad button:hover:not(:disabled),
+  .kampus .kampus-back:hover:not(:disabled) {
+    border-color: var(--kampus-teal);
+  }
+}
+
+@media (max-width: 630px) {
+  .kampus .album-intro {
+    background-image: linear-gradient(90deg, #c8e3e7 0%, #c8e3e7f2 24%, transparent 70%), url('./okul.webp');
+    background-position: center, right center;
+    background-size: 100% 100%, auto 100%;
+  }
+
+  .kampus .album-intro h1 { max-width: 5ch; }
+  .kampus .album-intro p { max-width: 16ch; }
+  .kampus.album .name-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kampus .pin-panel { grid-template-columns: 1fr; }
+  .kampus .kampus-pin-identity {
+    grid-template-columns: auto minmax(0, auto);
+    place-content: center;
+    align-items: center;
+    padding: .5rem .8rem;
+    border-inline-end: 0;
+    border-bottom: 1px solid #b8d3c6;
+  }
+  .kampus .kampus-pin-portrait { width: clamp(60px, 15vw, 82px); }
+  .kampus .pin-panel h2 { text-align: start; font-size: min(1.45rem, calc((100cqi - 115px) / (var(--len) * .68))); }
+}
+
+@media (max-width: 359.98px) {
+  .kampus.album .name-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kampus .kampus-bar-inner { gap: .5rem; }
+  .kampus .kampus-bar .logo { font-size: 1.35rem; }
+  .kampus .kampus-bar .album-class {
+    min-width: 0;
+    padding-inline-start: 8px;
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kampus .pc-stage,
+  .kampus .gender-card { transition: none; }
+  .kampus .pin-panel.shake,
+  .kampus .pin-slots span.on .ic { animation: none; }
+}

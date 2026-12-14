@@ -1,16 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../data/api'
 import { errText, type Task } from '../data/types'
-import { Icon } from '../ui/Icon'
 import { TaskRecorder } from './TaskRecorder'
 
-export function IndividualTasks({ token, onSessionExpired }: {
+export function IndividualTasks({ token, drafts, onSessionExpired, onLock, children }: {
   token: string
+  drafts: Map<string, string> // görev id → gönderilmemiş kayıt/fotoğraf; sahibi StudentApp
   onSessionExpired: () => void
+  onLock: (locked: boolean) => void
+  children?: ReactNode
 }) {
   const [tasks, setTasks] = useState<Task[]>([])
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const [loaded, setLoaded] = useState(false)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [closed, setClosed] = useState<string[]>([])
   const mounted = useRef(false)
 
   useEffect(() => {
@@ -19,17 +24,20 @@ export function IndividualTasks({ token, onSessionExpired }: {
     async function load() {
       const id = ++request
       try {
-        const next = await api.studentTasks(token)
+        const next = (await api.studentTasks(token)).filter(task => Date.parse(task.closes_at) > Date.now())
         if (id !== request) return
+        const usable = new Set(next.filter(task => !task.submitted_at).map(task => task.id))
+        for (const key of drafts.keys()) if (!usable.has(key)) drafts.delete(key)
         setTasks(current => {
           const confirmed = new Map(current.map(task => [task.id, task.submitted_at]))
           return next.map(task => ({ ...task, submitted_at: task.submitted_at ?? confirmed.get(task.id) ?? null }))
         })
         setError('')
+        setLoaded(true)
       } catch (e) {
         if (id !== request) return
         if (e instanceof Error && e.message === 'OTURUM_YOK') onSessionExpired()
-        else setError('Bireysel ödevler şu an yüklenemedi.')
+        else { setError('Ödevlerin bir kısmı şu an yüklenemedi.'); setLoaded(true) }
       }
     }
     void load()
@@ -39,36 +47,54 @@ export function IndividualTasks({ token, onSessionExpired }: {
       request++
       window.removeEventListener('focus', load)
     }
-  }, [token, onSessionExpired, reload])
+  }, [token, drafts, onSessionExpired, reload])
 
   async function submit(id: string, media: string) {
     try {
       await api.submitTask(token, id, media)
     } catch (e) {
       if (e instanceof Error && e.message === 'OTURUM_YOK' && mounted.current) onSessionExpired()
+      if (e instanceof Error && e.message === 'SET_KAPALI') { drafts.delete(id); setClosed(current => [...current, id]) }
       if (!(e instanceof Error) || e.message !== 'ZATEN_GONDERILDI') throw e
     }
+    drafts.delete(id)
     const submitted_at = new Date().toISOString()
     setTasks(current => current.map(task => task.id === id ? { ...task, submitted_at } : task))
   }
 
-  if (!tasks.length && !error) return null
-  return <section className="panel student-individual-tasks" aria-labelledby="individual-title">
-    <h2 id="individual-title"><Icon name="pencil" size={24} /> Sana özel ödevler</h2>
-    {error && <p className="hint" role="status">{error} <button type="button" className="link" onClick={() => setReload(value => value + 1)}>Yenile</button></p>}
-    {!!tasks.length && <p className="hint">Gönderdiğin fotoğraf ve ses kayıtları 7 gün sonra silinir.</p>}
-    {tasks.map(task => <IndividualTask key={task.id} task={task} onSubmit={submit} />)}
+  const open = tasks.some(task => task.id === selected) ? selected : null
+  const pending = tasks.filter(task => !task.submitted_at && !closed.includes(task.id))
+  return <section className="panel student-homework" aria-label="Ödevler">
+    {!open && children}
+    {tasks.map(task => <IndividualTask key={task.id} task={task} drafts={drafts}
+      view={open === task.id ? 'detail' : !open && pending.includes(task) ? 'row' : 'none'}
+      onOpen={() => setSelected(task.id)} onBack={() => setSelected(null)} onSubmit={submit} onLock={onLock} />)}
+    {!open && !children && !pending.length && !error && <p className="hw-empty" role="status">{loaded ? 'Şu an açık ödev yok.' : 'Yükleniyor…'}</p>}
+    {error && <p className="hint" role="status">{error} <button type="button" className="link hw-retry" onClick={() => setReload(value => value + 1)}>Yenile</button></p>}
   </section>
 }
 
-function IndividualTask({ task, onSubmit }: { task: Task; onSubmit: (id: string, media: string) => Promise<void> }) {
+function IndividualTask({ task, drafts, view, onOpen, onBack, onSubmit, onLock }: {
+  task: Task; drafts: Map<string, string>; view: 'row' | 'detail' | 'none'
+  onOpen: () => void; onBack: () => void
+  onSubmit: (id: string, media: string) => Promise<void>; onLock: (locked: boolean) => void
+}) {
   const submitted = !!task.submitted_at
   const [recording, setRecording] = useState(false)
-  const [media, setMedia] = useState('')
+  const [media, setMedia] = useState(() => drafts.get(task.id) ?? '')
   const [busy, setBusy] = useState(false)
   const [closed, setClosed] = useState(false)
   const [error, setError] = useState('')
   const [decoding, setDecoding] = useState(false)
+  const locked = recording || decoding || busy
+  useEffect(() => {
+    if (media) drafts.set(task.id, media); else drafts.delete(task.id)
+  }, [drafts, task.id, media])
+  useEffect(() => {
+    if (!locked) return
+    onLock(true)
+    return () => onLock(false)
+  }, [locked, onLock])
   async function choosePhoto(file?: File) {
     if (!file) return
     setMedia('')
@@ -119,15 +145,19 @@ function IndividualTask({ task, onSubmit }: { task: Task; onSubmit: (id: string,
     } finally { setBusy(false) }
   }
 
-  const deadline = new Date(task.closes_at).toLocaleString('tr-TR', {
-    day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
-  })
+  const titleId = 'hw-task-' + task.id
+  if (view === 'none') return null
+  if (view === 'row') return <div className="hw-row">
+    <span id={titleId}>{task.title}</span>
+    <button type="button" className="btn" aria-describedby={titleId} onClick={onOpen}>Başla</button>
+  </div>
   return <article className="individual-task">
+    <button type="button" className="btn ghost hw-back" disabled={locked} onClick={onBack}>Listeye dön</button>
     <h3>{task.title}</h3>
     <p className="individual-instruction">{task.instruction}</p>
     {submitted ? <strong role="status">Ödevin öğretmenine ulaştı.</strong>
       : closed ? <strong role="status">Bu ödevin süresi bitti.</strong> : <>
-      <small>Son teslim {deadline}</small>
+      <p className="hint">Gönderdiğin fotoğraf ve ses kayıtları 7 gün sonra silinir.</p>
       {task.kind === 'photo' ? <div className="task-photo-actions">
         {['Fotoğraf çek', 'Galeriden seç'].map((label, i) =>
           <label key={label} className="btn ghost task-upload">{label}

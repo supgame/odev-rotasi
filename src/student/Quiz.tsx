@@ -3,6 +3,7 @@ import { errText, type Equipped, type Gender, type StudentHome } from '../data/t
 import { Avatar, peekMetrics, skinColor, type Look, type Mood } from '../avatar/Avatar'
 import { Icon } from '../ui/Icon'
 import { Modal } from '../ui/Modal'
+import { topicsFor } from './topics'
 
 type A = NonNullable<StudentHome['assignment']>
 
@@ -35,24 +36,39 @@ export function clearDraft(studentId: string, assignmentId: string) {
   try { localStorage.removeItem(draftKey(studentId, assignmentId)) } catch { /* boş */ }
 }
 
-export function Quiz({ assignment, onSubmit, onCancel, animal, equipped, seed, gender }: {
+export function Quiz({ assignment, onSubmit, onCancel, animal, equipped, seed, gender, startIndex }: {
   assignment: A; onSubmit: (answers: Record<string, number>) => Promise<void>; onCancel: () => void
-  animal: string; equipped: Equipped; seed: string; gender?: Gender | null
+  animal: string; equipped: Equipped; seed: string; gender?: Gender | null; startIndex?: number
 }) {
   const qs = assignment.questions
   const [draft] = useState(() => loadDraft(seed, assignment))
-  const [i, setI] = useState(draft?.i ?? 0)
   const [answers, setAnswers] = useState<Record<string, number>>(draft?.answers ?? {})
+  const topics = topicsFor(assignment)
+  const split = topics.length > 1
+  const topicAt = (k: number) => Math.max(0, topics.filter((x) => x.start <= k).length - 1)
+  const endOf = (n: number) => topics[n + 1]?.start ?? qs.length
+  // Konudaki ilk cevapsız soru; hepsi cevaplıysa -1.
+  const openIn = (n: number) => qs.findIndex((x, k) => k >= topics[n].start && k < endOf(n) && answers[x.id] === undefined)
+  const [i, setI] = useState(() => {
+    const n = topicAt(startIndex ?? draft?.i ?? 0)
+    const open = openIn(n)
+    if (open >= 0) return open
+    return draft && topicAt(draft.i) === n ? draft.i : endOf(n) - 1
+  })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [ask, setAsk] = useState<'send' | null>(null)
   const q = qs[i]
-  const last = i === qs.length - 1
+  const t = topicAt(i)
+  const from = split ? topics[t].start : 0
+  const to = split ? endOf(t) : qs.length
+  const last = i === to - 1
   const blanks = qs.filter((x) => answers[x.id] === undefined).length
   const [look, setLook] = useState<Look>({ x: 0, y: 0.9 })
   const [mood, setMood] = useState<Mood>('idle')
   const [nod, setNod] = useState(0)
   const lastAct = useRef(Date.now())
+  const sending = useRef(false)
 
   useEffect(() => {
     if (Object.keys(answers).length) saveDraft(seed, assignment.id, { answers, i })
@@ -81,6 +97,19 @@ export function Quiz({ assignment, onSubmit, onCancel, animal, equipped, seed, g
   const pk = peekMetrics(PEEK)
   const hand = skinColor(equipped, seed, gender)
 
+  // İleri atlanmaz: yalnız cevaplananlar ve sıradaki soru açılır.
+  const frontier = openIn(t)
+  const answered = answers[q.id] !== undefined
+  const nextTopic = split ? topics.findIndex((_, n) => n !== t && openIn(n) >= 0) : -1
+  // Konunun başından geri: diğer konuda daha önce verilen son cevaba döner.
+  const prev = i > from ? i - 1
+    : !split ? -1
+    : qs.reduce((found, x, k) => {
+      const n = topicAt(k)
+      const open = openIn(n)
+      return n !== t && answers[x.id] !== undefined && (open < 0 || k < open) ? k : found
+    }, -1)
+
   function trySend() {
     if (blanks > 0) {
       setErr(`${blanks} ${blanks === 1 ? 'soru boş kaldı. Önce onu cevapla.' : 'soru boş kaldı. Önce onları cevapla.'}`)
@@ -90,21 +119,23 @@ export function Quiz({ assignment, onSubmit, onCancel, animal, equipped, seed, g
     setAsk('send')
   }
   async function send() {
+    if (sending.current) return
+    sending.current = true
     setAsk(null); setBusy(true); setErr(''); setMood('happy')
-    try { await onSubmit(answers); clearDraft(seed, assignment.id) } catch (e) { setErr(errText(e)); setBusy(false) }
+    try { await onSubmit(answers); clearDraft(seed, assignment.id) } catch (e) { setErr(errText(e)); setBusy(false); sending.current = false }
   }
 
   return (
     <div className="page narrow q-page">
       <div className="q-hud">
-        <button className="icon-btn" onClick={onCancel} aria-label="Çık"><Icon name="x" size={24} /></button>
+        <button className="icon-btn" disabled={busy} onClick={onCancel} aria-label="Çık"><Icon name="x" size={24} /></button>
         <div className="q-steps">
-          {qs.map((x, k) => (
-            <button key={x.id} className={(k === i ? 'cur ' : '') + (answers[x.id] !== undefined ? 'done' : '')} onClick={() => setI(k)} aria-label={`${k + 1}. soru`} />
+          {qs.slice(from, to).map((x, n) => (
+            <button key={x.id} className={(from + n === i ? 'cur ' : '') + (answers[x.id] !== undefined ? 'done' : '')} disabled={busy || (frontier >= 0 && from + n > frontier)} onClick={() => setI(from + n)} aria-label={`${n + 1}. soru`} />
           ))}
         </div>
       </div>
-      <p className="q-count display pop">Soru {i + 1} / {qs.length}</p>
+      <p className="q-count display pop">{split ? `${topics[t].title} · ` : ''}Soru {i - from + 1} / {to - from}</p>
 
       <div className="peek-wrap" style={{ marginTop: pk.room + 26 }}>
         <div className={'peeker' + (busy ? ' hop' : '')} key={'p' + i} style={{ top: -pk.offset }}>
@@ -118,7 +149,7 @@ export function Quiz({ assignment, onSubmit, onCancel, animal, equipped, seed, g
           <p className="q-text big">{q.text}</p>
           <div className={'options ' + (q.type === 'tf' ? 'tf' : '')}>
             {q.options.map((o, k) => (
-              <button key={k} className={'option' + (answers[q.id] === k ? ' picked' : '')} aria-pressed={answers[q.id] === k} onClick={() => pick(k)}>
+              <button key={k} className={'option' + (answers[q.id] === k ? ' picked' : '')} aria-pressed={answers[q.id] === k} disabled={busy} onClick={() => pick(k)}>
                 {q.type === 'mc'
                   ? <span className="opt-letter">{'ABCD'[k]}</span>
                   : <span className="tf-ic"><Icon name={k === 0 ? 'check' : 'x'} size={28} /></span>}
@@ -132,10 +163,12 @@ export function Quiz({ assignment, onSubmit, onCancel, animal, equipped, seed, g
 
       {err && <p className="q-inline-error" role="status">{err}</p>}
       <div className="q-nav">
-        <button className="btn ghost" disabled={i === 0} onClick={() => setI(i - 1)} aria-label="Geri"><Icon name="back" size={24} /></button>
-        {last
-          ? <button className="btn big" disabled={busy} onClick={trySend}>{busy ? 'Gönderiliyor…' : <><Icon name="flag" size={28} />Bitir</>}</button>
-          : <button className="btn purple big" onClick={() => setI(i + 1)}>İleri<Icon name="next" size={26} /></button>}
+        <button className="btn ghost" disabled={busy || prev < 0} onClick={() => setI(prev)} aria-label="Geri"><Icon name="back" size={24} /></button>
+        {!last || !answered
+          ? <button className="btn purple big" disabled={busy || !answered} onClick={() => setI(i + 1)}>İleri<Icon name="next" size={26} /></button>
+          : nextTopic >= 0
+            ? <button className="btn purple big" onClick={() => setI(openIn(nextTopic))}>Diğer konu<Icon name="next" size={26} /></button>
+            : <button className="btn big" disabled={busy} onClick={trySend}>{busy ? 'Gönderiliyor…' : <><Icon name="flag" size={28} />Bitir</>}</button>}
       </div>
 
       {ask === 'send' && (

@@ -1,0 +1,6 @@
+/* Sınıf albümü: öğrenci giriş listesinin temel yerleşimi. */
+.album-head, .class-group h2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.album-class { text-align: right; font-weight: 800; }
+.class-group h2::after { content: ''; flex: 1; border-top: 2px dotted currentColor; }
+.album .name-grid { justify-content: center; }
+.pin-panel .ribbon .ic-print { margin-inline: 0; width: 24px; height: 24px; }
