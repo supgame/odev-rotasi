@@ -62,7 +62,7 @@ export const GENDER_LABEL: Record<Gender, string> = { kiz: 'Kız', erkek: 'Erkek
 export type Audience = Gender | 'unisex'
 export type ShopFilter = Audience | 'all'
 export const SHOP_FILTERS: { value: ShopFilter; label: string }[] = [
-  { value: 'kiz', label: 'Kız' }, { value: 'erkek', label: 'Erkek' }, { value: 'unisex', label: 'Unisex' }, { value: 'all', label: 'Tümü' },
+  { value: 'kiz', label: 'Kız' }, { value: 'erkek', label: 'Erkek' }, { value: 'unisex', label: 'Ortak' }, { value: 'all', label: 'Tümü' },
 ]
 
 // Dükkân filtresi. Öneri listesinden (RECOMMENDED) ayrıdır: orası yalnız sıralar, burada yazmayan her şey unisex.
