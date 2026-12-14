@@ -2,7 +2,8 @@
 // Kurallar SOZLESME.md ile aynı (puanlama, yıldız, kilit), böylece canlıya geçince davranış değişmez.
 import { SHOP_ITEMS } from './shopItems'
 import { RABBIT_CRADLE } from '../avatar/catalog'
-import type { Api, Equipped, Question, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
+import { deleteDemoTaskMedia, expireDemoTaskMedia, readDemoTaskMedia, saveDemoTaskMedia } from './demoTaskMedia'
+import type { Api, Equipped, TeacherTask, Question, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
 
 interface DB {
   cls: TClass
@@ -13,6 +14,7 @@ interface DB {
   sessions: Record<string, string>
   fails: Record<string, number[]>
   teacher: boolean
+  tasks?: TeacherTask[]
 }
 
 const KEY = 'odevrotasi_demo_v1'
@@ -104,12 +106,113 @@ function activeFor(db: DB, g: number) {
     .sort((a, b) => Date.parse(b.opens_at) - Date.parse(a.opens_at))[0]
 }
 
+const taskKey = (id: string, sid: string) => KEY + '_task_' + id + '_' + sid
+
+function teacherDB() {
+  const db = load()
+  if (!db.teacher) throw new Error('YETKISIZ')
+  return db
+}
+
+function saveTasks(db: DB) {
+  // Dosya kaydından sonra kota hatası olursa teslim edilmiş gibi gösterme.
+  localStorage.setItem(KEY, JSON.stringify(db))
+}
+
+function taskForSubmit(db: DB, token: string, id: string) {
+  const student = bySession(db, token)
+  const task = db.tasks?.find(t => t.id === id)
+  const recipient = task?.recipients.find(r => r.student_id === student.id)
+  if (!task || !recipient) throw new Error('SET_KAPALI')
+  if (recipient.submitted_at) throw new Error('ZATEN_GONDERILDI')
+  if (Date.parse(task.closes_at) <= Date.now()) throw new Error('SET_KAPALI')
+  return { task, recipient }
+}
+
+function validateTaskMedia(kind: TeacherTask['kind'], media: string) {
+  const invalid = new Error('MEDYA_GECERSIZ')
+  if (media.length > 1398359) throw invalid
+  const pattern = kind === 'photo' ? /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/
+    : /^data:audio\/(?:webm|ogg|mp4|wav|mpeg|aac)(?:;codecs=[A-Za-z0-9.,_-]+)?;base64,([A-Za-z0-9+/]+={0,2})$/
+  const encoded = pattern.exec(media)?.[1]
+  if (!encoded || encoded.length % 4) throw invalid
+  let bytes: string
+  try { bytes = atob(encoded) } catch { throw invalid }
+  if (!bytes.length || bytes.length > 1048576 ||
+      (kind === 'photo' && (!bytes.startsWith('\xff\xd8') || !bytes.endsWith('\xff\xd9')))) throw invalid
+}
+
 export function resetDemo() {
+  const { tasks } = load()
+  const keys = (tasks ?? []).flatMap(task => task.recipients.map(recipient => taskKey(task.id, recipient.student_id)))
+  void deleteDemoTaskMedia(keys).catch(() => undefined)
   localStorage.removeItem(KEY)
 }
 
 export const mockApi: Api = {
   mode: 'demo',
+  async tCreateTask({ student_ids, title, instruction, kind, closes_at }) {
+    const db = teacherDB()
+    const ids = [...new Set(student_ids)]
+    if (!ids.length || ids.length !== student_ids.length || ids.some(id => !db.students.some(s => s.id === id)) ||
+        !title.trim() || title.length > 120 || !instruction.trim() || instruction.length > 4000 ||
+        !['photo', 'audio'].includes(kind) || !(Date.parse(closes_at) > Date.now())) throw new Error('GOREV_GECERSIZ')
+    db.tasks ??= []
+    db.tasks.unshift({
+      id: uid() + uid(), title: title.trim(), instruction: instruction.trim(), kind, closes_at,
+      recipients: ids.map(student_id => ({ student_id, submitted_at: null, expires_at: null })),
+    })
+    saveTasks(db)
+  },
+  async tTasks() {
+    expireDemoTaskMedia()
+    return teacherDB().tasks ?? []
+  },
+  async tDeleteTask(id) {
+    const db = teacherDB()
+    const task = db.tasks?.find(t => t.id === id)
+    db.tasks = db.tasks?.filter(t => t.id !== id)
+    saveTasks(db)
+    if (task) await deleteDemoTaskMedia(task.recipients.map(r => taskKey(id, r.student_id))).catch(() => undefined)
+  },
+  async tTaskMedia(id, sid) {
+    const recipient = teacherDB().tasks?.find(t => t.id === id)?.recipients.find(r => r.student_id === sid)
+    if (!recipient?.expires_at || Date.parse(recipient.expires_at) <= Date.now()) throw new Error('MEDYA_YOK')
+    const media = await readDemoTaskMedia(taskKey(id, sid))
+    if (!media) throw new Error('MEDYA_YOK')
+    return media
+  },
+  async studentTasks(token) {
+    expireDemoTaskMedia()
+    const db = load()
+    const student = bySession(db, token)
+    return (db.tasks ?? []).flatMap(({ recipients, ...task }) => {
+      const r = recipients.find(r => r.student_id === student.id)
+      return r && Date.parse(task.closes_at) > Date.now() ? [{ ...task, submitted_at: r.submitted_at }] : []
+    }).sort((a, b) => Number(!!a.submitted_at) - Number(!!b.submitted_at))
+  },
+  async submitTask(token, id, media) {
+    const { task, recipient } = taskForSubmit(load(), token, id)
+    validateTaskMedia(task.kind, media)
+    const key = taskKey(id, recipient.student_id)
+    const expiresAt = Date.now() + 7 * 86400e3
+    try {
+      await saveDemoTaskMedia(key, { expiresAt, media })
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'ConstraintError') throw new Error('ZATEN_GONDERILDI')
+      throw new Error('Dosya bu tarayıcıya kaydedilemedi. Depolama alanını kontrol et.')
+    }
+    try {
+      const db = load()
+      const current = taskForSubmit(db, token, id).recipient
+      current.submitted_at = new Date().toISOString()
+      current.expires_at = new Date(expiresAt).toISOString()
+      saveTasks(db)
+    } catch (e) {
+      await deleteDemoTaskMedia([key]).catch(() => undefined)
+      throw e
+    }
+  },
   async roster() {
     const db = load()
     return wait({
@@ -250,7 +353,14 @@ export const mockApi: Api = {
     db.students = db.students.filter((s) => s.id !== id)
     db.submissions = db.submissions.filter((s) => s.student_id !== id)
     db.purchases = db.purchases.filter((p) => p.student_id !== id)
+    const keys = []
+    for (const task of db.tasks ?? []) {
+      if (!task.recipients.some(recipient => recipient.student_id === id)) continue
+      task.recipients = task.recipients.filter(recipient => recipient.student_id !== id)
+      keys.push(taskKey(task.id, id))
+    }
     save(db)
+    await deleteDemoTaskMedia(keys).catch(() => undefined)
   },
   async tResetPin(id) {
     const db = load()

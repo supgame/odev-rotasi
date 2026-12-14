@@ -25,6 +25,15 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
 
   return {
     mode: 'canli',
+    studentTasks: token => srpc('student_tasks', { p_token: token }),
+    submitTask: (token, id, media) => srpc('submit_task', { p_token: token, p_task_id: id, p_media: media }),
+    tTasks: async () => rpc('teacher_tasks', { p_class_id: await classId() }),
+    tCreateTask: async task => rpc('teacher_create_task', {
+      p_class_id: await classId(), p_student_ids: task.student_ids, p_title: task.title,
+      p_instruction: task.instruction, p_kind: task.kind, p_closes_at: task.closes_at,
+    }),
+    tTaskMedia: (id, studentId) => rpc('teacher_task_media', { p_task_id: id, p_student_id: studentId }),
+    tDeleteTask: id => rpc('teacher_delete_task', { p_task_id: id }),
     async roster(code) {
       const r = await srpc<{ class: { name: string }; students: RosterStudent[] }>('roster', { p_class_code: code })
       return { className: r.class.name, students: r.students }

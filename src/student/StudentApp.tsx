@@ -6,6 +6,7 @@ import { Icon, Logo, StarCount } from '../ui/Icon'
 import { Quiz, loadDraft } from './Quiz'
 import { Shop } from './Shop'
 import { Confetti } from './Confetti'
+import { IndividualTasks } from './IndividualTasks'
 import './student.css'
 
 const TOKEN_KEY = 'odevrotasi_token'
@@ -98,6 +99,7 @@ export function StudentApp() {
       onShowResult={() => { setResult(home.my_result); setFresh(false); setScreen('result') }}
       onShop={() => setScreen('shop')}
       onLogout={logout}
+      token={token!}
     />
   )
 }
@@ -263,7 +265,8 @@ function left(iso: string) {
   return `${Math.max(1, Math.floor(ms / 60e3))} dakika kaldı`
 }
 
-function HomeScreen({ home, onStart, onShowResult, onShop, onLogout }: {
+function HomeScreen({ home, onStart, onShowResult, onShop, onLogout, token }: {
+  token: string
   home: StudentHome; onStart: () => void; onShowResult: () => void; onShop: () => void; onLogout: () => void
 }) {
   const { me, assignment: a, my_result: r } = home
@@ -280,6 +283,7 @@ function HomeScreen({ home, onStart, onShowResult, onShop, onLogout }: {
 
       <div className="student-columns">
         <div className="student-main">
+          <IndividualTasks key={token} token={token} onSessionExpired={onLogout} />
           <section className={'panel quest' + (a && r ? ' done' : '')}>
             {a ? r ? (
               <>

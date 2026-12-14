@@ -88,7 +88,24 @@ export interface TClass {
   goal_reward: string
 }
 
+interface TaskDetails {
+  id: string
+  title: string
+  instruction: string
+  kind: 'audio' | 'photo'
+  closes_at: string
+}
+export interface Task extends TaskDetails { submitted_at: string | null }
+export interface TeacherTask extends TaskDetails {
+  recipients: { student_id: string; submitted_at: string | null; expires_at: string | null }[]
+}
 export interface Api {
+  studentTasks(token: string): Promise<Task[]>
+  submitTask(token: string, taskId: string, media: string): Promise<void>
+  tTasks(): Promise<TeacherTask[]>
+  tCreateTask(input: Omit<TaskDetails, 'id'> & { student_ids: string[] }): Promise<void>
+  tTaskMedia(taskId: string, studentId: string): Promise<string>
+  tDeleteTask(taskId: string): Promise<void>
   mode: 'demo' | 'canli'
   roster(classCode: string): Promise<{ className: string; students: RosterStudent[] }>
   login(classCode: string, studentId: string, pin: string): Promise<string>
@@ -117,6 +134,10 @@ export interface Api {
 }
 
 export const ERR: Record<string, string> = {
+  MEDYA_GECERSIZ: 'Bu dosya kullanılamadı. En fazla 1 MB boyutunda yeni bir fotoğraf veya ses kaydı dene.',
+  MEDYA_YOK: 'Kayıt bulunamadı veya 7 günlük süresi doldu.',
+  GOREV_GECERSIZ: 'Öğrenci seçimini, başlığı, yönergeyi ve son teslim tarihini kontrol et.',
+  YETKISIZ: 'Bu işlem için öğretmen girişi yapmalısın.',
   PIN_HATALI: 'Şifre yanlış, bir daha dene.',
   KILITLI: 'Çok deneme yapıldı. 10 dakika sonra tekrar dene ya da öğretmenine sor.',
   OTURUM_YOK: 'Tekrar giriş yapman gerekiyor.',

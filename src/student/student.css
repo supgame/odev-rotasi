@@ -98,3 +98,26 @@
 .gender-stage { background: var(--gc); display: grid; place-items: center; padding: 26px 0 12px; border-bottom: var(--edge); }
 .gender-name { font-family: var(--display); font-weight: 800; font-size: clamp(1.5rem, 6vw, 2rem); padding: .45rem .3rem .55rem; }
 .gender-hint { text-align: center; max-width: 30ch; margin-top: 1.2rem; }
+
+.student-individual-tasks { margin-top: 1.6rem; overflow-wrap: anywhere; }
+.student-individual-tasks h2 { display: flex; align-items: center; gap: .45rem; margin: 0; }
+.student-individual-tasks h2 .ic { flex: none; }
+.individual-task { border-top: 1px solid #e5dfd4; padding: .85rem 0 .2rem; }
+.individual-task h3 { margin: 0; font-size: 1.1rem; }
+.individual-task p { margin: .35rem 0; }
+.individual-instruction { white-space: pre-wrap; }
+.individual-task small { color: var(--ink-2); }
+.task-upload { position: relative; overflow: hidden; }
+.task-upload input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.task-upload:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.task-upload:has(:disabled) { opacity: .55; }
+.task-preview, .task-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .7rem; }
+.task-preview img { display: block; max-width: 100%; max-height: 260px; object-fit: contain; border-radius: 14px; border: 2px solid var(--ink); }
+.task-recorder { display: grid; gap: .5rem; margin-top: .65rem; }
+.task-recorder audio { width: 100%; }
+.task-recorder .row { flex-wrap: wrap; }
+.task-recorder .btn, .task-photo-actions .btn, .task-preview .btn { min-height: 44px; }
+@media (max-width: 480px) {
+  .task-preview { align-items: stretch; flex-direction: column; }
+  .task-preview button, .task-photo-actions .btn { width: 100%; }
+}

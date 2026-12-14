@@ -6,9 +6,10 @@ import { resetDemo } from '../data/mock'
 import { errText, type Gender, type TAssignment, type TClass, type TStudent, type TSubmission } from '../data/types'
 import { parseQuestions, questionsToText } from './questionText'
 import { Icon, Logo } from '../ui/Icon'
+import { IndividualTasks } from './IndividualTasks'
 import './teacher.css'
 
-type Tab = 'odev' | 'sonuc' | 'ogrenci' | 'sinif'
+type Tab = 'odev' | 'bireysel' | 'sonuc' | 'ogrenci' | 'sinif'
 // Öğretmenin verdiği hayvan arkadaş (öğrenci dükkandan başkasını da alabilir; görünüşünü kendi seçer).
 const ANIMALS = ACTIVE_SPECIES
 
@@ -62,12 +63,13 @@ function Panel({ onOut }: { onOut: () => void }) {
         </span>
       </div>
       <div className="tabs">
-        {([['odev', 'Ödevler', 'pencil'], ['sonuc', 'Sonuçlar', 'chart'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest']] as const).map(([k, l, ic]) => (
+        {([['odev', 'Ödevler', 'pencil'], ['bireysel', 'Bireysel ödevler', 'pencil'], ['sonuc', 'Sonuçlar', 'chart'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest']] as const).map(([k, l, ic]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k as Tab)}><Icon name={ic} size={26} />{l}</button>
         ))}
       </div>
       <div className="panel">
         {tab === 'odev' && <Assignments />}
+        {tab === 'bireysel' && <IndividualTasks formatDate={shortDate} dateInput={toLocalInput} />}
         {tab === 'sonuc' && <Results />}
         {tab === 'ogrenci' && <Students />}
         {tab === 'sinif' && <ClassGoal />}
