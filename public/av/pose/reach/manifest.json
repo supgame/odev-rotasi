@@ -13,25 +13,25 @@
           "body": "pose/reach/reach-low-hoodie-body.webp",
           "skinMask": "pose/reach/reach-low-hoodie-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-hoodie-cloth-mask.webp",
-          "clothRef": 101.1902
+          "clothRef": 101.5961
         },
         "clothes/tracksuit.webp": {
           "body": "pose/reach/reach-low-tracksuit-body.webp",
           "skinMask": "pose/reach/reach-low-tracksuit-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-tracksuit-cloth-mask.webp",
-          "clothRef": 61.7002
+          "clothRef": 70.9355
         },
         "clothes/collared_sweater.webp": {
           "body": "pose/reach/reach-low-collared_sweater-body.webp",
           "skinMask": "pose/reach/reach-low-collared_sweater-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-collared_sweater-cloth-mask.webp",
-          "clothRef": 76.0507
+          "clothRef": 84.1575
         },
         "clothes/blazer.webp": {
           "body": "pose/reach/reach-low-blazer-body.webp",
           "skinMask": "pose/reach/reach-low-blazer-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-blazer-cloth-mask.webp",
-          "clothRef": 50.0334
+          "clothRef": 63.4002
         },
         "clothes/overalls.webp": {
           "body": "pose/reach/reach-low-overalls-body.webp",
@@ -45,7 +45,7 @@
           "body": "pose/reach/reach-low-football-body.webp",
           "skinMask": "pose/reach/reach-low-football-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-football-cloth-mask.webp",
-          "clothRef": 49.6387
+          "clothRef": 63.6769
         },
         "clothes/astronaut.webp": {
           "body": "pose/reach/reach-low-astronaut-body.webp",
@@ -59,7 +59,7 @@
           "body": "pose/reach/reach-low-superhero-body.webp",
           "skinMask": "pose/reach/reach-low-superhero-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-superhero-cloth-mask.webp",
-          "clothRef": 56.8182
+          "clothRef": 64.3004
         },
         "clothes/doctor.webp": {
           "body": "pose/reach/reach-low-doctor-body.webp",
@@ -73,13 +73,13 @@
           "body": "pose/reach/reach-low-winter_coat-body.webp",
           "skinMask": "pose/reach/reach-low-winter_coat-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-winter_coat-cloth-mask.webp",
-          "clothRef": 64.9358
+          "clothRef": 72.3465
         },
         "clothes/knit_sweater.webp": {
           "body": "pose/reach/reach-low-knit_sweater-body.webp",
           "skinMask": "pose/reach/reach-low-knit_sweater-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-knit_sweater-cloth-mask.webp",
-          "clothRef": 76.209
+          "clothRef": 93.4704
         },
         "clothes/denim_jacket.webp": {
           "body": "pose/reach/reach-low-denim_jacket-body.webp",
@@ -89,25 +89,25 @@
           "body": "pose/reach/reach-low-raincoat-body.webp",
           "skinMask": "pose/reach/reach-low-raincoat-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-raincoat-cloth-mask.webp",
-          "clothRef": 101.2874
+          "clothRef": 106.1756
         },
         "clothes/dress.webp": {
           "body": "pose/reach/reach-low-dress-body.webp",
           "skinMask": "pose/reach/reach-low-dress-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-dress-cloth-mask.webp",
-          "clothRef": 78.0926
+          "clothRef": 81.2953
         },
         "clothes/vest.webp": {
           "body": "pose/reach/reach-low-vest-body.webp",
           "skinMask": "pose/reach/reach-low-vest-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-vest-cloth-mask.webp",
-          "clothRef": 80.722
+          "clothRef": 81.8513
         },
         "clothes/plaid_shirt.webp": {
           "body": "pose/reach/reach-low-plaid_shirt-body.webp",
           "skinMask": "pose/reach/reach-low-plaid_shirt-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-plaid_shirt-cloth-mask.webp",
-          "clothRef": 76.5631
+          "clothRef": 88.3201
         },
         "clothes/chef.webp": {
           "body": "pose/reach/reach-low-chef-body.webp",
@@ -121,13 +121,13 @@
           "body": "pose/reach/reach-low-pajama-body.webp",
           "skinMask": "pose/reach/reach-low-pajama-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-pajama-cloth-mask.webp",
-          "clothRef": 81.8755
+          "clothRef": 81.466
         },
         "clothes/princess.webp": {
           "body": "pose/reach/reach-low-princess-body.webp",
           "skinMask": "pose/reach/reach-low-princess-skin-mask.webp",
           "clothMask": "pose/reach/reach-low-princess-cloth-mask.webp",
-          "clothRef": 80.2445
+          "clothRef": 101.5362
         },
         "clothes/firefighter.webp": {
           "body": "pose/reach/reach-low-firefighter-body.webp",
@@ -149,25 +149,25 @@
           "body": "pose/reach/reach-mid-hoodie-body.webp",
           "skinMask": "pose/reach/reach-mid-hoodie-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-hoodie-cloth-mask.webp",
-          "clothRef": 101.1902
+          "clothRef": 100.9785
         },
         "clothes/tracksuit.webp": {
           "body": "pose/reach/reach-mid-tracksuit-body.webp",
           "skinMask": "pose/reach/reach-mid-tracksuit-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-tracksuit-cloth-mask.webp",
-          "clothRef": 61.7002
+          "clothRef": 74.9149
         },
         "clothes/collared_sweater.webp": {
           "body": "pose/reach/reach-mid-collared_sweater-body.webp",
           "skinMask": "pose/reach/reach-mid-collared_sweater-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-collared_sweater-cloth-mask.webp",
-          "clothRef": 76.0507
+          "clothRef": 84.7078
         },
         "clothes/blazer.webp": {
           "body": "pose/reach/reach-mid-blazer-body.webp",
           "skinMask": "pose/reach/reach-mid-blazer-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-blazer-cloth-mask.webp",
-          "clothRef": 50.0334
+          "clothRef": 63.4903
         },
         "clothes/overalls.webp": {
           "body": "pose/reach/reach-mid-overalls-body.webp",
@@ -181,7 +181,7 @@
           "body": "pose/reach/reach-mid-football-body.webp",
           "skinMask": "pose/reach/reach-mid-football-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-football-cloth-mask.webp",
-          "clothRef": 49.6387
+          "clothRef": 65.6664
         },
         "clothes/astronaut.webp": {
           "body": "pose/reach/reach-mid-astronaut-body.webp",
@@ -195,7 +195,7 @@
           "body": "pose/reach/reach-mid-superhero-body.webp",
           "skinMask": "pose/reach/reach-mid-superhero-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-superhero-cloth-mask.webp",
-          "clothRef": 56.8182
+          "clothRef": 64.7271
         },
         "clothes/doctor.webp": {
           "body": "pose/reach/reach-mid-doctor-body.webp",
@@ -209,13 +209,13 @@
           "body": "pose/reach/reach-mid-winter_coat-body.webp",
           "skinMask": "pose/reach/reach-mid-winter_coat-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-winter_coat-cloth-mask.webp",
-          "clothRef": 64.9358
+          "clothRef": 82.8635
         },
         "clothes/knit_sweater.webp": {
           "body": "pose/reach/reach-mid-knit_sweater-body.webp",
           "skinMask": "pose/reach/reach-mid-knit_sweater-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-knit_sweater-cloth-mask.webp",
-          "clothRef": 76.209
+          "clothRef": 90.4782
         },
         "clothes/denim_jacket.webp": {
           "body": "pose/reach/reach-mid-denim_jacket-body.webp",
@@ -225,25 +225,25 @@
           "body": "pose/reach/reach-mid-raincoat-body.webp",
           "skinMask": "pose/reach/reach-mid-raincoat-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-raincoat-cloth-mask.webp",
-          "clothRef": 101.2874
+          "clothRef": 104.6887
         },
         "clothes/dress.webp": {
           "body": "pose/reach/reach-mid-dress-body.webp",
           "skinMask": "pose/reach/reach-mid-dress-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-dress-cloth-mask.webp",
-          "clothRef": 78.0926
+          "clothRef": 87.8047
         },
         "clothes/vest.webp": {
           "body": "pose/reach/reach-mid-vest-body.webp",
           "skinMask": "pose/reach/reach-mid-vest-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-vest-cloth-mask.webp",
-          "clothRef": 80.722
+          "clothRef": 82.7564
         },
         "clothes/plaid_shirt.webp": {
           "body": "pose/reach/reach-mid-plaid_shirt-body.webp",
           "skinMask": "pose/reach/reach-mid-plaid_shirt-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-plaid_shirt-cloth-mask.webp",
-          "clothRef": 76.5631
+          "clothRef": 87.4306
         },
         "clothes/chef.webp": {
           "body": "pose/reach/reach-mid-chef-body.webp",
@@ -257,13 +257,13 @@
           "body": "pose/reach/reach-mid-pajama-body.webp",
           "skinMask": "pose/reach/reach-mid-pajama-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-pajama-cloth-mask.webp",
-          "clothRef": 81.8755
+          "clothRef": 83.3461
         },
         "clothes/princess.webp": {
           "body": "pose/reach/reach-mid-princess-body.webp",
           "skinMask": "pose/reach/reach-mid-princess-skin-mask.webp",
           "clothMask": "pose/reach/reach-mid-princess-cloth-mask.webp",
-          "clothRef": 80.2445
+          "clothRef": 87.4535
         },
         "clothes/firefighter.webp": {
           "body": "pose/reach/reach-mid-firefighter-body.webp",
@@ -278,7 +278,7 @@
     "dog-side": {
       "pose": "low",
       "kidBox": {
-        "x": -0.123,
+        "x": -0.155,
         "y": 0.012,
         "size": 0.983
       },
@@ -296,21 +296,21 @@
     "elephant-reach": {
       "pose": "mid",
       "kidBox": {
-        "x": -0.123,
+        "x": -0.246,
         "y": 0.012,
         "size": 0.983
       },
       "petBox": [
-        0.048,
-        0.117,
-        0.94
+        0.284,
+        0.315,
+        0.704
       ],
       "ground": [
-        72.73,
-        2.93,
-        42.98
+        81,
+        4,
+        30
       ],
-      "petBehind": true
+      "petBehind": false
     },
     "horse-reach": {
       "pose": "mid",
@@ -320,15 +320,16 @@
         "size": 0.918
       },
       "petBox": [
-        0.065,
-        0.073,
-        0.95
+        -0.579,
+        -0.489,
+        1.7575
       ],
       "ground": [
-        80.53,
-        2.9,
-        28.08
-      ]
+        79,
+        5,
+        0
+      ],
+      "petBehind": false
     },
     "unicorn-reach": {
       "pose": "mid",
@@ -338,15 +339,16 @@
         "size": 0.918
       },
       "petBox": [
-        0.064,
-        0.076,
-        0.95
+        -0.504,
+        -0.47,
+        1.7575
       ],
       "ground": [
-        78.67,
-        3.15,
-        31.19
-      ]
+        82,
+        5,
+        0
+      ],
+      "petBehind": false
     },
     "trex-reach": {
       "pose": "mid",
@@ -356,15 +358,16 @@
         "size": 0.918
       },
       "petBox": [
-        0.062,
-        0.072,
-        0.95
+        -0.581625,
+        -0.4904,
+        1.7575
       ],
       "ground": [
-        80.6,
-        3.37,
-        28.08
-      ]
+        77,
+        5,
+        0
+      ],
+      "petBehind": false
     },
     "kuromi-reach": {
       "pose": "mid",
@@ -437,7 +440,7 @@
       ],
       "reaction": {
         "label": "Filin hortumuna dokun",
-        "reply": "P\u0131rrt!",
+        "reply": "Pırrt!",
         "frames": [
           "pose/reach/elephant-reaction-1.webp",
           "pose/reach/elephant-reaction-2.webp"
@@ -459,7 +462,7 @@
       ],
       "reaction": {
         "label": "Kediyi sev",
-        "reply": "M\u0131rr!",
+        "reply": "Mırr!",
         "frames": [
           "pose/reach/cat-side-reaction-1.webp",
           "pose/reach/cat-side-reaction-2.webp"
@@ -480,8 +483,8 @@
         0.328798828125
       ],
       "reaction": {
-        "label": "Tav\u015fan\u0131n burnuna dokun",
-        "reply": "P\u0131t p\u0131t!",
+        "label": "Tavşanın burnuna dokun",
+        "reply": "Pıt pıt!",
         "frames": [
           "pose/reach/rabbit-side-reaction-1.webp",
           "pose/reach/rabbit-side-reaction-2.webp"

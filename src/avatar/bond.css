@@ -1,0 +1,56 @@
+/* Arkadaş dokunuşu: el sabit; öndeki hayvan temastan yalnız uzağa oynar, elin içine girmez. */
+.av-bond { position: absolute; z-index: 2; height: auto; max-width: none; pointer-events: none; user-select: none; }
+.av-bond.av-encounter-behind { z-index: 0; }
+.avatar.scene-bond .av-body { animation: none; }
+.avatar.scene-bond .av-head { transform: none; }
+.av-bond-gesture { position: absolute; z-index: 1; overflow: visible; pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .av-bond-playing { animation: av-bond-touch var(--bond-time, 820ms) ease-in-out both; }
+}
+/* Her tür kendince: dönüş (yaslanma) ve basınç (ezilip esneme). */
+.av-bond-trex { --bond-turn: 0deg; --bond-x: 1.07; --bond-y: 1.07; --bond-time: 620ms; }
+.av-bond-tiger { --bond-turn: -4deg; --bond-x: 1.05; --bond-y: .97; --bond-time: 700ms; }
+.av-bond-dragon { --bond-turn: 2deg; --bond-x: .96; --bond-y: 1.05; --bond-time: 660ms; }
+.av-bond-eagle { --bond-turn: -3deg; --bond-x: 1.04; --bond-y: .94; --bond-time: 640ms; }
+.av-bond-lion { --bond-turn: -4deg; --bond-x: 1.03; --bond-y: 1.01; --bond-time: 980ms; }
+.av-bond-wolf { --bond-turn: 5deg; --bond-x: 1; --bond-y: .98; --bond-time: 760ms; }
+.av-bond-horse { --bond-turn: -2deg; --bond-x: .99; --bond-y: 1.035; --bond-time: 900ms; }
+.av-bond-unicorn { --bond-turn: 3deg; --bond-x: 1.025; --bond-y: 1.025; --bond-time: 940ms; }
+
+@keyframes av-bond-touch {
+  28%, 68% { transform: rotate(var(--bond-turn)) scale(var(--bond-x), var(--bond-y)); }
+  48% { transform: rotate(calc(var(--bond-turn) * .35)); }
+}
+
+/* Öndeki dokunuşlar (omuz arkası yukarıdaki hareketi kullanır). Sağa = elden uzağa. */
+@media (prefers-reduced-motion: no-preference) {
+  .av-bond-front.av-bond-playing { animation-duration: 820ms; }
+  .av-bond-ball.av-bond-playing { animation-name: av-bond-pat; }
+  .av-bond-ball-playing { animation: av-bond-spin 820ms ease-in-out both; }
+  .av-bond-point.av-bond-playing { animation-name: av-bond-boop; }
+  .av-bond-apple.av-bond-playing, .av-bond-flower.av-bond-playing { animation-name: av-bond-sniff; }
+  .av-bond-lean.av-bond-playing { animation-name: av-bond-nuzzle; }
+  .av-bond-perch.av-bond-playing { animation-name: av-bond-hop; }
+  .av-bond-prop-playing { animation: av-bond-prop 820ms ease-in-out both; transform-box: fill-box; transform-origin: 50% 100%; }
+}
+@keyframes av-bond-pat { 25% { transform: translate(1.5%, -2.5%); } 48% { transform: none; } 70% { transform: translate(1%, -1.5%); } }
+@keyframes av-bond-spin { 45% { transform: none; } 65% { transform: rotate(-38deg); } 85% { transform: rotate(8deg); } }
+@keyframes av-bond-boop { 30%, 65% { transform: rotate(-5deg); } }
+@keyframes av-bond-sniff { 25% { transform: translateX(3%); } 50% { transform: none; } 72% { transform: translateX(1.5%); } }
+@keyframes av-bond-nuzzle { 30%, 70% { transform: rotate(2.5deg); } 50% { transform: none; } }
+@keyframes av-bond-hop { 30% { transform: rotate(4deg); } 55% { transform: none; } 72% { transform: rotate(-2deg); } }
+@keyframes av-bond-prop { 30%, 70% { transform: scale(1.08); } }
+
+/* Yaslanmaya karşılık: çocuk da hayvana (sağa) yaslanıp huzurla gözlerini kapatır. Baş ve gövde tek parça. */
+@media (prefers-reduced-motion: no-preference) {
+  .avatar.scene-bond .av-stage:has(> .av-bond-lean.av-bond-playing) > .av-body {
+    transform-origin: 35% 100%;
+    animation: av-bond-lean-kid 820ms ease-in-out both;
+  }
+  .avatar.scene-bond .av-stage:has(> .av-bond-lean.av-bond-playing) > .av-body .av-blink {
+    animation: av-bond-lean-eyes 820ms ease-in-out both;
+  }
+}
+@keyframes av-bond-lean-kid { 28%, 68% { transform: rotate(4deg) translateY(2.5%); } }
+@keyframes av-bond-lean-eyes { 28%, 68% { opacity: 1; } }

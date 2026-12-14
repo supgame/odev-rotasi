@@ -8,7 +8,7 @@ export const GENDER_DEFAULTS: Record<Gender, Partial<Record<Slot, string[]>>> = 
     hair: ['hair_ponytail', 'hair_straight_long', 'hair_bob', 'hair_bun', 'hair_braids'],
     ccolor: ['ccolor_red', 'ccolor_white', 'ccolor_blue', 'ccolor_navy'],
     brow: ['brow_soft', 'brow_expression'],
-    eshape: ['eshape_expression', 'eshape_sparkle', 'eshape_almond', 'eshape_gentle', 'eshape_upturned'],
+    eshape: ['eshape_expression', 'eshape_sparkle', 'eshape_almond', 'eshape_gentle', 'eshape_plain_gentle'],
     cheek: ['cheek_none', 'cheek_blush', 'cheek_blush', 'cheek_both', 'cheek_freckles'],
   },
   erkek: {

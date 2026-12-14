@@ -99,7 +99,7 @@ export function Shop({ home, token, onBack, onChange }: {
   }
   const wornId = (s: Slot) => slotId(eq, s)
   const owned = (it: ShopItem) => it.id === basePet || it.price === 0 || home.owned.includes(it.id)
-  const ownedPetIds = new Set([...ACTIVE_PETS.map(petItemId), ...home.owned, basePet, petItemId(petOf(animal, eq).id)])
+  const ownedPetIds = new Set([...ACTIVE_PETS.map(petItemId), 'pet_tiger', 'pet_dragon', 'pet_wolf', 'pet_eagle', ...home.owned, basePet, petItemId(petOf(animal, eq).id)])
   const previewPet = petOf(animal, previewEq)
   const poses = availablePoses(previewPet.id, previewEq.held)
   const handsFull = poseOf(previewEq, previewPet.id) === 'hug'
