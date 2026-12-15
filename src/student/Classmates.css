@@ -272,6 +272,14 @@ html:has(.mate-dialog[open]) { overflow: hidden; }
 .mate-send:hover:not(:disabled):not([aria-disabled='true']) { background: #0c534b; }
 .mate-send:disabled { opacity: .7; cursor: default; }
 .mate-compose [aria-disabled='true'] { opacity: .64; cursor: progress; }
+.mate-wait {
+  margin: 0 0 .45rem;
+  color: #234c43;
+  font-size: .875rem;
+  font-weight: 650;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
 .mate-send-error { margin: 0 0 .5rem; font-size: .87rem; line-height: 1.35; }
 .mate-note-drawer { margin: 0 0 .7rem; }
 .mate-note-drawer h3 { margin: 0 0 .4rem; font-size: .86rem; color: var(--chat-muted); }
@@ -294,7 +302,8 @@ html:has(.mate-dialog[open]) { overflow: hidden; }
   line-height: 1.2;
   font-weight: 700;
 }
-.mate-notes button:hover { border-color: var(--chat-teal); background: #e0f0e4; }
+.mate-notes button:disabled { opacity: .64; cursor: default; }
+.mate-notes button:hover:not(:disabled):not([aria-disabled='true']) { border-color: var(--chat-teal); background: #e0f0e4; }
 .mate-profile-view {
   display: grid;
   justify-items: center;

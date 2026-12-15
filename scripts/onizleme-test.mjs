@@ -223,7 +223,8 @@ test('Önizleme kopyaları ağ, web depolama ve gerçek öğrenci kimliği olmad
   assert.deepEqual(await second.home(PREVIEW), openHome)
 })
 
-test('Görev teslimi yalnız zamanı kaydeder, sohbet boş başlar ve yeni kopyaya taşınmaz', async () => {
+test('Görev teslimi yalnız zamanı kaydeder, deneme sohbeti ve bekleme yeni kopyaya taşınmaz', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
   const snapshot = { home: openHome, tasks: [task], practice: assignment }
   const first = makePreviewApi(snapshot, catalog)
   const second = makePreviewApi(snapshot, catalog)
@@ -236,11 +237,17 @@ test('Görev teslimi yalnız zamanı kaydeder, sohbet boş başlar ve yeni kopya
   assert.ok(Number.isFinite(Date.parse(submitted.submitted_at)))
   assert.deepEqual({ ...submitted, submitted_at: null }, task)
   assert.deepEqual(await second.studentTasks(PREVIEW), [task])
-  assert.deepEqual(await first.messages(PREVIEW, peer.id), [])
+  assert.deepEqual(await first.messages(PREVIEW, peer.id), { messages: [], wait_ms: 0, wait_message_id: null })
   assert.deepEqual(await first.messageCounts(PREVIEW), {})
-  const sent = await first.sendMessage(PREVIEW, peer.id, { id: 'local', note: 'merhaba' })
-  assert.deepEqual(await first.messages(PREVIEW, peer.id), [sent])
-  assert.deepEqual(await second.messages(PREVIEW, peer.id), [])
+  const { wait_ms, wait_message_id, ...sent } = await first.sendMessage(PREVIEW, peer.id, { id: 'local', note: 'merhaba' })
+  assert.equal(wait_ms, 2000)
+  assert.equal(wait_message_id, sent.id)
+  const next = { id: 'local2', text: 'Selam!' }
+  await assert.rejects(first.sendMessage(PREVIEW, peer.id, next), { message: 'MESAJ_BEKLE:2000' })
+  assert.deepEqual(await first.messages(PREVIEW, peer.id), { messages: [sent], wait_ms: 2000, wait_message_id: sent.id })
+  assert.deepEqual(await second.messages(PREVIEW, peer.id), { messages: [], wait_ms: 0, wait_message_id: null })
+  t.mock.timers.tick(2000)
+  assert.equal((await first.sendMessage(PREVIEW, peer.id, next)).wait_ms, 4000)
 })
 
 test('Canlı önizleme yalnız öğretmen kimliğiyle sınıf ve öğrenci parametrelerini gönderir', async t => {

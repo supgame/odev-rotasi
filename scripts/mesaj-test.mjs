@@ -39,14 +39,15 @@ async function demo(...names) {
 const note = (code) => ({ id: helpers.uuid(), note: code })
 const own = (text) => ({ id: helpers.uuid(), text })
 
-test('demo: hazır ve serbest mesajlar doğrudan ulaşır', async () => {
+test('demo: hazır ve serbest mesajlar doğrudan ulaşır', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
   const { id, token } = await demo('Ali', 'Ayşe', 'Elif')
   const first = note('merhaba')
   const sent = await mockApi.sendMessage(token.Ali, id.Ayşe, first) // 3. ve 4. sınıf birlikte
   assert.deepEqual(await mockApi.sendMessage(token.Ali, id.Ayşe, first), sent)
   assert.deepEqual(await mockApi.messageCounts(token.Ayşe), { [id.Ali]: 1 })
   assert.deepEqual(await mockApi.messageCounts(token.Ali), {})
-  const [got] = await mockApi.messages(token.Ayşe, id.Ali)
+  const { messages: [got] } = await mockApi.messages(token.Ayşe, id.Ali)
   assert.deepEqual(Object.keys(got).sort(), ['at', 'id', 'mine', 'note', 'status', 'text', 'unread'])
   await mockApi.readMessages(token.Elif, id.Ali, [got.id])
   assert.deepEqual(await mockApi.messageCounts(token.Ayşe), { [id.Ali]: 1 })
@@ -54,19 +55,20 @@ test('demo: hazır ve serbest mesajlar doğrudan ulaşır', async () => {
   assert.deepEqual(await mockApi.messageCounts(token.Ayşe), {})
 
   const body = 'Yarın  top getir\n' + '🎉'.repeat(160)
+  t.mock.timers.tick(1)
   const sentText = await mockApi.sendMessage(token.Ayşe, id.Ali, own(' \t' + body.replace('\n', '\r\n') + '\r  '))
   assert.equal(sentText.status, 'sent')
   assert.equal(sentText.text, body)
-  assert.equal((await mockApi.messages(token.Ali, id.Ayşe)).at(-1).text, body)
-  assert.deepEqual(await mockApi.messages(token.Elif, id.Ayşe), [])
+  assert.equal((await mockApi.messages(token.Ali, id.Ayşe)).messages.at(-1).text, body)
+  assert.deepEqual(await mockApi.messages(token.Elif, id.Ayşe), { messages: [], wait_ms: 0, wait_message_id: null })
   assert.deepEqual(await mockApi.messageCounts(token.Ali), { [id.Ayşe]: 1 })
   await mockApi.teacherLogin('', '')
   await mockApi.tDeleteStudent(id.Ayşe)
   assert.deepEqual(await mockApi.messageCounts(token.Ali), {})
 })
 
-test('demo: sınır, tekrar, yetki ve 30 gün', async (t) => {
-  const { id, token } = await demo('Ali', 'Elif')
+test('demo: sohbet başına artan bekleme, yetki ve 30 gün', async (t) => {
+  const { id, token } = await demo('Ali', 'Elif', 'Zeynep')
   await fails(mockApi.sendMessage(token.Ali, id.Ali, note('merhaba')), 'ARKADAS_YOK')
   await fails(mockApi.messages(token.Ali, 'yok'), 'ARKADAS_YOK')
   await fails(mockApi.sendMessage(token.Ali, id.Ayşe, own('Merhaba')), 'ARKADAS_HAZIR_DEGIL')
@@ -77,16 +79,33 @@ test('demo: sınır, tekrar, yetki ve 30 gün', async (t) => {
   }
   await fails(mockApi.sendMessage(token.Ali, id.Elif, own('😀'.repeat(16385))), 'MESAJ_BUYUK')
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
-  for (let i = 0; i < 5; i++) await mockApi.sendMessage(token.Ali, id.Elif, own('evet'))
-  assert.equal((await mockApi.messages(token.Elif, id.Ali)).length, 5)
-  await fails(mockApi.sendMessage(token.Ali, id.Elif, note('olur')), 'MESAJ_HIZLI')
-  t.mock.timers.tick(61e3)
-  await mockApi.sendMessage(token.Ali, id.Elif, note('olur'))
-  await fails(mockApi.sendMessage(token.Ali, id.Elif, note('olur')), 'MESAJ_TEKRAR')
-  for (let i = 0; i < 24; i++) { t.mock.timers.tick(11 * 60e3); await mockApi.sendMessage(token.Ali, id.Elif, note('olur')) }
-  await fails(mockApi.sendMessage(token.Ali, id.Elif, note('tebrik')), 'MESAJ_GUNLUK')
+  const first = note('olur')
+  const sent = await mockApi.sendMessage(token.Ali, id.Elif, first)
+  assert.equal(sent.wait_ms, 2000)
+  t.mock.timers.tick(750)
+  assert.deepEqual(await mockApi.sendMessage(token.Ali, id.Elif, first), { ...sent, wait_ms: 1250 })
+  await fails(mockApi.sendMessage(token.Ali, id.Elif, { ...first, note: 'merhaba' }), 'MESAJ_GECERSIZ')
+  await fails(mockApi.sendMessage(token.Ali, id.Zeynep, first), 'MESAJ_GECERSIZ')
+  await fails(mockApi.sendMessage(token.Ali, id.Elif, own('evet')), 'MESAJ_BEKLE:1250')
+  assert.equal((await mockApi.messages(token.Ali, id.Elif)).wait_ms, 1250)
+  assert.equal((await mockApi.sendMessage(token.Ali, id.Zeynep, own('Başka sohbet'))).wait_ms, 2000)
+  t.mock.timers.tick(1250)
+  for (let i = 2; i <= 34; i++) {
+    const expected = Math.min(20, 2 * i) * 1000
+    const input = i === 2 ? own('evet') : note('olur')
+    assert.equal((await mockApi.sendMessage(token.Ali, id.Elif, input)).wait_ms, expected)
+    if (i < 34) t.mock.timers.tick(expected)
+  }
+  assert.equal((await mockApi.messages(token.Elif, id.Ali)).messages.length, 34)
+  await mockApi.sendMessage(token.Elif, id.Ali, note('merhaba')) // aynı milisaniyede bile karşı taraf seriyi sıfırlar
+  assert.equal((await mockApi.messages(token.Ali, id.Elif)).wait_ms, 0)
+  assert.equal((await mockApi.sendMessage(token.Ali, id.Elif, note('olur'))).wait_ms, 2000)
+  t.mock.timers.tick(2000)
+  assert.equal((await mockApi.sendMessage(token.Ali, id.Elif, note('olur'))).wait_ms, 4000)
+  t.mock.timers.tick(60e3)
+  assert.equal((await mockApi.sendMessage(token.Ali, id.Elif, note('olur'))).wait_ms, 2000)
   t.mock.timers.tick(30 * 86400e3)
-  assert.deepEqual(await mockApi.messages(token.Elif, id.Ali), [])
+  assert.deepEqual(await mockApi.messages(token.Elif, id.Ali), { messages: [], wait_ms: 0, wait_message_id: null })
   assert.deepEqual(await mockApi.messageCounts(token.Elif), {})
   await mockApi.sendMessage(token.Ali, id.Elif, note('merhaba'))
   assert.equal(JSON.parse(data.get('odevrotasi_demo_v1')).messages.length, 1)
@@ -104,7 +123,7 @@ test('mesajlı hesapta sıfırlama eski oturumu kapatır ve ilk tıklayanın PIN
   assert.equal(list.find(s=>s.id===id.Elif).pin, null)
   await fails(mockApi.messages(token.Ayşe, id.Ali), 'OTURUM_YOK')
   const next = await mockApi.login('', id.Ayşe, pin)
-  assert.equal((await mockApi.messages(next, id.Ali)).length, 1)
+  assert.equal((await mockApi.messages(next, id.Ali)).messages.length, 1)
 })
 
 test('canlı: öğretmen oturumu açıkken öğrenci mesaj istekleri anonim gider', async (t) => {
@@ -116,20 +135,27 @@ test('canlı: öğretmen oturumu açıkken öğrenci mesaj istekleri anonim gide
       ? Response.json({ access_token: 'ogretmen', refresh_token: 'r', expires_in: 3600, token_type: 'bearer', user: { id: 'u' } })
       : new Response(null, { status: 204 })
     if (path === '/rest/v1/classes') return Response.json({ id: 'sinif' })
-    calls.push([path.split('/').pop(), await request.json(), request.headers.get('Authorization')])
+    const fn = path.split('/').pop()
+    const args = await request.json()
+    calls.push([fn, args, request.headers.get('Authorization')])
+    if (fn === 'student_messages_with_wait') return Response.json({ messages: [], wait_ms: 1500, wait_message_id: 'k' })
+    if (fn === 'student_send_message') {
+      if (args.p_client_id === 'k2') return Response.json({ message: 'MESAJ_BEKLE:1500', code: 'P0001' }, { status: 400 })
+      return Response.json({ ...outgoing({ id: 'k', note: 'merhaba' }), wait_ms: 2000, wait_message_id: 'k' })
+    }
     return Response.json(null)
   })
   const live = makeSupabaseApi('https://test.invalid', 'anon', 'TEST')
   await live.teacherLogin('ogretmen@example.test', 'x')
   await live.messageCounts('T')
-  await live.messages('T', 'p')
-  await live.sendMessage('T', 'p', { id: 'k', note: 'merhaba' })
-  await live.sendMessage('T', 'p', { id: 'k2', text: 'selam' })
+  assert.deepEqual(await live.messages('T', 'p'), { messages: [], wait_ms: 1500, wait_message_id: 'k' })
+  assert.equal((await live.sendMessage('T', 'p', { id: 'k', note: 'merhaba' })).wait_ms, 2000)
+  await fails(live.sendMessage('T', 'p', { id: 'k2', text: 'selam' }), 'MESAJ_BEKLE:1500')
   await live.readMessages('T', 'p', ['m'])
   await live.teacherLogout()
   assert.deepEqual(calls, [
     ['student_message_counts', { p_token: 'T' }, 'Bearer anon'],
-    ['student_messages', { p_token: 'T', p_peer_id: 'p' }, 'Bearer anon'],
+    ['student_messages_with_wait', { p_token: 'T', p_peer_id: 'p' }, 'Bearer anon'],
     ['student_send_message', { p_token: 'T', p_peer_id: 'p', p_client_id: 'k', p_note: 'merhaba', p_text: null }, 'Bearer anon'],
     ['student_send_message', { p_token: 'T', p_peer_id: 'p', p_client_id: 'k2', p_note: null, p_text: 'selam' }, 'Bearer anon'],
     ['student_read_messages', { p_token: 'T', p_peer_id: 'p', p_ids: ['m'] }, 'Bearer anon'],
@@ -144,8 +170,9 @@ test('0031 tek kurulumda aynen, bir kez ve gerçek kayıttan önce; not kodları
   const lists = [...migration.matchAll(/note (?:not )?in \(([^)]+)\)/g)].map((m) => m[1].match(/\w+/g))
   assert.equal(lists.length, 2)
   for (const list of lists) assert.deepEqual(list, Object.keys(notes.QUICK_NOTES))
+  const oldErrors = ['MESAJ_TEKRAR', 'MESAJ_HIZLI', 'MESAJ_GUNLUK', 'MESAJ_BEKLEYEN']
   for (const [, code] of migration.matchAll(/raise exception '(\w+)'/g)) {
-    if (code !== 'MESAJ_BEKLEYEN' && code !== 'MESAJ_YOK') assert.ok(ERR[code], code)
+    if (!oldErrors.includes(code)) assert.ok(ERR[code], code)
   }
   assert.doesNotMatch(setup + read('src/data/mock.ts') + read('src/teacher/TeacherApp.tsx'), /15 dakika/)
 })
@@ -158,7 +185,9 @@ test('yardımcılar: uuid, İstanbul saatine göre gün ve saat, ağ hatasında 
   assert.equal(helpers.messageDayLabel('2026-12-14T20:59:59Z', midnight), 'Dün')
   assert.equal(helpers.messageDayLabel('2026-12-13T20:59:59Z', midnight), '13 Aralık 2026')
   assert.equal(helpers.messageError(new Error('TypeError: fetch'), 'Sade'), 'Sade')
-  assert.equal(helpers.messageError(new Error('MESAJ_TEKRAR'), 'Sade'), ERR.MESAJ_TEKRAR)
+  assert.equal(helpers.messageError(new Error('MESAJ_GECERSIZ'), 'Sade'), ERR.MESAJ_GECERSIZ)
+  assert.equal(helpers.messageWaitError(new Error('MESAJ_BEKLE:9999')), 9999)
+  assert.equal(helpers.messageWaitError(new Error('MESAJ_BEKLE:99999')), null)
 })
 
 // --- Ekran: React'in gerçekten çalıştığı en küçük DOM. Yerleşimi değil, davranışı sınar. ---
@@ -251,6 +280,7 @@ async function screen(t) {
   }
   const ui = {
     doc, win, settle,
+    async submit() { return dispatch(ui.find('form'), 'submit') },
     async render(node) { await act(async () => root.render(node)); await settle() },
     text: () => body.textContent,
     all: (match) => all(body, match),
@@ -291,6 +321,8 @@ const mate = (id, display_name, extra) => ({ id, display_name, animal: '🐱', e
 const home = { me: { id: 'ben', display_name: 'Ben' }, classmates: [mate('z', 'Zeynep'), mate('c', 'Çınar'), mate('a', 'Ali')] }
 const incoming = (id, unread = true) => ({ id, mine: false, note: 'merhaba', text: null, status: 'sent', unread, at: '2026-12-15T09:00:00Z' })
 const outgoing = ({ id, note = null, text = null }) => ({ ...incoming(id, false), mine: true, note, text })
+const thread = (messages = [], wait_ms = 0) => ({ messages, wait_ms, wait_message_id: wait_ms ? messages.at(-1)?.id ?? 'hidden' : null })
+const sentResult = (message, wait_ms = 0) => ({ ...message, wait_ms, wait_message_id: wait_ms ? message.id : null })
 const noop = () => {}
 const mates = (props) => h(Classmates, { home, token: 'T', locked: false, onLogout: noop, ...props })
 
@@ -326,7 +358,7 @@ test('ilk girişten önce profil büyür ama mesaj gönderilemez', async (t) => 
 test('okundu yalnız mesaj görünürken ve sekme öndeyken gider, rozet düşer', async (t) => {
   let unread = true
   const { named } = server(t, {
-    messageCounts: () => unread ? { z: 1 } : {}, messages: () => [incoming('m1', unread)], readMessages: () => { unread = false },
+    messageCounts: () => unread ? { z: 1 } : {}, messages: () => thread([incoming('m1', unread)]), readMessages: () => { unread = false },
   })
   const ui = await screen(t)
   await ui.render(mates())
@@ -370,8 +402,8 @@ test('mesaj ağı hata verse de profil açılır; yarım kalan gönderim aynı k
   let down = true
   const saved = []
   const net = () => { if (down) throw new TypeError('Failed to fetch') }
-  const { named } = server(t, { messageCounts: net, messages: () => { net(); return saved.slice() },
-    sendMessage: (_t, _p, input) => { net(); const message = outgoing(input); saved.push(message); return message } })
+  const { named } = server(t, { messageCounts: net, messages: () => { net(); return thread(saved.slice()) },
+    sendMessage: (_t, _p, input) => { net(); const message = outgoing(input); saved.push(message); return sentResult(message) } })
   const ui = await screen(t)
   await ui.render(mates())
   await ui.click(/^Ali$/)
@@ -398,7 +430,7 @@ test('mesaj ağı hata verse de profil açılır; yarım kalan gönderim aynı k
 
 test('gönderim sürerken ikinci dokunuş yeni istek açmaz', async (t) => {
   let finish
-  const { named } = server(t, { messageCounts: () => ({}), messages: () => [], sendMessage: () => new Promise((r) => { finish = r }) })
+  const { named } = server(t, { messageCounts: () => ({}), messages: () => thread(), sendMessage: () => new Promise((r) => { finish = r }) })
   const ui = await screen(t)
   await ui.render(mates())
   await ui.click(/^Ali$/)
@@ -406,15 +438,15 @@ test('gönderim sürerken ikinci dokunuş yeni istek açmaz', async (t) => {
   await ui.click(/^Merhaba/)
   await ui.click(/^Tebrikler/)
   assert.equal(named('sendMessage').length, 1)
-  finish({ ...incoming('s1', false), mine: true })
+  finish(sentResult(outgoing({ id: 's1' })))
   await ui.settle()
 })
 
 test('yazı: Enter gönderir, Shift ve IME satırı korur, Gönder de aynı akışı kullanır', async (t) => {
   const saved = []
   const { named } = server(t, {
-    messageCounts: () => ({}), messages: () => saved.slice(),
-    sendMessage: (_token, _peer, input) => { const message = outgoing(input); saved.push(message); return message },
+    messageCounts: () => ({}), messages: () => thread(saved.slice()),
+    sendMessage: (_token, _peer, input) => { const message = outgoing(input); saved.push(message); return sentResult(message) },
   })
   const ui = await screen(t)
   await ui.render(mates())
@@ -444,10 +476,10 @@ test('arkadaş değişince taslaklar ayrı kalır ve eski gönderim yeni konuşm
   let finishAli
   const { named } = server(t, {
     messageCounts: () => ({}),
-    messages: (_token, peer) => peer === 'c' ? [{ ...incoming('c1', false), note: null, text: 'Çınar’ın mesajı' }] : [],
+    messages: (_token, peer) => thread(peer === 'c' ? [{ ...incoming('c1', false), note: null, text: 'Çınar’ın mesajı' }] : []),
     sendMessage: (_token, peer, input) => new Promise((resolve) => {
       assert.equal(peer, 'a')
-      finishAli = () => resolve(outgoing(input))
+      finishAli = () => resolve(sentResult(outgoing(input)))
     }),
   })
   const ui = await screen(t)
@@ -473,6 +505,206 @@ test('arkadaş değişince taslaklar ayrı kalır ve eski gönderim yeni konuşm
   await ui.click(/^Kapat$/)
   await ui.click(/^Ali$/)
   assert.equal(ui.find('textarea').value, '')
+})
+
+test('geri sayım yazıyı korur ve süre bitince gönderme yollarını kendiliğinden açar', async (t) => {
+  const ui = await screen(t)
+  let monotonicNow = 100
+  t.mock.method(performance, 'now', () => monotonicNow)
+  let wallNow = Date.parse('1995-01-01')
+  t.mock.method(Date, 'now', () => wallNow)
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const tick = async (ms) => {
+    monotonicNow += ms
+    await act(async () => { t.mock.timers.tick(ms) })
+    await ui.settle()
+  }
+
+  const saved = []
+  const { named } = server(t, {
+    messageCounts: () => ({}), messages: () => thread(saved.slice(), saved.length ? 2000 : 0),
+    sendMessage: (_token, _peer, input) => { const message = outgoing(input); saved.push(message); return sentResult(message, 2000) },
+  })
+  await ui.render(mates())
+  await ui.click(/^Ali$/)
+  await ui.click(/^Hazır notlar$/)
+  await ui.click(/^Tebrikler/)
+  await ui.click(/^Hazır notlar$/)
+  await ui.write('Sonraki mesajım')
+  assert.match(ui.text(), /2 saniye sonra/)
+  assert.equal(ui.find('textarea').hasAttribute('disabled'), false)
+  assert.match(ui.find('textarea').getAttribute('aria-describedby'), /mate-wait/)
+  assert.equal(ui.find('button', /^Gönder$/).hasAttribute('disabled'), true)
+  assert.equal(ui.find('button', /^Merhaba/).hasAttribute('disabled'), true)
+  await ui.key('Enter')
+  await ui.submit()
+  assert.equal(named('sendMessage').length, 1)
+  wallNow = Date.parse('2070-01-01')
+  await tick(1000)
+  assert.match(ui.text(), /1 saniye sonra/)
+  await tick(1000)
+  assert.doesNotMatch(ui.text(), /saniye sonra/)
+  assert.equal(ui.find('textarea').value, 'Sonraki mesajım')
+  assert.equal(ui.find('button', /^Merhaba/).hasAttribute('disabled'), false)
+  await ui.click(/^Gönder$/)
+  assert.equal(named('sendMessage')[1][3].text, 'Sonraki mesajım')
+})
+
+test('geciken sorgu aynı mesaj için biten geri sayımı yeniden başlatmaz', async (t) => {
+  const ui = await screen(t)
+  let monotonicNow = 100
+  t.mock.method(performance, 'now', () => monotonicNow)
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let reads = 0
+  let finishQuery
+  const first = outgoing({ id: 'son', text: 'Önceki mesaj' })
+  const recent = outgoing({ id: 'diger-cihaz', text: 'Başka cihazdan' })
+  const { named } = server(t, {
+    messageCounts: () => ({}),
+    messages: () => {
+      reads++
+      if (reads === 2) return new Promise((resolve) => { finishQuery = resolve })
+      return reads === 1 ? thread([first], 2000) : thread([first, recent], 4000)
+    },
+  })
+  await ui.render(mates())
+  await ui.click(/^Ali$/)
+  await ui.write('Yeni taslak')
+  assert.match(ui.text(), /2 saniye sonra/)
+  await act(async () => { ui.win.dispatchEvent(new Event('focus')) })
+  monotonicNow += 2000
+  await act(async () => { t.mock.timers.tick(2000) })
+  assert.doesNotMatch(ui.text(), /saniye sonra/)
+  finishQuery(thread([first], 1800))
+  await ui.settle()
+  assert.doesNotMatch(ui.text(), /saniye sonra/)
+  assert.equal(ui.find('button', /^Gönder$/).hasAttribute('disabled'), false)
+  await act(async () => { ui.win.dispatchEvent(new Event('focus')) })
+  await ui.settle()
+  assert.equal(named('messages').length, 3)
+  assert.match(ui.text(), /4 saniye sonra/)
+})
+
+test('50 okunmamış mesaj arasında görünmeyen yeni gönderimin sayacı başka cihazda da görünür', async (t) => {
+  const { conversation, addMessage } = await vite.ssrLoadModule('/src/data/demoMessages.ts')
+  const now = Date.now()
+  const rows = Array.from({ length: 50 }, (_, i) => ({
+    id: 'm' + i, client_id: 'c' + i, sender_id: 'a', recipient_id: 'ben',
+    text: 'Gelen mesaj', note: null, status: 'approved', read_at: null,
+    created_at: now - 1000 + i, delivered_at: now - 1000 + i, expires_at: now + 86400_000,
+  }))
+  const snapshot = () => conversation(rows, 'ben', 'a', now)
+  const before = snapshot()
+  assert.equal(before.messages.length, 50)
+  assert.equal(before.wait_message_id, null)
+  const { named } = server(t, { messageCounts: () => ({}), messages: snapshot })
+  const ui = await screen(t)
+  await ui.render(mates())
+  await ui.click(/^Ali$/)
+  await ui.write('Taslak')
+  assert.equal(ui.find('button', /^Gönder$/).hasAttribute('disabled'), false)
+  const sent = addMessage(rows, 'ben', 'a', own('Diğer cihazdan'), 'yeni', now)
+  assert.equal(sent.wait_message_id, 'yeni')
+  assert.deepEqual(snapshot(), { ...before, wait_ms: 2000, wait_message_id: 'yeni' })
+  await act(async () => { ui.win.dispatchEvent(new Event('focus')) })
+  await ui.settle()
+  assert.match(ui.text(), /2 saniye sonra/)
+  assert.equal(ui.find('button', /^Gönder$/).hasAttribute('disabled'), true)
+  await ui.key('Enter')
+  assert.equal(named('sendMessage').length, 0)
+  assert.equal(ui.find('textarea').value, 'Taslak')
+})
+
+test('eski sorgu geri sayımı silmez, sonraki sorguda karşı mesaj gönderimi açar', async (t) => {
+  let reads = 0
+  let finishOldQuery
+  let saved
+  let replied = false
+  const { named } = server(t, {
+    messageCounts: () => ({}),
+    messages: () => {
+      reads++
+      if (reads === 2) return new Promise((resolve) => { finishOldQuery = resolve })
+      if (replied) return thread([saved, incoming('cevap', false)])
+      return saved ? thread([saved], 6000) : thread()
+    },
+    sendMessage: (_token, _peer, input) => { saved = outgoing(input); return sentResult(saved, 6000) },
+  })
+  const ui = await screen(t)
+  await ui.render(mates())
+  await ui.click(/^Ali$/)
+  await act(async () => { ui.win.dispatchEvent(new Event('focus')) })
+  await ui.write('İlk mesaj')
+  await ui.click(/^Gönder$/)
+  await ui.write('Bekleyen taslak')
+  assert.match(ui.text(), /6 saniye sonra/)
+  finishOldQuery(thread())
+  await ui.settle()
+  assert.match(ui.text(), /6 saniye sonra/)
+  assert.equal(named('messages').length, 3)
+  assert.match(ui.text(), /İlk mesaj/)
+  replied = true
+  await act(async () => { ui.win.dispatchEvent(new Event('focus')) })
+  await ui.settle()
+  assert.doesNotMatch(ui.text(), /saniye sonra/)
+  assert.equal(ui.find('textarea').value, 'Bekleyen taslak')
+  assert.equal(ui.find('button', /^Gönder$/).hasAttribute('disabled'), false)
+})
+
+test('erken gönderime sunucu beklemesi geldiğinde taslak ve istek kimliği korunur', async (t) => {
+  let waited = false
+  let replied = false
+  const { named } = server(t, {
+    messageCounts: () => ({}),
+    messages: () => replied ? thread([incoming('cevap', false)]) : thread([], waited ? 3750 : 0),
+    sendMessage: (_token, _peer, input) => {
+      if (replied) return sentResult(outgoing(input), 2000)
+      waited = true
+      throw new Error('MESAJ_BEKLE:3750')
+    },
+  })
+  const ui = await screen(t)
+  await ui.render(mates())
+  await ui.click(/^Ali$/)
+  await ui.write('Kayıp olmayacak')
+  await ui.click(/^Gönder$/)
+  assert.match(ui.text(), /4 saniye sonra/)
+  assert.doesNotMatch(ui.text(), /MESAJ_BEKLE|Mesaj gönderilemedi/)
+  assert.equal(ui.find('textarea').value, 'Kayıp olmayacak')
+  await ui.click(/^Kapat$/)
+  await ui.click(/^Ali$/)
+  assert.equal(ui.find('button', /^Gönder$/).hasAttribute('disabled'), true)
+  replied = true
+  await act(async () => { ui.win.dispatchEvent(new Event('focus')) })
+  await ui.settle()
+  await ui.click(/^Gönder$/)
+  assert.deepEqual(named('sendMessage')[1], named('sendMessage')[0])
+})
+
+test('istek sürerken aynı sohbet yeniden açılırsa yeni gönderim başlamaz ve yeni taslak korunur', async (t) => {
+  let finish
+  let saved
+  const { named } = server(t, {
+    messageCounts: () => ({}), messages: () => saved ? thread([saved], 2000) : thread(),
+    sendMessage: (_token, _peer, input) => new Promise((r) => {
+      finish = () => { saved = outgoing(input); r(sentResult(saved, 2000)) }
+    }),
+  })
+  const ui = await screen(t)
+  await ui.render(mates())
+  await ui.click(/^Ali$/)
+  await ui.write('İlk metin')
+  await ui.click(/^Gönder$/)
+  await ui.click(/^Kapat$/)
+  await ui.click(/^Ali$/)
+  await ui.write('Yeni taslak')
+  await ui.key('Enter')
+  assert.equal(named('sendMessage').length, 1)
+  finish()
+  await ui.settle()
+  assert.match(ui.text(), /İlk metin/)
+  assert.match(ui.text(), /2 saniye sonra/)
+  assert.equal(ui.find('textarea').value, 'Yeni taslak')
 })
 
 test('oturum yarışı: eski öğrencinin geç yanıtı yenisine karışmaz, dolan oturum çıkış yapar', async (t) => {

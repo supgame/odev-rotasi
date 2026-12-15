@@ -118,13 +118,16 @@ export interface ClassmateMessage {
   unread: boolean
   at: string
 }
+type MessageWait = { wait_ms: number; wait_message_id: string | null }
+export type MessageThread = { messages: ClassmateMessage[] } & MessageWait
+export type SentMessage = ClassmateMessage & MessageWait
 /** id: istemcinin ürettiği uuid. Yanıtı kaybolan gönderim aynı id ile yinelenir, ikinci mesaj oluşmaz. */
 export type MessageInput = { id: string } & ({ note: QuickNote; text?: undefined } | { text: string; note?: undefined })
 export interface Api {
   /** Arkadaş id → okunmamış mesaj sayısı. */
   messageCounts(token: string): Promise<Record<string, number>>
-  messages(token: string, peerId: string): Promise<ClassmateMessage[]>
-  sendMessage(token: string, peerId: string, input: MessageInput): Promise<ClassmateMessage>
+  messages(token: string, peerId: string): Promise<MessageThread>
+  sendMessage(token: string, peerId: string, input: MessageInput): Promise<SentMessage>
   readMessages(token: string, peerId: string, ids: string[]): Promise<void>
   activity(token: string, kind: string, detail?: string, peerId?: string): Promise<void>
   tActivity(filter: ActivityFilter): Promise<ActivityEvent[]>
@@ -182,9 +185,6 @@ export const ERR: Record<string, string> = {
   ARKADAS_YOK: 'Bu arkadaşın artık sınıf listesinde görünmüyor.',
   MESAJ_GECERSIZ: 'Bir mesaj yazıp yeniden dene. Görünmeyen özel karakterleri kaldır.',
   MESAJ_BUYUK: 'Bu mesaj gönderilemeyecek kadar büyük. Birkaç parça hâlinde gönder.',
-  MESAJ_TEKRAR: 'Bunu az önce gönderdin. Başka bir not seçebilirsin.',
-  MESAJ_HIZLI: 'Çok hızlı gönderdin. Bir dakika sonra yeniden dene.',
-  MESAJ_GUNLUK: 'Bugün çok mesaj gönderdin. Yarın yine yazabilirsin.',
   MESAJ_YOK: 'Mesaj bulunamadı veya süresi doldu.',
   CINSIYET_GECERSIZ: 'Kız ya da erkek kartından birini seç.',
 }

@@ -6,7 +6,7 @@ import { ERR, type ClassmateMessage, type StudentHome } from '../data/types'
 import { Icon } from '../ui/Icon'
 import { InitialsBadge } from '../ui/InitialsBadge'
 import { byName } from './SinifIsim'
-import { isExpired, isRefused, messageDay, messageDayLabel, messageError, messageText, messageTime, pollWhileVisible, uuid } from './classmateMessages'
+import { ChatState, isExpired, isRefused, messageDay, messageDayLabel, messageError, messageText, messageTime, messageWaitError, pollWhileVisible, uuid } from './classmateMessages'
 import { useStudentApi, useStudentPreview } from './previewContext'
 import './Classmates.css'
 
@@ -35,6 +35,7 @@ function Mates({ mates, token, locked, onLogout }: { mates: Mate[]; token: strin
   const [openId, setOpenId] = useState<string | null>(null)
   const [drafts] = useState(() => preview?.chatDrafts ?? new Map<string, string>()) // pencere kapanınca yarım kalan yazı kaybolmasın
   const [attempts] = useState(() => new Map<string, string>())
+  const [chats] = useState(() => new Map<string, ChatState>())
   const alive = useRef(false)
   const version = useRef(0)
   const logout = useRef(onLogout)
@@ -57,6 +58,11 @@ function Mates({ mates, token, locked, onLogout }: { mates: Mate[]; token: strin
 
   const total = mates.reduce((sum,m) => sum + (unread[m.id] ?? 0), 0)
   const open = mates.find((m) => m.id === openId)
+  const chat = open && chats.get(open.id)
+  function openChat(id: string) {
+    if (!chats.has(id)) chats.set(id, new ChatState())
+    setOpenId(id)
+  }
   return (
     <section className="home-mates" aria-labelledby="home-mates-title">
       <h2 id="home-mates-title">Sınıf arkadaşların</h2>
@@ -70,7 +76,7 @@ function Mates({ mates, token, locked, onLogout }: { mates: Mate[]; token: strin
           return (
             <li key={m.id}>
               <button type="button" className="mate mate-open" disabled={locked} aria-haspopup="dialog"
-                aria-label={m.display_name + (count ? `, ${count} yeni mesaj` : '')} onClick={() => setOpenId(m.id)}>
+                aria-label={m.display_name + (count ? `, ${count} yeni mesaj` : '')} onClick={() => openChat(m.id)}>
                 <span className="mate-face" aria-hidden="true">
                   <Portrait mate={m} size={62} />
                   {count > 0 && <span className="mate-badge">{count > 9 ? '9+' : count}</span>}
@@ -81,14 +87,14 @@ function Mates({ mates, token, locked, onLogout }: { mates: Mate[]; token: strin
           )
         })}
       </ul>
-      {open && !locked && <MateDialog key={open.id} mate={open} token={token} drafts={drafts} attempts={attempts}
+      {open && chat && !locked && <MateDialog key={open.id} mate={open} token={token} drafts={drafts} attempts={attempts} chat={chat}
         onRead={loadCounts} onExpired={expired} onClose={() => setOpenId(null)} />}
     </section>
   )
 }
 
-function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose }: {
-  mate: Mate; token: string; drafts: Map<string, string>; attempts: Map<string, string>
+function MateDialog({ mate, token, drafts, attempts, chat, onRead, onExpired, onClose }: {
+  mate: Mate; token: string; drafts: Map<string, string>; attempts: Map<string, string>; chat: ChatState
   onRead: () => Promise<void>; onExpired: () => void; onClose: () => void
 }) {
   const api = useStudentApi(token)
@@ -104,14 +110,14 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
   const [unavailable, setUnavailable] = useState('')
   const [text, setText] = useState(() => drafts.get(mate.id) ?? '')
   const [notesOpen, setNotesOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(() => !!chat.pending)
+  const [seconds, setSeconds] = useState(() => Math.ceil(chat.remainingWait() / 1000))
   const [notice, setNotice] = useState('')
   const [sendError, setSendError] = useState('')
   const [newMessageId, setNewMessageId] = useState<string | null>(null)
   const alive = useRef(false)
   const activeLoad = useRef<Promise<void> | null>(null)
-  const revision = useRef(0)
-  const sending = useRef(false)
+  const waitTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const marking = useRef(new Set<string>())
   const read = useRef(new Set<string>())
   const pinned = useRef(true)
@@ -143,18 +149,37 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
     }
   }, [])
 
+  const renderWait = useCallback(function tick() {
+    clearTimeout(waitTimer.current)
+    const remaining = chat.remainingWait()
+    const next = Math.ceil(remaining / 1000)
+    setSeconds(next)
+    if (next) waitTimer.current = setTimeout(tick, Math.ceil(remaining - (next - 1) * 1000))
+  }, [chat])
+
+  useEffect(() => {
+    waitTimer.current = setTimeout(renderWait, 0)
+    document.addEventListener('visibilitychange', renderWait)
+    return () => {
+      clearTimeout(waitTimer.current)
+      document.removeEventListener('visibilitychange', renderWait)
+    }
+  }, [renderWait])
+
   const load = useCallback(() => {
     if (activeLoad.current) return activeLoad.current
-    const request = revision.current
+    const request = chat.revision
     const pending = (async () => {
       try {
-        const next = await api.messages(token, mate.id)
-        if (!alive.current || request !== revision.current) return
+        const { messages: next, wait_ms, wait_message_id } = await api.messages(token, mate.id)
+        if (!alive.current || request !== chat.revision) return
+        chat.syncThreadWait(wait_ms, wait_message_id)
+        renderWait()
         setMessages(next.map((m) => m.unread && read.current.has(m.id) ? { ...m, unread: false } : m))
         setLoadError('')
         setUnavailable('')
       } catch (e) {
-        if (!alive.current || request !== revision.current) return
+        if (!alive.current || request !== chat.revision) return
         if (isExpired(e)) onExpired()
         else if (isUnavailable(e)) {
           setUnavailable(messageError(e, 'Sohbet şu an kullanılamıyor.'))
@@ -164,12 +189,29 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
     })().finally(() => { activeLoad.current = null })
     activeLoad.current = pending
     return pending
-  }, [api, token, mate.id, onExpired])
+  }, [api, token, mate.id, onExpired, chat, renderWait])
+
+  const reload = useCallback(async () => {
+    await activeLoad.current
+    if (alive.current && document.visibilityState === 'visible') await load()
+  }, [load])
 
   useEffect(() => {
     if (preview) { void load(); return }
     return pollWhileVisible(load, 3_000)
   }, [preview, load])
+
+  useEffect(() => {
+    // Aynı sohbet önceki gönderim bitmeden yeniden açılmış olabilir.
+    if (!chat.pending) return
+    void chat.pending.then(() => {
+      if (!alive.current) return
+      setBusy(!!chat.pending)
+      setText(drafts.get(mate.id) ?? '')
+      renderWait()
+      void reload()
+    })
+  }, [chat, drafts, mate.id, reload, renderWait])
 
   useLayoutEffect(() => {
     if (profile) backButton.current?.focus()
@@ -261,9 +303,8 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
     else drafts.delete(mate.id)
   }
 
-  async function send(content: { note: QuickNote } | { text: string }) {
-    if (sending.current || unavailable) return
-    sending.current = true
+  function send(content: { note: QuickNote } | { text: string }) {
+    if (chat.pending || chat.remainingWait() || unavailable) return
     setBusy(true)
     setNotice('')
     setSendError('')
@@ -271,49 +312,55 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
     const key = JSON.stringify([mate.id, content])
     const id = attempts.get(key) ?? uuid()
     attempts.set(key, id)
-    try {
-      const saved = await api.sendMessage(token, mate.id, { id, ...content })
-      attempts.delete(key)
-      if ('text' in content && drafts.get(mate.id) === text) {
-        drafts.delete(mate.id)
-        if (alive.current) setText('')
-      }
+    void chat.send(deliver).then(() => {
       if (!alive.current) return
-      const refreshAfter = activeLoad.current
-      revision.current++
-      stickAfterSend.current = true
-      setNewMessageId(null)
-      setMessages((current) => {
-        const rest = (current ?? []).filter((m) => m.id !== saved.id)
-        const next = rest.findIndex((m) => m.at > saved.at || (m.at === saved.at && m.id > saved.id))
-        if (next < 0) return [...rest, saved]
-        return [...rest.slice(0, next), saved, ...rest.slice(next)]
-      })
-      if ('note' in content) setNotesOpen(false)
-      setNotice(preview ? 'Mesaj yalnızca deneme sohbetine eklendi.' : saved.status === 'sent' ? 'Mesajın gönderildi.' : 'Bu mesaj henüz iletilmedi.')
-      if (!preview && document.visibilityState === 'visible') {
-        if (refreshAfter) void refreshAfter.then(() => { if (alive.current && document.visibilityState === 'visible') void load() })
-        else void load()
+      setBusy(false)
+      if (!preview) void reload()
+    })
+
+    async function deliver() {
+      try {
+        const { wait_ms, wait_message_id, ...saved } = await api.sendMessage(token, mate.id, { id, ...content })
+        chat.invalidate()
+        chat.syncWait(wait_ms, wait_message_id)
+        attempts.delete(key)
+        if ('text' in content && drafts.get(mate.id) === text) {
+          drafts.delete(mate.id)
+          if (alive.current) setText('')
+        }
+        if (!alive.current) return
+        renderWait()
+        stickAfterSend.current = true
+        setNewMessageId(null)
+        setMessages((current) => {
+          const rest = (current ?? []).filter((m) => m.id !== saved.id)
+          const next = rest.findIndex((m) => m.at > saved.at || (m.at === saved.at && m.id > saved.id))
+          if (next < 0) return [...rest, saved]
+          return [...rest.slice(0, next), saved, ...rest.slice(next)]
+        })
+        if ('note' in content) setNotesOpen(false)
+        setNotice(preview ? 'Mesaj yalnızca deneme sohbetine eklendi.' : saved.status === 'sent' ? 'Mesajın gönderildi.' : 'Bu mesaj henüz iletilmedi.')
+      } catch (e) {
+        const wait = messageWaitError(e)
+        chat.invalidate()
+        if (wait !== null) chat.syncWait(wait)
+        if (isRefused(e)) attempts.delete(key)
+        if (!alive.current) return
+        if (wait !== null) renderWait()
+        else if (isExpired(e)) onExpired()
+        else if (isUnavailable(e)) {
+          setUnavailable(messageError(e, 'Sohbet şu an kullanılamıyor.'))
+          setLoadError('')
+        } else setSendError(messageError(e, 'Mesaj gönderilemedi. İnternetini kontrol edip yeniden dene.'))
       }
-    } catch (e) {
-      if (isRefused(e)) attempts.delete(key)
-      if (!alive.current) return
-      if (isExpired(e)) onExpired()
-      else if (isUnavailable(e)) {
-        revision.current++
-        setUnavailable(messageError(e, 'Sohbet şu an kullanılamıyor.'))
-        setLoadError('')
-      } else setSendError(messageError(e, 'Mesaj gönderilemedi. İnternetini kontrol edip yeniden dene.'))
-    } finally {
-      sending.current = false
-      if (alive.current) setBusy(false)
     }
   }
 
   const ready = cleanMessage(text)
+  const waiting = seconds > 0
   function submit(e: FormEvent | KeyboardEvent) {
     e.preventDefault()
-    if (!ready || busy || unavailable) return
+    if (!ready || chat.pending || chat.remainingWait() || unavailable) return
     if (invalidMessageText(ready)) { setSendError(ERR.MESAJ_GECERSIZ); return }
     if (new TextEncoder().encode(ready).byteLength > MESSAGE_MAX_BYTES) { setSendError(ERR.MESAJ_BUYUK); return }
     composer.current?.focus({ preventScroll: true })
@@ -393,13 +440,15 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
         </div>
         {!unavailable && (messages !== null || loadError) && <div className="mate-compose">
           <p className="mate-sr-only" role="status">{busy ? 'Mesaj gönderiliyor…' : notice}</p>
+          <p className="mate-sr-only" role="status">{waiting ? 'Yeni mesaj göndermek için geri sayımı bekle.' : 'Mesaj gönderebilirsin.'}</p>
+          {waiting && <p className="mate-wait" id="mate-wait" role="timer" aria-live="off">{seconds} saniye sonra gönderebilirsin.</p>}
           {sendError && <p className="mate-problem mate-send-error" role="alert">{sendError}</p>}
           <div className="mate-note-drawer" id="mate-note-drawer" hidden={!notesOpen} role="group" aria-labelledby="mate-notes-title">
             <h3 id="mate-notes-title">Hazır notlar</h3>
             <div className="mate-notes">
               {NOTES.map(([note, label]) => (
-                <button type="button" key={note} aria-disabled={busy} onClick={() => {
-                  if (sending.current) return
+                <button type="button" key={note} aria-disabled={busy} disabled={waiting} onClick={() => {
+                  if (chat.pending || chat.remainingWait()) return
                   composer.current?.focus({ preventScroll: true })
                   void send({ note })
                 }}>{label}</button>
@@ -414,9 +463,9 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
                 <path d="M8.25 14a4.25 4.25 0 0 0 7.5 0M9 9.5h.01m5.99 0h.01" />
               </svg>
             </button>
-            <textarea ref={composer} id="mate-text" aria-label="Mesaj yaz" aria-describedby="mate-info" placeholder="Mesaj yaz…"
+            <textarea ref={composer} id="mate-text" aria-label="Mesaj yaz" aria-describedby={waiting ? 'mate-info mate-wait' : 'mate-info'} placeholder="Mesaj yaz…"
               rows={1} value={text} onKeyDown={onComposerKey} onChange={(e) => write(e.target.value)} />
-            <button type="submit" className="mate-send" aria-label="Gönder" aria-disabled={busy} disabled={!ready}>
+            <button type="submit" className="mate-send" aria-label="Gönder" aria-disabled={busy} disabled={!ready || waiting}>
               <span>Gönder</span>
               <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="m21 3-7.5 18-3.7-7-7-3.7L21 3ZM21 3 9.8 14" />

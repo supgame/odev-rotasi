@@ -25,6 +25,49 @@ export function pollWhileVisible(load: () => Promise<void>, every: number) {
   }
 }
 
+/** Sohbet kapanıp yeniden açılsa da bekleme, gönderim ve sorgu sırası paylaşılır. */
+export class ChatState {
+  #waitUntil = 0
+  #waitMessageId: string | null = null
+  #revision = 0
+  #pending: Promise<void> | null = null
+
+  get revision() { return this.#revision }
+  get pending() { return this.#pending }
+
+  syncWait(ms: number, messageId: string | null = null) {
+    this.#waitMessageId = messageId
+    this.#waitUntil = ms > 0 ? performance.now() + ms : 0
+  }
+
+  syncThreadWait(ms: number, messageId: string | null) {
+    const previousDeadline = this.#waitUntil
+    const sameMessage = messageId !== null && messageId === this.#waitMessageId
+    this.syncWait(ms, messageId)
+    // Ağ gecikmesi aynı mesaj için görülen bitişi ileri taşımamalı.
+    if (sameMessage) this.#waitUntil = Math.min(previousDeadline, this.#waitUntil)
+  }
+
+  remainingWait() {
+    return Math.max(0, this.#waitUntil - performance.now())
+  }
+
+  invalidate() {
+    this.#revision++
+  }
+
+  send(deliver: () => Promise<void>) {
+    this.invalidate()
+    this.#pending = Promise.resolve().then(deliver).finally(() => { this.#pending = null })
+    return this.#pending
+  }
+}
+
+export function messageWaitError(error: unknown) {
+  const wait = error instanceof Error ? Number(/^MESAJ_BEKLE:(\d+)$/.exec(error.message)?.[1]) : NaN
+  return wait > 0 && wait <= 20_000 ? wait : null
+}
+
 export const isExpired = (e: unknown) => e instanceof Error && e.message === 'OTURUM_YOK'
 export const isRefused = (e: unknown) => e instanceof Error && Object.hasOwn(ERR, e.message)
 /** Bilinen kuralda kendi cümlesi, ağ hatasında sade bir cümle; teknik ayrıntı çocuğa gösterilmez. */

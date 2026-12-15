@@ -15,7 +15,7 @@ Mevcut kurulumda `migrations/0027_bireysel_odevler.sql` dosyasını SQL Editor'd
 `tests/bireysel_odevler.sql` dosyası yalnız deneme veritabanında çalıştırılır. Test geçici verilerle atamayı, yetkileri, teslimi, süreyi ve temizliği doğrular, ardından işlemi geri alır.
 
 
-## 0030–0039 · Sınıf, ödevler ve görünüm
+## 0030–0040 · Sınıf, ödevler ve görünüm
 
 Mevcut 0029 kurulumu için sıralama şöyledir. Uygulama yeni veritabanı işlevlerinden sonra yayımlanır. Tek kurulum dosyası boş veritabanı içindir.
 
@@ -29,6 +29,8 @@ Mevcut 0029 kurulumu için sıralama şöyledir. Uygulama yeni veritabanı işle
 8. `0037_fiyatlar.sql` ilk uygulamada önceki alış fiyatlarını saklar ve 82 ürünün fiyatını değiştirir. Yalnız bir kez, 0036 sonrasında uygula. Artık tüm saç modelleri yıldızlı. Ücretsiz 18 seçenek ten tonları ve temel görünümlerden oluşur. Onaylanan fiyatı ileten arayüzü veritabanı güncellendikten sonra yayımla. Geçiş ve fiyat testleri için `bash scripts/pg-fiyatlar-test.sh` çalıştır.
 9. `0038_hayvansiz_baslangic.sql` birlikte takma işleminde yalnızca takılmış hayvanın pozunu hesaba katar. Eski hesap simgesi kolu meşgul etmez. Öğrenci verileri, alışlar ve bakiyeler değişmez. Deneme veritabanında `bash scripts/pg-fiyatlar-test.sh` ve `bash scripts/pg-vitrin-test.sh` ile kontrol edilir.
 10. `0039_ogrenci_onizleme.sql` sınıf sahibinin kendi oturumuyla öğrenci ekranını ve ortak ödev denemesini okumasını sağlar. Yerel yükseltmeyi ve sıfırdan kurulumu sınamak için `bash scripts/pg-onizleme-test.sh` çalıştırılır.
+
+11. `0040_mesaj_bekleme.sql` dakika ve gün kotaları ile hazır not tekrar engelinin yerine sohbete özel bekleme getirir. Aynı öğrencinin peş peşe gönderimleri 2, 4, 6 saniye diye artar ve en çok 20 saniye bekletir. Karşıdan yanıt geldiğinde veya sohbette en az 60 saniye mesaj olmadığında seri sıfırlanır. Sunucu kalan süreyi gönderim sonucunda ve `student_messages_with_wait` sorgusunda milisaniye olarak döndürür. Yerel yükseltme, sıfırdan kurulum ve eşzamanlı gönderim için `bash scripts/pg-mesaj-bekleme-test.sh` çalıştırılır.
 
 0035 için 0027 ile kurulan `pg_cron` gereklidir. 30 günlük süreyi sorgular uygular. Fiziksel temizlik işlerini `cron.job` içinde kontrol et. `odev-rotasi-expired-messages` her saat 17. dakikada, `odev-rotasi-expired-activity` 23. dakikada çalışır. Mesaj metninin süresi dolsa da daha yeni okuma hareketi kendi 30 gününü tamamlar.
 

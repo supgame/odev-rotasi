@@ -164,7 +164,7 @@ test('mesaj silinirken daha yeni okuma ve eski bekleyen mesajın teslim kayıtla
   assert.equal(before.find(row => row.id === 'read:eski-bekleyen').text, 'Artık silinmesi gereken metin')
 
   t.mock.timers.tick(retention - 2000)
-  assert.deepEqual(await api.messages(elif, Ali), [])
+  assert.deepEqual(await api.messages(elif, Ali), { messages: [], wait_ms: 0, wait_message_id: null })
   const after = await api.tActivity(filter)
   assert.deepEqual(after.map(row => row.id).sort(), ['read:' + noted.id, 'read:eski-bekleyen', 'sent:eski-bekleyen'].sort())
   assert.ok(after.every(row => row.text === null && row.note === null))

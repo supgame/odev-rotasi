@@ -285,16 +285,20 @@ export const mockApi: Api = {
     return wait(countUnread(liveMessages(db.messages), bySession(db, token).id))
   },
   async messages(token, peerId) {
+    await wait(undefined)
     const db = load()
-    return wait(conversation(liveMessages(db.messages), withPeer(db, token, peerId).id, peerId))
+    const now = Date.now()
+    return conversation(liveMessages(db.messages, now), withPeer(db, token, peerId).id, peerId, now)
   },
   async sendMessage(token, peerId, input) {
+    await wait(undefined)
     const db = load()
     const student = withPeer(db, token, peerId)
-    db.messages = liveMessages(db.messages)
-    const sent = addMessage(db.messages, student.id, peerId, input, uid() + uid())
+    const now = Date.now()
+    db.messages = liveMessages(db.messages, now)
+    const sent = addMessage(db.messages, student.id, peerId, input, uid() + uid(), now)
     localStorage.setItem(KEY, JSON.stringify(db)) // kota dolduysa gönderilmiş gibi görünmesin
-    return wait(sent)
+    return sent
   },
   async readMessages(token, peerId, ids) {
     const db = load()

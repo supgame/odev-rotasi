@@ -53,7 +53,7 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
   return {
     mode: 'canli',
     messageCounts: token => message('student_message_counts', { p_token: token }),
-    messages: (token, peerId) => message('student_messages', { p_token: token, p_peer_id: peerId }),
+    messages: (token, peerId) => message('student_messages_with_wait', { p_token: token, p_peer_id: peerId }),
     sendMessage: (token, peerId, { id, note, text }) => message('student_send_message', {
       p_token: token, p_peer_id: peerId, p_client_id: id, p_note: note ?? null, p_text: text ?? null,
     }),

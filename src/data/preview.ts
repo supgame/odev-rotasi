@@ -104,7 +104,8 @@ export function makePreviewApi(snapshot: PreviewSnapshot, catalog: ShopItem[], p
     },
     async messages(token, peerId) {
       checkPeer(token, peerId)
-      return conversation(liveMessages(chat), home.me.id, peerId)
+      const now = Date.now()
+      return conversation(liveMessages(chat, now), home.me.id, peerId, now)
     },
     async sendMessage(token, peerId, input) {
       checkPeer(token, peerId)
