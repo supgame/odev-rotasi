@@ -16,7 +16,7 @@ const [output] = await build({
         "export { sceneOf, sceneParts, companionOf, availablePoses, poseOf } from '/src/avatar/Avatar.tsx'",
         "export { bondFor, buddyFor } from '/src/avatar/bond.ts'",
         "export { heldPetFrames } from '/src/avatar/held.ts'",
-        "export { fx } from '/src/avatar/catalog.ts'",
+        "export { fx, SPECIES } from '/src/avatar/catalog.ts'",
       ].join('\n')
     },
   }],
@@ -28,15 +28,28 @@ const A = await import('data:text/javascript;base64,' + Buffer.from(chunk.code).
 const KITE = 'held_kite', JERSEY = 'clothes_jersey_icardi', GOAL = 'pose_goal_icardi'
 const shown = (eq, t) => A.sceneOf('dog', A.previewOf(eq, t), 'x', null, true, true)
 
-test('Varsayılan kedi kendiliğinden gelmez, takılınca gelir; diğer atanmış hayvanlar kalır', () => {
-  assert.equal(A.companionOf('cat', {}), null)
-  assert.equal(A.companionOf('🐱', {}), null)
-  assert.equal(A.companionOf('cat', { pet: 'pet_cat' })?.id, 'cat')
-  assert.equal(A.companionOf('cat', { pet: 'pet_lion' })?.id, 'lion')
-  assert.equal(A.companionOf('dog', {})?.id, 'dog')
-  assert.equal(A.companionOf('dog', { pet: 'pet_cat' })?.id, 'cat')
-  assert.equal(A.sceneOf('cat', {}, 'x', null, true, true).p, null)
-  assert.equal(A.sceneOf('cat', { pet: 'pet_cat' }, 'x', null, true, true).p?.id, 'cat')
+test('91 hayvan, eski emojiler ve boş hesaplar kendiliğinden arkadaş veya kucakla başlamaz', () => {
+  assert.equal(A.SPECIES.length, 91)
+  for (const animal of ['none', '', 'eski-kayit', ...A.SPECIES.flatMap(s => [s.id, s.emoji])]) {
+    for (const eq of [{}, { pose: 'pose_hug' }, { pose: 'pose_shoulder' }, { pet: 'pet_silinmis' }, { pet: 'lion' }]) {
+      assert.equal(A.companionOf(animal, eq), null, animal)
+      assert.equal(A.sceneParts(animal, eq, 'ilk').mode, 'portre', animal)
+      assert.equal(A.canUsePetPose(animal, eq, 'pose_hug'), false)
+    }
+    assert.deepEqual(A.equipConflicts(animal, { clothes: JERSEY, pose: 'pose_hug' }, 'held', KITE), ['clothes'])
+  }
+})
+test('Aynada denenen hayvan geri alınır, satın alma onu takmaz, seçilen hayvan poz satın almaya zorlamaz', () => {
+  for (const { id } of A.SPECIES) {
+    const pet = 'pet_' + id
+    const trial = A.tryOn('🦁', {}, A.NO_TRIAL, 'pet', pet)
+    assert.equal(A.companionOf('🦁', A.previewOf({}, trial))?.id, id)
+    assert.equal(A.companionOf('🦁', A.previewOf({}, A.untry('🦁', {}, trial, 'pet'))), null)
+    assert.equal(A.companionOf('dog', { pet })?.id, id)
+    assert.ok(['reach','side'].includes(A.poseOf({ pet }, id)), id)
+  }
+  assert.equal(A.sceneOf('lion', { pet: 'pet_lion', pose: 'pose_hug' }, 'x', null, true, true).pose, 'hug')
+  assert.equal(A.sceneOf('lion', { pose: 'pose_hug' }, 'x', null, true, true).p, null)
 })
 
 test('Aslan her sahnede yavru: yetişkin dokunuş ve omuz çizimi kullanılmaz', () => {
@@ -44,7 +57,7 @@ test('Aslan her sahnede yavru: yetişkin dokunuş ve omuz çizimi kullanılmaz',
   assert.equal(A.buddyFor('lion'), undefined)
   const scenes = [{}, { pose: 'pose_hug' }, { held: KITE }, { held: 'held_ball' }, { clothes: JERSEY }, { pose: GOAL }]
   for (const eq of scenes) {
-    const s = A.sceneOf('lion', eq, 'x', null, true, true)
+    const s = A.sceneOf('lion', { ...eq, pet: 'pet_lion' }, 'x', null, true, true)
     assert.equal(s.bond, undefined, JSON.stringify(eq))
     assert.equal(s.buddy, undefined, JSON.stringify(eq))
   }
@@ -74,7 +87,7 @@ test('Forma, gol, kucak ve omuz denemesi eldeki eşyayı gizlemeden önce çıka
 })
 
 test('Formalı kucak denemesi formayı çıkarır; gol sevinci ile normal kıyafet birbirini silmez', () => {
-  const a = A.tryOn('dog', { clothes: JERSEY }, A.NO_TRIAL, 'pose', 'pose_hug')
+  const a = A.tryOn('dog', { clothes: JERSEY, pet: 'pet_dog' }, A.NO_TRIAL, 'pose', 'pose_hug')
   assert.deepEqual(a.cleared, { clothes: 'pose' })
   const b = A.tryOn('dog', { pose: GOAL }, A.NO_TRIAL, 'clothes', 'clothes_hoodie')
   assert.deepEqual(b.cleared, {})
@@ -121,11 +134,11 @@ test('Tekil geri alma yalnız ilgili değişiklikleri geri getirir ve tümünü 
 
 test('Formanın yanında kayıtlı kucak ve omuz yazılmaz; forma çıkınca poz görünür', () => {
   for (const [pet, id, pose] of [['dog', 'pose_hug', 'hug'], ['parrot', 'pose_shoulder', 'shoulder']]) {
-    const eq = { pose: id, held: KITE }
+    const eq = { pet: 'pet_' + pet, pose: id, held: KITE }
     assert.deepEqual(A.equipConflicts(pet, eq, 'clothes', JERSEY), ['held'])
-    assert.deepEqual(A.hiddenParts(pet, { pose: id, clothes: JERSEY }), [{ slot: 'pose', by: ['clothes'] }])
-    assert.equal(A.sceneOf(pet, { pose: id, clothes: JERSEY }, 'x', null, true, true).pose, 'side')
-    assert.equal(A.sceneOf(pet, { pose: id }, 'x', null, true, true).pose, pose)
+    assert.deepEqual(A.hiddenParts(pet, { pet: 'pet_' + pet, pose: id, clothes: JERSEY }), [{ slot: 'pose', by: ['clothes'] }])
+    assert.equal(A.sceneOf(pet, { pet: 'pet_' + pet, pose: id, clothes: JERSEY }, 'x', null, true, true).pose, 'side')
+    assert.equal(A.sceneOf(pet, { pet: 'pet_' + pet, pose: id }, 'x', null, true, true).pose, pose)
   }
 })
 
@@ -168,14 +181,16 @@ test('Hayvan denemesi kayıtlı kucağı etkinleştirse de eldeki deneme görün
   assert.equal(A.sceneOf('cat', A.previewOf(eq, t), 'x', null, true, true).pose, 'hug')
 })
 
-test('Forma denemesi kazakla değişince papağanın artık çizilemeyen Yanımda denemesi düşer', () => {
+test('Papağan için Yanımda, forma denemesi kazakla değişince de geçerli kalır', () => {
   const eq = { pet: 'pet_parrot', clothes: 'clothes_jersey_messi', pose: GOAL }
   let t = A.tryOn('cat', eq, A.NO_TRIAL, 'clothes', JERSEY)
   t = A.tryOn('cat', eq, t, 'pose', 'pose_side')
   assert.equal(A.sceneOf('cat', A.previewOf(eq, t), 'x', null, true, true).pose, 'side')
   t = A.tryOn('cat', eq, t, 'clothes', 'clothes_hoodie')
-  assert.deepEqual(A.trialsOf(t), [['clothes', 'clothes_hoodie']])
-  assert.equal(A.previewOf(eq, t).pose, GOAL) // gol sevinci normal kıyafetle kalır
+  assert.deepEqual(A.trialsOf(t), [['clothes', 'clothes_hoodie'], ['pose', 'pose_side']])
+  assert.equal(A.previewOf(eq, t).pose, 'pose_side')
+  assert.equal(A.sceneOf('cat', A.previewOf(eq, t), 'x', null, true, true).pose, 'side')
+  assert.equal(A.previewOf(eq, A.untry('cat', eq, t, 'pose')).pose, GOAL)
   assert.deepEqual(t.cleared, {})
 })
 

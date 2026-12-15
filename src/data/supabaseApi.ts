@@ -142,7 +142,7 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
       const map = new Map<string, number>((bal ?? []).map((b: { student_id: string; stars: number }) => [b.student_id, b.stars]))
       return rows.map((r) => ({ ...r, stars: map.get(r.id) ?? 0 }))
     },
-    async tAddStudent(s) { must(await sb.from('students').insert({ ...s, class_id: await classId() })) },
+    async tAddStudent(s) { must(await sb.from('students').insert({ ...s, animal: 'none', class_id: await classId() })) },
     async tSetGender(id, gender: Gender | null) { must(await sb.from('students').update({ gender }).eq('id', id)) },
     async tDeleteStudent(id) { must(await sb.from('students').delete().eq('id', id)) },
     async tResetPin(id) { await rpc('teacher_reset_pin', { p_student_id: id }) },

@@ -4,7 +4,7 @@ Köy okulu, birleştirilmiş 3. ve 4. sınıf, ~10-20 öğrenci. Hafta sonu tekr
 Tek sabit link (WhatsApp grubuna sabitlenir). Cuma öğretmen seti yükler, link o setin açık olduğu sürede onu gösterir.
 
 ## İlkeler
-- Gerçek isim, fotoğraf, veli telefonu tutulmaz. Öğrenci `display_name` (ör. "Kaplan Ali" ya da sadece "Ali K.") ve hayvan avatarıyla görünür.
+- Gerçek isim, fotoğraf, veli telefonu tutulmaz. Öğrenci `display_name` (ör. "Kaplan Ali" ya da sadece "Ali K.") ve kendi avatarıyla görünür.
 - Öğrencinin şifresi 4 haneli PIN. Öğretmen panelinde görünür (kullanıcı kararı), sıfırlanabilir. Bu yüzden düz metin tutulur; şifre yalnız bu uygulamaya ait.
 - Puanlama sunucuda. Cevap anahtarı öğrenciye giden veride YOK.
 - Öğrenciler birbirinin puanını/yıldızını GÖRMEZ. Birbirinin avatarını ve taktığı aksesuarı görür. Sınıfın ortak yıldız hedefi görünür.
@@ -15,7 +15,7 @@ Tek sabit link (WhatsApp grubuna sabitlenir). Cuma öğretmen seti yükler, link
 - `students(id uuid, class_id, display_name text, animal text, grade int check 3|4, pin text null, stars_bonus int default 0, equipped jsonb default '{}', gender text null check 'kiz'|'erkek', created_at)`
   - `gender` (0015) yalnız dükkândaki öneri sırasını etkiler. Her öğrenci aynı yüz, ten, saç ve mavi tişörtle başlar. Başlangıç saçı takılı bir ürün sayılmaz. Saçını değiştiren öğrenci ilk modeli yeniden seçmek için 5 yıldız öder. Eşya kilitlemez, değişince alımlar ve takılılar korunur. Öğrenci ilk girişte (PIN'i yeni seçtiyse) iki kartla seçer; öğretmen ekleme sırasında ya da listeden değiştirir.
   - `pin` null ise öğrenci ilk girişte kendi PIN'ini koyar.
-  - `equipped`: `{ "<yuva>": "<eşya id>" }`, yuvalar: skin, hair, hcolor, hat, glasses, clothes, ccolor, face, pet, bg. Boş yuva başlangıç görünümünü alır. Atanmış kedi yalnız öğrenci onu seçtiyse, diğer öğretmen hediyeleri arkadaş seçilmediğinde de görünür.
+  - `equipped`: `{ "<yuva>": "<eşya id>" }`, yuvalar: skin, hair, hcolor, hat, glasses, clothes, ccolor, face, pet, bg. Boş yuva başlangıç görünümünü alır. Öğrenci hayvansız başlar. Eski `animal` alanı sahiplik veya seçim sağlamaz. Satın alma yalnızca envantere ekler. Öğrenci Tak ile `equipped.pet` seçer, Çıkar ile o yuvayı boşaltır. Aynada deneme geçicidir. Yanımda temel duruştur. Kucak ve omuz ayrıca seçilir.
 - `assignments(id uuid, class_id, grade int, title text, opens_at timestamptz, closes_at timestamptz, questions jsonb, created_at)`
   - `questions`: `[{ "id": "q1", "type": "mc" | "tf", "text": "...", "options": ["..",".."], "answer": 0, "explanation": "..." }]`
   - `tf` için options `["Doğru","Yanlış"]`.

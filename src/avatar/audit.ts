@@ -77,7 +77,7 @@ export interface Group { id: string; name: string; axes: string; count?: number;
 const short = (id: string) => id.replace(/^[a-z]+_/, '') || 'yok'
 export const makeCombo = (scene: string, eq: Equipped, label: string): Combo => {
   const s = SC.get(scene)!
-  const e: Equipped = { ...BASE, ...eq, pose: s.pose }
+  const e: Equipped = { ...BASE, ...eq, pose: s.pose, pet: s.pet ? 'pet_' + s.animal : undefined }
   for (const k of Object.keys(e) as (keyof Equipped)[]) if (e[k] === '') delete e[k]
   return { key: scene + '|' + JSON.stringify(e), label, scene, eq: e }
 }

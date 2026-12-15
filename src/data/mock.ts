@@ -1,7 +1,6 @@
 // Demo modu: Supabase bağlanana kadar her şey bu tarayıcının localStorage'ında.
 // Kurallar SOZLESME.md ile aynı (puanlama, yıldız, kilit), böylece canlıya geçince davranış değişmez.
 import { SHOP_ITEMS } from './shopItems'
-import { RABBIT_CRADLE } from '../avatar/catalog'
 import { NEWLY_PRICED } from '../avatar/repriced'
 import { equipConflicts } from '../student/shopTrial'
 import { deleteDemoTaskMedia, expireDemoTaskMedia, readDemoTaskMedia, saveDemoTaskMedia } from './demoTaskMedia'
@@ -56,7 +55,7 @@ function seed(): DB {
     cls: { name: '3-4. Sınıf', code: 'DOGANLI', goal_target: 300, goal_reward: '' },
     students: [
       s('Ali', '🦁', 3), s('Elif', '🐱', 3), s('Mert', '🐶', 3), s('Zeynep', '🦊', 3), s('Yusuf', '🐼', 3),
-      s('Ayşe', '🐰', 4, RABBIT_CRADLE), s('Emir', '🐯', 4), s('Defne', '🐨', 4), s('Ömer', '🐸', 4), s('Nehir', '🐵', 4),
+      s('Ayşe', '🐰', 4), s('Emir', '🐯', 4), s('Defne', '🐨', 4), s('Ömer', '🐸', 4), s('Nehir', '🐵', 4),
     ],
     assignments: [
       { id: uid(), grade: 3, title: 'Örnek: 28-29 Kasım Tekrar Ödevi', opens_at: opens, closes_at: closes, questions: q3 },
@@ -566,7 +565,7 @@ export const mockApi: Api = {
   },
   async tAddStudent(s) {
     const db = load()
-    const student = { ...s, id: uid(), pin: null, stars_bonus: 0, equipped: {} }
+    const student = { ...s, animal: 'none', id: uid(), pin: null, stars_bonus: 0, equipped: {} }
     db.students.push(student)
     recordActivity(db, student, 'teacher_update', 'Hesap oluşturuldu')
     save(db)

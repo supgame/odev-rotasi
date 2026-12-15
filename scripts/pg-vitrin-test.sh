@@ -19,16 +19,17 @@ sed '/^-- Gerçek sınıf kaydı/,$d' supabase/KURULUM_TEK_SEFER.sql
 cat supabase/migrations/0028_vitrin.sql supabase/migrations/0029_birlikte_tak.sql supabase/migrations/0032_poz_kiyafet.sql
 cat supabase/migrations/0036_vlahovic.sql
 cat supabase/migrations/0036_vlahovic.sql # Tekrar çalıştırılabilir.
+cat supabase/migrations/0038_hayvansiz_baslangic.sql
 cat <<'SQL'
 insert into auth.users values ('00000000-0000-0000-0000-000000000001');
 SQL
 cat supabase/tests/vlahovic.sql
 cat <<'SQL'
 insert into public.classes (name,code,teacher_id) select 'Deneme','TEST',id from auth.users;
-insert into students(class_id,display_name,animal,grade,stars_bonus,equipped) select id,'A','dog',3,2000,'{"pose":"pose_hug","clothes":"clothes_jersey_icardi"}'::jsonb from public.classes;
+insert into students(class_id,display_name,animal,grade,stars_bonus,equipped) select id,'A','dog',3,2000,'{"pet":"pet_dog","pose":"pose_hug","clothes":"clothes_jersey_icardi"}'::jsonb from public.classes;
 insert into students(class_id,display_name,animal,grade,stars_bonus) select id,'B','cat',4,2000 from public.classes;
 insert into student_sessions(token,student_id) select display_name,id from students;
-insert into purchases(student_id,item_id) select s.id, i.id from students s cross join shop_items i where s.display_name='A' and i.id in ('held_kite','held_book','clothes_jersey_icardi','clothes_jersey_vlahovic','clothes_hoodie','pose_hug','pose_goal_icardi','pose_shoulder');
+insert into purchases(student_id,item_id) select s.id, i.id from students s cross join shop_items i where s.display_name='A' and i.id in ('pet_dog','held_kite','held_book','clothes_jersey_icardi','clothes_jersey_vlahovic','clothes_hoodie','pose_hug','pose_goal_icardi','pose_shoulder');
 do $$ begin
  assert has_function_privilege('anon','equip_together(text,text,text,text[],jsonb)','execute');
  assert not has_function_privilege('authenticated','equip_together(text,text,text,text[],jsonb)','execute');
@@ -38,7 +39,7 @@ set role anon;
 select count(*) as visible_catalog from shop_items;
 do $$ begin assert (select count(*) from shop_items)>=371; end $$;
 do $$
-declare e jsonb := '{"pose":"pose_hug","clothes":"clothes_jersey_icardi"}';
+declare e jsonb := '{"pet":"pet_dog","pose":"pose_hug","clothes":"clothes_jersey_icardi"}';
 begin
  begin perform public.equip_together('A','held','held_camera',array['clothes','pose'],e); raise exception 'accepted unowned'; exception when others then assert sqlerrm='ESYA_TAKILAMAZ',sqlerrm; end;
  begin perform public.equip_together('A','held','held_book',array['pose'],e); raise exception 'incomplete'; exception when others then assert sqlerrm='BIRLIKTE_GECERSIZ',sqlerrm; end;
@@ -50,7 +51,7 @@ begin
 end $$;
 reset role;
 do $$ begin
- assert (select equipped from students where display_name='A')='{"held":"held_book"}'::jsonb;
+ assert (select equipped from students where display_name='A')='{"pet":"pet_dog","held":"held_book"}'::jsonb;
  assert (select equipped from students where display_name='B')='{}'::jsonb;
 end $$;
 select 'rollback + ownership + sessions + stale + success OK' as integrity;
@@ -75,7 +76,7 @@ const vlahovicConflicts = new Set()
 const quoted = x => "'" + x.replaceAll("'", "''") + "'"
 for (const species of A.SPECIES) {
   if (!A.ACTIVE_PETS.includes(species.id)) continue
-  for (const [animal,pet] of [[species.id,undefined],[species.emoji,undefined],['cat','pet_'+species.id]])
+  for (const [animal,pet] of [[species.id,undefined],[species.emoji,undefined],['none','pet_'+species.id],[species.id,'pet_'+species.id],[species.emoji,'pet_'+species.id]])
   for (const clothes of [undefined,'clothes_hoodie','clothes_jersey_icardi','clothes_jersey_vlahovic'])
   for (const pose of [undefined,'pose_hug','pose_shoulder','pose_side','pose_goal_icardi'])
   for (const held of [undefined,'held_kite'])

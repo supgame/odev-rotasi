@@ -131,7 +131,7 @@ function Cell({ c, r, raw, z }: { c: Combo; r?: Result; raw: boolean; z: number 
 function Tek() {
   const q = new URLSearchParams(location.hash.split('?')[1] ?? '')
   const s = SC.get(q.get('tek')!) ?? SCENES[0]
-  const eq = { ...BASE, ...JSON.parse(q.get('eq') ?? '{}'), pose: s.pose }
+  const eq = { ...BASE, ...JSON.parse(q.get('eq') ?? '{}'), pose: s.pose, pet: s.pet ? 'pet_' + s.animal : undefined }
   return <div className="dn-tek" style={{ padding: 16 }}><Avatar animal={s.animal} equipped={eq} seed="denetim" size={Number(q.get('z') ?? 240)} pet={s.pet} interactive /></div>
 }
 

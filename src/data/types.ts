@@ -152,7 +152,7 @@ export interface Api {
   tClass(): Promise<TClass>
   tSaveClass(c: Partial<TClass>): Promise<void>
   tStudents(): Promise<TStudent[]>
-  tAddStudent(s: { display_name: string; animal: string; grade: 3 | 4; gender: Gender | null }): Promise<void>
+  tAddStudent(s: { display_name: string; grade: 3 | 4; gender: Gender | null }): Promise<void>
   tSetGender(id: string, gender: Gender | null): Promise<void>
   tDeleteStudent(id: string): Promise<void>
   tResetPin(id: string): Promise<void>

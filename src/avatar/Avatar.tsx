@@ -24,28 +24,12 @@ export type Mood = 'idle' | 'happy'
 export interface Look { x: number; y: number } // -1..1
 
 const BY_ID = new Map(SPECIES.map((s) => [s.id, s]))
-const BY_EMOJI = new Map<string, Species>()
-for (const s of SPECIES) if (!BY_EMOJI.has(s.emoji)) BY_EMOJI.set(s.emoji, s)
 const ITEM = new Map(ITEMS.map((i) => [i.id, i]))
 
-/** Öğretmenin verdiği hayvan (tür id'si ya da eski emoji). */
-export function speciesOf(animal: string): Species {
-  return BY_ID.get(animal) || BY_EMOJI.get(animal) || SPECIES[0]
-}
-/** Yanındaki hayvan: taktığı arkadaş, yoksa öğretmenin verdiği. */
-export function petOf(animal: string, eq?: Equipped): Species {
-  const p = eq?.pet?.replace(/^pet_/, '')
-  return (p && BY_ID.get(p)) || speciesOf(animal)
-}
-/** Öğretmen formunun varsayılanı kedi: öğrenci kendisi takmadıkça kendiliğinden gelmez. */
-export const DEFAULT_PET = 'cat'
-/** Sahnede görünen arkadaş. Atanan kedi yalnız açıkça takılınca, diğer atanmış hayvanlar her zaman. */
-export function companionOf(animal: string, eq?: Equipped): Species | null {
-  const p = eq?.pet?.replace(/^pet_/, '')
-  const worn = p ? BY_ID.get(p) : undefined
-  if (worn) return worn
-  const assigned = speciesOf(animal)
-  return assigned.id === DEFAULT_PET ? null : assigned
+/** Eski hesap simgesi (animal) sahiplik veya seçim değildir. Aynada da yalnız takılan/denenen ürün çizilir. */
+export function companionOf(_animal: string, eq?: Equipped): Species | null {
+  const id = eq?.pet
+  return id?.startsWith('pet_') ? BY_ID.get(id.slice(4)) ?? null : null
 }
 
 // Takılmamış yuvalar: kız erkek ve öğrenci fark etmeksizin herkes aynı başlangıç avatarıyla açılır
@@ -97,27 +81,20 @@ const AV = (p: string) => `${import.meta.env?.BASE_URL ?? '/'}av/${p}`
 const SIDE_PETS = new Set(['giraffe', 'elephant', 'flamingo', 'llama', 'camel', 'mammoth', 'sauropod', 'moose', 'whale'])
 const BULKY_PETS = new Set(['dragon', 'trex', 'unicorn', 'phoenix', 'rhino', 'hippo', 'bison', 'croc', 'shark', 'peacock'])
 
-/** Yanımda yalnız çocuk hayvana dokunuyorsa (temas, avuç ya da uzanma çizimi) sunulur.
- * Çizimi olmayan hayvanda Yanımda yalnız elde eşya varken çıkar: o zaman sahneyi eşya taşır. */
-export const sideTouches = (petId: string) => !!(bondFor(petId) || contactFor(petId, 'side') || encounterFor(petId, 'side') || encounterFor(petId, 'reach'))
-
-export function availablePoses(petId: string, held?: string): string[] {
-  const extra = petId === 'parrot' ? ['pose_shoulder']
-    : hasV2CradleCompanion(petId) || cradleFor(petId) || contactFor(petId, 'hug') ? ['pose_hug'] : []
-  if (extra.length && !sideTouches(petId) && !heldKind(held)) return extra
-  return petId === 'parrot' || hasV2CradleCompanion(petId) ? [...extra, 'pose_side'] : ['pose_side', ...extra]
+/** Yanımda temel duruştur. Yıldızlı kucak ve omuz ancak ayrıca seçilirse gösterilir. */
+export function availablePoses(petId: string): string[] {
+  if (petId === 'parrot') return ['pose_side', 'pose_shoulder']
+  return hasV2CradleCompanion(petId) || cradleFor(petId) || contactFor(petId, 'hug')
+    ? ['pose_side', 'pose_hug'] : ['pose_side']
 }
 
-/** Kayıtlı poz çizilemiyorsa birincil poz, elde eşya varsa Yanımda kullanılır.
- * Yanımda, uzanma çizimi olan hayvanda (at, fil, unicorn…) dokunma sahnesine bağlanır. */
 export const poseOf = (eq: Equipped, petId: string) => {
   // Forma ya da gol pozu: hayvan yalnız yanda (temas/uzanma/kucak çizimi formasız). Kayıtlı poz silinmez.
   if (sportOf(eq)) return 'side'
-  const poses = availablePoses(petId, eq.held)
+  const poses = availablePoses(petId)
   const touch = (pose: string) => pose === 'side' && !heldKind(eq.held) && encounterFor(petId, 'reach') ? 'reach' : pose
   if (eq.pose && poses.includes(eq.pose)) return touch(eq.pose.slice('pose_'.length))
-  if (heldKind(eq.held)) return 'side'
-  return touch(poses[0].slice('pose_'.length))
+  return touch('side')
 }
 
 function kidBoxFor(p: Species | null, pose: string, held: ReturnType<typeof heldKind>, contactArm: boolean, layout?: ContactLayout, sport?: ReturnType<typeof sportOf>, bond?: Bond) {

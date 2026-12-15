@@ -30,7 +30,7 @@ export function Gallery() {
             <h3>{scene.title}</h3>
             <div className="v2-cases">
               {pilotLooks.map((look, index) => {
-                const equipped = { skin: look.skin, hair: look.hair, clothes: look.clothes, ccolor: look.color, pose: scene.pose }
+                const equipped = { skin: look.skin, hair: look.hair, clothes: look.clothes, ccolor: look.color, pose: scene.pose, pet: 'pet_' + scene.animal }
                 const seed = `v2-${scene.animal}-${index}`
                 return <article className="v2-case" key={look.name}>
                   <strong>{look.name}</strong>
@@ -54,21 +54,21 @@ export function Gallery() {
         ))}
       </section>
       <div className="g-cell gallery-illustration">
-        <Avatar animal="rabbit" equipped={RABBIT_CRADLE} size={220} />
+        <Avatar animal="rabbit" equipped={{ ...RABBIT_CRADLE, pet: 'pet_rabbit' }} size={220} />
         <strong>Kucağımda · Tavşan</strong>
       </div>
       <h2>Canlı hâli (dokun)</h2>
       <div className="gallery gallery-live">
         {HERO_PETS.map((animal) => (
           <div key={animal} className="g-cell">
-            <Avatar animal={animal} seed={'canli-' + animal} size={130} interactive />
+            <Avatar animal={animal} equipped={{ pet: 'pet_' + animal }} seed={'canli-' + animal} size={130} interactive />
             <span>{SPECIES.find((species) => species.id === animal)?.name}</span>
           </div>
         ))}
       </div>
       <h2>Başlangıç görünümleri</h2>
       <div className="gallery">
-        {seeds.map((s, k) => <div key={s.id} className="g-cell"><Avatar animal={s.id} seed={'ornek' + k} size={84} /><span>{s.name} ile</span></div>)}
+        {seeds.map((s, k) => <div key={s.id} className="g-cell"><Avatar animal={s.id} equipped={{ pet: 'pet_' + s.id }} seed={'ornek' + k} size={84} pet /><span>{s.name} ile</span></div>)}
       </div>
       <h2>Aynı öğrenci: cinsiyetsiz (eski) · kız · erkek</h2>
       <div className="gallery">
@@ -83,7 +83,7 @@ export function Gallery() {
           <div className="gallery">
             {SHOP_ITEMS.filter((i) => i.slot === slot && (slot !== 'pose' || availablePoses('rabbit').includes(i.id))).map((i) => (
               <div key={i.id} className="g-cell">
-                <ItemPreview id={i.id} slot={slot} animal="rabbit" equipped={{}} seed="galeri" />
+                <ItemPreview id={i.id} slot={slot} animal="rabbit" equipped={{ pet: 'pet_rabbit' }} seed="galeri" />
                 <span>{i.name}</span><small>{i.price ? <><Icon name="star" size={14} /> {i.price}</> : 'Bedava'}</small>
               </div>
             ))}

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Avatar } from '../avatar/Avatar'
 import { InitialsBadge } from '../ui/InitialsBadge'
-import { ACTIVE_SPECIES, fx } from '../avatar/catalog'
 import { api } from '../data/api'
 import { resetDemo } from '../data/mock'
 import { errText, type Gender, type TAssignment, type TClass, type TStudent, type TSubmission } from '../data/types'
@@ -13,8 +12,6 @@ import { customReward } from '../student/reward'
 import './teacher.css'
 
 type Tab = 'odev' | 'bireysel' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif'
-// Öğretmenin verdiği hayvan arkadaş (öğrenci dükkandan başkasını da alabilir; görünüşünü kendi seçer).
-const ANIMALS = ACTIVE_SPECIES
 
 export function TeacherApp() {
   const [teacher, setTeacher] = useState<string | null>()
@@ -334,7 +331,7 @@ function Students({ onActivity }: { onActivity: (id: string) => void }) {
   const [show, setShow] = useState(false)
   const [resetting, setResetting] = useState('')
   const [resetNotice, setResetNotice] = useState('')
-  const [n, setN] = useState({ display_name: '', animal: ANIMALS[0].id, grade: 3 as 3 | 4, gender: null as Gender | null })
+  const [n, setN] = useState({ display_name: '', grade: 3 as 3 | 4, gender: null as Gender | null })
   const [err, setErr] = useState('')
   const load = useCallback(() => { api.tStudents().then(setList) }, [])
   useEffect(load, [load])
@@ -390,8 +387,6 @@ function Students({ onActivity }: { onActivity: (id: string) => void }) {
         <input placeholder="Ad" value={n.display_name} onChange={(e) => setN({ ...n, display_name: e.target.value })} />
         <select value={n.grade} onChange={(e) => setN({ ...n, grade: Number(e.target.value) as 3 | 4 })}><option value={3}>3. sınıf</option><option value={4}>4. sınıf</option></select>
         <select title="Cinsiyet" value={n.gender ?? ''} onChange={(e) => setN({ ...n, gender: (e.target.value || null) as Gender | null })}><option value="">Cinsiyet: çocuk seçsin</option><option value="kiz">Kız</option><option value="erkek">Erkek</option></select>
-        <select title="Hayvan arkadaşı" value={n.animal} onChange={(e) => setN({ ...n, animal: e.target.value })}>{ANIMALS.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
-        <img src={fx(n.animal)} alt="" width={40} height={40} />
         <button className="btn purple" disabled={!n.display_name.trim()} onClick={async () => { setErr(''); try { await api.tAddStudent({ ...n, display_name: n.display_name.trim() }); setN({ ...n, display_name: '', gender: null }); load() } catch (x) { setErr(errText(x)) } }}>Ekle</button>
       </div>
     </section>

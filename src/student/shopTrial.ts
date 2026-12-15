@@ -31,7 +31,7 @@ export function hiddenParts(animal: string, look: Equipped): Hidden[] {
   }
   // Gol sevinci normal kıyafeti, rengi, şapkayı ve gözlüğü düşürmez; yalnız elle tutulan eşya sevinçle çakışır.
   if (jersey && pet && (look.pose === 'pose_hug' || look.pose === 'pose_shoulder') &&
-      availablePoses(pet.id, look.held).includes(look.pose)) out.push({ slot: 'pose', by: ['clothes'] })
+      availablePoses(pet.id).includes(look.pose)) out.push({ slot: 'pose', by: ['clothes'] })
   return out
 }
 
@@ -39,7 +39,7 @@ export function canUsePetPose(animal: string, eq: Equipped, id: string, mirrorPe
   if (goalKey(id)) return true
   const pet = companionOf(animal, eq)
   if (!pet || (mirrorPetId && pet.id !== mirrorPetId)) return false
-  return availablePoses(pet.id, eq.held).includes(id) || (id === 'pose_side' && !!jerseyKey(eq.clothes))
+  return availablePoses(pet.id).includes(id)
 }
 
 export const previewOf = (eq: Equipped, trial: Trial): Equipped => ({ ...eq, ...trial.look })

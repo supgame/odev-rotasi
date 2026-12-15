@@ -80,10 +80,10 @@ test('Bir çıkarma ve bir takma tek kayıt olur, görünümün diğer yuvaları
 })
 
 test('İki çakışma sıradan bağımsız ve tek kayıtla çözülür', async (t) => {
-  const eq = { clothes: JERSEY, pose: HUG, hat: HAT }
+  const eq = { clothes: JERSEY, pose: HUG, hat: HAT, pet: 'pet_dog' }
   const storage = fixture(t, eq, [HELD])
   await mockApi.equipTogether(TOKEN, 'held', HELD, ['pose', 'clothes'], eq)
-  assert.deepEqual(storage.state().students[0].equipped, { held: HELD, hat: HAT })
+  assert.deepEqual(storage.state().students[0].equipped, { held: HELD, hat: HAT, pet: 'pet_dog' })
   assert.equal(storage.writes(), 1)
 })
 
@@ -103,7 +103,7 @@ test('Forma kayıtlı kucak pozunu saklar, gol pozu normal kıyafeti saklar', as
 })
 
 test('Geçersiz, yabancı, sahipsiz, yanlış yuvalı veya eskimiş istekler hiçbir yazma yapmaz', async (t) => {
-  const eq = { clothes: JERSEY, pose: HUG, hat: HAT }
+  const eq = { clothes: JERSEY, pose: HUG, hat: HAT, pet: 'pet_dog' }
   const storage = fixture(t, eq, [HELD, HAT, 'pose_shoulder'], { foreign: ['held_football'] })
   const clear = ['clothes', 'pose']
   const cases = [

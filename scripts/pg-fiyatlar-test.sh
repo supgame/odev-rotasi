@@ -61,6 +61,8 @@ select p.student_id, p.item_id, p.created_at, i.price from public.purchases p jo
 SQL
   cat supabase/migrations/0037_fiyatlar.sql
   cat supabase/tests/fiyatlar.sql
+  cat supabase/migrations/0038_hayvansiz_baslangic.sql
+  cat supabase/tests/hayvansiz_baslangic.sql
 } | sql
 
-echo '0037 fiyat geçişi, bakiye ve satın alma sözleşmesi geçti'
+echo '0037 fiyat geçişi, bakiye ve 0038 hayvan alıp takma sözleşmesi geçti'

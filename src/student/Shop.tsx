@@ -3,7 +3,7 @@ import { api } from '../data/api'
 import { report, useVisit } from './activity'
 import { SLOT_NAMES } from '../data/shopItems'
 import { errText, type Equipped, type ShopItem, type Slot, type StudentHome } from '../data/types'
-import { Avatar, DEFAULT_PET, ItemPreview, availablePoses, companionOf, currentId, poseOf, speciesOf } from '../avatar/Avatar'
+import { Avatar, ItemPreview, availablePoses, companionOf, currentId, poseOf } from '../avatar/Avatar'
 import { ACTIVE_PETS, ITEMS, petItemId } from '../avatar/catalog'
 import { SHOP_FILTERS, defaultFilter, inFilter, isRecommended, type ShopFilter } from '../avatar/gender'
 import { goalKey, jerseyKey } from '../avatar/goal'
@@ -138,27 +138,23 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
   const eq = home.me.equipped
   const trial = rebaseTrial(animal, eq, choices)
   const previewEq = previewOf(eq, trial)
-  // Öğretmenin atadığı hayvan her zaman öğrencinindir. Varsayılan kedi ise sıradan bir arkadaş gibi takılıp çıkarılır.
-  const assigned = speciesOf(animal)
-  const basePet = assigned.id === DEFAULT_PET ? undefined : petItemId(assigned.id)
   const slotId = (look: Equipped, s: Slot) => {
     if (s === 'pet') { const pet = companionOf(animal, look); return pet ? petItemId(pet.id) : undefined }
     if (s === 'pose') {
       if (goalKey(look.pose)) return look.pose
       const pet = companionOf(animal, look)
-      if (!pet) return look.pose
+      if (!pet) return undefined
       const pose = poseOf(look, pet.id); return 'pose_' + (pose === 'reach' ? 'side' : pose)
     }
     return REMOVABLE.includes(s) ? look[s] : currentId(look, s, seed, gender)
   }
   const wornId = (s: Slot) => slotId(eq, s)
-  const owned = (it: ShopItem) => it.id === basePet || it.price === 0 || home.owned.includes(it.id)
+  const owned = (it: ShopItem) => it.price === 0 || home.owned.includes(it.id)
   const wornPet = companionOf(animal, eq)
   const ownedPetIds = new Set([...ACTIVE_PETS.map(petItemId), 'pet_tiger', 'pet_dragon', 'pet_wolf', 'pet_eagle', ...home.owned,
-    ...(basePet ? [basePet] : []), ...(wornPet ? [petItemId(wornPet.id)] : [])])
+    ...(wornPet ? [petItemId(wornPet.id)] : [])])
   const previewPet = companionOf(animal, previewEq)
-  // Deneme eldeki eşyayı geçici çıkarsa da poz rafı yerinde kalsın.
-  const poses = previewPet ? [...new Set([...availablePoses(previewPet.id, eq.held), ...availablePoses(previewPet.id, previewEq.held)])] : []
+  const poses = previewPet ? availablePoses(previewPet.id) : []
   const poseProblem = (it: ShopItem, savedAnimal = animal, equipped = eq) => {
     if (it.slot !== 'pose' || canUsePetPose(savedAnimal, equipped, it.id, previewPet?.id)) return undefined
     if (companionOf(savedAnimal, equipped)?.id !== previewPet?.id) return 'Önce bu arkadaşını tak.'
@@ -173,7 +169,7 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
   const kept = (it: ShopItem) => home.owned.includes(it.id) || wornId(it.slot) === it.id || trial.look[it.slot] === it.id
   const available = items.filter((it) => {
     if (it.slot !== slot) return false
-    if (slot === 'pose') return poses.includes(it.id) || !!goalKey(it.id) || (!!previewPet && !!previewJersey && it.id === 'pose_side')
+    if (slot === 'pose') return poses.includes(it.id) || !!goalKey(it.id)
     if (slot === 'pet') return ownedPetIds.has(it.id)
     return true
   })
@@ -228,6 +224,8 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
           : saved.me.stars !== home.me.stars ? 'Yıldız sayın değişti. Yeni bakiyeni kontrol edip tekrar onayla.' : undefined,
       write: () => api.buy(token, it.id, it.price),
       matches: (saved) => saved.owned.includes(it.id),
+      // Ayna denemesi de bitsin, satın almak arkadaşını kendiliğinden takmış gibi görünmesin.
+      finished: it.slot === 'pet' ? (saved) => finishEquip(saved, ['pet']) : undefined,
       success: `${it.name} artık senin! Tak düğmesiyle kullanabilirsin.`,
       failed: () => `${it.name} alınamadı. Tekrar deneyebilirsin.`,
       purchase: true,
@@ -241,12 +239,12 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
 
   function applyItem(it: ShopItem, clear: Slot[] = []) {
     const off = list(clear.map((part) => partName(eq, part)))
-    const id = it.id === basePet ? null : it.id
+    const id = it.id
     const hiddenPose = jerseyHidesPose(it.id)
     void act({
       validate: (saved) => {
         const { animal, equipped } = saved.me
-        if (it.price > 0 && id && !saved.owned.includes(id)) return 'Önce bu ürünü satın al.'
+        if (it.price > 0 && !saved.owned.includes(id)) return 'Önce bu ürünü satın al.'
         const problem = poseProblem(it, animal, equipped)
         if (problem) return problem
         const conflicts = equipConflicts(animal, equipped, it.slot, it.id)
@@ -256,11 +254,11 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
       },
       write: async (saved) => {
         // Ücretsiz ürünün ilk kullanımında sunucunun istediği sahiplik kaydı oluşturulur.
-        if (it.price === 0 && id && !saved.owned.includes(id)) await api.buy(token, id, 0)
+        if (it.price === 0 && !saved.owned.includes(id)) await api.buy(token, id, 0)
         if (clear.length) await api.equipTogether(token, it.slot, it.id, clear, saved.me.equipped)
         else await api.equip(token, it.slot, id)
       },
-      matches: (saved) => saved.me.equipped[it.slot] === (id ?? undefined) && clear.every((part) => !saved.me.equipped[part]),
+      matches: (saved) => saved.me.equipped[it.slot] === id && clear.every((part) => !saved.me.equipped[part]),
       finished: (saved) => finishEquip(saved, [...clear, it.slot]),
       success: `${clear.length ? `${off} çıktı, ${it.name} takıldı.` : `${it.name} takıldı.`}${hiddenPose ? ' Formayı çıkarınca arkadaşın önceki pozuna döner.' : ''}`,
       failed: () => `${it.name} takılamadı. Tekrar deneyebilirsin.`,
@@ -293,7 +291,7 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
     const canBuy = home.me.stars >= it.price
     const cannotWear = poseProblem(it)
     const jersey = !!jerseyKey(it.id), goal = !!goalKey(it.id)
-    const removable = (REMOVABLE.includes(it.slot) || jersey || goal) && it.id !== basePet
+    const removable = REMOVABLE.includes(it.slot) || jersey || goal
     const hiddenInMirror = hidden.some((h) => h.slot === it.slot)
     return <div className="item-foot">
       {showTry && (!worn || it.slot in trial.look || hiddenInMirror) && <button type="button" className="try-item" aria-pressed={onMirror} disabled={busy}
@@ -432,7 +430,7 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
             <p className="shop-caption">Seçtiğin ağız korunur. İfadenin kendi ağzını görmek için Ağız bölümünde <b>İfadeye göre</b> seç.</p>}
           {slot === 'face' && (currentId(previewEq, 'brow', seed, gender) !== 'brow_expression' || currentId(previewEq, 'eshape', seed, gender) !== 'eshape_expression') &&
             <p className="shop-caption">Seçtiğin kaş ve göz biçimi ifadeden bağımsız kalır.</p>}
-          {slot === 'pet' && !wornPet && <p className="shop-caption">Henüz yanında arkadaşın yok. Birini dene, beğenince tak.</p>}
+          {slot === 'pet' && !wornPet && <p className="shop-caption">Arkadaşını önce aynada dene. Aldıktan sonra Tak düğmesiyle yanına çağırabilirsin.</p>}
           {slot === 'clothes' && previewJersey && <p className="shop-caption">Formalar boyanmaz, renk seçimin normal kıyafette kalır.</p>}
           {slot === 'held' && <p className="shop-caption">Dene, aynayı büyüt ve eşyana dokun. Forma, sevinç, kucak ya da omuz eşyayı gizliyorsa aynada geçici çıkar.</p>}
           {!items.length && <p className="center-text loading">Raflar diziliyor…</p>}

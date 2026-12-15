@@ -24,7 +24,7 @@ export interface Species {
 
 const S = (id: string, name: string, price: number, emoji: string, src: string): Species => ({ id, name, price: NEWLY_PRICED[`pet_${id}`] ?? price, emoji, src })
 
-// Hayvanlar = "Arkadaşı" yuvası. Öğretmenin verdiği hayvan hep öğrencinindir. Fiyat 0 = bedava.
+// Hayvanlar = "Arkadaşı" yuvası. Eski hesap simgesi ürün olarak verilmez.
 export const SPECIES: Species[] = [
   S('fox', 'Tilki', 0, '🦊', 'Fox'),
   S('cat', 'Kedi', 0, '🐱', 'Cat face'),
@@ -291,8 +291,8 @@ export const ITEMS: CatalogItem[] = [
 
 export const petItemId = (speciesId: string) => `pet_${speciesId}`
 
-// Şimdilik dükkânda ve öğretmen panelinde yalnız tam bitmiş (kanonik çizim + etkileşim) türler var (3 Ara 2026).
-// Diğer türler katalogda kalır; sahip olan olursa görünür, ama satılmaz/atanmaz.
+// Şimdilik dükkânda yalnız tam bitmiş (kanonik çizim + etkileşim) türler var (3 Ara 2026).
+// Diğer türler katalogda kalır; sahip olan olursa görünür, ama satılmaz.
 export const ACTIVE_PETS = ['chick', 'rabbit', 'cat', 'dog', 'parrot', 'elephant', 'panda', 'lion', 'horse', 'capybara', 'unicorn', 'trex', 'kuromi']
 export const ACTIVE_SPECIES = SPECIES.filter((s) => ACTIVE_PETS.includes(s.id))
 const PET_IMG = new Map<string, string>((MANIFEST.slots.pet?.items ?? []).filter((r) => r.image).map((r) => [String(r.id).replace(/^pet_/, ''), r.image]))
