@@ -57,3 +57,47 @@ for(const grade of [3,4])test(grade+'. sınıf • gerçek panel metni ile tarih
   row.questions[0].text+='?'
   assert.equal(matchMotionWeek(row),null)
 })
+
+test('Anlatım durakları yalnız derste, seçenekler ayrı ve çözüm bir sonraki adımda', () => {
+  let total = 0
+  for (const [topic, frames] of Object.entries(lessons)) {
+    assert.ok(frames.some(frame => frame.practice), topic)
+    for (const [i, frame] of frames.entries()) {
+      const p = frame.practice
+      if (!p) continue
+      total++
+      assert.ok(p.prompt.trim() && p.hint.trim() && frames[i + 1]?.say, topic)
+      assert.ok(p.choices.length >= 2 && p.choices.every(s => s.trim()), topic)
+      assert.equal(new Set(p.choices).size, p.choices.length)
+      assert.ok(Number.isInteger(p.correct) && p.choices[p.correct], topic)
+    }
+  }
+  assert.equal(total, 11)
+  for (const frame of Object.values(questions).flat()) {
+    assert.equal(frame.practice, undefined)
+    assert.equal('correct' in frame, false)
+  }
+})
+
+test('Basamak tanıtımı, tarafsız yer seçimi, çözüm ve elde doğru sırada', () => {
+  const m = lessons['4m']
+  const i = m.findIndex(f => f.top === 13 && f.practice)
+  assert.deepEqual(m.slice(i - 2, i).map(f => [f.focus, f.note]), [['tens', '1 onluk'], ['ones', '3 birlik']])
+  assert.equal(m[i].focus, undefined)
+  assert.equal(m[i].factor, undefined)
+  assert.equal(m[i].note, undefined)
+  assert.match(m[i].practice.prompt, /13 × 2/)
+  assert.equal(m[i].practice.choices[m[i].practice.correct], '3’ün altına')
+  assert.equal(m[i + 1].cue, 'factor')
+  assert.equal(m[i + 1].factor, 2)
+  assert.deepEqual(m.filter(f => f.cue === 'write').map(f => f.result), ['6', '26', '1', '141'])
+  const split = m.findIndex(f => f.cue === 'split')
+  assert.equal(m[split].note, '21 = 2 onluk + 1 birlik')
+  assert.equal(m[split + 1].carry, undefined)
+  assert.equal(m[split + 2].carry, 2)
+  assert.ok(m.every(f => !/^[0-9]+ [×+] [0-9]+ = [0-9]+ onluk$/.test(f.note ?? '')))
+  for (const frame of questions['4-0'].slice(-2)) {
+    assert.equal(frame.note, '32 × 3')
+    assert.equal(frame.factor, undefined)
+  }
+})

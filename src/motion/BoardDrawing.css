@@ -1,0 +1,109 @@
+.motion-calculation {
+  width: 100%;
+  max-width: 740px;
+  justify-self: center;
+  color: #213632;
+}
+
+.motion-calculation svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.motion-scene:has(.motion-calculation) {
+  background-color: #fffdf3;
+  background-image:
+    linear-gradient(90deg, transparent 5%, #d994896b 5%, #d994896b calc(5% + 1px), transparent calc(5% + 1px)),
+    linear-gradient(#c6dada85 1px, transparent 1px),
+    linear-gradient(90deg, #c6dada85 1px, transparent 1px);
+  background-size: 100% 100%, 26px 26px, 26px 26px;
+}
+
+.motion-calculation [data-tone="tens"] { color: #214f90; }
+.motion-calculation [data-tone="ones"] { color: #9a3f1c; }
+
+.motion-board-digit,
+.motion-board-label {
+  fill: currentColor;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-family: system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.motion-board-digit { font-size: 58px; }
+.motion-board-carry { font-size: 32px; }
+.motion-board-times { font-size: 37px; }
+
+.motion-board-label {
+  font-size: 23px;
+  stroke: #fffdf3;
+  stroke-width: 6;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+.motion-board-marker {
+  fill: #ffe454;
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: motion-board-mark .4s ease-out both;
+}
+
+.motion-board-rule,
+.motion-board-arrow,
+.motion-board-arrow-tip {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.motion-board-rule { stroke-width: 3; }
+.motion-board-arrow,
+.motion-board-arrow-tip { stroke-width: 3.6; }
+.motion-board-arrow {
+  stroke-dasharray: 1;
+  animation: motion-board-draw .52s ease-out both;
+}
+
+.motion-board-arrow-tip { animation: motion-board-tip .13s .43s ease-out both; }
+
+.motion-board-candidate {
+  fill: #fffdf3;
+  stroke: #506761;
+  stroke-width: 2.2;
+  stroke-dasharray: 4 4;
+}
+
+.motion-board-candidate[data-current="true"] {
+  fill: #e1eee8;
+  stroke: #254f49;
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+
+.motion-board-reveal { animation: motion-board-reveal .3s ease-out both; }
+
+@keyframes motion-board-draw { from { stroke-dashoffset: 1; } }
+@keyframes motion-board-tip { from { opacity: 0; } }
+@keyframes motion-board-mark { from { transform: scaleX(.1); opacity: .38; } }
+@keyframes motion-board-reveal { from { opacity: 0; transform: translateY(-7px); } }
+
+.motion-clock[data-hand-focus] .motion-hand:not(.is-focused) { opacity: .55; }
+.motion-clock[data-hand-focus] .motion-hand.is-focused .motion-hand-halo {
+  stroke: #f4ce52;
+  stroke-width: 25;
+  opacity: .67;
+}
+.motion-clock[data-hand-focus] .motion-hand-hour.is-focused .motion-hand-shaft { stroke-width: 10; }
+.motion-clock[data-hand-focus] .motion-hand-minute.is-focused .motion-hand-shaft { stroke-width: 8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-board-marker,
+  .motion-board-arrow,
+  .motion-board-arrow-tip,
+  .motion-board-reveal { animation: none; }
+}

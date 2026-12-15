@@ -1,5 +1,12 @@
 export type Frame = {
   say: string
+  cue?: 'factor' | 'write' | 'split'
+  practice?: {
+    prompt: string
+    choices: string[]
+    correct: number
+    hint: string
+  }
   caption?: string
   clock?: [number,number]
   focus?: 'hour'|'minute'|'tens'|'ones'|'left'|'right'|'carry'|'result'

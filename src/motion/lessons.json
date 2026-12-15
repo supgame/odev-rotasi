@@ -18,7 +18,7 @@
       "note": "Akrep • saat"
     },
     {
-      "say": "Uzun kol, yani yelkovan, tam on ikide. Henüz bir dakika bile geçmedi. Saat tam on bir.",
+      "say": "Yelkovan, yani uzun kol, tam on ikide. Saat tam on bir.",
       "clock": [
         11,
         0
@@ -27,7 +27,7 @@
       "digital": "11.00"
     },
     {
-      "say": "Şimdi yelkovan üçe geldi. Bir turun dört eş parçasından birini dolaştı. Buna çeyrek tur diyoruz.",
+      "say": "Şimdi yelkovan üçe geldi. Bir turun dört eş parçasından birini tamamladı. Çeyrek tur tam on beş dakika sürer.",
       "clock": [
         11,
         15
@@ -36,7 +36,7 @@
       "note": "Çeyrek tur • 15 dakika"
     },
     {
-      "say": "Akrep de on biri biraz geçti. On biri çeyrek geçiyor. İşte zil çaldı!",
+      "say": "Akrep de on biri biraz geçti. Saat on biri çeyrek geçiyor. Zil vakti!",
       "clock": [
         11,
         15
@@ -45,7 +45,25 @@
       "digital": "11.15"
     },
     {
-      "say": "Teneffüs bittiğinde yelkovan altıya ulaştı. Tam bir turun yarısı, otuz dakika.",
+      "say": "Teneffüsün sonunda yelkovan altıya geldi. Sence şimdi bir turun ne kadarını tamamladı?",
+      "clock": [
+        11,
+        30
+      ],
+      "focus": "minute",
+      "practice": {
+        "prompt": "Yelkovan ne kadar yol aldı?",
+        "choices": [
+          "Çeyrek tur",
+          "Yarım tur",
+          "Tam tur"
+        ],
+        "correct": 1,
+        "hint": "Kadranda on ikiden altıya kadar boyanan kısma bak."
+      }
+    },
+    {
+      "say": "Evet, yarım tur! Yani otuz dakika geçti.",
       "clock": [
         11,
         30
@@ -72,7 +90,24 @@
       "note": "60 − 45 = 15 dakika"
     },
     {
-      "say": "Akrep hangi sayıya yaklaşıyor? On ikiye! Öyleyse on ikiye çeyrek var. Yazarken hâlâ on birle başlıyoruz.",
+      "say": "Akrep şimdi hangi sayıya yaklaşıyor? Kadrana bak, sen göster.",
+      "clock": [
+        11,
+        45
+      ],
+      "focus": "hour",
+      "practice": {
+        "prompt": "Akrep hangi sayıya yaklaşıyor?",
+        "choices": [
+          "11",
+          "12"
+        ],
+        "correct": 1,
+        "hint": "Kısa kolun biraz sonra ulaşacağı sayıyı bul."
+      }
+    },
+    {
+      "say": "On ikiye yaklaşıyor. On ikiye çeyrek var. Yazarken hâlâ on birle başlıyoruz.",
       "clock": [
         11,
         45
@@ -90,7 +125,7 @@
       "note": "Dörde çeyrek var."
     },
     {
-      "say": "Akrep dörde yaklaştı ama henüz üçü gösteren bölümde. Ekrana üç ve kırk beş yazıyoruz.",
+      "say": "Akrep dörde yaklaştı ama saat hâlâ üç. Dijital saatte önce sıfır üç, sonra kırk beş yazıyoruz.",
       "clock": [
         3,
         45
@@ -106,20 +141,39 @@
       "line": "Gün doğdu. iki kelebek uçtu."
     },
     {
-      "say": "Nokta, ilk cümlenin bittiğini söylüyor. Bak, ikinci cümle burada başlıyor.",
+      "say": "Noktayı buldun mu? Yeni cümlenin ilk harfini sen seç.",
       "art": "garden",
       "phase": 1,
-      "line": "Gün doğdu*. i*ki kelebek uçtu."
+      "line": "Gün doğdu*. i*ki kelebek uçtu.",
+      "practice": {
+        "prompt": "Hangi sözcükle devam edelim?",
+        "choices": [
+          "iki",
+          "İki"
+        ],
+        "correct": 1,
+        "hint": "Noktadan sonra yeni bir cümle başlıyor."
+      }
     },
     {
-      "say": "İki sözcüğünün başına büyük, noktalı İ yazdık. Çünkü yeni bir cümleye başladık.",
+      "say": "Yeni cümlemiz büyük ve noktalı İ harfiyle başlıyor. Şimdi doğru oldu!",
       "art": "garden",
       "phase": 2,
       "line": "Gün doğdu. *İ*ki kelebek uçtu."
     },
     {
-      "say": "Şimdi habere iki arkadaşımız da katılsın. Bu cümlede kimlerin adı geçiyor?",
-      "line": "Bahçeye deniz ile arda geldi."
+      "say": "Bahçeye iki arkadaş geldi. Haberi yazarken kişi adlarını nasıl başlatalım?",
+      "line": "Bahçeye deniz ile arda geldi.",
+      "practice": {
+        "prompt": "Kişi adlarını nasıl yazalım?",
+        "choices": [
+          "Deniz ile Arda",
+          "deniz ile Arda",
+          "Deniz ile arda"
+        ],
+        "correct": 0,
+        "hint": "İki arkadaşın da birer özel adı var."
+      }
     },
     {
       "say": "Deniz ve Arda kişi adları. Cümlenin ortasında da büyük harfle başlarlar. Aradaki ile küçük kalır.",
@@ -130,7 +184,7 @@
       "line": "Bugün *deniz* çok sakindi."
     },
     {
-      "say": "Sıra gezi haberinde. Türkiye ülkenin, İzmir şehrin adı. İkisi de özel ad.",
+      "say": "Sıra gezi haberinde! Türkiye bir ülke adı, İzmir de bir şehir adı. İkisi de özel ad.",
       "line": "*Türkiye* gezimiz *İzmir*’de başladı."
     },
     {
@@ -138,9 +192,18 @@
       "line": "İzmir güzel bir *şehir*."
     },
     {
-      "say": "Son olarak dergimizin kapağına bakalım. Adı, Renkli Kanatlar. Adın iki sözcüğü de büyük harfle başlıyor.",
+      "say": "Dergimizin kapağına bak. Derginin adı Renkli Kanatlar. Her iki sözcük de büyük harfle başlıyor.",
       "art": "cover",
-      "line": "*R*enkli *K*anatlar"
+      "line": "*R*enkli *K*anatlar",
+      "practice": {
+        "prompt": "“Dergisi” sözcüğü kapaktaki ada dâhil mi?",
+        "choices": [
+          "Evet",
+          "Hayır"
+        ],
+        "correct": 1,
+        "hint": "Kapakta yazan sözcükleri tek tek oku."
+      }
     },
     {
       "say": "Kapaktaki ada dergisi sözcüğü dâhil mi? Hayır. Bu yüzden dergisi küçük harfle başlıyor. Haberimiz hazır!",
@@ -151,96 +214,220 @@
   ],
   "4m": [
     {
-      "say": "İki kutumuz var. Her birinde on üç boya kalemi var. Hepsi kaç kalem eder?",
-      "line": "13 + 13",
-      "note": "2 kutu"
+      "say": "Şu iki kutuya bak. Her birinde on üç boya kalemi var. Hepsini tek tek saymadan kaç kalem olduğunu bulabilir miyiz?",
+      "art": "pencils",
+      "line": "13 + 13"
     },
     {
-      "say": "Aynı sayıyı iki kez toplamak yerine çarpalım. Üste on üçü yazdım.",
-      "top": 13,
-      "note": "13 × 2"
+      "say": "On üçü iki kez topluyoruz. Öyleyse on üçle ikiyi çarpabiliriz!",
+      "art": "pencils",
+      "phase": 1,
+      "line": "13 + 13 = *13 × 2*"
     },
     {
-      "say": "Bir onluk solda,",
+      "say": "Hadi, işlemi alt alta yazalım. Önce, on üçü yazıyorum.",
+      "top": 13
+    },
+    {
+      "say": "Soldaki bir, bir onluğu gösteriyor.",
       "top": 13,
       "focus": "tens",
       "note": "1 onluk"
     },
     {
-      "say": "üç birlik sağda. İki de tek basamaklı. Birlikleri aynı sütuna yazalım.",
+      "say": "Sağdaki üç ise üç birliği gösteriyor.",
       "top": 13,
-      "factor": 2,
       "focus": "ones",
       "note": "3 birlik"
     },
     {
-      "say": "Sağdan başla. İki kere üç, altı. Altı birliği çizginin altına yaz.",
+      "say": "Şimdi sıra sende. On üçü ikiyle çarpacağız. İkiyi hangi rakamın altına yazalım?",
       "top": 13,
-      "factor": 2,
+      "practice": {
+        "prompt": "13 × 2 işleminde 2’yi hangi rakamın altına yazalım?",
+        "choices": [
+          "1’in altına",
+          "3’ün altına"
+        ],
+        "correct": 1,
+        "hint": "İki, tek basamaklı bir sayı. Birlikler aynı sütuna yazılır."
+      }
+    },
+    {
+      "say": "Evet, ikiyi üçün altına yazdık. Birlikler alt alta geldi.",
+      "top": 13,
       "focus": "ones",
+      "note": "2 birlik",
+      "factor": 2,
+      "cue": "factor"
+    },
+    {
+      "say": "Sağdan başlayalım. İki kere üç kaç eder?",
+      "top": 13,
+      "focus": "ones",
+      "note": "2 × 3",
+      "factor": 2,
+      "practice": {
+        "prompt": "2 × 3 kaç eder?",
+        "choices": [
+          "5",
+          "6",
+          "8"
+        ],
+        "correct": 1,
+        "hint": "İki grup düşün. Her grupta üç kalem var."
+      }
+    },
+    {
+      "say": "Tam altı birlik bulduk! Altıyı çizginin altına yazıyoruz.",
+      "top": 13,
+      "focus": "ones",
+      "note": "2 × 3 = 6",
+      "factor": 2,
       "result": "6",
-      "note": "2 × 3 = 6"
+      "cue": "write"
     },
     {
-      "say": "Şimdi iki kere bir onluk, iki onluk eder. Altının soluna iki yazdım. Toplam yirmi altı kalem!",
+      "say": "Şimdi de ikiyle bir onluğu çarpalım.",
       "top": 13,
+      "focus": "tens",
+      "note": "2 × 1 onluk",
       "factor": 2,
+      "result": "6"
+    },
+    {
+      "say": "Tam iki onluk eder. Altının soluna iki yazıyorum.",
+      "top": 13,
       "focus": "tens",
+      "note": "2 onluk",
+      "factor": 2,
       "result": "26",
-      "note": "2 × 1 onluk = 2 onluk"
+      "cue": "write"
     },
     {
-      "say": "Bir de üç kutunun her birinde kırk yedi kalem olduğunu düşün. Birlikler bu kez tek haneye sığacak mı?",
-      "top": 47,
-      "factor": 3,
-      "focus": "ones"
-    },
-    {
-      "say": "Üç kere yedi, yirmi bir. Yirmi bir birliği, iki onluk ve bir birlik diye ayıralım.",
-      "top": 47,
-      "factor": 3,
-      "focus": "ones",
-      "note": "21 = 2 onluk + 1 birlik"
-    },
-    {
-      "say": "Birliği sağa yazıyoruz. İki onluğu da unutmamak için onlar sütununun üstüne küçük bir iki koyuyoruz. İşte bu, elde.",
-      "top": 47,
-      "factor": 3,
-      "carry": 2,
-      "focus": "carry",
-      "result": "1",
-      "note": "Elde 2 onluk"
-    },
-    {
-      "say": "Önce üç ile dört onluğu çarp. On iki onluk bulduk. Daha işimiz bitmedi.",
-      "top": 47,
-      "factor": 3,
-      "carry": 2,
-      "focus": "tens",
-      "result": "1",
-      "note": "3 × 4 = 12 onluk"
-    },
-    {
-      "say": "Şimdi eldeki iki onluğu ekle. On dört onluk oldu. Elde çarpılmaz, çarpmadan sonra eklenir.",
-      "top": 47,
-      "factor": 3,
-      "carry": 2,
-      "focus": "carry",
-      "result": "1",
-      "note": "12 + 2 = 14 onluk"
-    },
-    {
-      "say": "On dört onluk, bir yüzlük ve dört onluktur. Birin soluna on dördü yazınca yüz kırk bir kalem bulduk.",
-      "top": 47,
-      "factor": 3,
+      "say": "İşte bulduk! İki kutuda toplam yirmi altı kalem var.",
+      "top": 13,
       "focus": "result",
-      "result": "141",
-      "note": "140 + 1 = 141"
+      "note": "26 kalem",
+      "factor": 2,
+      "result": "26"
     },
     {
-      "say": "Kontrol edelim. Kırk yedi ile kırk yediyi toplarsak doksan dört. Bir kırk yedi daha, yüz kırk bir. Aynı sonuca ulaştık!",
-      "line": "47 + 47 = 94",
-      "note": "94 + 47 = 141"
+      "say": "Peki, üç kutunun her birinde kırk yedi kalem olsaydı? Bu kez birler basamağına dikkat et.",
+      "top": 47,
+      "factor": 3
+    },
+    {
+      "say": "Üç kere yedi, yirmi bir. Peki, yirmi birin tamamı tek basamağa sığar mı?",
+      "top": 47,
+      "focus": "ones",
+      "note": "3 × 7 = 21",
+      "factor": 3
+    },
+    {
+      "say": "Yirmi bir birliğin içinde kaç tane tam onluk var?",
+      "top": 47,
+      "focus": "ones",
+      "note": "21 birlik",
+      "factor": 3,
+      "practice": {
+        "prompt": "21 birlikten kaç tam onluk çıkar?",
+        "choices": [
+          "1 onluk",
+          "2 onluk",
+          "3 onluk"
+        ],
+        "correct": 1,
+        "hint": "Onar onar say. Yirmi biri geçmeden kaç grup yapabilirsin?"
+      }
+    },
+    {
+      "say": "Yirmi birin içinde iki onluk ve bir birlik var. Şimdi bunları yerlerine taşıyalım.",
+      "top": 47,
+      "focus": "ones",
+      "note": "21 = 2 onluk + 1 birlik",
+      "factor": 3,
+      "cue": "split"
+    },
+    {
+      "say": "Bir birliği aşağıya yazdım.",
+      "top": 47,
+      "focus": "ones",
+      "note": "1 birlik",
+      "factor": 3,
+      "result": "1",
+      "cue": "write"
+    },
+    {
+      "say": "İki onluğu da onlar basamağının üstüne taşıdım. İşte buna elde diyoruz.",
+      "top": 47,
+      "focus": "carry",
+      "note": "Elde 2 onluk",
+      "factor": 3,
+      "result": "1",
+      "carry": 2
+    },
+    {
+      "say": "Sıra onluklarda. Üç kere dört onluk, on iki onluk eder.",
+      "top": 47,
+      "focus": "tens",
+      "note": "3 × 4 = 12",
+      "factor": 3,
+      "result": "1",
+      "carry": 2
+    },
+    {
+      "say": "Yukarıdaki ikiyi hatırladın mı? Bu iki onluğu şimdi ne yapalım?",
+      "top": 47,
+      "focus": "carry",
+      "note": "2 onluk",
+      "factor": 3,
+      "result": "1",
+      "carry": 2,
+      "practice": {
+        "prompt": "Eldeki 2 onluğu nasıl kullanalım?",
+        "choices": [
+          "12’ye ekleyelim",
+          "12 ile çarpalım"
+        ],
+        "correct": 0,
+        "hint": "İki onluğu birler basamağından ayırmıştık. Onlukları bir araya getir."
+      }
+    },
+    {
+      "say": "On ikiye iki ekleyince on dört onluk oldu.",
+      "top": 47,
+      "focus": "carry",
+      "note": "12 + 2 = 14",
+      "factor": 3,
+      "result": "1",
+      "carry": 2
+    },
+    {
+      "say": "On dört onluk, bir yüzlük ve dört onluk eder. Birin soluna on dördü yazalım.",
+      "top": 47,
+      "focus": "result",
+      "note": "140 + 1",
+      "factor": 3,
+      "result": "141",
+      "cue": "write"
+    },
+    {
+      "say": "Üç kutuda tam yüz kırk bir kalem var!",
+      "top": 47,
+      "focus": "result",
+      "note": "141 kalem",
+      "factor": 3,
+      "result": "141"
+    },
+    {
+      "say": "Bir de toplayarak kontrol edelim. Kırk yediyle kırk yediyi topladım, doksan dört etti.",
+      "line": "47 + 47 = *94*"
+    },
+    {
+      "say": "Doksan dörde kırk yedi ekleyince yüz kırk bir oldu. Her iki yoldan da aynı sayıyı bulduk!",
+      "line": "94 + 47 = *141*",
+      "note": "47 × 3 = 141"
     }
   ],
   "4t": [
@@ -256,19 +443,28 @@
       "line": "*Tek başına* taşıyamadı."
     },
     {
-      "say": "Sonra arkadaşı geldi. İkisi birer yandan tutunca saksıyı kolayca taşıdılar.",
+      "say": "Sonra arkadaşı geldi. Resme dikkatle bak. Saksıyı bu kez nasıl taşıdılar?",
       "art": "pot",
       "phase": 2,
-      "line": "*Birlikte* taşıdılar."
+      "line": "Saksı yeni yerinde.",
+      "practice": {
+        "prompt": "Saksıyı bu kez nasıl taşıdılar?",
+        "choices": [
+          "Saksıyı boşalttılar.",
+          "Birlikte kaldırdılar."
+        ],
+        "correct": 1,
+        "hint": "Saksının iki yanında kimler var?"
+      }
     },
     {
-      "say": "Başta ne oldu, sonunda ne değişti? Saksı aynı saksı. İki arkadaş güçlerini birleştirdi.",
+      "say": "Başta ne oldu, sonunda ne değişti? Saksı aynı saksı. Bu kez iki arkadaş güçlerini birleştirdi.",
       "art": "pot",
       "phase": 2,
       "line": "Tek başına zordu. *Birlikte kolaylaştı.*"
     },
     {
-      "say": "Atasözleri, insanların yaşadıklarından çıkardığı dersleri kısa ve kalıplaşmış sözlerle anlatır. Bu olaya hangi söz yakışır?",
+      "say": "İnsanlar yaşadıklarından çıkardıkları dersleri kısa, kalıplaşmış sözlerle anlatırlar. Bunlara atasözü deriz.",
       "line": "Birlikte çalışmak işi kolaylaştırır."
     },
     {
@@ -283,19 +479,28 @@
       "line": "Oya bir kuş evi yapıyor."
     },
     {
-      "say": "Tahtayı kesmeden önce iki kez ölçtü. Çatı yerine tam oturdu.",
+      "say": "Tahtayı kesmeden önce iki kez ölçtü. Sence neden bir kez daha ölçtü?",
       "art": "roof",
       "phase": 1,
-      "line": "*Önce ölçtü.* Sonra kesti."
+      "line": "*Önce ölçtü.* Sonra kesti.",
+      "practice": {
+        "prompt": "Oya neden yeniden ölçtü?",
+        "choices": [
+          "Yanlış kesmemek için",
+          "Bir parça daha kesmek için"
+        ],
+        "correct": 0,
+        "hint": "Oya bir çatı parçası hazırlıyor. Uzunluğunu kontrol etmezse ne olabilir?"
+      }
     },
     {
-      "say": "Bu kez işi kolaylaştıran, bir arkadaşın yardımı mıydı? Hayır. Oya ölçüyü kontrol ederek hata yapmayı önledi.",
+      "say": "Oya ölçüyü kontrol edince hata yapmadı. Çatı tam yerine oturdu!",
       "art": "roof",
       "phase": 2,
       "line": "Kontrol etti. *Çatı tam oturdu.*"
     },
     {
-      "say": "İki ölç, bir biç. Bu öğüt yalnız tahta keserken mi işe yarar?",
+      "say": "Bu olaya yakışan atasözü, iki ölç, bir biç. Peki, bu öğüt yalnız tahta keserken mi işe yarar?",
       "line": "*İki ölç, bir biç.*"
     },
     {

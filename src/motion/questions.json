@@ -27,7 +27,7 @@
   ],
   "3-1": [
     {
-      "say": "Kukla gösterisinin perdesi sabah açıldı. Biletin üzerindeki saat silinmiş!",
+      "say": "Sabah kukla gösterisine gittik. Ama biletin üzerindeki saat silinmiş!",
       "art": "puppet",
       "line": "Kukla gösterisi • Sabah"
     },
@@ -108,7 +108,7 @@
       "line": "Öyküyü …"
     },
     {
-      "say": "Adlarını duyalım. Elif ile Can. İkisinin de adını doğru yazan cümleyi bul.",
+      "say": "Öyküyü okuyan arkadaşlarımızın adları Elif ve Can. Adlarını doğru yazan cümleyi bul.",
       "art": "book",
       "phase": 1,
       "line": "Öyküyü … ile … okudu.",
@@ -127,13 +127,13 @@
       "caption": "Kartpostalı dikkatle oku."
     },
     {
-      "say": "İki sözcüğün ilk harfini büyütmemiz gerekiyor. Sence hangileri?",
+      "say": "Bu cümlede iki sözcüğün ilk harfini büyütmeliyiz. Sence hangileri?",
       "line": "Teyzem türkiye’nin başkenti ankara’da yaşıyor."
     }
   ],
   "3-8": [
     {
-      "say": "Mina ile ben bahçeye bir fidan diktik.",
+      "say": "Arkadaşım Mina ile birlikte bahçeye bir fidan diktik.",
       "art": "tree",
       "line": "Bahçede bir gün",
       "caption": "İki arkadaş bahçede bir fidan dikti."
@@ -155,12 +155,12 @@
       "say": "Panoya bir duyuru asacağız. Derginin adına hangi sözcükler dâhil? Doğru yazılan duyuruyu seç.",
       "art": "pen",
       "phase": 1,
-      "line": "Duyuruyu seç."
+      "line": "MERAKLI KALEM"
     }
   ],
   "4-0": [
     {
-      "say": "Otuz iki.",
+      "say": "İşte sayımız, otuz iki.",
       "top": 32
     },
     {
@@ -181,12 +181,14 @@
     {
       "say": "Buraya mı?",
       "top": 32,
-      "focus": "left"
+      "focus": "left",
+      "note": "32 × 3"
     },
     {
       "say": "Yoksa buraya mı? Şimdi yerini sen seç.",
       "top": 32,
-      "focus": "right"
+      "focus": "right",
+      "note": "32 × 3"
     }
   ],
   "4-1": [
@@ -198,7 +200,9 @@
       "say": "Altına da dört geldi. Birliklerden başla.",
       "top": 21,
       "factor": 4,
-      "focus": "ones"
+      "focus": "ones",
+      "cue": "factor",
+      "note": "4 birlik"
     },
     {
       "say": "Sonra onlar basamağına geç. Çarpımı bulup boşluğa yaz.",
@@ -220,7 +224,7 @@
       "focus": "ones"
     },
     {
-      "say": "Aşağıya ne yazacağını ve kaç onluk elde tutacağını göster.",
+      "say": "Şimdi aşağıya ne yazacağını ve kaç onluk elde tutacağını göster.",
       "top": 46,
       "factor": 3,
       "note": "Yazılan rakam ve elde"
@@ -318,7 +322,7 @@
       "line": "Damlaya damlaya…"
     },
     {
-      "say": "göl olur. Bu sözle ne anlatılmak isteniyor?",
+      "say": "göl olur. Bu söz ne anlatıyor?",
       "line": "Damlaya damlaya *göl olur*."
     },
     {
@@ -333,7 +337,7 @@
       "line": "Bisiklet bozuldu."
     },
     {
-      "say": "Ekin gruptan ayrıldı. Suna’nın bisikletini eve kadar itti.",
+      "say": "Arkadaşı Ekin gruptan ayrıldı ve Suna’nın bisikletini eve kadar itti.",
       "art": "bike",
       "phase": 1,
       "line": "Ekin bisikleti eve kadar itti."
