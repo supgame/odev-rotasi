@@ -4,11 +4,9 @@
 //   goal/card/{oyuncu}.svg          ürün kartı
 //   goal/side/{oyuncu}.webp         Yanımda: mevcut taban gövdenin üstüne forma (football.webp gibi), 512 şeffaf
 //   goal/{poz}/{oyuncu}.webp        gol pozunda hazır takım forması
-//   goal/yildiz/jerseys/{oyuncu}.webp  önkol içliği ayrı çizilen Yıldız forması
 //   goal/clothes.json              her pozda yeniden çizilmiş kıyafet ve boya maskesi
 //   goal/{poz}/neck.webp            yaka içi düz ten dolgusu (ref 190), başın arkasında (uret_boyun.py)
 //   goal/{poz}/arms.webp            yalnız kollar (ten), maskesiz boyanır (ref 190), en üstte
-//   goal/yildiz/arms_star_v3.webp   üst üste eller ve beyaz içlik; ten ayrı maskeyle boyanır
 // Gol pozunda taban gövde kırpılır: baş + boyun kalır, sıra: saç arkası, baş, yüz, forma, saç önü/şapka/gözlük, kollar.
 // Bu dosya tarayıcıya bağlı değildir (node ile test edilir).
 import clothes from '../../public/av/goal/clothes.json' with { type: 'json' }
@@ -27,6 +25,7 @@ export const JERSEYS: GoalProduct[] = [
   { key: 'ronaldo', name: 'RONALDO 7 · Real Madrid 16/17', price: 45 },
   { key: 'neymar', name: 'NEYMAR JR 11 · Barcelona 14/15', price: 40 },
   { key: 'mbappe', name: 'MBAPPÉ 7 · Paris Saint-Germain 20/21', price: 40 },
+  { key: 'vlahovic', name: 'VLAHOVIĆ 9 · Juventus 24/25', price: 35 },
 ]
 
 /** poz_pafta.py: Icardi 10 · Kenan Yıldız 15 · Lamine Yamal 15 · Trossard 10 */
@@ -41,11 +40,6 @@ export const JERSEY_PREFIX = 'clothes_jersey_'
 export const GOAL_PREFIX = 'pose_goal_'
 const JERSEY_KEYS = new Set(JERSEYS.map((j) => j.key))
 const GOAL_KEYS = new Set(GOAL_POSES.map((g) => g.key))
-
-// Kayıt ve sahiplik korunur. Görseli onaylanmamış pozu raf ve sahneye
-// vermeyiz. goalKey, eski takılı ürünün çıkarılabilmesi için kimliği tanır.
-export const isPausedPose = (id?: string | null) => id === 'pose_goal_yildiz'
-
 
 /** clothes_jersey_X -> X (katalogda olmayan eski kimlik sayılmaz). */
 export function jerseyKey(id?: string | null): string | undefined {
@@ -62,7 +56,7 @@ export function goalKey(id?: string | null): string | undefined {
  * (bu sahnelerin forma çizimi yok). Kayıtlı poz ve eşya silinmez; forma/sevinç çıkınca geri gelir. */
 export function sportOf(eq: Equipped): { jersey?: string; goal?: string } | undefined {
   const jersey = jerseyKey(eq.clothes)
-  const goal = isPausedPose(eq.pose) ? undefined : goalKey(eq.pose)
+  const goal = goalKey(eq.pose)
   return jersey || goal ? { jersey, goal } : undefined
 }
 
@@ -81,18 +75,17 @@ const GARMENTS: Record<string, Record<string, GoalGarment>> = clothes
 /** Pozun kendi kıyafet çizimi, boyun dolgusu ve tene boyanan kolları. */
 export function goalBody(goal: string, clothesId: string | undefined, skin: string | undefined, dye?: GarmentDye): { garment: Part; arms: Part; neck: Part } {
   const jersey = jerseyKey(clothesId)
-  const tinted = (file: string, mask?: string): Part => {
+  const tinted = (file: string): Part => {
     const src = `goal/${goal}/${file}.webp`
-    return skin ? { src, ...(mask && { mask }), color: skin, ref: GOAL_ARMS_REF } : { src }
+    return skin ? { src, color: skin, ref: GOAL_ARMS_REF } : { src }
   }
   const art = GARMENTS[goal][clothesId ?? 'clothes_tshirt'] ?? GARMENTS[goal].clothes_tshirt
-  const jerseyDir = goal === 'yildiz' ? 'yildiz/jerseys' : goal
+  // İlk Yıldız pozunda beyaz içlik formaya aittir. Diğer giysilerde aynı ellerin ten rengi önkollu çizimi kullanılır.
+  const bareArms = goal === 'yildiz' && !jersey
   const garment = art.mask && dye?.color ? { ...art, ...dye } : { src: art.src }
   return {
-    garment: jersey ? { src: `goal/${jerseyDir}/${jersey}.webp` } : garment,
-    arms: goal === 'yildiz'
-      ? tinted('arms_star_v3', 'goal/yildiz/arms_star_v3_mask.webp')
-      : tinted('arms'),
-    neck: tinted(goal === 'yildiz' ? 'neck_star' : 'neck'),
+    garment: jersey ? { src: `goal/${goal}/${jersey}.webp` } : garment,
+    arms: tinted(bareArms ? 'arms_ten' : 'arms'),
+    neck: tinted(bareArms ? 'neck_star' : 'neck'),
   }
 }

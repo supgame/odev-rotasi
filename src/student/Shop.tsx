@@ -6,7 +6,7 @@ import { errText, type Equipped, type ShopItem, type Slot, type StudentHome } fr
 import { Avatar, DEFAULT_PET, ItemPreview, availablePoses, companionOf, currentId, poseOf, speciesOf } from '../avatar/Avatar'
 import { ACTIVE_PETS, ITEMS, petItemId } from '../avatar/catalog'
 import { SHOP_FILTERS, defaultFilter, inFilter, isRecommended, type ShopFilter } from '../avatar/gender'
-import { goalKey, isPausedPose, jerseyKey } from '../avatar/goal'
+import { goalKey, jerseyKey } from '../avatar/goal'
 import { Icon, StarCount } from '../ui/Icon'
 import { Confetti } from './Confetti'
 import { NO_TRIAL, canUsePetPose, equipConflicts, hiddenParts, previewOf, rebaseTrial, trialsOf, tryOn, untry, type Trial } from './shopTrial'
@@ -136,7 +136,6 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
 
   const { animal, id: seed, gender } = home.me
   const eq = home.me.equipped
-  const paused = eq.pose && isPausedPose(eq.pose) ? CATALOG.get(eq.pose) : undefined
   const trial = rebaseTrial(animal, eq, choices)
   const previewEq = previewOf(eq, trial)
   // Öğretmenin atadığı hayvan her zaman öğrencinindir. Varsayılan kedi ise sıradan bir arkadaş gibi takılıp çıkarılır.
@@ -173,7 +172,7 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
   // Satın alınan, takılı ve aynada denenen parça her filtrede görünür (bedava olmak tek başına yetmez).
   const kept = (it: ShopItem) => home.owned.includes(it.id) || wornId(it.slot) === it.id || trial.look[it.slot] === it.id
   const available = items.filter((it) => {
-    if (it.slot !== slot || isPausedPose(it.id)) return false
+    if (it.slot !== slot) return false
     if (slot === 'pose') return poses.includes(it.id) || !!goalKey(it.id) || (!!previewPet && !!previewJersey && it.id === 'pose_side')
     if (slot === 'pet') return ownedPetIds.has(it.id)
     return true
@@ -227,7 +226,7 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
       validate: (saved) => saved.owned.includes(it.id) ? `${it.name} zaten sende.`
         : saved.me.stars < it.price ? 'Bu ürün için yıldızın yetmiyor.'
           : saved.me.stars !== home.me.stars ? 'Yıldız sayın değişti. Yeni bakiyeni kontrol edip tekrar onayla.' : undefined,
-      write: () => api.buy(token, it.id),
+      write: () => api.buy(token, it.id, it.price),
       matches: (saved) => saved.owned.includes(it.id),
       success: `${it.name} artık senin! Tak düğmesiyle kullanabilirsin.`,
       failed: () => `${it.name} alınamadı. Tekrar deneyebilirsin.`,
@@ -257,7 +256,7 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
       },
       write: async (saved) => {
         // Ücretsiz ürünün ilk kullanımında sunucunun istediği sahiplik kaydı oluşturulur.
-        if (it.price === 0 && id && !saved.owned.includes(id)) await api.buy(token, id)
+        if (it.price === 0 && id && !saved.owned.includes(id)) await api.buy(token, id, 0)
         if (clear.length) await api.equipTogether(token, it.slot, it.id, clear, saved.me.equipped)
         else await api.equip(token, it.slot, id)
       },
@@ -308,7 +307,8 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
           <Icon name="star" size={20} />{it.price} · Satın al
         </button>}
       {has && !worn && cannotWear && <span className="need">{cannotWear}</span>}
-      {!has && !canBuy && <span className="need">{it.price - home.me.stars} yıldız daha gerekiyor</span>}
+      {worn && !has && it.slot === 'hair' && <span className="need">Başlangıç saçı · Değiştirirsen geri almak {it.price} yıldız.</span>}
+      {!worn && !has && !canBuy && <span className="need">{it.price - home.me.stars} yıldız daha gerekiyor</span>}
     </div>
   }
 
@@ -435,10 +435,6 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
           {slot === 'pet' && !wornPet && <p className="shop-caption">Henüz yanında arkadaşın yok. Birini dene, beğenince tak.</p>}
           {slot === 'clothes' && previewJersey && <p className="shop-caption">Formalar boyanmaz, renk seçimin normal kıyafette kalır.</p>}
           {slot === 'held' && <p className="shop-caption">Dene, aynayı büyüt ve eşyana dokun. Forma, sevinç, kucak ya da omuz eşyayı gizliyorsa aynada geçici çıkar.</p>}
-          {slot === 'pose' && paused && <div className="shop-empty">
-            <p>{paused.name} yenileniyor. Pozun sende kalacak. İstersen başka bir poz seçebilirsin.</p>
-            <button type="button" className="btn small ghost" disabled={actionsDisabled} onClick={() => remove(paused)}>Eski pozu çıkar</button>
-          </div>}
           {!items.length && <p className="center-text loading">Raflar diziliyor…</p>}
           {!!items.length && !shelf.length && <div className="shop-empty">
             {available.length ? <>

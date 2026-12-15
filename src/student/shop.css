@@ -168,6 +168,8 @@
 .shop-refresh .clothing-colors { padding: .7rem; margin: 0 0 1rem; border: var(--edge); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); background: var(--paper); }
 .shop-refresh .color-heading { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem; font-size: 1rem; cursor: pointer; }
 .shop-refresh .color-heading > span { display: flex; align-items: center; gap: .4rem; }
+.shop-refresh .color-heading > span::after { content: ""; width: .55rem; height: .55rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); margin: -.22rem .3rem 0 .5rem; }
+.shop-refresh .clothing-colors[open] .color-heading > span::after { transform: rotate(225deg); margin-top: .22rem; }
 .shop-refresh .color-heading i { width: 24px; height: 24px; border: 1px solid var(--ink); border-radius: 50%; }
 .shop-refresh .color-actions .item-foot { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; }
 .shop-refresh .color-actions .item-foot > button { flex: 1; width: auto; }

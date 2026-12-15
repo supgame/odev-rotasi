@@ -41,7 +41,7 @@ test('Renkler, hayvanlar, meslekler, ten ve arka planlar ortak', () => {
 
 test('Futbol koleksiyonu erkek grubunda ve erkeğe önerili', () => {
   const football = ids.filter((id) => /^(clothes_jersey|pose_goal)_/.test(id))
-  assert.equal(football.length, 12)
+  assert.equal(football.length, 13)
   for (const id of football) {
     assert.equal(A.audienceOf(id), 'erkek', id)
     assert.ok(A.isRecommended(id, 'erkek'), id)

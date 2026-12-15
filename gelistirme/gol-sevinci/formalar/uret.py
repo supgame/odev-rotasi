@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""8 forma: bağımsız SVG + offline index.html + 4x2 PNG pafta. Çalıştır: python3 uret.py
+"""Bağımsız forma SVG'leri, offline index.html ve PNG pafta. Çalıştır: python3 uret.py
 Yazılar yola (path) çevrilir, her cihazda aynı görünür."""
 import math, re
 from pathlib import Path
@@ -112,11 +112,13 @@ def d_psg():
     b+=r(244,0,112,660,"#f4f4f4")+r(253,0,94,660,"#d5152f")
     return b, r(0,0,600,660,N), r(0,0,600,660,N)
 
+JUVENTUS = dict(des=d_juve, arma="juve", marka="adidas", mc="#111216", omuz="#111216",
+               yaka=("#111216","#d7b45a","yuvarlak"), man=("#111216","#d7b45a"), yf="#e7c25c", yk="#111216")
+
 F=[
  dict(id="icardi",ad="ICARDI",no=9,kulup="Galatasaray",sezon="23/24",fiyat=35,des=d_gs,arma="gs",marka="nike",mc="#fff",
       yaka=("#a9062f","#fdb515","yuvarlak"),man=("#a9062f","#fdb515"),yf="#fff",yk="#4a0014"),
- dict(id="yildiz",ad="YILDIZ",no=10,kulup="Juventus",sezon="24/25",fiyat=35,des=d_juve,arma="juve",marka="adidas",mc="#111216",omuz="#111216",
-      yaka=("#111216","#d7b45a","yuvarlak"),man=("#111216","#d7b45a"),yf="#e7c25c",yk="#111216"),
+ dict(id="yildiz",ad="YILDIZ",no=10,kulup="Juventus",sezon="24/25",fiyat=35,**JUVENTUS),
  dict(id="yamal",ad="LAMINE YAMAL",no=19,kulup="Barcelona",sezon="24/25",fiyat=40,des=d_barca24,arma="barca",marka="nike",mc="#e5be58",
       yaka=("#10224e","#e5be58","yuvarlak"),man=("#10224e","#e5be58"),yf="#e5be58",yk="#10224e"),
  dict(id="trossard",ad="TROSSARD",no=19,kulup="Arsenal",sezon="23/24",fiyat=30,des=d_ars,arma="arsenal",marka="adidas",mc="#e9c66a",omuz="#d8b45a",
@@ -129,6 +131,7 @@ F=[
       yaka=("#a80b45","#0050a0","yuvarlak"),man=("#0050a0","#a80b45"),yf="#ffd33d",yk="#17153f"),
  dict(id="mbappe",ad="MBAPPÉ",no=7,kulup="Paris Saint-Germain",sezon="20/21",fiyat=40,des=d_psg,arma="psg",marka="nike",mc="#fff",
       yaka=("#07204a","#d5152f","yuvarlak"),man=("#07204a","#d5152f"),yf="#fff",yk="#07204a"),
+ dict(id="vlahovic",ad="VLAHOVIĆ",no=9,kulup="Juventus",sezon="24/25",fiyat=35,**JUVENTUS),
 ]
 
 def forma_ic(f):
@@ -185,7 +188,7 @@ def forma_ic(f):
     # ad + numara
     if f["id"]=="ronaldo": o+=yazi(f["ad"],300,277,54,f["yf"],maxw=232,ara=2)
     else: o+=yazi(f["ad"],300,277,54,f["yf"],maxw=262,ara=1,stroke=f["yk"],sw=8)
-    o+=yazi(str(f["no"]),300,470,210,f["yf"],maxw=200,stroke=f["yk"],sw=14,dis="#000" if f["id"] in("yildiz",) else None,dsw=18)
+    o+=yazi(str(f["no"]),300,470,210,f["yf"],maxw=200,stroke=f["yk"],sw=14,dis="#000" if f["arma"]=="juve" else None,dsw=18)
     # numaranın üstüne hafif kumaş gölgesi
     o+='<g clip-path="url(#ID-g)" filter="url(#ID-b)" fill="none">'+p("M222 330 Q268 372 280 440",s="#000",sw=12,ex='opacity=".12"')+p("M372 300 Q340 370 352 450",s="#fff",sw=9,ex='opacity=".14"')+'</g>'
     return o.replace("ID-",f["id"]+"-")
@@ -203,9 +206,10 @@ for i,f in enumerate(F,1):
     (HERE/f'{i:02d}-{f["id"]}.svg').write_text(svg(f,' width="600" height="630"'),encoding="utf-8")
 
 KW,KH,B,U=600,780,28,190
-W=4*KW+5*B; H=U+2*KH+3*B
+SATIR=math.ceil(len(F)/4)
+W=4*KW+5*B; H=U+SATIR*KH+(SATIR+1)*B
 s=f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'+r(0,0,W,H,"#07140f")
-s+=yazi("EFSANE FORMALAR",B+8,112,96,"#f6f3e8",hiza="sol",ara=4)+yazi("8 forma · yıldızlarla açılan koleksiyon",B+10,160,34,"#7fd6a4",hiza="sol",font="Noto Sans SemiBold")
+s+=yazi("EFSANE FORMALAR",B+8,112,96,"#f6f3e8",hiza="sol",ara=4)+yazi(f"{len(F)} forma · yıldızlarla açılan koleksiyon",B+10,160,34,"#7fd6a4",hiza="sol",font="Noto Sans SemiBold")
 for i,f in enumerate(F):
     x=B+(i%4)*(KW+B); y=U+(i//4)*(KH+B)
     s+=f'<rect x="{x}" y="{y}" width="{KW}" height="{KH}" rx="30" fill="#10261c" stroke="#2b5a43" stroke-width="3"/>'
@@ -252,7 +256,7 @@ dialog .bilgi{padding:14px 18px}dialog .bilgi b{font-size:22px}dialog .bilgi sma
 html:has(dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<header><h1>Efsane Formalar</h1><p>8 forma. Büyütmek için formaya dokun.</p></header>
+<header><h1>Efsane Formalar</h1><p>__SAYI__ forma. Büyütmek için formaya dokun.</p></header>
 <main>
 __KARTLAR__</main>
 <dialog id="d" aria-label="Büyük forma"><button id="kapat" type="button" aria-label="Kapat">×</button><div class="sahne" id="ds"></div><div class="bilgi" id="db"></div></dialog>
@@ -265,6 +269,6 @@ d.addEventListener('close',geri);
 document.getElementById('kapat').onclick=()=>d.close();
 d.onclick=e=>{if(e.target===d)d.close()};
 </script></body></html>
-'''.replace("__KARTLAR__",kartlar)
+'''.replace("__KARTLAR__",kartlar).replace("__SAYI__",str(len(F)))
 (KOK/"index.html").write_text(html,encoding="utf-8")
 print(W,H,len(html))

@@ -150,12 +150,13 @@ test('0031 tek kurulumda aynen, bir kez ve gerçek kayıttan önce; not kodları
   assert.doesNotMatch(setup + read('src/data/mock.ts') + read('src/teacher/TeacherApp.tsx'), /15 dakika/)
 })
 
-test('yardımcılar: uuid, ilk görünen mesaj, ağ hatasında sade cümle', () => {
+test('yardımcılar: uuid, İstanbul saatine göre gün ve saat, ağ hatasında sade cümle', () => {
   assert.match(helpers.uuid(), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
-  const list = Array.from({ length: 10 }, (_, i) => ({ id: 'm' + i, unread: false }))
-  assert.equal(helpers.firstShown([]), null)
-  assert.equal(helpers.firstShown(list), 'm6')
-  assert.equal(helpers.firstShown(list.map((m, i) => ({ ...m, unread: i === 2 }))), 'm2')
+  const midnight = Date.parse('2026-12-14T21:00:00Z')
+  assert.equal(helpers.messageTime(new Date(midnight).toISOString()), '00:00')
+  assert.equal(helpers.messageDayLabel('2026-12-14T21:00:00Z', midnight), 'Bugün')
+  assert.equal(helpers.messageDayLabel('2026-12-14T20:59:59Z', midnight), 'Dün')
+  assert.equal(helpers.messageDayLabel('2026-12-13T20:59:59Z', midnight), '13 Aralık 2026')
   assert.equal(helpers.messageError(new Error('TypeError: fetch'), 'Sade'), 'Sade')
   assert.equal(helpers.messageError(new Error('MESAJ_TEKRAR'), 'Sade'), ERR.MESAJ_TEKRAR)
 })
@@ -187,24 +188,45 @@ class Element extends Node {
   constructor(tag, ns) {
     super(1, tag.toUpperCase()); this.tagName = this.nodeName; this.namespaceURI = ns; this.attributes = {}
     this.style = { setProperty() {} }; this.open = false
-    if (tag === 'textarea') this.value = ''
+    this.scrollTop = 0; this.clientHeight = 0; this.scrollHeight = 0
   }
+  // Tarayıcı yeni textarea’yı defaultValue ile başlatır. Yazılmış metni sonradan değiştirme.
+  get defaultValue() { return this._defaultValue ?? '' }
+  set defaultValue(v) {
+    this._defaultValue = String(v)
+    if (this.tagName === 'TEXTAREA' && this._value === undefined) this._value = this._defaultValue
+  }
+  get value() { return this._value ?? '' }
+  set value(value) { this._value = String(value) }
   setAttribute(k, v) { this.attributes[k] = String(v) }
   removeAttribute(k) { delete this.attributes[k] }
   getAttribute(k) { return this.attributes[k] ?? null }
   hasAttribute(k) { return k in this.attributes }
   get dataset() { return { unread: this.attributes['data-unread'] } }
-  querySelectorAll() { return all(this, (n) => n.hasAttribute('data-unread')) }
+  querySelectorAll(selector) {
+    const attribute = selector.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/)
+    if (attribute) {
+      const [, name, value] = attribute
+      return all(this, (n) => n.hasAttribute(name) && (value === undefined || n.getAttribute(name) === value))
+    }
+    throw new Error('Sınama DOM’unda bilinmeyen seçici: ' + selector)
+  }
+  querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null }
+  getBoundingClientRect() { return { top: 0, bottom: 0, height: 0 } }
   showModal() { this.open = true }
   close() { this.open = false; this.dispatchEvent(new Event('close')) }
-  focus() {}
+  focus() { this.ownerDocument.activeElement = this }
 }
 const all = (root, match) => root.childNodes.flatMap((n) => n.nodeType === 1 ? [...(match(n) ? [n] : []), ...all(n, match)] : [])
+function shown(element) {
+  for (let el = element; el; el = el.parentNode) if (el.hasAttribute?.('hidden')) return false
+  return true
+}
 const observers = new Set()
 
 async function screen(t) {
   const doc = new Node(9, '#document')
-  Object.assign(doc, { visibilityState: 'visible', createElement: (tag) => new Element(tag, 'http://www.w3.org/1999/xhtml'),
+  Object.assign(doc, { oninput: null, visibilityState: 'visible', createElement: (tag) => new Element(tag, 'http://www.w3.org/1999/xhtml'),
     createElementNS: (ns, tag) => new Element(tag, ns), createTextNode: (v) => Object.assign(new Node(3, '#text'), { nodeValue: v }) })
   const win = Object.assign(new EventTarget(), { document: doc, HTMLIFrameElement: class {}, Node, setTimeout, clearTimeout })
   doc.defaultView = win
@@ -220,20 +242,38 @@ async function screen(t) {
   const root = createRoot(body)
   t.after(async () => { await act(async () => root.unmount()); observers.clear(); Object.assign(globalThis, old) })
   const settle = () => act(async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)) })
+  async function dispatch(target, type, properties = {}) {
+    const event = new Event(type, { cancelable: true })
+    for (const [key, value] of Object.entries({ target, ...properties })) Object.defineProperty(event, key, { value })
+    await act(async () => { body.dispatchEvent(event) })
+    await settle()
+    return event
+  }
   const ui = {
     doc, win, settle,
     async render(node) { await act(async () => root.render(node)); await settle() },
     text: () => body.textContent,
-    find: (tag, match) => all(body, (n) => n.tagName === tag.toUpperCase() && (!match || match.test(n.getAttribute('aria-label') ?? n.textContent)))[0],
+    all: (match) => all(body, match),
+    find: (tag, match) => all(body, (n) => shown(n) && n.tagName === tag.toUpperCase() && (!match || match.test(n.getAttribute('aria-label') ?? n.textContent)))[0],
     // Tarayıcıdaki gibi dokunuş kökten yakalanır.
     async click(match) {
       const el = ui.find('button', match)
       assert.ok(el, 'düğme yok: ' + match)
       assert.ok(!el.disabled && !el.hasAttribute('disabled'), 'düğme kapalı: ' + match)
-      const event = Object.defineProperty(new Event('click'), 'target', { value: el })
-      await act(async () => { body.dispatchEvent(event) })
-      if (el.getAttribute('type') === 'submit') await act(async () => { body.dispatchEvent(Object.defineProperty(new Event('submit', { cancelable: true }), 'target', { value: all(body, (n) => n.tagName === 'FORM')[0] })) })
-      await settle()
+      const event = await dispatch(el, 'click')
+      if (!event.defaultPrevented && el.getAttribute('type') === 'submit') await dispatch(ui.find('form'), 'submit')
+    },
+    async write(value) {
+      const el = ui.find('textarea', /^Mesaj yaz$/)
+      assert.ok(el, 'mesaj alanı yok')
+      // Kullanıcı girdisi, React'in değer takibini yapan örnek setter'ından geçmez.
+      Object.getOwnPropertyDescriptor(Element.prototype, 'value').set.call(el, value)
+      await dispatch(el, 'input')
+    },
+    async key(key, properties) {
+      const el = ui.find('textarea', /^Mesaj yaz$/)
+      assert.ok(el, 'mesaj alanı yok')
+      return dispatch(el, 'keydown', { key, ...properties })
     },
     async see(visible = true, ratio = 1) { await act(async () => { for (const o of [...observers]) o.cb(o.targets.map((target) => ({ target, isIntersecting: visible, intersectionRatio: ratio }))) }); await settle() },
   }
@@ -250,6 +290,7 @@ function server(t, replies) {
 const mate = (id, display_name, extra) => ({ id, display_name, animal: '🐱', equipped: {}, gender: null, ...extra })
 const home = { me: { id: 'ben', display_name: 'Ben' }, classmates: [mate('z', 'Zeynep'), mate('c', 'Çınar'), mate('a', 'Ali')] }
 const incoming = (id, unread = true) => ({ id, mine: false, note: 'merhaba', text: null, status: 'sent', unread, at: '2026-12-15T09:00:00Z' })
+const outgoing = ({ id, note = null, text = null }) => ({ ...incoming(id, false), mine: true, note, text })
 const noop = () => {}
 const mates = (props) => h(Classmates, { home, token: 'T', locked: false, onLogout: noop, ...props })
 
@@ -265,14 +306,21 @@ test('liste: alfabetik, seçilmemiş öğrenci baş harfle, özel bilgi yok', ()
 })
 
 test('ilk girişten önce profil büyür ama mesaj gönderilemez', async (t) => {
-  server(t, { messageCounts: () => ({}), messages: () => { throw new Error('ARKADAS_HAZIR_DEGIL') } })
+  const { named } = server(t, { messageCounts: () => ({}), messages: () => { throw new Error('ARKADAS_HAZIR_DEGIL') } })
   const ui = await screen(t)
   await ui.render(mates())
   await ui.click(/^Ali$/)
   assert.equal(ui.find('dialog').open, true)
   assert.match(ui.text(), /Arkadaşın ilk girişini/)
-  assert.equal(ui.find('button', /Kendin yaz/), undefined)
-  assert.equal(ui.find('button', /Tebrikler/), undefined)
+  // DOM düğümünü assert'e vermeyelim. Hata çıktısı tüm React ağacını açıp belleği tüketebilir.
+  assert.ok(ui.find('textarea') === undefined)
+  assert.ok(ui.find('button', /^Hazır notlar$/) === undefined)
+  assert.ok(ui.find('button', /^Gönder$/) === undefined)
+  await ui.click(/^Ali profilini aç$/)
+  assert.ok(ui.find('button', /^Sohbete dön$/))
+  await ui.click(/^Sohbete dön$/)
+  assert.match(ui.text(), /Arkadaşın ilk girişini/)
+  assert.equal(named('sendMessage').length, 0)
 })
 
 test('okundu yalnız mesaj görünürken ve sekme öndeyken gider, rozet düşer', async (t) => {
@@ -285,13 +333,23 @@ test('okundu yalnız mesaj görünürken ve sekme öndeyken gider, rozet düşer
   await ui.click(/^Zeynep, 1 yeni mesaj$/)
   assert.equal(ui.find('dialog').open, true)
   assert.match(ui.text(), /Merhaba! Nasılsın\?/)
-  assert.match(ui.text(), /Cevap ver/)
-  await ui.click(/^Kendin yaz$/)
-  assert.ok(ui.find('textarea'))
-  assert.equal(ui.find('textarea').hasAttribute('maxLength'), false)
+  const composer = ui.find('textarea', /^Mesaj yaz$/)
+  assert.ok(composer)
+  assert.equal(composer.hasAttribute('maxlength'), false)
   assert.doesNotMatch(ui.text(), /140|onay/i)
+  assert.equal(ui.find('button', /^Hazır notlar$/).getAttribute('aria-expanded'), 'false')
+  assert.ok(ui.find('button', /^Tebrikler/) === undefined)
   await ui.click(/^Hazır notlar$/)
-  assert.equal(ui.find('textarea'), undefined)
+  assert.equal(ui.find('button', /^Hazır notlar$/).getAttribute('aria-expanded'), 'true')
+  assert.ok(ui.find('textarea') === composer)
+  const labels = Object.values(notes.QUICK_NOTES)
+  const choices = ui.all((n) => n.tagName === 'BUTTON' && labels.includes(n.textContent))
+  assert.equal(choices.length, 8)
+  assert.deepEqual(choices.map((button) => button.textContent), labels)
+  assert.equal(named('sendMessage').length, 0)
+  await ui.click(/^Hazır notlar$/)
+  assert.ok(ui.find('textarea') === composer)
+  assert.ok(ui.find('button', /^Tebrikler/) === undefined)
   assert.ok([...observers].every(observer => observer.targets.every(target => target.tagName === 'SMALL')))
   await ui.see(true, .59)
   assert.equal(named('readMessages').length, 0)
@@ -305,29 +363,35 @@ test('okundu yalnız mesaj görünürken ve sekme öndeyken gider, rozet düşer
   assert.deepEqual(named('readMessages'), [['readMessages', 'T', 'z', ['m1']]])
   assert.ok(ui.find('button', /^Zeynep$/))
   await ui.click(/Kapat/)
-  assert.equal(ui.find('dialog'), undefined)
+  assert.ok(ui.find('dialog') === undefined)
 })
 
 test('mesaj ağı hata verse de profil açılır; yarım kalan gönderim aynı kimlikle yinelenir', async (t) => {
   let down = true
+  const saved = []
   const net = () => { if (down) throw new TypeError('Failed to fetch') }
-  const { named } = server(t, { messageCounts: net, messages: () => { net(); return [] },
-    sendMessage: (_t, _p, input) => { net(); return { id: 's1', mine: true, note: input.note, text: null, status: 'sent', unread: false, at: '2026-12-15T09:00:00Z' } } })
+  const { named } = server(t, { messageCounts: net, messages: () => { net(); return saved.slice() },
+    sendMessage: (_t, _p, input) => { net(); const message = outgoing(input); saved.push(message); return message } })
   const ui = await screen(t)
   await ui.render(mates())
   await ui.click(/^Ali$/)
   assert.equal(ui.find('h2', /^Ali$/).textContent, 'Ali')
   assert.match(ui.text(), /Mesajlar şu an yüklenemedi/)
+  await ui.click(/^Hazır notlar$/)
   await ui.click(/^Tebrikler/)
+  assert.equal(named('sendMessage')[0][3].note, 'tebrik')
   assert.match(ui.text(), /Mesaj gönderilemedi/)
   assert.doesNotMatch(ui.text(), /Failed to fetch/)
+  assert.ok(ui.find('button', /^Tebrikler/))
   down = false
   await ui.click(/Kapat/)
   await ui.click(/^Ali$/)
+  await ui.click(/^Hazır notlar$/)
   await ui.click(/^Tebrikler/)
   const [first, second] = named('sendMessage')
   assert.deepEqual(first, second)
-  assert.match(ui.text(), /Mesajın arkadaşına ulaştı/)
+  assert.match(ui.all((n) => n.tagName === 'LI' && n.getAttribute('class') === 'mine')[0].textContent, /Tebrikler, harikasın!/)
+  await ui.click(/^Hazır notlar$/)
   await ui.click(/^Tebrikler/)
   assert.notEqual(named('sendMessage')[2][3].id, first[3].id)
 })
@@ -338,11 +402,77 @@ test('gönderim sürerken ikinci dokunuş yeni istek açmaz', async (t) => {
   const ui = await screen(t)
   await ui.render(mates())
   await ui.click(/^Ali$/)
+  await ui.click(/^Hazır notlar$/)
   await ui.click(/^Merhaba/)
   await ui.click(/^Tebrikler/)
   assert.equal(named('sendMessage').length, 1)
   finish({ ...incoming('s1', false), mine: true })
   await ui.settle()
+})
+
+test('yazı: Enter gönderir, Shift ve IME satırı korur, Gönder de aynı akışı kullanır', async (t) => {
+  const saved = []
+  const { named } = server(t, {
+    messageCounts: () => ({}), messages: () => saved.slice(),
+    sendMessage: (_token, _peer, input) => { const message = outgoing(input); saved.push(message); return message },
+  })
+  const ui = await screen(t)
+  await ui.render(mates())
+  await ui.click(/^Ali$/)
+  assert.equal(ui.find('button', /^Gönder$/).hasAttribute('disabled'), true)
+  const draft = '  Selam!\nYarın oynayalım mı?  '
+  await ui.write(draft)
+  assert.equal((await ui.key('Enter', { shiftKey: true })).defaultPrevented, false)
+  assert.equal((await ui.key('Enter', { isComposing: true })).defaultPrevented, false)
+  assert.equal((await ui.key('Enter', { keyCode: 229 })).defaultPrevented, false)
+  assert.equal(named('sendMessage').length, 0)
+  assert.equal(ui.find('textarea').value, draft)
+  assert.equal((await ui.key('Enter')).defaultPrevented, true)
+  const [first] = named('sendMessage')
+  assert.deepEqual(first.slice(0, 3), ['sendMessage', 'T', 'a'])
+  assert.equal(first[3].text, draft.trim())
+  assert.equal(ui.find('textarea').value, '')
+  assert.match(ui.text(), /Yarın oynayalım mı\?/)
+  await ui.write('Bir de top getireceğim.')
+  await ui.click(/^Gönder$/)
+  assert.equal(named('sendMessage')[1][3].text, 'Bir de top getireceğim.')
+  assert.equal(ui.find('textarea').value, '')
+  assert.equal(ui.find('button', /^Gönder$/).hasAttribute('disabled'), true)
+})
+
+test('arkadaş değişince taslaklar ayrı kalır ve eski gönderim yeni konuşmaya geçmez', async (t) => {
+  let finishAli
+  const { named } = server(t, {
+    messageCounts: () => ({}),
+    messages: (_token, peer) => peer === 'c' ? [{ ...incoming('c1', false), note: null, text: 'Çınar’ın mesajı' }] : [],
+    sendMessage: (_token, peer, input) => new Promise((resolve) => {
+      assert.equal(peer, 'a')
+      finishAli = () => resolve(outgoing(input))
+    }),
+  })
+  const ui = await screen(t)
+  await ui.render(mates())
+  await ui.click(/^Ali$/)
+  await ui.write('Ali’ye özel taslak')
+  await ui.click(/^Kapat$/)
+  await ui.click(/^Çınar$/)
+  assert.equal(ui.find('textarea').value, '')
+  await ui.write('Çınar’a özel taslak')
+  await ui.click(/^Kapat$/)
+  await ui.click(/^Ali$/)
+  assert.equal(ui.find('textarea').value, 'Ali’ye özel taslak')
+  await ui.click(/^Gönder$/)
+  assert.equal(named('sendMessage')[0][3].text, 'Ali’ye özel taslak')
+  await ui.click(/^Kapat$/)
+  await ui.click(/^Çınar$/)
+  finishAli()
+  await ui.settle()
+  assert.equal(ui.find('textarea').value, 'Çınar’a özel taslak')
+  assert.match(ui.text(), /Çınar’ın mesajı/)
+  assert.doesNotMatch(ui.text(), /Ali’ye özel taslak/)
+  await ui.click(/^Kapat$/)
+  await ui.click(/^Ali$/)
+  assert.equal(ui.find('textarea').value, '')
 })
 
 test('oturum yarışı: eski öğrencinin geç yanıtı yenisine karışmaz, dolan oturum çıkış yapar', async (t) => {

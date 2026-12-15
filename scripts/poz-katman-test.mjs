@@ -1,5 +1,6 @@
 // node --test scripts/poz-katman-test.mjs
 // Gerçek sahne katmanlarını ve WebP'leri denetler. Vite ve ImageMagick kullanır.
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -58,25 +59,16 @@ function cuffPixels(tee, arms) {
   return seam
 }
 
-assert.equal(closet.length, 36)
+assert.equal(closet.length, 37)
 assert.deepEqual(Object.keys(manifest).sort(), ['icardi', 'trossard', 'yamal', 'yildiz'])
 
 for (const [pose, entries] of Object.entries(manifest)) {
   const dir = `goal/${pose}`
-  const armSrc = `${dir}/${pose === 'yildiz' ? 'arms_star_v3' : 'arms'}.webp`
-  const armMask = pose === 'yildiz' ? `${dir}/arms_star_v3_mask.webp` : undefined
-  const jerseySrc = (jersey) => `${dir}/${pose === 'yildiz' ? 'jerseys/' : ''}${jersey}.webp`
+  const armSrc = `${dir}/${pose === 'yildiz' ? 'arms_ten' : 'arms'}.webp`
+  const jerseyArms = `${dir}/arms.webp`
+  const jerseySrc = (jersey) => `${dir}/${jersey}.webp`
   const scene = (clothes, ccolor) => sceneParts('rabbit', { ...variant, clothes, ccolor, pose: 'pose_goal_' + pose }, 'test')
-  if (pose === 'yildiz') test('Yıldız pozu 36 kıyafetle de sahnede gizli, kayıtlı kıyafet görünür kalıyor', () => {
-    for (const garment of closet) {
-      const preview = scene(garment.id, 'ccolor_red')
-      const normal = sceneParts('rabbit', { ...variant, clothes: garment.id, ccolor: 'ccolor_red' }, 'test')
-      assert.notEqual(preview.mode, 'gol')
-      assert.ok(!preview.kid.some(p => p.src.startsWith(dir + '/')), garment.id)
-      assert.deepEqual(preview.kid, normal.kid, garment.id)
-    }
-  })
-  else test(`${pose}: 36 kıyafetin poz, kalıp, boya, ten ve katman sırası`, () => {
+  test(`${pose}: 37 kıyafetin poz, kalıp, boya, ten ve katman sırası`, () => {
     for (const garment of closet) {
       const label = `${pose}/${garment.id}`
       const jersey = garment.raw.jersey
@@ -91,10 +83,10 @@ for (const [pose, entries] of Object.entries(manifest)) {
         assert.ok(i > sp.kid.findIndex((p) => p.sourceClip) && i > 0, label)
         assert.ok(sp.kid.slice(i + 1, -1).some((p) => p.src.startsWith('hat/')), label)
         const arms = sp.kid.at(-1)
-        assert.equal(arms.src, armSrc, label)
+        assert.equal(arms.src, jersey ? jerseyArms : armSrc, label)
         assert.equal(arms.color, item(variant.skin).raw.color, label)
         assert.equal(arms.ref, 190, label)
-        assert.equal(arms.mask, armMask, label)
+        assert.equal(arms.mask, undefined, label)
         if (garment.raw.tintable === false) {
           assert.deepEqual(sp.garment, { src: art.src }, label)
         } else {
@@ -111,7 +103,7 @@ for (const [pose, entries] of Object.entries(manifest)) {
 
   test(`${pose}: WebP alfa, kol birleşimi ve boya maskeleri`, () => {
     const jerseys = closet.filter((g) => g.raw.jersey).map((g) => jerseySrc(g.raw.jersey))
-    const rasters = decode([...new Set([armSrc, ...(armMask ? [armMask] : []), ...jerseys, ...Object.values(entries).flatMap(
+    const rasters = decode([...new Set([armSrc, jerseyArms, ...jerseys, ...Object.values(entries).flatMap(
       ({ src, mask }) => mask ? [src, mask] : [src],
     )])])
     const arms = rasters.get(armSrc)
@@ -140,59 +132,35 @@ for (const [pose, entries] of Object.entries(manifest)) {
     }
     for (const src of jerseys) assert.ok(rasters.get(src)[4 * (510 * SIDE + 256) + 3] > 150, src)
     if (pose === 'yildiz') {
-      const skinMask = rasters.get(armMask)
-      const alpha = (x, y) => 4 * (y * SIDE + x) + 3
-      for (let px = 0; px < STRIDE; px += 4) {
-        if (skinMask[px]) assert.ok(arms[px + 3], 'Yıldız ten maskesi alfa dışına taşıyor')
+      // 04061bd sürümünün özgün elleri. Formada önkol içliği giysiye aittir.
+      const fingerprint = src => createHash('sha256').update(readFileSync(new URL(src, AV))).digest('hex')
+      assert.equal(fingerprint(jerseyArms), '510b11712eb8a43690fbe1a379b0be23a9a6ac13f1edf205f528fbd1acd7b589')
+      assert.equal(fingerprint(armSrc), 'd9b1fa7bfb4be5a9d35b2bb254301d056432a7f80fb79beb4880412df9bf089c')
+      const hands = rasters.get(jerseyArms)
+      let shared = 0
+      for (let i = 3; i < STRIDE; i += 4) {
+        if (hands[i] < 220) continue
+        assert.ok(arms[i] >= 200, 'El silüeti diğer kıyafetlerde de korunmalı')
+        shared++
       }
-      for (const [x, y] of [[256, 272], [165, 314], [342, 314], [204, 410], [301, 410]]) {
-        const px = alpha(x, y)
-        assert.ok(arms[px] > 235 && skinMask[px - 3] > 230, `Yıldızın beş ucu: ${x},${y}`)
-      }
-      for (let y = 275; y <= 380; y++) for (let x = 252; x <= 260; x++) {
-        const px = alpha(x, y)
-        assert.ok(arms[px] > 235 && skinMask[px - 3] > 230, `Yıldız ortasında avuç teması: ${x},${y}`)
-      }
-      for (const [x, y] of [[42, 359], [469, 359], [178, 377], [324, 377]]) {
-        const px = alpha(x, y)
-        assert.ok(arms[px] > 235 && arms[px - 3] > 170, `Yıldız beyaz içliği: ${x},${y}`)
-        assert.equal(skinMask[px - 3], 0, `İçlik ve manşet tene boyanmaz: ${x},${y}`)
-      }
-      const dark = item('skin_dark').raw.color.slice(0, 2)
-      const darkRed = (x, y) => {
-        const [r, g, b] = arms.subarray(alpha(x, y) - 3, alpha(x, y))
-        return parseInt(dark, 16) * (.2126 * r + .7152 * g + .0722 * b) / 190
-      }
-      for (const x of [234, 300]) {
-        assert.ok(skinMask[alpha(x, 341) - 3] > 230, `Yıldız el konturu ten maskesinde: ${x}`)
-        assert.ok(Math.min(darkRed(x - 6, 341), darkRed(x + 6, 341)) - darkRed(x, 341) >= 38,
-          `En koyu tende de el ve katlı parmaklar ayrılır: ${x}`)
-      }
+      assert.ok(shared > 5000)
       for (const src of [...Object.values(entries).map((art) => art.src), ...jerseys]) {
         const body = rasters.get(src)
-        for (const [left, right] of [[62, 137], [375, 448]]) for (let x = left; x <= right; x++) {
-          let y = 375
-          while (y <= 427 && body[alpha(x, y)] < 170) y++
-          if (y > 427) continue
-          for (let row = 375; row < y; row++) {
-            const px = alpha(x, row)
-            const merged = 255 - (255 - arms[px]) * (255 - body[px]) / 255
-            assert.ok(merged >= 158, `${src}: açık dirsek birleşimi ${x},${row}`)
+        const layer = jerseys.includes(src) ? hands : arms
+        for (const [left, right] of [[62, 137], [375, 448]]) {
+          let sampled = 0
+          for (let x = left; x <= right; x++) {
+            let y = 375
+            while (y <= 427 && body[4 * (y * SIDE + x) + 3] < 170) y++
+            if (y > 427) continue
+            sampled++
+            for (let row = 375; row < y; row++) {
+              const px = 4 * (row * SIDE + x) + 3
+              const merged = 255 - (255 - layer[px]) * (255 - body[px]) / 255
+              assert.ok(merged >= 158, `${src}: açık dirsek birleşimi ${x},${row}`)
+            }
           }
-        }
-      }
-      const juve = rasters.get(jerseySrc('yildiz'))
-      for (let y = 372; y < 434; y++) for (let x = 246; x <= 263; x++) {
-        const px = alpha(x, y) - 3
-        assert.ok(Math.min(juve[px], juve[px + 1], juve[px + 2]) >= 226, `Juventus beyaz şeridi ${x},${y}`)
-      }
-      for (const src of [entries.clothes_tshirt.src, ...jerseys]) {
-        const body = rasters.get(src)
-        for (let y = 366; y <= 422; y++) for (let x = 225; x <= 286; x++) {
-          assert.ok(body[alpha(x, y)] > 240, `${src}: eski elin kumaş oyuğu: ${x},${y}`)
-        }
-        for (const x of [60, 452]) {
-          assert.equal(body[alpha(x, 351)], 0, `${src}: önkol forma alfasından ayrılmalı`)
+          assert.ok(sampled > 20, src)
         }
       }
     }

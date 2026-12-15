@@ -27,7 +27,7 @@ const GOAL = 'pose_goal_yamal', JERSEY = 'clothes_jersey_messi'
 const HAT = 'hat_crown', GLASSES = 'glasses_round_black'
 const ids = (t) => A.trialsOf(t).map(([s, id]) => s + ':' + id).sort()
 
-test('Başlangıç avatarı kız, erkek ve her seed için aynı sabit ücretsiz görünümdür', () => {
+test('Başlangıç avatarı kız, erkek ve her seed için aynı sabit görünümdür', () => {
   const want = { skin: 'skin_wheat', hcolor: 'hcolor_dark_brown', hair: 'hair_short', clothes: 'clothes_tshirt', ccolor: 'ccolor_blue',
     fshape: 'fshape_oval', ears: 'ears_small', eyes: 'eyes_brown', cheek: 'cheek_none', mouth: 'mouth_expression',
     nose: 'nose_original', brow: 'brow_expression', eshape: 'eshape_expression' }

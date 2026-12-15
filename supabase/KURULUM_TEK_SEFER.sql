@@ -2264,3 +2264,269 @@ select cron.schedule('odev-rotasi-expired-activity', '23 * * * *', 'select odev_
 notify pgrst, 'reload schema';
 
 commit;
+
+-- 0036: Vlahović forması ve forma takma kuralları.
+begin;
+
+insert into public.shop_items (id, slot, name, price) values
+  ('clothes_jersey_vlahovic', 'clothes', 'VLAHOVIĆ 9 · Juventus 24/25', 35)
+on conflict (id) do update set slot = excluded.slot, name = excluded.name, price = excluded.price;
+
+create or replace function public.equip_together(
+  p_token text, p_slot text, p_item_id text, p_clear text[], p_expected jsonb
+) returns void language plpgsql security definer set search_path = pg_catalog as $$
+declare
+  v_student public.students;
+  v_jerseys constant text[] := array[
+    'clothes_jersey_icardi', 'clothes_jersey_yildiz', 'clothes_jersey_yamal', 'clothes_jersey_trossard',
+    'clothes_jersey_messi', 'clothes_jersey_ronaldo', 'clothes_jersey_neymar', 'clothes_jersey_mbappe',
+    'clothes_jersey_vlahovic'
+  ];
+  v_goals constant text[] := array['pose_goal_icardi', 'pose_goal_yildiz', 'pose_goal_yamal', 'pose_goal_trossard'];
+  v_held_items constant text[] := array[
+    'held_football', 'held_book', 'held_toycar', 'held_flower', 'held_kite',
+    'held_camera', 'held_basketball', 'held_plant', 'held_gift', 'held_boat'
+  ];
+  v_jersey boolean;
+  v_goal boolean;
+  v_held boolean;
+  v_pet text;
+  v_pose text;
+  v_busy_hands boolean := false;
+  v_clear text[] := '{}';
+  v_slot text;
+begin
+  v_student := odev_private.lock_student(p_token);
+  if p_slot is null or p_slot not in ('clothes', 'pose', 'held') then
+    raise exception 'YUVA_GECERSIZ';
+  end if;
+  if p_expected is distinct from v_student.equipped then
+    raise exception 'GORUNUM_DEGISTI';
+  end if;
+  if p_item_id is null or p_item_id = '' then raise exception 'ESYA_TAKILAMAZ'; end if;
+  if array_ndims(p_clear) is distinct from 1 or cardinality(p_clear) not between 1 and 2 then
+    raise exception 'BIRLIKTE_GECERSIZ';
+  end if;
+
+  -- shopTrial.ts: denenen ürünü ekle, gizlenen parçaların çıkarılacak olanlarını bul.
+  v_jersey := coalesce((case when p_slot = 'clothes' then p_item_id else v_student.equipped->>'clothes' end) = any(v_jerseys), false);
+  v_pose := case when p_slot = 'pose' then p_item_id else v_student.equipped->>'pose' end;
+  v_goal := coalesce(v_pose = any(v_goals), false);
+  v_held := coalesce((case when p_slot = 'held' then p_item_id else v_student.equipped->>'held' end) = any(v_held_items), false);
+  if p_slot in ('held', 'pose') and v_pose in ('pose_hug', 'pose_shoulder') then
+    v_pet := regexp_replace(v_student.equipped->>'pet', '^pet_', '');
+    if not exists (select from public.shop_items where slot = 'pet' and id = 'pet_' || v_pet) then
+      -- companionOf/availablePoses: atanan kedi kendiliğinden gelmez. 🦫 Kunduz olarak eşleşir.
+      v_pet := case v_student.animal
+        when '🐶' then 'dog' when '🐰' then 'rabbit' when '🐼' then 'panda'
+        when '🦁' then 'lion' when '🐥' then 'chick' when '🦜' then 'parrot'
+        when 'cat' then null else v_student.animal end;
+    end if;
+    v_busy_hands := coalesce(
+      (v_pose = 'pose_hug' and v_pet in ('cat', 'dog', 'rabbit', 'panda', 'lion', 'chick', 'capybara'))
+      or (v_pose = 'pose_shoulder' and v_pet = 'parrot'), false);
+  end if;
+
+  if p_slot = 'held' and v_held then
+    if v_jersey then v_clear := array_append(v_clear, 'clothes'); end if;
+    if v_goal or v_busy_hands then v_clear := array_append(v_clear, 'pose'); end if;
+  elsif p_slot = 'clothes' then
+    if v_jersey and v_held then v_clear := array_append(v_clear, 'held'); end if;
+  elsif p_slot = 'pose' then
+    if v_busy_hands and v_jersey then v_clear := array_append(v_clear, 'clothes'); end if;
+    if (v_goal or v_busy_hands) and v_held then v_clear := array_append(v_clear, 'held'); end if;
+  end if;
+  if v_clear <> array(select part from unnest(p_clear) as requested(part) order by part) then
+    raise exception 'BIRLIKTE_GECERSIZ';
+  end if;
+
+  foreach v_slot in array v_clear loop
+    perform public.equip_item(p_token, v_slot, null);
+  end loop;
+  perform public.equip_item(p_token, p_slot, p_item_id);
+end;
+$$;
+
+revoke all on function public.equip_together(text, text, text, text[], jsonb) from public, anon, authenticated;
+grant execute on function public.equip_together(text, text, text, text[], jsonb) to anon;
+
+commit;
+
+-- 0037: Dükkân fiyatları, alışverişte onaylanan fiyat ve geçmiş yıldız kesintileri.
+begin;
+
+-- Alışveriş RPC'si önce öğrenci satırını kilitler. Geçiş boyunca yeni yazmaları beklet.
+lock table public.students in exclusive mode;
+
+alter table public.purchases add column price_paid integer check (price_paid >= 0);
+alter table public.shop_items add column legacy_price integer check (legacy_price >= 0);
+
+-- Eski bakiyenin hesabında kullanılan fiyatı katalog değişmeden önce sabitle.
+update public.purchases p set price_paid = i.price
+from public.shop_items i where p.item_id = i.id;
+update public.shop_items set legacy_price = price;
+
+-- Ücretsizken kaydedilmiş, ancak sahiplik satırı bulunmayan takılı eşyaları koru.
+-- Bu kayıtlar alışveriş geçmişine yeni bir hareket olarak girmez.
+alter table public.purchases disable trigger purchases_activity;
+with repriced as (
+  update public.shop_items i set price = new_price.price
+  from (values
+    ('hair_short', 5),
+    ('hair_ponytail', 8),
+    ('hair_curly', 8),
+    ('hair_afro', 8),
+    ('hair_straight_long', 8),
+    ('hair_bob', 8),
+    ('hair_bun', 8),
+    ('hair_braids', 8),
+    ('hair_side_part', 8),
+    ('hair_headscarf', 5),
+    ('hair_buzz', 5),
+    ('hair_fringe', 8),
+    ('hcolor_black', 5),
+    ('hcolor_brown', 5),
+    ('hcolor_auburn', 5),
+    ('hcolor_blonde', 5),
+    ('hcolor_golden_blonde', 5),
+    ('clothes_hoodie', 10),
+    ('ccolor_red', 5),
+    ('ccolor_gray', 5),
+    ('ccolor_navy', 5),
+    ('ccolor_white', 5),
+    ('ccolor_black', 5),
+    ('fshape_round', 5),
+    ('fshape_long', 5),
+    ('fshape_square', 5),
+    ('fshape_heart', 5),
+    ('fshape_wide', 5),
+    ('ears_medium', 5),
+    ('ears_big', 5),
+    ('eyes_dark', 5),
+    ('eyes_hazel', 5),
+    ('eyes_green', 5),
+    ('eyes_blue', 5),
+    ('eyes_gray', 5),
+    ('cheek_blush', 5),
+    ('cheek_freckles', 5),
+    ('cheek_both', 5),
+    ('cheek_bandaid', 5),
+    ('cheek_dirt', 5),
+    ('mouth_smile', 5),
+    ('mouth_bigsmile', 5),
+    ('mouth_smirk', 5),
+    ('mouth_surprised', 5),
+    ('mouth_tongue', 5),
+    ('mouth_grin', 5),
+    ('mouth_confident', 5),
+    ('nose_button', 5),
+    ('nose_wide', 5),
+    ('nose_straight', 5),
+    ('brow_soft', 5),
+    ('brow_straight', 5),
+    ('brow_bold', 5),
+    ('brow_angled', 5),
+    ('brow_thick_flat', 5),
+    ('brow_scar', 5),
+    ('eshape_round', 5),
+    ('eshape_almond', 5),
+    ('eshape_gentle', 5),
+    ('eshape_sparkle', 5),
+    ('eshape_upturned', 5),
+    ('eshape_plain', 5),
+    ('eshape_plain_almond', 5),
+    ('eshape_sharp', 5),
+    ('eshape_bold', 5),
+    ('eshape_small', 5),
+    ('eshape_plain_gentle', 5),
+    ('eshape_plain_sparkle', 5),
+    ('eshape_plain_upturned', 5),
+    ('pose_shoulder', 10),
+    ('pose_hug', 10),
+    ('pose_peek', 10),
+    ('pet_fox', 10),
+    ('pet_cat', 10),
+    ('pet_dog', 10),
+    ('pet_bear', 10),
+    ('pet_rabbit', 10),
+    ('pet_panda', 10),
+    ('pet_frog', 10),
+    ('pet_lion', 10),
+    ('pet_chick', 10),
+    ('pet_pig', 10)
+  ) as new_price(item_id, price)
+  where i.id = new_price.item_id
+  returning i.id, i.slot, i.legacy_price
+)
+insert into public.purchases (student_id, item_id, price_paid)
+select s.id, i.id, 0
+from repriced i
+join public.students s on s.equipped->>i.slot = i.id
+where i.legacy_price = 0
+on conflict (student_id, item_id) do nothing;
+alter table public.purchases enable trigger purchases_activity;
+
+alter table public.purchases alter column price_paid set not null;
+
+create function odev_private.snapshot_purchase_price()
+returns trigger language plpgsql security definer set search_path = pg_catalog as $$
+declare
+  v_legacy integer;
+  v_price integer;
+begin
+  -- SQL ile eklenen kayıtlar da alışveriş RPC'sinin öğrenci kilidiyle çakışmadan sıralanır.
+  perform from public.students s where s.id = new.student_id for key share;
+  select i.price, i.legacy_price into v_price, v_legacy from public.shop_items i where i.id = new.item_id for share;
+  -- Geçiş kilidini bekleyen eski RPC gövdesi fiyat iletmeden çalışmaya devam edebilir.
+  -- Değişen üründe kilit açıldıktan sonra da bu alımı reddet.
+  if new.price_paid is null and v_legacy is distinct from v_price then
+    raise exception 'FIYAT_DEGISTI';
+  end if;
+  new.price_paid := v_price;
+  return new;
+end;
+$$;
+create trigger purchases_price before insert on public.purchases
+for each row execute function odev_private.snapshot_purchase_price();
+
+create or replace function odev_private.balance(p_student_id uuid)
+returns bigint language sql stable security definer set search_path = pg_catalog as $$
+  select coalesce((select sum(s.stars_earned) from public.submissions s where s.student_id = p_student_id), 0)
+       + coalesce((select s.stars_bonus::bigint from public.students s where s.id = p_student_id), 0)
+       - coalesce((select sum(p.price_paid) from public.purchases p where p.student_id = p_student_id), 0);
+$$;
+
+create function public.buy_item(p_token text, p_item_id text, p_expected_price integer)
+returns jsonb language plpgsql security definer set search_path = pg_catalog as $$
+declare
+  v_student public.students;
+  v_price integer;
+  v_stars bigint;
+begin
+  v_student := odev_private.lock_student(p_token);
+  select i.price into v_price from public.shop_items i where i.id = p_item_id for share;
+  if not found then raise exception 'ESYA_YOK'; end if;
+  v_stars := odev_private.balance(v_student.id);
+  if not exists (select from public.purchases p where p.student_id = v_student.id and p.item_id = p_item_id) then
+    if p_expected_price is distinct from v_price then raise exception 'FIYAT_DEGISTI'; end if;
+    if v_stars < v_price then raise exception 'YETERSIZ_YILDIZ'; end if;
+    insert into public.purchases (student_id, item_id, price_paid) values (v_student.id, p_item_id, v_price);
+    v_stars := v_stars - v_price;
+  end if;
+  return jsonb_build_object('stars', v_stars, 'owned', odev_private.owned(v_student.id));
+end;
+$$;
+
+-- Eski istemciler eski fiyatla çalışır. Eskiden ücretsiz görünen bir ürünü otomatik alırken yıldız harcayamazlar.
+create or replace function public.buy_item(p_token text, p_item_id text)
+returns jsonb language sql security definer set search_path = pg_catalog as $$
+  select public.buy_item(p_token, p_item_id, (select i.legacy_price from public.shop_items i where i.id = p_item_id));
+$$;
+
+revoke all on function odev_private.snapshot_purchase_price(), public.buy_item(text, text, integer),
+  public.buy_item(text, text) from public, anon, authenticated;
+grant execute on function public.buy_item(text, text, integer), public.buy_item(text, text) to anon;
+
+notify pgrst, 'reload schema';
+
+commit;

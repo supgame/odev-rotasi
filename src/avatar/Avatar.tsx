@@ -48,8 +48,8 @@ export function companionOf(animal: string, eq?: Equipped): Species | null {
   return assigned.id === DEFAULT_PET ? null : assigned
 }
 
-// Takılmamış yuvalar: kız erkek ve öğrenci fark etmeksizin herkes aynı ücretsiz başlangıç avatarıyla açılır
-// (orta ten, koyu kahve ortak saç, mavi tişört, aynı yüz). Cinsiyet yalnız dükkânda öneri ve filtredir.
+// Takılmamış yuvalar: kız erkek ve öğrenci fark etmeksizin herkes aynı başlangıç avatarıyla açılır
+// (orta ten, koyu kahve saç, mavi tişört, aynı yüz). Görünen başlangıç saçı sahiplik vermez.
 const ONE = (id: string) => ITEMS.filter((i) => i.id === id)
 const DEF: Partial<Record<ItemSlot, CatalogItem[]>> = {
   skin: ONE('skin_wheat'), hair: ONE('hair_short'), hcolor: ONE('hcolor_dark_brown'),
@@ -270,7 +270,7 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
     { src: V ? sub(V.base) : b.layer, mask: V ? sub(V.mask) : b.skinMask, ref: b.skinRef, color: skin,
       sourceRows: contactArm ? [0, 318] as [number, number] : undefined,
       // Gol pozu: taban gövde kırpılır, yalnız baş ve boyun kalır (kıyafet ve kollar ayrı çizim).
-      sourceClip: goal === 'yildiz' ? YILDIZ_HEAD_CLIP : goalLayers ? GOAL_HEAD_CLIP : undefined },
+      sourceClip: goal === 'yildiz' && !clothes?.raw.jersey ? YILDIZ_HEAD_CLIP : goalLayers ? GOAL_HEAD_CLIP : undefined },
     ...P(V && eyes && !openEye ? { src: V.iris.layer, mask: V.iris.mask, ref: V.iris.ref, color: eyes } : null),
   ]
   const lowerBase = [...backHair, ...P(goalLayers?.neck), ...head]

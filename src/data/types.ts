@@ -139,7 +139,7 @@ export interface Api {
   studentLogout(token: string): Promise<void>
   home(token: string): Promise<StudentHome>
   submit(token: string, assignmentId: string, answers: Record<string, number>): Promise<SubmitResult>
-  buy(token: string, itemId: string): Promise<void>
+  buy(token: string, itemId: string, expectedPrice: number): Promise<void>
   equip(token: string, slot: Slot, itemId: string | null): Promise<void>
   equipTogether(token: string, slot: Slot, itemId: string, clear: Slot[], expected: Equipped): Promise<void>
   setGender(token: string, gender: Gender): Promise<void>
@@ -171,6 +171,7 @@ export const ERR: Record<string, string> = {
   PIN_HATALI: 'Şifre yanlış, bir daha dene.',
   KILITLI: 'Çok deneme yapıldı. 10 dakika sonra tekrar dene ya da öğretmenine sor.',
   OTURUM_YOK: 'Tekrar giriş yapman gerekiyor.',
+  FIYAT_DEGISTI: 'Fiyat değişti. Dükkânı yeniden açıp fiyatı kontrol et.',
   YETERSIZ_YILDIZ: 'Yıldızın yetmiyor. Biraz daha ödev çöz!',
   ZATEN_GONDERILDI: 'Bu ödevi zaten gönderdin.',
   SET_KAPALI: 'Bu ödevin süresi bitti.',

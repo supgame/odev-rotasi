@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Gol sevinci formaları: kart SVG + yan (side) baskılı forma + poz katmanları.
 
-Çalıştır (proje kökünden):  gelistirme/.venv/bin/python gelistirme/gol-sevinci/goal/uret_goal.py [side] [kart] [poz]
-Argümansız: hepsi. Tekrar çalıştırılabilir; çıktılar üzerine yazılır.
+Çalıştır (proje kökünden):  gelistirme/.venv/bin/python gelistirme/gol-sevinci/goal/uret_goal.py [--player vlahovic] [side] [kart] [poz]
+Argümansız: hepsi. --player yalnız belirtilen formanın dosyalarını yazar.
 
 Girdiler
   public/av/clothes/football.webp (+_mask)     yan forma gölge/kalıp kaynağı (ESNETİLMEZ, yalnız boyanır)
@@ -16,7 +16,7 @@ Girdiler
   public/av/goal/{poz}/arms.webp | basic.webp | {oyuncu}.webp
   gelistirme/gol-sevinci/goal/kontrol/*.png      göz kontrol paftaları
 """
-import json, subprocess, sys
+import argparse, json, subprocess, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
@@ -29,7 +29,7 @@ OUT = AV / "goal"
 CACHE = HERE / "_ara"
 KONTROL = HERE / "kontrol"
 HAM = HERE.parent / "ham"
-OYUNCULAR = ["icardi", "yildiz", "yamal", "trossard", "messi", "ronaldo", "neymar", "mbappe"]
+OYUNCULAR = ["icardi", "yildiz", "yamal", "trossard", "messi", "ronaldo", "neymar", "mbappe", "vlahovic"]
 POZLAR = ["yildiz", "icardi", "yamal", "trossard"]
 SKIN_REF = 190
 
@@ -87,10 +87,10 @@ def bask_ust(rgb, alpha, bas, L, m0):
 
 # ---------------------------------------------------------------- kart
 
-def kartlar():
+def kartlar(oyuncular=OYUNCULAR):
     (OUT / "card").mkdir(parents=True, exist_ok=True)
-    svg_isleri([{"tur": "kart", "id": oy, "out": str(OUT / "card" / f"{oy}.svg")} for oy in OYUNCULAR])
-    print("kart:", len(OYUNCULAR))
+    svg_isleri([{"tur": "kart", "id": oy, "out": str(OUT / "card" / f"{oy}.svg")} for oy in oyuncular])
+    print("kart:", len(oyuncular))
 
 
 # ---------------------------------------------------------------- yan forma
@@ -105,7 +105,7 @@ SIDE = dict(
 )
 
 
-def side():
+def side(oyuncular=OYUNCULAR):
     src = rgba(AV / "clothes/football.webp")
     mask = np.asarray(Image.open(AV / "clothes/football_mask.webp").convert("L")).astype(np.float32) / 255
     A, rgb = src[..., 3], src[..., :3]
@@ -135,10 +135,10 @@ def side():
         return o * b
     yaka_alt = kenar(yaka, True)
     man_ust = kenar(manset, False)
-    svg_isleri([{"tur": "desen", "id": oy, "tr": SIDE["tr"], "out": str(CACHE / f"side_{oy}.png")} for oy in OYUNCULAR]
-               + [{"tur": "baski", "id": oy, "out": str(CACHE / f"side_{oy}_baski.png"), **SIDE["baski"]} for oy in OYUNCULAR], meta=True)
+    svg_isleri([{"tur": "desen", "id": oy, "tr": SIDE["tr"], "out": str(CACHE / f"side_{oy}.png")} for oy in oyuncular]
+               + [{"tur": "baski", "id": oy, "out": str(CACHE / f"side_{oy}_baski.png"), **SIDE["baski"]} for oy in oyuncular], meta=True)
     meta = json.loads((CACHE / "meta.json").read_text())
-    for oy in OYUNCULAR:
+    for oy in oyuncular:
         f = meta[oy]
         dg, dks, dkg = (rgba(CACHE / f"side_{oy}_{k}.png")[..., :3] for k in ("govde", "ks", "kg"))
         desen = dg * (1 - ks - kg)[..., None] + dks * ks[..., None] + dkg * kg[..., None]
@@ -158,12 +158,13 @@ def side():
         bas = rgba(CACHE / f"side_{oy}_baski.png")
         out = bask_ust(out, govde_w * (1 - ks) * (1 - kg), bas, Ls, m0)
         kaydet(np.dstack([out, A]), OUT / "side" / f"{oy}.webp")
-    side_pafta()
+    if oyuncular == OYUNCULAR:
+        side_pafta()
 
 
 def side_pafta():
     base = Image.open(AV / "base/base_oval_small.webp").convert("RGBA")
-    W = 4 * 520; im = Image.new("RGBA", (W, 2 * 300), (233, 240, 232, 255))
+    W = 4 * 520; im = Image.new("RGBA", (W, ((len(OYUNCULAR) + 3) // 4) * 300), (233, 240, 232, 255))
     for i, oy in enumerate(OYUNCULAR):
         c = Image.new("RGBA", (512, 512), (0, 0, 0, 0)); c.alpha_composite(base)
         c.alpha_composite(Image.open(OUT / "side" / f"{oy}.webp").convert("RGBA"))
@@ -173,11 +174,15 @@ def side_pafta():
 
 
 if __name__ == "__main__":
-    arg = sys.argv[1:]
-    ne = set(arg) or {"kart", "side", "poz"}
-    if "kart" in ne: kartlar()
-    if "side" in ne: side()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--player", choices=OYUNCULAR)
+    parser.add_argument("isler", nargs="*")
+    args = parser.parse_args()
+    ne = set(args.isler) or {"kart", "side", "poz"}
+    oyuncular = [args.player] if args.player else OYUNCULAR
+    if "kart" in ne: kartlar(oyuncular)
+    if "side" in ne: side(oyuncular)
     if "poz" in ne:
         sys.path.insert(0, str(HERE))
         import poz_isle
-        poz_isle.hepsi([a for a in arg if a in POZLAR] or None)
+        poz_isle.hepsi([a for a in args.isler if a in POZLAR] or None, oyuncular)

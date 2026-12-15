@@ -13,19 +13,19 @@ Tek sabit link (WhatsApp grubuna sabitlenir). Cuma öğretmen seti yükler, link
 ## Tablolar
 - `classes(id uuid, name text, code text unique, teacher_id uuid -> auth.users, goal_target int default 300, goal_reward text)`
 - `students(id uuid, class_id, display_name text, animal text, grade int check 3|4, pin text null, stars_bonus int default 0, equipped jsonb default '{}', gender text null check 'kiz'|'erkek', created_at)`
-  - `gender` (0015) yalnız dükkândaki öneri sırasını etkiler. Her öğrenci aynı ücretsiz yüz, ten, saç ve mavi tişörtle başlar. Eşya kilitlemez, değişince alımlar ve takılılar korunur. Öğrenci ilk girişte (PIN'i yeni seçtiyse) iki kartla seçer; öğretmen ekleme sırasında ya da listeden değiştirir.
+  - `gender` (0015) yalnız dükkândaki öneri sırasını etkiler. Her öğrenci aynı yüz, ten, saç ve mavi tişörtle başlar. Başlangıç saçı takılı bir ürün sayılmaz. Saçını değiştiren öğrenci ilk modeli yeniden seçmek için 5 yıldız öder. Eşya kilitlemez, değişince alımlar ve takılılar korunur. Öğrenci ilk girişte (PIN'i yeni seçtiyse) iki kartla seçer; öğretmen ekleme sırasında ya da listeden değiştirir.
   - `pin` null ise öğrenci ilk girişte kendi PIN'ini koyar.
-  - `equipped`: `{ "<yuva>": "<eşya id>" }`, yuvalar: skin, hair, hcolor, hat, glasses, clothes, ccolor, face, pet, bg. Boş yuva öğrenci id'sinden bedava varsayılan alır; `pet` yoksa `animal` (öğretmenin verdiği hayvan) gösterilir.
+  - `equipped`: `{ "<yuva>": "<eşya id>" }`, yuvalar: skin, hair, hcolor, hat, glasses, clothes, ccolor, face, pet, bg. Boş yuva başlangıç görünümünü alır. Atanmış kedi yalnız öğrenci onu seçtiyse, diğer öğretmen hediyeleri arkadaş seçilmediğinde de görünür.
 - `assignments(id uuid, class_id, grade int, title text, opens_at timestamptz, closes_at timestamptz, questions jsonb, created_at)`
   - `questions`: `[{ "id": "q1", "type": "mc" | "tf", "text": "...", "options": ["..",".."], "answer": 0, "explanation": "..." }]`
   - `tf` için options `["Doğru","Yanlış"]`.
 - `submissions(id uuid, assignment_id, student_id, answers jsonb, correct int, total int, stars_earned int, source text 'online'|'kagit', created_at, unique(assignment_id, student_id))`
-- `shop_items(id text pk, slot text, name text, price int)` — `src/avatar/catalog.ts`'den üretilir (0003-0005). Fiyatı 0 olanlar bedava alınır (dükkan önce alır, sonra takar).
-- `purchases(student_id, item_id, created_at, pk(student_id,item_id))`
+- `shop_items(id text pk, slot text, name text, price int, legacy_price int)` — `src/avatar/catalog.ts`'den üretilir (0003-0005). Fiyatı 0 olanlar bedava alınır (dükkan önce alır, sonra takar).
+- `purchases(student_id, item_id, price_paid int, created_at, pk(student_id,item_id))`
 - `student_sessions(token text pk, student_id, created_at, expires_at)` — 60 gün.
 - `login_attempts(student_id, at timestamptz)` — 10 dakikada 5 yanlış PIN'den sonra kilit.
 
-Yıldız bakiyesi = sum(submissions.stars_earned) + stars_bonus − sum(shop_items.price of purchases).
+Yıldız bakiyesi = sum(submissions.stars_earned) + stars_bonus − sum(purchases.price_paid). Fiyat değişince önceki alışların tutarı değişmez.
 
 ## Öğrenci RPC'leri (anon çağırır, SECURITY DEFINER, search_path sabit)
 Hepsi `jsonb` döner. Hata: `raise exception` ile kısa Türkçe mesaj kodu (`PIN_HATALI`, `KILITLI`, `OTURUM_YOK`, `YETERSIZ_YILDIZ`, `ZATEN_GONDERILDI`, `SET_KAPALI`).
@@ -46,7 +46,7 @@ Hepsi `jsonb` döner. Hata: `raise exception` ile kısa Türkçe mesaj kodu (`PI
    - `assignment`: öğrencinin sınıfı ve grade'i için now() between opens_at and closes_at olan en yeni set.
 4. `submit_assignment(p_token, p_assignment_id uuid, p_answers jsonb /* {"q1":0,...} */)` →
    `{ correct, total, stars_earned, items: [{id, given, answer, ok, explanation}] }`
-5. `buy_item(p_token, p_item_id text)` → `{ stars, owned }`
+5. `buy_item(p_token, p_item_id text, p_expected_price integer)` → `{ stars, owned }`. Yeni edinimde onaylanan fiyat güncel tutardan farklıysa `FIYAT_DEGISTI` döner. Eski iki parametreli çağrı geçişten önceki fiyatı esas alır. Tekrar satın alma ikinci kez yıldız düşürmez.
 6. `equip_item(p_token, p_slot text, p_item_id text|null)` → `{ equipped }` (sahip olmadığı eşyayı takamaz)
 7. `set_my_gender(p_token, p_gender 'kiz'|'erkek')` → `{ gender }` (hata: `CINSIYET_GECERSIZ`; eşyalara dokunmaz)
 

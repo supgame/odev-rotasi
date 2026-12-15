@@ -6,6 +6,7 @@ import M from '../../public/av/manifest.json' with { type: 'json' }
 import eyeRefs from '../../public/av/features/refs.json' with { type: 'json' }
 import type { Equipped, Slot } from '../data/types'
 import { GOAL_POSES, JERSEYS, jerseyCard, sideJersey } from './goal.ts'
+import { NEWLY_PRICED } from './repriced.ts'
 import type { Print } from './prints.ts'
 
 export const RABBIT_CRADLE: Equipped = {
@@ -21,7 +22,7 @@ export interface Species {
   src: string
 }
 
-const S = (id: string, name: string, price: number, emoji: string, src: string): Species => ({ id, name, price, emoji, src })
+const S = (id: string, name: string, price: number, emoji: string, src: string): Species => ({ id, name, price: NEWLY_PRICED[`pet_${id}`] ?? price, emoji, src })
 
 // Hayvanlar = "Arkadaşı" yuvası. Öğretmenin verdiği hayvan hep öğrencinindir. Fiyat 0 = bedava.
 export const SPECIES: Species[] = [
@@ -143,18 +144,18 @@ export const MANIFEST = M as unknown as {
   }
 }
 
-// Fiyat düzeltmeleri (manifest'in önerisinin üstüne). Temel saçlar ve başörtüsü bedava.
+// Fiyat düzeltmeleri (manifest'in önerisinin üstüne).
 const PRICE: Record<string, number> = {
-  hair_curly: 0, hair_afro: 0, hair_straight_long: 0, hair_bob: 0, hair_bun: 0, hair_braids: 0, hair_side_part: 0, hair_headscarf: 0,
+  ...NEWLY_PRICED,
   hair_spiky: 15,
-  hair_buzz: 0, hair_fringe: 0, hair_quiff: 10, hair_mohawk: 15, hair_messy: 10, hair_wavy_medium: 10,
+  hair_quiff: 10, hair_mohawk: 15, hair_messy: 10, hair_wavy_medium: 10,
   hair_pigtails: 10, hair_half_up: 10, hair_curly_long: 10,
 }
 const fromManifest = (slot: ItemSlot): CatalogItem[] =>
   (MANIFEST.slots[slot]?.items ?? []).map((r) => ({ id: r.id, slot, name: r.name, price: PRICE[r.id] ?? r.price, raw: r }))
 
 const I = (slot: ItemSlot, list: [string, string, number, Raw?][]): CatalogItem[] =>
-  list.map(([id, name, price, raw]) => ({ id: `${slot}_${id}`, slot, name, price, raw: { key: id, ...raw } }))
+  list.map(([id, name, price, raw]) => ({ id: `${slot}_${id}`, slot, name, price: NEWLY_PRICED[`${slot}_${id}`] ?? price, raw: { key: id, ...raw } }))
 
 function eyeArt(shape: keyof typeof eyeRefs) {
   const path = `features/eshape_${shape}`
@@ -178,7 +179,7 @@ function plainEyeArt(shape: 'round' | 'almond') {
   return { ...art, layer: path + '.webp', closed: path + '_closed.webp', empty: path + '_empty.webp' }
 }
 
-// Yüz çeşitleri: tek tabanın dönüşümleri (gelistirme/avatar_uretim/yuz_varyant.py). Hepsi bedava, ilk gün rastgele dağılır.
+// Yüz çeşitleri: tek tabanın dönüşümleri (gelistirme/avatar_uretim/yuz_varyant.py). Her bölümün başlangıç seçeneği ücretsizdir.
 export const FACE_ITEMS: CatalogItem[] = [
   ...I('fshape', [['oval', 'Oval', 0], ['round', 'Tombul', 0], ['long', 'Uzun', 0], ['square', 'Köşeli', 0], ['heart', 'Sivri çene', 0], ['wide', 'Geniş', 0]]),
   ...I('ears', [['small', 'Küçük', 0], ['medium', 'Orta', 0], ['big', 'Kepçe', 0]]),

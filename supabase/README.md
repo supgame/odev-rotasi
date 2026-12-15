@@ -15,7 +15,7 @@ Mevcut kurulumda `migrations/0027_bireysel_odevler.sql` dosyasını SQL Editor'd
 `tests/bireysel_odevler.sql` dosyası yalnız deneme veritabanında çalıştırılır. Test geçici verilerle atamayı, yetkileri, teslimi, süreyi ve temizliği doğrular, ardından işlemi geri alır.
 
 
-## 0030–0035 · Sınıf, ödevler ve görünüm
+## 0030–0037 · Sınıf, ödevler ve görünüm
 
 Mevcut 0029 kurulumu için sıralama şöyledir. Uygulama yeni veritabanı işlevlerinden sonra yayımlanır. Tek kurulum dosyası boş veritabanı içindir.
 
@@ -25,6 +25,8 @@ Mevcut 0029 kurulumu için sıralama şöyledir. Uygulama yeni veritabanı işle
 4. `0033_planli_konular.sql` planlı saat ve iki konu için öğrenci ekranını tek sorguda okur.
 5. `0034_ogrenci_oturum_kapat.sql` çıkış yapan cihazın oturumunu iptal eder.
 6. `0035_hesap_etkinligi.sql` öğretmen onayını kaldırır. Mesajı alıcı doğrudan görür. Hesap hareketlerini okumak için sınıfın sahibi olan öğretmen gerekir. Öğretmen ve öğrenci arayüzlerini bu geçişle birlikte güncelle. Eski arayüzün gönderim öncesi onay açıklaması artık geçerli olmaz.
+7. `0036_vlahovic.sql` VLAHOVIĆ 9 · Juventus 24/25 formasını 35 yıldızla kataloğa ekler ve mevcut forma takma kurallarını uygular. Satın alma ve takma testi için `bash scripts/pg-vitrin-test.sh` çalıştırılır.
+8. `0037_fiyatlar.sql` ilk uygulamada önceki alış fiyatlarını saklar ve 82 ürünün fiyatını değiştirir. Yalnız bir kez, 0036 sonrasında uygula. Artık tüm saç modelleri yıldızlı. Ücretsiz 18 seçenek ten tonları ve temel görünümlerden oluşur. Onaylanan fiyatı ileten arayüzü veritabanı güncellendikten sonra yayımla. Geçiş ve fiyat testleri için `bash scripts/pg-fiyatlar-test.sh` çalıştır.
 
 0035 için 0027 ile kurulan `pg_cron` gereklidir. 30 günlük süreyi sorgular uygular. Fiziksel temizlik işlerini `cron.job` içinde kontrol et. `odev-rotasi-expired-messages` her saat 17. dakikada, `odev-rotasi-expired-activity` 23. dakikada çalışır. Mesaj metninin süresi dolsa da daha yeni okuma hareketi kendi 30 gününü tamamlar.
 

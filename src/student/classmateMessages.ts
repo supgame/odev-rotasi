@@ -32,14 +32,17 @@ export const messageError = (e: unknown, fallback: string) => isRefused(e) ? ERR
 
 export const messageText = (m: ClassmateMessage) => m.text ?? (isQuickNote(m.note) ? QUICK_NOTES[m.note] : 'Kısa not')
 
-/** İlk açılışta son birkaç mesaj görünür; okunmamışların hepsi içeride kalır. */
-export function firstShown(messages: ClassmateMessage[], last = 4) {
-  const unread = messages.findIndex((m) => m.unread)
-  const start = Math.max(0, messages.length - last)
-  return messages[unread < 0 ? start : Math.min(start, unread)]?.id ?? null
-}
-
 export { uuid } from '../data/requestId'
 
-const clock = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const timeZone = 'Europe/Istanbul'
+const clock = new Intl.DateTimeFormat('tr-TR', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const day = new Intl.DateTimeFormat('tr-TR', { timeZone, day: 'numeric', month: 'long', year: 'numeric' })
 export const messageTime = (at: string) => clock.format(new Date(at))
+export const messageDay = (at: string) => day.format(new Date(at))
+
+export function messageDayLabel(at: string, now = Date.now()) {
+  const date = messageDay(at)
+  if (date === day.format(now)) return 'Bugün'
+  if (date === day.format(now - 86_400_000)) return 'Dün'
+  return date
+}

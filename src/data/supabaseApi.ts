@@ -1,7 +1,6 @@
 // Canlı mod: SOZLESME.md'deki RPC'ler ve öğretmen için RLS'li tablolar.
 import { createClient } from '@supabase/supabase-js'
 import { uuid } from './requestId.ts'
-import { isPausedPose } from '../avatar/goal.ts'
 import type { ActivityStudent } from './activity'
 import type { Api, Gender, RosterStudent, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
 
@@ -106,22 +105,19 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
       return home
     },
     submit: (token, assignmentId, answers) => srpc<SubmitResult>('submit_assignment', { p_token: token, p_assignment_id: assignmentId, p_answers: answers }),
-    async buy(token, itemId) {
-      if (isPausedPose(itemId)) throw new Error('YOK')
-      await srpc('buy_item', { p_token: token, p_item_id: itemId })
+    async buy(token, itemId, expectedPrice) {
+      await srpc('buy_item', { p_token: token, p_item_id: itemId, p_expected_price: expectedPrice })
     },
     async equip(token, slot, itemId) {
-      if (isPausedPose(itemId)) throw new Error('ESYA_TAKILAMAZ')
       await srpc('equip_item', { p_token: token, p_slot: slot, p_item_id: itemId })
     },
     async equipTogether(token, slot, itemId, clear, expected) {
-      if (isPausedPose(itemId)) throw new Error('ESYA_TAKILAMAZ')
       await srpc('equip_together', { p_token: token, p_slot: slot, p_item_id: itemId, p_clear: clear, p_expected: expected })
     },
     async setGender(token, gender) { await srpc('set_my_gender', { p_token: token, p_gender: gender }) },
     async shop() {
       const rows = must(await pub.from('shop_items').select('id,slot,name,price').order('price')) as ShopItem[]
-      return rows.filter(item => !isPausedPose(item.id))
+      return rows
     },
 
     async teacherLogin(email, password) {

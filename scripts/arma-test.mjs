@@ -1,11 +1,11 @@
-// node --test scripts/arma-test.mjs — gerçek kulüp armaları yerelde ve 8 kartta gömülü. Ağ gerekmez.
+// node --test scripts/arma-test.mjs — gerçek kulüp armaları yerelde ve 9 kartta gömülü. Ağ gerekmez.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
 const DIR = 'gelistirme/gol-sevinci/formalar/'
-const CARDS = { icardi: 'gs', yildiz: 'juve', yamal: 'barca', trossard: 'arsenal', messi: 'barca', ronaldo: 'rm', neymar: 'barca', mbappe: 'psg' }
+const CARDS = { icardi: 'gs', yildiz: 'juve', yamal: 'barca', trossard: 'arsenal', messi: 'barca', ronaldo: 'rm', neymar: 'barca', mbappe: 'psg', vlahovic: 'juve' }
 const paths = (svg) => [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1])
 // dış adres, gömülü bitmap, betik, yazı tipi bağımlılığı yok
 const DIS = /<(image|script|style|text)\b|href="(?!#)|url\((?!#)|@import/
@@ -21,7 +21,7 @@ test('Altı arma temiz vektör ve kendi başına yeter', () => {
   }
 })
 
-test('Sekiz kart kendi kulübünün armasını eksiksiz taşır', () => {
+test('Dokuz kart kendi kulübünün armasını eksiksiz taşır', () => {
   for (const [player, a] of Object.entries(CARDS)) {
     const card = read(`public/av/goal/card/${player}.svg`)
     for (const d of paths(read(`${DIR}arma/${a}.svg`))) assert.ok(card.includes(`d="${d}"`), `${player}: ${a}`)

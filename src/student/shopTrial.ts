@@ -2,7 +2,7 @@
 import type { Equipped, Slot } from '../data/types'
 import { availablePoses, companionOf, poseOf } from '../avatar/Avatar'
 import { heldKind } from '../avatar/held'
-import { goalKey, isPausedPose, jerseyKey } from '../avatar/goal'
+import { goalKey, jerseyKey } from '../avatar/goal'
 
 type Choice = [Slot, string]
 export interface Trial {
@@ -36,7 +36,6 @@ export function hiddenParts(animal: string, look: Equipped): Hidden[] {
 }
 
 export function canUsePetPose(animal: string, eq: Equipped, id: string, mirrorPetId?: string): boolean {
-  if (isPausedPose(id)) return false
   if (goalKey(id)) return true
   const pet = companionOf(animal, eq)
   if (!pet || (mirrorPetId && pet.id !== mirrorPetId)) return false

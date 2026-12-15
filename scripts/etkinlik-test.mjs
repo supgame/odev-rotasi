@@ -245,46 +245,84 @@ test('canlı sözleşme: öğrenci anonim, öğretmen oturumlu, şifresiz öğre
   ])
 })
 
-test('kaldırılan gol pozu gizlenir ve yeniden takılamaz; eski kazanım ve Yıldız forması korunur', async t => {
-  const paused = 'pose_goal_yildiz'
+test('Kenan ilk pozuyla rafta, önceki sahip pozu tekrar alırken yıldız ödemez', async t => {
+  const pose = 'pose_goal_yildiz'
   const jersey = 'clothes_jersey_yildiz'
   const { Ali } = await demo()
   const token = await api.login('DOGANLI', Ali, '1234')
   const saved = JSON.parse(data.get(key))
   const student = saved.students.find(s => s.id === Ali)
-  student.equipped = { pose: paused }
-  saved.purchases.push({ student_id: Ali, item_id: paused }, { student_id: Ali, item_id: jersey })
+  student.stars_bonus = 70
+  student.equipped = { pose }
+  saved.purchases.push({ student_id: Ali, item_id: pose }, { student_id: Ali, item_id: jersey })
   data.set(key, JSON.stringify(saved))
   const shop = await api.shop()
-  assert.equal(shop.some(item => item.id === paused), false)
-  assert.equal(shop.some(item => item.id === jersey), true)
-  await fails(api.buy(token, paused), 'YOK')
-  await fails(api.equip(token, 'pose', paused), 'ESYA_TAKILAMAZ')
-  await fails(api.equipTogether(token, 'pose', paused, ['clothes'], { pose: paused }), 'ESYA_TAKILAMAZ')
+  assert.equal(shop.find(item => item.id === pose).price, 15)
+  assert.equal(shop.find(item => item.id === jersey).price, 35)
+  await api.buy(token, pose, 15)
   await api.equip(token, 'pose', null)
   await api.equip(token, 'clothes', jersey)
+  await api.equip(token, 'pose', pose)
   const home = await api.home(token)
-  assert.deepEqual(home.me.equipped, { clothes: jersey })
-  assert.ok(home.owned.includes(paused))
+  assert.deepEqual(home.me.equipped, { clothes: jersey, pose })
+  assert.equal(home.owned.filter(id => id === pose).length, 1)
+  assert.equal(home.me.stars, 20)
 
   const calls = []
   t.mock.method(globalThis, 'fetch', async (input, init) => {
     const request = new Request(input, init)
     const path = new URL(request.url).pathname
-    calls.push(path)
-    if (path.endsWith('/shop_items')) return Response.json([
-      { id: paused, name: 'Poz', price: 15, slot: 'pose' }, { id: jersey, name: 'Forma', price: 35, slot: 'clothes' },
-    ])
+    if (path.endsWith('/shop_items')) return Response.json(shop.filter(i => [pose, jersey].includes(i.id)))
+    calls.push([path.split('/').at(-1), await request.json()])
     return Response.json(null)
   })
   const live = makeSupabaseApi('https://test.invalid', 'anon', 'TEST')
-  assert.deepEqual((await live.shop()).map(item => item.id), [jersey])
-  await fails(live.buy('T', paused), 'YOK')
-  await fails(live.equip('T', 'pose', paused), 'ESYA_TAKILAMAZ')
-  await fails(live.equipTogether('T', 'pose', paused, ['clothes'], {}), 'ESYA_TAKILAMAZ')
-  await live.equip('T', 'pose', null)
-  await live.equip('T', 'clothes', jersey)
-  assert.deepEqual(calls, ['/rest/v1/shop_items', '/rest/v1/rpc/equip_item', '/rest/v1/rpc/equip_item'])
+  assert.deepEqual((await live.shop()).map(item => item.id).sort(), [jersey, pose])
+  await live.buy('T', pose, 15)
+  await live.buy('T', 'pose_side', 0)
+  await live.equip('T', 'pose', pose)
+  await live.equipTogether('T', 'pose', pose, ['held'], { held: 'held_kite' })
+  assert.deepEqual(calls, [
+    ['buy_item', { p_token: 'T', p_item_id: pose, p_expected_price: 15 }],
+    ['buy_item', { p_token: 'T', p_item_id: 'pose_side', p_expected_price: 0 }],
+    ['equip_item', { p_token: 'T', p_item_id: pose, p_slot: 'pose' }],
+    ['equip_together', { p_token: 'T', p_item_id: pose, p_slot: 'pose', p_clear: ['held'], p_expected: { held: 'held_kite' } }],
+  ])
+})
+
+test('önceden ücretsiz alınan ve kayıtlı görünen ürünler bakiyeyi bozmaz, yeni seçim yalnız onaylanan fiyattan düşer', async () => {
+  const { Ali } = await demo()
+  const token = await api.login('DOGANLI', Ali, '1234')
+  const saved = JSON.parse(data.get(key))
+  const st = saved.students.find(s => s.id === Ali)
+  st.stars_bonus = 55
+  st.equipped = { hair: 'hair_bob', face: 'hair_fringe' }
+  saved.purchases.push({ student_id: Ali, item_id: 'clothes_hoodie' },
+    { student_id: Ali, item_id: 'pet_frog', price_paid: 3 })
+  data.set(key, JSON.stringify(saved))
+  const before = await api.home(token)
+  assert.equal(before.me.stars, 52)
+  assert.equal(before.owned.includes('hair_bob'), true)
+  assert.equal(before.owned.includes('hair_short'), false)
+  assert.equal(before.owned.includes('hair_fringe'), false)
+  await api.buy(token, 'clothes_hoodie', 10)
+  await fails(api.buy(token, 'hair_short', 0), 'FIYAT_DEGISTI')
+  await fails(api.buy(token, 'hair_short', 15), 'FIYAT_DEGISTI')
+  await fails(api.buy(token, 'hair_short', null), 'FIYAT_DEGISTI')
+  assert.equal((await api.home(token)).me.stars, 52)
+  await api.buy(token, 'hair_short', 5)
+  await api.equip(token, 'hair', 'hair_short')
+  await api.buy(token, 'hair_short', 5)
+  await api.buy(token, 'clothes_jersey_vlahovic', 35)
+  await api.equip(token, 'clothes', 'clothes_jersey_vlahovic')
+  await api.equip(token, 'hair', 'hair_bob')
+  await fails(api.buy(token, 'pose_goal_yildiz', 15), 'YETERSIZ_YILDIZ')
+  const after = await api.home(token)
+  assert.equal(after.me.stars, 12)
+  assert.equal(after.me.equipped.hair, 'hair_bob')
+  assert.equal(after.me.equipped.clothes, 'clothes_jersey_vlahovic')
+  assert.deepEqual(JSON.parse(data.get(key)).purchases.filter(p => p.student_id === Ali && p.item_id === 'hair_short')
+    .map(p => p.price_paid), [5])
 })
 
 test('kesintide hareket ve çıkış güvenle yinelenir, yetki reddi ve şifre denemesi yinelenmez', async t => {

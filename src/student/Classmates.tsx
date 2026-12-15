@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Avatar } from '../avatar/Avatar'
 import { api } from '../data/api'
 import { report, useVisit } from './activity'
@@ -7,7 +7,7 @@ import { ERR, type ClassmateMessage, type StudentHome } from '../data/types'
 import { Icon } from '../ui/Icon'
 import { InitialsBadge } from '../ui/InitialsBadge'
 import { byName } from './SinifIsim'
-import { firstShown, isExpired, isRefused, messageError, messageText, messageTime, pollWhileVisible, uuid } from './classmateMessages'
+import { isExpired, isRefused, messageDay, messageDayLabel, messageError, messageText, messageTime, pollWhileVisible, uuid } from './classmateMessages'
 import './Classmates.css'
 
 type Mate = StudentHome['classmates'][number]
@@ -68,7 +68,7 @@ function Mates({ mates, token, locked, onLogout }: { mates: Mate[]; token: strin
           return (
             <li key={m.id}>
               <button type="button" className="mate mate-open" disabled={locked} aria-haspopup="dialog"
-                aria-label={m.display_name + (count ? `, ${count} yeni mesaj` : '')} onClick={() => { report(token, ['profile', undefined, m.id]); setOpenId(m.id) }}>
+                aria-label={m.display_name + (count ? `, ${count} yeni mesaj` : '')} onClick={() => setOpenId(m.id)}>
                 <span className="mate-face" aria-hidden="true">
                   <Portrait mate={m} size={62} />
                   {count > 0 && <span className="mate-badge">{count > 9 ? '9+' : count}</span>}
@@ -79,7 +79,7 @@ function Mates({ mates, token, locked, onLogout }: { mates: Mate[]; token: strin
           )
         })}
       </ul>
-      {open && <MateDialog key={open.id} mate={open} token={token} drafts={drafts} attempts={attempts}
+      {open && !locked && <MateDialog key={open.id} mate={open} token={token} drafts={drafts} attempts={attempts}
         onRead={loadCounts} onExpired={expired} onClose={() => setOpenId(null)} />}
     </section>
   )
@@ -90,19 +90,30 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
   onRead: () => Promise<void>; onExpired: () => void; onClose: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const list = useRef<HTMLOListElement>(null)
+  const thread = useRef<HTMLDivElement>(null)
+  const composer = useRef<HTMLTextAreaElement>(null)
+  const profileButton = useRef<HTMLButtonElement>(null)
+  const backButton = useRef<HTMLButtonElement>(null)
+  const [profile, setProfile] = useState(false)
   const [messages, setMessages] = useState<ClassmateMessage[] | null>(null)
-  const [from, setFrom] = useState<string | null>(null) // bu mesajdan öncesi düğmeyle açılır
   const [loadError, setLoadError] = useState('')
+  const [unavailable, setUnavailable] = useState('')
   const [text, setText] = useState(() => drafts.get(mate.id) ?? '')
-  const [writing, setWriting] = useState(() => drafts.has(mate.id))
-  const [busy, setBusy] = useState(false) // düğmeler aria-disabled olur; odak klavyede kaybolmasın
+  const [notesOpen, setNotesOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [sendError, setSendError] = useState('')
+  const [newMessageId, setNewMessageId] = useState<string | null>(null)
   const alive = useRef(false)
-  const version = useRef(0)
+  const activeLoad = useRef<Promise<void> | null>(null)
+  const revision = useRef(0)
   const sending = useRef(false)
   const marking = useRef(new Set<string>())
+  const read = useRef(new Set<string>())
+  const pinned = useRef(true)
+  const previous = useRef<ClassmateMessage[] | null>(null)
+  const stickAfterSend = useRef(false)
+  const restoreProfileFocus = useRef(false)
   useVisit(token, messages ? ['conversation', undefined, mate.id] : null)
 
   useEffect(() => {
@@ -111,160 +122,336 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
     return () => { alive.current = false }
   }, [])
 
-  const load = useCallback(async () => {
-    const request = ++version.current
-    try {
-      const next = await api.messages(token, mate.id)
-      if (!alive.current || request !== version.current) return
-      setMessages(next)
-      setFrom((current) => {
-        const first = next.findIndex((m) => m.id === current)
-        const anchor = firstShown(next)
-        const start = next.findIndex((m) => m.id === anchor)
-        return first >= 0 && first <= start ? current : next[start]?.id ?? null
-      })
-      setLoadError('')
-      setSendError((last) => last === ERR.ARKADAS_HAZIR_DEGIL ? '' : last)
-    } catch (e) {
-      if (!alive.current || request !== version.current) return
-      if (isExpired(e)) onExpired()
-      else setLoadError(messageError(e, 'Mesajlar şu an yüklenemedi.'))
-    }
-  }, [token, mate.id, onExpired])
-  useEffect(() => pollWhileVisible(load, 12_000), [load])
-
-  const start = Math.max(0, messages?.findIndex((m) => m.id === from) ?? 0)
-  const shown = messages?.slice(start) ?? []
-
-  // Okundu: pencere açık, sekme önde ve mesaj ekranda görünüyorsa.
   useEffect(() => {
-    const waiting = [...list.current?.querySelectorAll<HTMLElement>('[data-unread]') ?? []]
+    const panel = dialog.current
+    const viewport = window.visualViewport
+    if (!panel || !viewport) return
+    const resize = () => {
+      panel.style.setProperty('--mate-view-height', `${viewport.height}px`)
+      panel.style.setProperty('--mate-view-top', `${viewport.offsetTop}px`)
+    }
+    resize()
+    viewport.addEventListener('resize', resize)
+    viewport.addEventListener('scroll', resize)
+    return () => {
+      viewport.removeEventListener('resize', resize)
+      viewport.removeEventListener('scroll', resize)
+    }
+  }, [])
+
+  const load = useCallback(() => {
+    if (activeLoad.current) return activeLoad.current
+    const request = revision.current
+    const pending = (async () => {
+      try {
+        const next = await api.messages(token, mate.id)
+        if (!alive.current || request !== revision.current) return
+        setMessages(next.map((m) => m.unread && read.current.has(m.id) ? { ...m, unread: false } : m))
+        setLoadError('')
+        setUnavailable('')
+      } catch (e) {
+        if (!alive.current || request !== revision.current) return
+        if (isExpired(e)) onExpired()
+        else if (isUnavailable(e)) {
+          setUnavailable(messageError(e, 'Sohbet şu an kullanılamıyor.'))
+          setLoadError('')
+        } else setLoadError(messageError(e, 'Mesajlar şu an yüklenemedi.'))
+      }
+    })().finally(() => { activeLoad.current = null })
+    activeLoad.current = pending
+    return pending
+  }, [token, mate.id, onExpired])
+
+  useEffect(() => pollWhileVisible(load, 3_000), [load])
+
+  useLayoutEffect(() => {
+    if (profile) backButton.current?.focus()
+    else if (restoreProfileFocus.current) {
+      restoreProfileFocus.current = false
+      profileButton.current?.focus()
+    }
+  }, [profile])
+
+  useLayoutEffect(() => {
+    const scroller = thread.current
+    if (!scroller || !messages || profile || unavailable) return
+    const old = previous.current
+    previous.current = messages
+    if (!old || stickAfterSend.current || pinned.current) {
+      scroller.scrollTop = scroller.scrollHeight
+      if (!old && !stickAfterSend.current) {
+        const firstUnread = scroller.querySelector<HTMLElement>('[data-unread-bubble]')
+        if (firstUnread && firstUnread.getBoundingClientRect().top < scroller.getBoundingClientRect().top) {
+          scrollToMessage(scroller, firstUnread)
+        }
+      }
+      pinned.current = isNearBottom(scroller)
+      stickAfterSend.current = false
+      if (pinned.current) setNewMessageId(null)
+      return
+    }
+    const incoming = messages.find((m) => !m.mine && m.unread && !old.some((entry) => entry.id === m.id))
+    if (incoming) setNewMessageId((current) => messages.some((m) => m.id === current && m.unread) ? current : incoming.id)
+    else setNewMessageId((current) => messages.some((m) => m.id === current && m.unread) ? current : null)
+  }, [messages, profile, unavailable])
+
+  useEffect(() => {
+    const scroller = thread.current
+    if (!scroller || profile || unavailable || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      if (pinned.current) scroller.scrollTop = scroller.scrollHeight
+    })
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [profile, unavailable])
+
+  // Uzun mesajlarda son satırın yanındaki zaman ekrana girince okundu sayılır.
+  useEffect(() => {
+    const scroller = thread.current
+    if (!scroller || profile || unavailable) return
+    const waiting = scroller.querySelectorAll<HTMLElement>('[data-unread]')
     if (!waiting.length) return
     const visible = new Set<string>()
+    const inFlight = marking.current
     async function mark() {
-      if (document.visibilityState !== 'visible') return
-      const ids = [...visible].filter((id) => !marking.current.has(id))
+      if (!alive.current || !dialog.current?.open || document.visibilityState !== 'visible') return
+      const ids = [...visible].filter((id) => !inFlight.has(id) && !read.current.has(id))
       if (!ids.length) return
-      ids.forEach((id) => marking.current.add(id))
+      ids.forEach((id) => inFlight.add(id))
       try {
         await api.readMessages(token, mate.id, ids)
+        ids.forEach((id) => read.current.add(id))
         if (alive.current) setMessages((current) => current?.map((m) => ids.includes(m.id) ? { ...m, unread: false } : m) ?? null)
         void onRead()
       } catch (e) {
-        if (isExpired(e) && alive.current) onExpired() // ağ hatasında sonraki yenilemede yeniden denenir
-      } finally { ids.forEach((id) => marking.current.delete(id)) }
+        if (isExpired(e) && alive.current) onExpired()
+      } finally {
+        ids.forEach((id) => inFlight.delete(id))
+      }
     }
     const observer = new IntersectionObserver((entries) => {
       for (const { target, isIntersecting, intersectionRatio } of entries) {
         const id = (target as HTMLElement).dataset.unread!
-        if (isIntersecting && intersectionRatio >= .6) visible.add(id); else visible.delete(id)
+        if (isIntersecting && intersectionRatio >= .6) visible.add(id)
+        else visible.delete(id)
       }
       void mark()
-    // Uzun bir mesajın tamamı ekrana sığmayabilir. Son satırın
-    // altındaki zaman bilgisi görünür olunca okundu kabul et.
-    }, { threshold: .6, root: dialog.current, rootMargin: '-60px 0px 0px' })
+    }, { threshold: .6, root: scroller })
     waiting.forEach((el) => observer.observe(el))
     document.addEventListener('visibilitychange', mark)
-    return () => { observer.disconnect(); document.removeEventListener('visibilitychange', mark) }
-  }, [messages, from, token, mate.id, onRead, onExpired])
+    return () => {
+      observer.disconnect()
+      visible.clear()
+      document.removeEventListener('visibilitychange', mark)
+    }
+  }, [messages, profile, unavailable, token, mate.id, onRead, onExpired])
 
   function write(value: string) {
-    setText(value); setNotice(''); setSendError('')
-    if (value) drafts.set(mate.id, value); else drafts.delete(mate.id)
+    setText(value)
+    setNotice('')
+    setSendError('')
+    if (value) drafts.set(mate.id, value)
+    else drafts.delete(mate.id)
   }
 
   async function send(content: { note: QuickNote } | { text: string }) {
-    if (sending.current) return
+    if (sending.current || unavailable) return
     sending.current = true
-    setBusy(true); setNotice(''); setSendError('')
-    // Ağ yanıtı kaybolursa profil kapatılsa da aynı gönderim bir kez kaydedilir.
+    setBusy(true)
+    setNotice('')
+    setSendError('')
+    // Ağ yanıtı kaybolursa pencere kapatılsa da aynı gönderim bir kez kaydedilir.
     const key = JSON.stringify([mate.id, content])
     const id = attempts.get(key) ?? uuid()
     attempts.set(key, id)
     try {
       const saved = await api.sendMessage(token, mate.id, { id, ...content })
       attempts.delete(key)
-      if ('text' in content && drafts.get(mate.id) === text) drafts.delete(mate.id)
+      if ('text' in content && drafts.get(mate.id) === text) {
+        drafts.delete(mate.id)
+        if (alive.current) setText('')
+      }
       if (!alive.current) return
-      if ('text' in content) setText('')
-      setMessages((current) => [...(current ?? []).filter((m) => m.id !== saved.id), saved])
-      setFrom((current) => current ?? saved.id)
-      setNotice(saved.status === 'sent' ? 'Mesajın arkadaşına ulaştı.' : 'Bu mesaj henüz iletilmedi.')
-      void load()
+      const refreshAfter = activeLoad.current
+      revision.current++
+      stickAfterSend.current = true
+      setNewMessageId(null)
+      setMessages((current) => {
+        const rest = (current ?? []).filter((m) => m.id !== saved.id)
+        const next = rest.findIndex((m) => m.at > saved.at || (m.at === saved.at && m.id > saved.id))
+        if (next < 0) return [...rest, saved]
+        return [...rest.slice(0, next), saved, ...rest.slice(next)]
+      })
+      if ('note' in content) setNotesOpen(false)
+      setNotice(saved.status === 'sent' ? 'Mesajın gönderildi.' : 'Bu mesaj henüz iletilmedi.')
+      if (document.visibilityState === 'visible') {
+        if (refreshAfter) void refreshAfter.then(() => { if (alive.current && document.visibilityState === 'visible') void load() })
+        else void load()
+      }
     } catch (e) {
       if (isRefused(e)) attempts.delete(key)
       if (!alive.current) return
       if (isExpired(e)) onExpired()
-      else setSendError(messageError(e, 'Mesaj gönderilemedi. İnternetini kontrol edip yeniden dene.'))
+      else if (isUnavailable(e)) {
+        revision.current++
+        setUnavailable(messageError(e, 'Sohbet şu an kullanılamıyor.'))
+        setLoadError('')
+      } else setSendError(messageError(e, 'Mesaj gönderilemedi. İnternetini kontrol edip yeniden dene.'))
     } finally {
       sending.current = false
       if (alive.current) setBusy(false)
     }
   }
-  function changeMode(next: boolean) {
-    setWriting(next)
-    setNotice(''); setSendError('')
-  }
 
   const ready = cleanMessage(text)
-  function submit(e: FormEvent) {
+  function submit(e: FormEvent | KeyboardEvent) {
     e.preventDefault()
-    if (!ready || busy) return
+    if (!ready || busy || unavailable) return
     if (invalidMessageText(ready)) { setSendError(ERR.MESAJ_GECERSIZ); return }
     if (new TextEncoder().encode(ready).byteLength > MESSAGE_MAX_BYTES) { setSendError(ERR.MESAJ_BUYUK); return }
+    composer.current?.focus({ preventScroll: true })
     void send({ text: ready })
   }
 
-  const unavailable = [loadError, sendError].find(value => value === ERR.ARKADAS_HAZIR_DEGIL || value === ERR.ARKADAS_YOK)
-  const reply = messages?.length ? !messages[messages.length - 1].mine : false
-  return (
-    <dialog ref={dialog} className="mate-dialog" aria-labelledby="mate-name" onClose={onClose}>
-      <header className="mate-head">
-        <h2 id="mate-name">{mate.display_name}</h2>
-        <button type="button" className="mate-close" onClick={() => dialog.current?.close()}><Icon name="x" size={18} />Kapat</button>
-      </header>
-      <div className="mate-body">
-        <div className="mate-stage"><div className="mate-portrait"><Portrait mate={mate} token={token} size={240} big /></div></div>
-        <div className="mate-talk">
-          <h3 id="mate-talk-title">Mesajlarınız</h3>
-          <p className="mate-info">Öğretmenin de bu konuşmayı görebilir.</p>
-          {unavailable || (!messages && !loadError) ? <p className="mate-quiet" role="status">{unavailable || 'Mesajlar yükleniyor…'}</p> : <>
-            {start > 0 && <button type="button" className="mate-older" onClick={() => setFrom(messages![0].id)}>Önceki mesajları göster</button>}
-            <ol ref={list} className="mate-list" aria-labelledby="mate-talk-title" aria-live="polite" aria-relevant="additions">
-              {shown.map((m) => (
-                <li key={m.id} className={m.mine ? 'mine' : ''}>
-                  <p>{messageText(m)}</p>
-                  <small data-unread={m.unread ? m.id : undefined}>{m.mine ? 'Sen' : mate.display_name}, <time dateTime={m.at}>{messageTime(m.at)}</time></small>
-                  {m.status !== 'sent' && <small className="mate-state">İletilmedi</small>}
-                </li>
-              ))}
-            </ol>
-            {messages?.length === 0 && !loadError && <p className="mate-quiet">Henüz mesaj yok. İlk mesajı sen gönder!</p>}
-            {loadError && <p className="mate-problem" role="alert">{loadError} <button type="button" onClick={() => { setLoadError(''); void load() }}>Yeniden dene</button></p>}
+  function onComposerKey(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return
+    if (!window.matchMedia?.('(hover: none) and (pointer: coarse)').matches) submit(e)
+  }
 
-            <div className="mate-options" role="group" aria-label={reply ? 'Cevap ver' : 'Mesaj gönder'}>
-              <button type="button" aria-pressed={!writing} onClick={() => changeMode(false)}>Hazır notlar</button>
-              <button type="button" aria-pressed={writing} onClick={() => changeMode(true)}>Kendin yaz</button>
-            </div>
-            <p className="mate-notice" role="status">{notice}</p>
-            {sendError && <p className="mate-problem" role="alert">{sendError}</p>}
-            {!writing ? <>
-            <p className="mate-tip">{reply ? 'Cevap vermek için bir nota dokun.' : 'Dokunduğun not hemen gider.'}</p>
+  function trackScroll() {
+    if (!thread.current) return
+    pinned.current = isNearBottom(thread.current)
+    if (pinned.current) setNewMessageId(null)
+  }
+
+  function jumpToNew() {
+    const scroller = thread.current
+    if (!scroller) return
+    scroller.scrollTop = scroller.scrollHeight
+    const bubble = [...scroller.querySelectorAll<HTMLElement>('[data-unread-bubble]')]
+      .find((element) => element.getAttribute('data-unread-bubble') === newMessageId)
+    if (bubble && bubble.getBoundingClientRect().top < scroller.getBoundingClientRect().top) scrollToMessage(scroller, bubble)
+    scroller.focus({ preventScroll: true })
+    trackScroll()
+    setNewMessageId(null)
+  }
+
+  function openProfile() {
+    restoreProfileFocus.current = true
+    report(token, ['profile', undefined, mate.id])
+    setProfile(true)
+  }
+
+  return (
+    <dialog ref={dialog} className="mate-dialog" aria-labelledby="mate-name" onClose={onClose}
+      onCancel={(e) => {
+        if (profile) { e.preventDefault(); setProfile(false) }
+        else if (notesOpen) { e.preventDefault(); setNotesOpen(false); composer.current?.focus() }
+      }}>
+      <header className="mate-head">
+        {profile ? <button ref={backButton} type="button" className="mate-icon mate-back" aria-label="Sohbete dön" onClick={() => setProfile(false)}>
+          <Icon name="back" size={18} />
+        </button> : <button ref={profileButton} type="button" className="mate-profile-link" aria-label={`${mate.display_name} profilini aç`} onClick={openProfile}>
+          <span className="mate-head-portrait" aria-hidden="true"><Portrait mate={mate} size={42} /></span>
+          <span className="mate-contact"><span className="mate-contact-name">{mate.display_name}</span><span className="mate-contact-link">Profili gör</span></span>
+        </button>}
+        <h2 id="mate-name" className={profile ? 'mate-profile-name' : 'mate-sr-only'}>{mate.display_name}</h2>
+        <button type="button" className="mate-icon mate-close" aria-label="Kapat" onClick={() => dialog.current?.close()}><Icon name="x" size={18} /></button>
+      </header>
+      <div className="mate-info" id="mate-info">
+        <Icon name="eye" size={15} />
+        <span>Öğretmenin bu sohbeti görebilir. <span className="mate-retention">Mesajlar 30 gün görünür.</span></span>
+      </div>
+      <div className="mate-profile-view" hidden={!profile}>
+        {profile && <div className="mate-profile-portrait"><Portrait mate={mate} size={240} big token={token} /></div>}
+      </div>
+      <div className="mate-chat" hidden={profile}>
+        <div className="mate-thread-wrap">
+          <div ref={thread} className="mate-thread" role="region" aria-label="Sohbet geçmişi" tabIndex={0} onScroll={trackScroll}>
+            {unavailable ? <p className="mate-thread-state" role="status">{unavailable}</p>
+              : messages?.length ? <MessageList messages={messages} name={mate.display_name} />
+              : !loadError && (messages ? <div className="mate-welcome">
+                <div className="mate-welcome-portrait" aria-hidden="true"><Portrait mate={mate} size={106} /></div>
+                <h3>İlk selam senden gelsin!</h3>
+                <p>{mate.display_name} ile sohbet etmek için bir mesaj yaz ya da hazır not gönder.</p>
+              </div> : <p className="mate-thread-state" role="status">Mesajlar yükleniyor…</p>)}
+            {loadError && !unavailable && <p className="mate-thread-state mate-problem" role="alert">{loadError}
+              <button type="button" onClick={() => void load()}>Yeniden dene</button>
+            </p>}
+          </div>
+          {newMessageId && !unavailable && <button type="button" className="mate-new" aria-label="Yeni mesajlara git" onClick={jumpToNew}>
+            Yeni mesaj <Icon name="next" size={14} />
+          </button>}
+        </div>
+        {!unavailable && (messages !== null || loadError) && <div className="mate-compose">
+          <p className="mate-sr-only" role="status">{busy ? 'Mesaj gönderiliyor…' : notice}</p>
+          {sendError && <p className="mate-problem mate-send-error" role="alert">{sendError}</p>}
+          <div className="mate-note-drawer" id="mate-note-drawer" hidden={!notesOpen} role="group" aria-labelledby="mate-notes-title">
+            <h3 id="mate-notes-title">Hazır notlar</h3>
             <div className="mate-notes">
               {NOTES.map(([note, label]) => (
-                <button type="button" key={note} aria-disabled={busy} onClick={() => void send({ note })}>{label}</button>
+                <button type="button" key={note} aria-disabled={busy} onClick={() => {
+                  if (sending.current) return
+                  composer.current?.focus({ preventScroll: true })
+                  void send({ note })
+                }}>{label}</button>
               ))}
             </div>
-            </> : <form className="mate-form" onSubmit={submit}>
-              <label htmlFor="mate-text">Mesajın</label>
-              <textarea id="mate-text" rows={4} value={text} readOnly={busy} aria-describedby="mate-hint" onChange={(e) => write(e.target.value)} />
-              <p id="mate-hint">Mesajın doğrudan arkadaşına gider.</p>
-              <button type="submit" className="btn purple" aria-disabled={busy} disabled={!ready}>{busy ? 'Gönderiliyor…' : 'Gönder'}</button>
-            </form>}
-            <p className="mate-quiet mate-keep">Mesajlar 30 gün boyunca görünür.</p>
-          </>}
-        </div>
+          </div>
+          <form className="mate-form" onSubmit={submit}>
+            <button type="button" className="mate-icon mate-note-toggle" aria-label="Hazır notlar" aria-expanded={notesOpen}
+              aria-controls="mate-note-drawer" onClick={() => setNotesOpen((open) => !open)}>
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+                <circle cx="12" cy="12" r="8.75" />
+                <path d="M8.25 14a4.25 4.25 0 0 0 7.5 0M9 9.5h.01m5.99 0h.01" />
+              </svg>
+            </button>
+            <textarea ref={composer} id="mate-text" aria-label="Mesaj yaz" aria-describedby="mate-info" placeholder="Mesaj yaz…"
+              rows={1} value={text} onKeyDown={onComposerKey} onChange={(e) => write(e.target.value)} />
+            <button type="submit" className="mate-send" aria-label="Gönder" aria-disabled={busy} disabled={!ready}>
+              <span>Gönder</span>
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m21 3-7.5 18-3.7-7-7-3.7L21 3ZM21 3 9.8 14" />
+              </svg>
+            </button>
+          </form>
+        </div>}
       </div>
     </dialog>
   )
+}
+
+function isUnavailable(e: unknown) {
+  return e instanceof Error && (e.message === 'ARKADAS_HAZIR_DEGIL' || e.message === 'ARKADAS_YOK')
+}
+
+function isNearBottom(scroller: HTMLElement) {
+  return scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 72
+}
+
+function scrollToMessage(scroller: HTMLElement, bubble: HTMLElement) {
+  scroller.scrollTop += bubble.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12
+}
+
+function MessageList({ messages, name }: { messages: ClassmateMessage[]; name: string }) {
+  return <ol className="mate-list" aria-label="Mesajlar" aria-live="polite" aria-relevant="additions">
+    {messages.map((m, index) => {
+      const startsDay = index === 0 || messageDay(messages[index - 1].at) !== messageDay(m.at)
+      return <li key={m.id} className={m.mine ? 'mine' : ''}>
+        {startsDay && <div className="mate-day">{messageDayLabel(m.at)}</div>}
+        <div className="mate-bubble" data-unread-bubble={m.unread ? m.id : undefined}>
+          <p>
+            <span className="mate-sr-only">{m.mine ? 'Sen' : name} </span>
+            <span className="mate-message-text">{messageText(m)}</span>{' '}
+            <small className="mate-message-meta" data-unread={m.unread ? m.id : undefined}>
+              <time dateTime={m.at}>{messageTime(m.at)}</time>
+              {m.mine && (m.status === 'sent'
+                ? <span className="mate-sent" role="img" aria-label="Gönderildi"><Icon name="check" size={13} /></span>
+                : <span className="mate-state">İletilmedi</span>)}
+            </small>
+          </p>
+        </div>
+      </li>
+    })}
+  </ol>
 }

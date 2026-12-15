@@ -2,7 +2,7 @@
 // Kurallar SOZLESME.md ile aynı (puanlama, yıldız, kilit), böylece canlıya geçince davranış değişmez.
 import { SHOP_ITEMS } from './shopItems'
 import { RABBIT_CRADLE } from '../avatar/catalog'
-import { isPausedPose } from '../avatar/goal'
+import { NEWLY_PRICED } from '../avatar/repriced'
 import { equipConflicts } from '../student/shopTrial'
 import { deleteDemoTaskMedia, expireDemoTaskMedia, readDemoTaskMedia, saveDemoTaskMedia } from './demoTaskMedia'
 import { addMessage, conversation, countUnread, liveMessages, markRead, type DemoMessage } from './demoMessages'
@@ -15,7 +15,7 @@ interface DB {
   students: (Omit<TStudent, 'stars'> & { stars_bonus: number; equipped: Equipped })[]
   assignments: TAssignment[]
   submissions: (TSubmission & { assignment_id: string })[]
-  purchases: { student_id: string; item_id: string }[]
+  purchases: { student_id: string; item_id: string; price_paid?: number }[]
   sessions: Record<string, string>
   fails: Record<string, number[]>
   teacher: boolean
@@ -76,6 +76,15 @@ function load(): DB {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const db: DB = JSON.parse(raw)
+      // Yalnız kayıtta gerçekten takılmış olanları koru. Görsel varsayılanlar satın alma sayılmaz.
+      for (const student of db.students) {
+        for (const [slot, item] of Object.entries(student.equipped ?? {})) {
+          if (item && NEWLY_PRICED[item] && CATALOG.get(item)?.slot === slot &&
+              !db.purchases.some(p => p.student_id === student.id && p.item_id === item)) {
+            db.purchases.push({ student_id: student.id, item_id: item, price_paid: 0 })
+          }
+        }
+      }
       const now = Date.now()
       const messages = liveMessages(db.messages, now)
       const events = recentEvents(db.events)
@@ -114,7 +123,7 @@ function stars(db: DB, sid: string) {
   const st = db.students.find((x) => x.id === sid)!
   const earned = db.submissions.filter((x) => x.student_id === sid).reduce((a, b) => a + b.stars_earned, 0)
   const spent = db.purchases.filter((p) => p.student_id === sid)
-    .reduce((a, p) => a + (CATALOG.get(p.item_id)?.price ?? 0), 0)
+    .reduce((a, p) => a + (p.price_paid ?? (NEWLY_PRICED[p.item_id] ? 0 : CATALOG.get(p.item_id)?.price ?? 0)), 0)
   return earned + st.stars_bonus - spent
 }
 
@@ -126,7 +135,7 @@ function bySession(db: DB, token: string) {
 }
 
 function canEquip(db: DB, studentId: string, slot: Slot, itemId: string) {
-  return !isPausedPose(itemId) && CATALOG.get(itemId)?.slot === slot &&
+  return CATALOG.get(itemId)?.slot === slot &&
     db.purchases.some((purchase) => purchase.student_id === studentId && purchase.item_id === itemId)
 }
 
@@ -445,14 +454,15 @@ export const mockApi: Api = {
     save(db)
     return wait(r)
   },
-  async buy(token, itemId) {
+  async buy(token, itemId, expectedPrice) {
     const db = load()
     const st = bySession(db, token)
     const item = CATALOG.get(itemId)
-    if (!item || isPausedPose(itemId)) throw new Error('YOK')
+    if (!item) throw new Error('YOK')
     if (db.purchases.some((p) => p.student_id === st.id && p.item_id === itemId)) return wait(undefined)
+    if (expectedPrice !== item.price) throw new Error('FIYAT_DEGISTI')
     if (stars(db, st.id) < item.price) throw new Error('YETERSIZ_YILDIZ')
-    db.purchases.push({ student_id: st.id, item_id: itemId })
+    db.purchases.push({ student_id: st.id, item_id: itemId, price_paid: item.price })
     recordActivity(db, st, 'buy', item.name)
     save(db)
     return wait(undefined)
@@ -517,7 +527,7 @@ export const mockApi: Api = {
     return wait(undefined)
   },
   async shop() {
-    return wait(SHOP_ITEMS.filter(item => !isPausedPose(item.id)))
+    return wait(SHOP_ITEMS)
   },
 
   async teacherLogin() {

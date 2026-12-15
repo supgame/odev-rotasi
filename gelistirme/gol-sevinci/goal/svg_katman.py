@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Forma SVG katmanlarını PNG'ye basar (sistem python3: gi/Rsvg/Pango gerekir).
 
-formalar/uret.py'deki 8 forma tanımını (F), desenleri, armaları, marka ve yazı
+formalar/uret.py'deki forma tanımlarını (F), desenleri, armaları, marka ve yazı
 fonksiyonlarını AYNEN kullanır; uret.py'nin çıktı üreten kısmı çalıştırılmaz.
 
 Kullanım:  /usr/bin/python3 svg_katman.py is.json
@@ -70,7 +70,7 @@ def baski(f, j, out):
     if j.get("no"):
         x, y, boy, maxw, a = j["no"]; k = boy / 210
         t = yazi(str(f["no"]), 0, 0, 210, f["yf"], maxw=maxw / k, stroke=f["yk"], sw=14,
-                 dis="#000" if f["id"] in ("yildiz",) else None, dsw=18)
+                 dis="#000" if f["arma"] == "juve" else None, dsw=18)
         o += grup(x, y, k, a, t)
     bas(o.replace("ID-", f["id"] + "-b-"), out)
 

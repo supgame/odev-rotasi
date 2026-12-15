@@ -92,6 +92,7 @@ YILDIZ_ONKOL = [
 # uzun kollu içlik: formanın kendi renginden (Juventus beyaz/açık gri); basic = mavi antrenman formasına açık gri
 INCLIK = dict(basic="#dfe2e6", icardi="#a9062f", yildiz="#e9e9e5", yamal="#1d4f9c", trossard="#f1f0eb",
               messi="#1d4f9c", ronaldo="#e6e5e1", neymar="#1d4f9c", mbappe="#e9e9e6")
+INCLIK["vlahovic"] = INCLIK["yildiz"]
 
 
 def el_okunur(L, el, k):
@@ -210,7 +211,7 @@ def donusumler(pozlar):
     return h
 
 
-def isle(poz, cfg, h):
+def isle(poz, cfg, h, ortak_katmanlar=True):
     ham = U.rgba(U.HAM / f"{poz}.png")
     k, (tx, ty) = h["k"], h["t"]
     kat = katmanla(ham, poz)
@@ -244,8 +245,9 @@ def isle(poz, cfg, h):
     # kumaş gölge haritası: tam boyda L, aynı dönüşüm
     Lk = katman(kat["kumas"], np.dstack([L] * 3))[..., 0]
     od = U.OUT / poz
-    U.kaydet(kol, od / "arms.webp")
-    U.kaydet(kumas, od / "basic.webp")
+    if ortak_katmanlar:
+        U.kaydet(kol, od / "arms.webp")
+        U.kaydet(kumas, od / "basic.webp")
     ARA.mkdir(parents=True, exist_ok=True)
     np.save(ARA / f"{poz}_L.npy", Lk)
     if poz == "yildiz":
@@ -258,7 +260,7 @@ def isle(poz, cfg, h):
 
 # ---------------------------------------------------------------- baskı
 
-def baskila(poz, cfg, kumas, Lk):
+def baskila(poz, cfg, kumas, Lk, oyuncular=U.OYUNCULAR):
     al = kumas[..., 3]
     kumas_m = al > .5
     kolluk = np.load(ARA / f"{poz}_kolluk.npy") if poz == "yildiz" else 0
@@ -268,14 +270,14 @@ def baskila(poz, cfg, kumas, Lk):
     ks = U.poly(cfg["kol_sol"]) if cfg.get("kol_sol") else np.zeros((512, 512), np.float32)
     kg = U.poly(cfg["kol_sag"]) if cfg.get("kol_sag") else np.zeros((512, 512), np.float32)
     yaka = yaka_maske(poz, cfg, kumas, Lk, m0)
-    is_ = [{"tur": "desen", "id": oy, "tr": cfg["tr"], "out": str(ARA / f"{poz}_{oy}.png")} for oy in U.OYUNCULAR]
-    is_ += [{"tur": "baski", "id": oy, "out": str(ARA / f"{poz}_{oy}_baski.png"), **cfg["baski"]} for oy in U.OYUNCULAR]
+    is_ = [{"tur": "desen", "id": oy, "tr": cfg["tr"], "out": str(ARA / f"{poz}_{oy}.png")} for oy in oyuncular]
+    is_ += [{"tur": "baski", "id": oy, "out": str(ARA / f"{poz}_{oy}_baski.png"), **cfg["baski"]} for oy in oyuncular]
     U.svg_isleri(is_, meta=True)
     meta = json.loads((U.CACHE / "meta.json").read_text())
     # kontur: kumaş içindeki çok koyu pikseller boyanmaz
     kontur = np.clip((.10 - Lk) / .06, 0, 1) * (Lk < m0 * .55)
     boya = (1 - kontur) * (1 - kolluk)
-    for oy in U.OYUNCULAR:
+    for oy in oyuncular:
         f = meta[oy]
         dg, dks, dkg = (U.rgba(ARA / f"{poz}_{oy}_{x}.png")[..., :3] for x in ("govde", "ks", "kg"))
         desen = dg * (1 - ks - kg)[..., None] + dks * ks[..., None] + dkg * kg[..., None]
@@ -341,7 +343,7 @@ def kafa_boyun_kirp():
 
 
 def poz_pafta(poz, ten="#f1c27d"):
-    """Uygulamadaki gibi: kafa+boyun, forma, en üstte boyanmış kol. 8 oyuncu + basic."""
+    """Uygulamadaki gibi: kafa+boyun, forma, en üstte boyanmış kol."""
     kb = kafa_boyun_kirp()
     kol = U.rgba(U.OUT / poz / "arms.webp")
     c = U.hexrgb(ten)
@@ -366,21 +368,26 @@ CFG = json.loads((Path(__file__).with_name("poz_ayar.json")).read_text(encoding=
     if Path(__file__).with_name("poz_ayar.json").exists() else {}
 
 
-def hepsi(pozlar=None):
+def hepsi(pozlar=None, oyuncular=U.OYUNCULAR):
     pozlar = pozlar or [p for p in U.POZLAR if (U.HAM / f"{p}.png").exists()]
+    ortak_katmanlar = oyuncular == U.OYUNCULAR
     raporlar = []
     hz = donusumler([p for p in U.POZLAR if (U.HAM / f"{p}.png").exists()])
     for poz in pozlar:
         cfg = CFG.get(poz, {})
-        rapor, kol, kumas, Lk = isle(poz, cfg, hz[poz])
-        izgara(poz)
+        rapor, kol, kumas, Lk = isle(poz, cfg, hz[poz], ortak_katmanlar)
+        if ortak_katmanlar:
+            izgara(poz)
         if cfg.get("baski"):
-            baskila(poz, cfg, kumas, Lk)
-            poz_pafta(poz)
+            baskila(poz, cfg, kumas, Lk, oyuncular)
+            if ortak_katmanlar:
+                poz_pafta(poz)
             rapor["baski"] = "tamam"
         else:
             rapor["baski"] = "poz_ayar.json yok"
         raporlar.append(rapor); print(json.dumps(rapor, ensure_ascii=False))
+    if not ortak_katmanlar:
+        return
     # yalnız bazı pozlar işlendiyse diğerlerinin rapor satırları korunur
     rp = U.KONTROL / "hiza_rapor.json"
     eski = json.loads(rp.read_text()) if rp.exists() else []

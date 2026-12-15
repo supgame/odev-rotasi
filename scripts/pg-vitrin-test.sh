@@ -17,13 +17,18 @@ create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
 SQL
 sed '/^-- Gerçek sınıf kaydı/,$d' supabase/KURULUM_TEK_SEFER.sql
 cat supabase/migrations/0028_vitrin.sql supabase/migrations/0029_birlikte_tak.sql supabase/migrations/0032_poz_kiyafet.sql
+cat supabase/migrations/0036_vlahovic.sql
+cat supabase/migrations/0036_vlahovic.sql # Tekrar çalıştırılabilir.
 cat <<'SQL'
 insert into auth.users values ('00000000-0000-0000-0000-000000000001');
+SQL
+cat supabase/tests/vlahovic.sql
+cat <<'SQL'
 insert into public.classes (name,code,teacher_id) select 'Deneme','TEST',id from auth.users;
 insert into students(class_id,display_name,animal,grade,stars_bonus,equipped) select id,'A','dog',3,2000,'{"pose":"pose_hug","clothes":"clothes_jersey_icardi"}'::jsonb from public.classes;
 insert into students(class_id,display_name,animal,grade,stars_bonus) select id,'B','cat',4,2000 from public.classes;
 insert into student_sessions(token,student_id) select display_name,id from students;
-insert into purchases(student_id,item_id) select s.id, i.id from students s cross join shop_items i where s.display_name='A' and i.id in ('held_kite','held_book','clothes_jersey_icardi','clothes_hoodie','pose_hug','pose_goal_icardi','pose_shoulder');
+insert into purchases(student_id,item_id) select s.id, i.id from students s cross join shop_items i where s.display_name='A' and i.id in ('held_kite','held_book','clothes_jersey_icardi','clothes_jersey_vlahovic','clothes_hoodie','pose_hug','pose_goal_icardi','pose_shoulder');
 do $$ begin
  assert has_function_privilege('anon','equip_together(text,text,text,text[],jsonb)','execute');
  assert not has_function_privilege('authenticated','equip_together(text,text,text,text[],jsonb)','execute');
@@ -64,13 +69,14 @@ const [bundle] = await build({
 })
 const js = bundle.output.find(o => o.type === 'chunk').code
 const A = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'))
-const on = ['clothes_jersey_icardi','clothes_hoodie','pose_hug','pose_shoulder','pose_goal_icardi','held_book']
+const on = ['clothes_jersey_icardi','clothes_jersey_vlahovic','clothes_hoodie','pose_hug','pose_shoulder','pose_goal_icardi','held_book']
 const set = new Set()
+const vlahovicConflicts = new Set()
 const quoted = x => "'" + x.replaceAll("'", "''") + "'"
 for (const species of A.SPECIES) {
   if (!A.ACTIVE_PETS.includes(species.id)) continue
   for (const [animal,pet] of [[species.id,undefined],[species.emoji,undefined],['cat','pet_'+species.id]])
-  for (const clothes of [undefined,'clothes_hoodie','clothes_jersey_icardi'])
+  for (const clothes of [undefined,'clothes_hoodie','clothes_jersey_icardi','clothes_jersey_vlahovic'])
   for (const pose of [undefined,'pose_hug','pose_shoulder','pose_side','pose_goal_icardi'])
   for (const held of [undefined,'held_kite'])
   for (const item of on) {
@@ -79,11 +85,16 @@ for (const species of A.SPECIES) {
     if (eq[slot] === item || (slot === 'pose' && !A.canUsePetPose(animal,eq,item))) continue
     const clear = A.equipConflicts(animal,eq,slot,item)
     if (!clear.length) continue
+    if (item === 'clothes_jersey_vlahovic' && clear.includes('held')) vlahovicConflicts.add('clothes')
+    if (item === 'held_book' && clothes === 'clothes_jersey_vlahovic' && clear.includes('clothes')) vlahovicConflicts.add('held')
     const saved = {...eq,[slot]:item}
     for (const s of clear) delete saved[s]
     const values = [animal,JSON.stringify(eq),slot,item,'{'+clear.join(',')+'}',JSON.stringify(saved)]
     set.add('(' + values.map(quoted).join(',') + ')')
   }
+}
+if (vlahovicConflicts.size !== 2) {
+  throw Error('Vlahović ve eldeki eşya iki yönde çakışmalı')
 }
 if (set.size < 1824) throw Error('Beklenenden az çakışma senaryosu')
 console.log("insert into cases values\n"+[...set].join(',\n')+";")
@@ -102,7 +113,7 @@ do $$ declare c record; n int:=0; begin
  raise notice 'mismatches %',n; assert n=0;
 end $$;
 select count(*) as matching_cases from cases;
--- Artık çakışmayan 4 poz ve 36 kıyafeti iki yönde birden kaydet. Yalnız hata çıkmaması yetmez.
+-- Gol pozlarını ve kıyafetleri iki yönde birden kaydet. Yalnız hata çıkmaması yetmez.
 insert into public.purchases(student_id,item_id)
  select s.id, i.id from public.students s cross join public.shop_items i
  where s.display_name='A' and (i.slot='clothes' or i.id like 'pose_goal_%')
@@ -126,7 +137,7 @@ do $$ declare c record; n int:=0; expected jsonb; begin
    n:=n+1;
  end loop;
  raise notice 'goal and outfit pairs %, both orders, obsolete clear rejected',n;
- assert n>=144;
+ assert n>=148;
 end $$;
 SQL
 } | podman exec -i "$ct" psql -h 127.0.0.1 -X -q -v ON_ERROR_STOP=1 -U postgres 2>&1
