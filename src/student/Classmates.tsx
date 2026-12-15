@@ -1,24 +1,34 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Avatar } from '../avatar/Avatar'
 import { report, useVisit } from './activity'
 import { cleanMessage, invalidMessageText, MESSAGE_MAX_BYTES, QUICK_NOTES, type QuickNote } from '../data/messages'
-import { ERR, type ClassmateMessage, type StudentHome } from '../data/types'
+import { isOutfit } from '../data/outfit'
+import { ERR, type ClassmateMessage, type Equipped, type StudentHome } from '../data/types'
 import { Icon } from '../ui/Icon'
 import { InitialsBadge } from '../ui/InitialsBadge'
 import { byName } from './SinifIsim'
 import { ChatState, isExpired, isRefused, messageDay, messageDayLabel, messageError, messageText, messageTime, messageWaitError, pollWhileVisible, uuid } from './classmateMessages'
 import { useStudentApi, useStudentPreview } from './previewContext'
+import { OutfitCard, OutfitPreviews } from './OutfitCard'
 import './Classmates.css'
 
 type Mate = StudentHome['classmates'][number]
 const NOTES = Object.entries(QUICK_NOTES) as [QuickNote, string][]
 
-export function Classmates({ home, token, locked, onLogout }: {
-  home: StudentHome; token: string; locked: boolean; onLogout: () => void
+export type ClassmateChat = {
+  drafts: Map<string, string>
+  attempts: Map<string, string>
+  openId: string | null
+  onOpen: (peerId: string | null) => void
+  onTryOutfit: (outfit: Equipped) => void
+}
+
+export function Classmates({ home, token, locked, onLogout, chat }: {
+  home: StudentHome; token: string; locked: boolean; onLogout: () => void; chat: ClassmateChat
 }) {
   if (!home.classmates.length) return null
   // Oturum değişince rozet, taslak ve açık pencere yeni öğrenciye geçmez.
-  return <Mates key={token} mates={home.classmates} token={token} locked={locked} onLogout={onLogout} />
+  return <Mates key={token} mates={home.classmates} token={token} locked={locked} onLogout={onLogout} chat={chat} />
 }
 
 function Portrait({ mate, size, big = false, token }: { mate: Mate; size: number; big?: boolean; token?: string }) {
@@ -28,14 +38,15 @@ function Portrait({ mate, size, big = false, token }: { mate: Mate; size: number
     : <InitialsBadge name={mate.display_name} size={size} />
 }
 
-function Mates({ mates, token, locked, onLogout }: { mates: Mate[]; token: string; locked: boolean; onLogout: () => void }) {
+function Mates({ mates, token, locked, onLogout, chat }: {
+  mates: Mate[]; token: string; locked: boolean; onLogout: () => void; chat: ClassmateChat
+}) {
   const api = useStudentApi(token)
   const preview = useStudentPreview(token)
   const [unread, setUnread] = useState<Record<string, number>>({})
-  const [openId, setOpenId] = useState<string | null>(null)
-  const [drafts] = useState(() => preview?.chatDrafts ?? new Map<string, string>()) // pencere kapanınca yarım kalan yazı kaybolmasın
-  const [attempts] = useState(() => new Map<string, string>())
-  const [chats] = useState(() => new Map<string, ChatState>())
+  const { openId, onOpen, drafts, attempts, onTryOutfit } = chat
+  // Dükkândan dönüşte açık sohbete ait bekleme süresi ilk sorguyla yenilenir.
+  const [chats] = useState(() => new Map<string, ChatState>(openId ? [[openId, new ChatState()]] : []))
   const alive = useRef(false)
   const version = useRef(0)
   const logout = useRef(onLogout)
@@ -58,10 +69,10 @@ function Mates({ mates, token, locked, onLogout }: { mates: Mate[]; token: strin
 
   const total = mates.reduce((sum,m) => sum + (unread[m.id] ?? 0), 0)
   const open = mates.find((m) => m.id === openId)
-  const chat = open && chats.get(open.id)
+  const conversation = open && chats.get(open.id)
   function openChat(id: string) {
     if (!chats.has(id)) chats.set(id, new ChatState())
-    setOpenId(id)
+    onOpen(id)
   }
   return (
     <section className="home-mates" aria-labelledby="home-mates-title">
@@ -87,15 +98,15 @@ function Mates({ mates, token, locked, onLogout }: { mates: Mate[]; token: strin
           )
         })}
       </ul>
-      {open && chat && !locked && <MateDialog key={open.id} mate={open} token={token} drafts={drafts} attempts={attempts} chat={chat}
-        onRead={loadCounts} onExpired={expired} onClose={() => setOpenId(null)} />}
+      {open && conversation && !locked && <MateDialog key={open.id} mate={open} token={token} drafts={drafts} attempts={attempts} chat={conversation} onTryOutfit={onTryOutfit}
+        onRead={loadCounts} onExpired={expired} onClose={() => onOpen(null)} />}
     </section>
   )
 }
 
-function MateDialog({ mate, token, drafts, attempts, chat, onRead, onExpired, onClose }: {
+function MateDialog({ mate, token, drafts, attempts, chat, onRead, onExpired, onTryOutfit, onClose }: {
   mate: Mate; token: string; drafts: Map<string, string>; attempts: Map<string, string>; chat: ChatState
-  onRead: () => Promise<void>; onExpired: () => void; onClose: () => void
+  onRead: () => Promise<void>; onExpired: () => void; onTryOutfit: (outfit: Equipped) => void; onClose: () => void
 }) {
   const api = useStudentApi(token)
   const preview = useStudentPreview(token)
@@ -124,6 +135,9 @@ function MateDialog({ mate, token, drafts, attempts, chat, onRead, onExpired, on
   const previous = useRef<ClassmateMessage[] | null>(null)
   const stickAfterSend = useRef(false)
   const restoreProfileFocus = useRef(false)
+  const tryOutfit = useCallback((outfit: Equipped) => {
+    if (!chat.pending) onTryOutfit(outfit)
+  }, [chat, onTryOutfit])
   useVisit(token, messages ? ['conversation', undefined, mate.id] : null)
 
   useEffect(() => {
@@ -424,7 +438,8 @@ function MateDialog({ mate, token, drafts, attempts, chat, onRead, onExpired, on
         <div className="mate-thread-wrap">
           <div ref={thread} className="mate-thread" role="region" aria-label="Sohbet geçmişi" tabIndex={0} onScroll={trackScroll}>
             {unavailable ? <p className="mate-thread-state" role="status">{unavailable}</p>
-              : messages?.length ? <MessageList messages={messages} name={mate.display_name} preview={!!preview} />
+              : messages?.length ? <MessageList messages={messages} name={mate.display_name} preview={!!preview}
+                busy={busy} onTryOutfit={tryOutfit} />
               : !loadError && (messages ? <div className="mate-welcome">
                 <div className="mate-welcome-portrait" aria-hidden="true"><Portrait mate={mate} size={106} /></div>
                 <h3>İlk selam senden gelsin!</h3>
@@ -490,16 +505,20 @@ function scrollToMessage(scroller: HTMLElement, bubble: HTMLElement) {
   scroller.scrollTop += bubble.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12
 }
 
-function MessageList({ messages, name, preview }: { messages: ClassmateMessage[]; name: string; preview: boolean }) {
-  return <ol className="mate-list" aria-label="Mesajlar" aria-live="polite" aria-relevant="additions">
+const MessageList = memo(function MessageList({ messages, name, preview, busy, onTryOutfit }: {
+  messages: ClassmateMessage[]; name: string; preview: boolean; busy: boolean; onTryOutfit: (outfit: Equipped) => void
+}) {
+  return <OutfitPreviews><ol className="mate-list" aria-label="Mesajlar" aria-live="polite" aria-relevant="additions">
     {messages.map((m, index) => {
       const startsDay = index === 0 || messageDay(messages[index - 1].at) !== messageDay(m.at)
+      const outfit = isOutfit(m.outfit) ? m.outfit : undefined
+      const sender = <span className="mate-sr-only">{m.mine ? 'Sen' : name} </span>
       return <li key={m.id} className={m.mine ? 'mine' : ''}>
         {startsDay && <div className="mate-day">{messageDayLabel(m.at)}</div>}
-        <div className="mate-bubble" data-unread-bubble={m.unread ? m.id : undefined}>
+        <div className={outfit ? 'mate-bubble mate-bubble-outfit' : 'mate-bubble'} data-unread-bubble={m.unread ? m.id : undefined}>
+          {outfit && <>{sender}<OutfitCard outfit={outfit} busy={busy} onTry={onTryOutfit} /></>}
           <p>
-            <span className="mate-sr-only">{m.mine ? 'Sen' : name} </span>
-            <span className="mate-message-text">{messageText(m)}</span>{' '}
+            {!outfit && <>{sender}<span className="mate-message-text">{messageText(m)}</span>{' '}</>}
             <small className="mate-message-meta" data-unread={m.unread ? m.id : undefined}>
               <time dateTime={m.at}>{messageTime(m.at)}</time>
               {m.mine && (preview ? <span className="mate-state">Deneme</span> : m.status === 'sent'
@@ -510,5 +529,5 @@ function MessageList({ messages, name, preview }: { messages: ClassmateMessage[]
         </div>
       </li>
     })}
-  </ol>
-}
+  </ol></OutfitPreviews>
+})

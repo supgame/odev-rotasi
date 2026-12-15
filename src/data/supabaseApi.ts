@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { uuid } from './requestId.ts'
 import type { ActivityStudent } from './activity'
-import type { Api, Gender, RosterStudent, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
+import type { Api, Gender, RosterStudent, SentMessage, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
 
 export function makeSupabaseApi(url: string, anonKey: string, classCode: string): Api {
   const sb = createClient(url, anonKey) // öğretmen (oturumlu)
@@ -54,9 +54,20 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     mode: 'canli',
     messageCounts: token => message('student_message_counts', { p_token: token }),
     messages: (token, peerId) => message('student_messages_with_wait', { p_token: token, p_peer_id: peerId }),
-    sendMessage: (token, peerId, { id, note, text }) => message('student_send_message', {
-      p_token: token, p_peer_id: peerId, p_client_id: id, p_note: note ?? null, p_text: text ?? null,
-    }),
+    async sendMessage(token, peerId, { id, note, text, outfit }) {
+      const target = { p_token: token, p_peer_id: peerId, p_client_id: id }
+      if (outfit !== undefined) {
+        if (note !== undefined || text !== undefined) throw new Error('MESAJ_GECERSIZ')
+        return message('student_send_outfit', { ...target, p_outfit: outfit })
+      }
+      // Eski metin RPC'si aynı kimlik ve birebir özetle çağrıldığında ilk kartı döndürebilir.
+      // Bir kartı düz metnin başarı yanıtı olarak kabul etme.
+      const sent = await message<SentMessage>('student_send_message', {
+        ...target, p_note: note ?? null, p_text: text ?? null,
+      })
+      if (sent?.outfit) throw new Error('MESAJ_GECERSIZ')
+      return sent
+    },
     readMessages: (token, peerId, ids) => message('student_read_messages', { p_token: token, p_peer_id: peerId, p_ids: ids }),
     async activity(token, kind, detail, peerId) {
       await deliver('student_activity', { p_event_id: uuid(), p_token: token, p_kind: kind, p_detail: detail ?? null, p_peer_id: peerId ?? null })

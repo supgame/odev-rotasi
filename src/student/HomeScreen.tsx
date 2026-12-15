@@ -5,7 +5,7 @@ import { report, useVisit } from './activity'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { IndividualTasks } from './IndividualTasks'
 import { loadDraft } from './Quiz'
-import { Classmates } from './Classmates'
+import { Classmates, type ClassmateChat } from './Classmates'
 import { topicsFor } from './topics'
 import { customReward } from './reward'
 import { openingReader, rememberOpening, RETRY, whenOpen, type Opening } from './assignmentOpening'
@@ -48,7 +48,7 @@ function useOpening(home: StudentHome, saved: Opening | null, locked: boolean, o
   return { shown, retry }
 }
 
-export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onPractice, onShop, onLogout, token, mediaDrafts, lastOpening = null }: {
+export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onPractice, onShop, onLogout, token, mediaDrafts, chat, lastOpening = null }: {
   home: StudentHome
   error: string
   onRetry: () => Promise<void>
@@ -59,6 +59,7 @@ export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onPrac
   onLogout: () => void
   token: string
   mediaDrafts: Map<string, string>
+  chat: ClassmateChat
   lastOpening?: Opening | null // oturumda son öğrenilen açılış saati; ekran yeniden kurulunca kaybolmasın
 }) {
   const { me } = home
@@ -88,7 +89,7 @@ export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onPrac
 
         <Corner token={token} home={home} />
 
-        <Classmates home={home} token={token} locked={locked} onLogout={onLogout} />
+        <Classmates home={home} token={token} locked={locked} onLogout={onLogout} chat={chat} />
       </div>
 
       {!preview && <>

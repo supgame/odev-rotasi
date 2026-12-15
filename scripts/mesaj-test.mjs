@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test, { after, before } from 'node:test'
-import { act, createElement as h } from 'react'
+import { act, createElement as h, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 
@@ -232,6 +232,14 @@ class Element extends Node {
   getAttribute(k) { return this.attributes[k] ?? null }
   hasAttribute(k) { return k in this.attributes }
   get dataset() { return { unread: this.attributes['data-unread'] } }
+  closest(selector) {
+    if (!selector.startsWith('.')) throw new Error('Sınama DOM’unda bilinmeyen seçici: ' + selector)
+    const className = selector.slice(1)
+    for (let el = this; el?.nodeType === 1; el = el.parentNode) {
+      if (el.getAttribute('class')?.split(/\s+/).includes(className)) return el
+    }
+    return null
+  }
   querySelectorAll(selector) {
     const attribute = selector.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/)
     if (attribute) {
@@ -262,6 +270,7 @@ async function screen(t) {
   const set = { window: win, document: doc, IS_REACT_ACT_ENVIRONMENT: true, IntersectionObserver: class {
     constructor(cb) { this.cb = cb; this.targets = [] }
     observe(el) { this.targets.push(el); observers.add(this) }
+    unobserve(el) { this.targets = this.targets.filter((target) => target !== el) }
     disconnect() { observers.delete(this) }
   } }
   const old = Object.fromEntries(Object.keys(set).map((k) => [k, globalThis[k]]))
@@ -324,7 +333,13 @@ const outgoing = ({ id, note = null, text = null }) => ({ ...incoming(id, false)
 const thread = (messages = [], wait_ms = 0) => ({ messages, wait_ms, wait_message_id: wait_ms ? messages.at(-1)?.id ?? 'hidden' : null })
 const sentResult = (message, wait_ms = 0) => ({ ...message, wait_ms, wait_message_id: wait_ms ? message.id : null })
 const noop = () => {}
-const mates = (props) => h(Classmates, { home, token: 'T', locked: false, onLogout: noop, ...props })
+function ClassmatesHarness({ onTryOutfit = noop, ...props }) {
+  const [drafts] = useState(() => new Map())
+  const [attempts] = useState(() => new Map())
+  const [openId, onOpen] = useState(null)
+  return h(Classmates, { ...props, chat: { drafts, attempts, openId, onOpen, onTryOutfit } })
+}
+const mates = (props) => h(ClassmatesHarness, { key: props?.token ?? 'T', home, token: 'T', locked: false, onLogout: noop, ...props })
 
 test('liste: alfabetik, seçilmemiş öğrenci baş harfle, özel bilgi yok', () => {
   const html = renderToStaticMarkup(mates({ home: { ...home, classmates: [...home.classmates, mate('e', 'Ela', { gender: 'kiz', grade: 4, stars: 77 })] } }))
@@ -353,6 +368,45 @@ test('ilk girişten önce profil büyür ama mesaj gönderilemez', async (t) => 
   await ui.click(/^Sohbete dön$/)
   assert.match(ui.text(), /Arkadaşın ilk girişini/)
   assert.equal(named('sendMessage').length, 0)
+})
+
+test('kombin kartı: katalog özeti okunur, deneme düğmesi aynı kombini aktarır', async (t) => {
+  const outfit = {
+    clothes: 'clothes_cosmos', ccolor: 'ccolor_blue', hat: 'hat_cap_red',
+    pet: 'pet_tiger', pose: 'pose_side', eyes: 'eyes_green',
+  }
+  const { named } = server(t, { messageCounts: () => ({}), messages: () => thread([
+    { ...incoming('gelen', false), note: null, text: 'Kombin: arşivdeki ürün sırası', outfit },
+    { ...outgoing({ id: 'giden', text: 'Kombin: bir başka görünüm' }), outfit: { held: 'held_football' } },
+  ]) })
+  const tried = []
+  const ui = await screen(t)
+  await ui.render(mates({ onTryOutfit: (value) => tried.push(value) }))
+  await ui.click(/^Ali$/)
+  const button = ui.find('button', /Üzerimde dene/)
+  assert.ok(button)
+  const summary = ui.all((node) => node.getAttribute('id') === button.getAttribute('aria-describedby'))[0]
+  assert.equal(summary?.textContent, 'Gezegen kapüşonlusu (Mavi) · Kırmızı beyzbol şapkası · Kaplan')
+  assert.match(ui.text(), /Futbol topu/)
+  assert.doesNotMatch(ui.text(), /Yanımda|arşivdeki ürün sırası/)
+  assert.equal(ui.all((node) => node.tagName === 'BUTTON' && /Üzerimde dene/.test(node.textContent)).length, 2)
+  await ui.write('Taslak')
+  await ui.click(/Üzerimde dene/)
+  assert.deepEqual(tried, [outfit])
+  assert.equal(ui.find('textarea').value, 'Taslak')
+  assert.equal(named('sendMessage').length, 0)
+})
+
+test('geçersiz kombin kartı: ürün özeti düz metin olarak kalır', async (t) => {
+  server(t, { messageCounts: () => ({}), messages: () => thread([
+    { ...incoming('eski', false), note: null, text: 'Kombin: <b>Eski şapka</b>', outfit: { hat: 'pet_tiger' } },
+  ]) })
+  const ui = await screen(t)
+  await ui.render(mates())
+  await ui.click(/^Ali$/)
+  assert.match(ui.text(), /Kombin: <b>Eski şapka<\/b>/)
+  assert.ok(ui.find('b') === undefined)
+  assert.ok(ui.find('button', /Üzerimde dene/) === undefined)
 })
 
 test('okundu yalnız mesaj görünürken ve sekme öndeyken gider, rozet düşer', async (t) => {

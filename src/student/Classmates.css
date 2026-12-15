@@ -128,8 +128,8 @@ html:has(.mate-dialog[open]) { overflow: hidden; }
   scrollbar-color: #adccc0 transparent;
 }
 .mate-thread:focus-visible { outline: 2px solid var(--chat-teal); outline-offset: -3px; }
-.mate-list { display: grid; gap: .6rem; margin: auto 0 0; padding: 0; list-style: none; }
-.mate-list li { display: grid; min-width: 0; }
+.mate-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; margin: auto 0 0; padding: 0; list-style: none; }
+.mate-list li { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .mate-day {
   justify-self: center;
   margin: .65rem 0 .8rem;
@@ -173,6 +173,52 @@ html:has(.mate-dialog[open]) { overflow: hidden; }
 .mine .mate-message-meta { color: #d4efe7; }
 .mate-sent, .mate-sent svg { display: block; }
 .mine .mate-state { color: #ffebac; }
+.mate-bubble-outfit { width: min(310px, 100%); padding: .4rem; }
+.mate-bubble-outfit > p { margin-top: .2rem; text-align: end; }
+.mate-outfit {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: .4rem .65rem;
+  padding: .4rem;
+  border: 1px solid #dce7df;
+  border-radius: 13px;
+  background: #f9fcf4;
+  color: #24423b;
+}
+.mate-outfit-stage {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: radial-gradient(ellipse at 42% 32%, #fffbed, #d7eae0);
+  pointer-events: none;
+}
+.mate-outfit-details strong {
+  display: block;
+  margin-bottom: .2rem;
+  font: 800 1.03rem/1.15 var(--display);
+}
+.mate-outfit-details p { font-size: .82rem; line-height: 1.35; }
+.mate-outfit-try {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 44px;
+  border: 1px solid #bfd8cb;
+  border-radius: 9px;
+  padding: .25rem .4rem;
+  background: #e7f3e9;
+  color: #17564c;
+  font: 800 .85rem/1.2 var(--display);
+}
+.mate-outfit-try:hover:not(:disabled) { background: #d4ebde; border-color: #17645a; }
+.mate-outfit-try:focus-visible { outline: 2px solid #17645a; outline-offset: 1px; }
+.mate-outfit-try:disabled { opacity: .65; }
 .mate-new {
   position: absolute;
   inset: auto 50% .65rem auto;

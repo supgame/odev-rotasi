@@ -113,7 +113,8 @@ export interface ClassmateMessage {
   id: string
   mine: boolean
   note: string | null // hazır not kodu
-  text: string | null // kendi yazdığı
+  text: string | null // kendi yazdığı metin veya kombinin okunabilir özeti
+  outfit?: Equipped // yalnızca kombin kartında, gönderildiği andaki ürün kimlikleri
   status: 'sent' | 'pending' | 'rejected'
   unread: boolean
   at: string
@@ -122,7 +123,11 @@ type MessageWait = { wait_ms: number; wait_message_id: string | null }
 export type MessageThread = { messages: ClassmateMessage[] } & MessageWait
 export type SentMessage = ClassmateMessage & MessageWait
 /** id: istemcinin ürettiği uuid. Yanıtı kaybolan gönderim aynı id ile yinelenir, ikinci mesaj oluşmaz. */
-export type MessageInput = { id: string } & ({ note: QuickNote; text?: undefined } | { text: string; note?: undefined })
+export type MessageInput = { id: string } & (
+  | { note: QuickNote; text?: never; outfit?: never }
+  | { text: string; note?: never; outfit?: never }
+  | { outfit: Equipped; note?: never; text?: never }
+)
 export interface Api {
   /** Arkadaş id → okunmamış mesaj sayısı. */
   messageCounts(token: string): Promise<Record<string, number>>
@@ -183,6 +188,7 @@ export const ERR: Record<string, string> = {
   SET_KAPALI: 'Bu ödevin süresi bitti.',
   ARKADAS_HAZIR_DEGIL: 'Arkadaşın ilk girişini yaptığında ona mesaj gönderebilirsin.',
   ARKADAS_YOK: 'Bu arkadaşın artık sınıf listesinde görünmüyor.',
+  KOMBIN_GECERSIZ: 'Bu kombindeki bir parça artık kullanılamıyor. Dükkânı yeniden açıp dene.',
   MESAJ_GECERSIZ: 'Bir mesaj yazıp yeniden dene. Görünmeyen özel karakterleri kaldır.',
   MESAJ_BUYUK: 'Bu mesaj gönderilemeyecek kadar büyük. Birkaç parça hâlinde gönder.',
   MESAJ_YOK: 'Mesaj bulunamadı veya süresi doldu.',

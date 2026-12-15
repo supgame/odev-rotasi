@@ -64,6 +64,10 @@ Supabase Auth (e-posta + şifre). RLS: öğretmen yalnız `classes.teacher_id = 
 
 ## Sınıf içi mesajlar
 
+- `student_send_outfit(p_token, p_peer_id, p_client_id, p_outfit)` dükkân aynasındaki görünümü bir sohbet kartı olarak iletir. `p_outfit` katalogdaki yuva adlarını o yuvanın ürün kimliğiyle eşleyen, boş olmayan bir JSON nesnesidir. Bilinmeyen veya yanlış yuvadaki ürün `KOMBIN_GECERSIZ` hatası verir.
+- Kartlar aynı sohbetin alıcı, süre, okundu, tekrar ve gönderim sınırlarını kullanır. Yalnız kartta `outfit` gelir. `text` alanı öğretmen ve eski istemciler için gönderim anındaki ürün adlarını içerir. Öğretmenin öğrenci denemesinde tüm kartlar o geçici kopyada kalır.
+- Göndermek ve denemek için ürün sahipliği aranmaz. Kart, arkadaşın sonradan yaptığı değişikliklerden etkilenmez. Deneme alıcının yüzünü ve tenini korur. Satın alma ve kalıcı takma ayrı işlemlerdir.
+
 - `student_message_counts(p_token)`, `student_messages(p_token, p_peer_id)` ve `student_read_messages(p_token, p_peer_id, p_ids)` yalnız oturum sahibinin kendi sınıfı içindeki konuşmaları işler. Konuşma en çok 50 kayıt döndürür. Okunmamışlar önce seçilir, mesajlar zaman sırasıyla gösterilir.
 - `student_send_message(p_token, p_peer_id, p_client_id, p_note, p_text)` hazır not veya serbest metin alır. İki tür de öğretmen müdahalesi olmadan hemen iletilir. Alıcının aynı sınıfta olması ve ilk girişini yapmış olması gerekir. Paragraflar korunur. İstek başına en çok 65.536 UTF-8 baytı kabul edilir. Büyük mesaj kesilmeden reddedilir.
 - 0040 ile dakika ve gün başına mesaj kotası ve aynı hazır notun tekrarına ilişkin sınır kalkar. Her sohbette ilk mesaj hemen gider. Aynı kişinin art arda iletilen mesajlarından sonra bekleme 2, 4, 6 saniye şeklinde artar ve 20 saniyede kalır. Yanıt gelince ya da son mesajdan itibaren 60 saniye geçince seri sıfırlanır. Başka bir sohbetin süresi etkilenmez.

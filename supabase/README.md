@@ -15,6 +15,10 @@ Mevcut kurulumda `migrations/0027_bireysel_odevler.sql` dosyasını SQL Editor'd
 `tests/bireysel_odevler.sql` dosyası yalnız deneme veritabanında çalıştırılır. Test geçici verilerle atamayı, yetkileri, teslimi, süreyi ve temizliği doğrular, ardından işlemi geri alır.
 
 
+## 0041 · Sohbette kombin kartları
+
+0040 kuruluysa yeni uygulamayı yayımlamadan önce `0041_kombin.sql` dosyasını bir kez uygula. Kartlar yazılı mesajlarla aynı konuşmada tutulur. Mevcut hesaplar, satın almalar ve takılı eşyalar değişmez. Yerel kontrol için `bash scripts/pg-kombin-test.sh` ve `node --test scripts/kombin-*-test.mjs` çalıştır.
+
 ## 0030–0040 · Sınıf, ödevler ve görünüm
 
 Mevcut 0029 kurulumu için sıralama şöyledir. Uygulama yeni veritabanı işlevlerinden sonra yayımlanır. Tek kurulum dosyası boş veritabanı içindir.

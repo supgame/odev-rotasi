@@ -1,8 +1,13 @@
 // Dükkân aynası, denemeleri kaydedilmiş görünümden yeniden kurar.
-import type { Equipped, Slot } from '../data/types'
-import { availablePoses, companionOf, poseOf } from '../avatar/Avatar'
+import { SLOT_NAMES } from '../data/shopItems'
+import type { Equipped, Gender, Slot } from '../data/types'
+import { availablePoses, companionOf, currentId, poseOf } from '../avatar/Avatar'
+import { petItemId } from '../avatar/catalog'
 import { heldKind } from '../avatar/held'
 import { goalKey, jerseyKey } from '../avatar/goal'
+
+const FACE_SLOTS = new Set<Slot>(['skin', 'fshape', 'face', 'mouth', 'nose', 'brow', 'eshape', 'eyes', 'ears', 'cheek'])
+const SLOTS = Object.keys(SLOT_NAMES) as Slot[]
 
 type Choice = [Slot, string]
 export interface Trial {
@@ -33,6 +38,41 @@ export function hiddenParts(animal: string, look: Equipped): Hidden[] {
   if (jersey && pet && (look.pose === 'pose_hug' || look.pose === 'pose_shoulder') &&
       availablePoses(pet.id).includes(look.pose)) out.push({ slot: 'pose', by: ['clothes'] })
   return out
+}
+
+/** Aynadaki geçerli ürünler ve temel giysi. Arka plan, yüz ve saç varsayılanları Avatar’dan gelir. */
+export function outfitSnapshot(animal: string, look: Equipped, seed: string, gender?: Gender | null): Equipped {
+  const snapshot: Equipped = {}
+  const pet = companionOf(animal, look)
+  const hidden = hiddenParts(animal, look)
+  for (const slot of SLOTS) {
+    if (slot === 'pet' || slot === 'pose' || hidden.some((part) => part.slot === slot)) continue
+    if (slot === 'ccolor' && jerseyKey(look.clothes)) continue
+    const id = currentId(look, slot, seed, gender)
+    if (id && (id === look[slot] || slot === 'clothes' || slot === 'ccolor')) snapshot[slot] = id
+  }
+  if (pet) snapshot.pet = petItemId(pet.id)
+  if (goalKey(look.pose)) snapshot.pose = look.pose
+  else if (pet) {
+    const pose = poseOf(look, pet.id)
+    snapshot.pose = pose === 'reach' ? 'pose_side' : `pose_${pose}`
+  }
+  return snapshot
+}
+
+/** Gelen kombin aynanın tamamını değiştirir. Ten ve yüz öğrencinin kendi kaydından gelir. */
+export function outfitTrialBase(
+  animal: string, eq: Equipped, outfit: Equipped, seed: string, gender?: Gender | null, removed: readonly Slot[] = [],
+): Equipped {
+  const look = outfitSnapshot(animal, outfit, seed, gender)
+  for (const slot of FACE_SLOTS) {
+    const id = eq[slot]
+    if (id) look[slot] = id
+    else delete look[slot]
+  }
+  for (const slot of removed) delete look[slot]
+  if (removed.includes('pet') && !goalKey(look.pose)) delete look.pose
+  return look
 }
 
 export function canUsePetPose(animal: string, eq: Equipped, id: string, mirrorPetId?: string): boolean {

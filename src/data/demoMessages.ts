@@ -1,6 +1,7 @@
 // Demo modunun mesaj kuralları: Canlı modla aynı gönderim kuralları ve görünürlük.
 import { cleanMessage, invalidMessageText, isQuickNote, MESSAGE_MAX_BYTES } from './messages'
-import type { ClassmateMessage, MessageInput, MessageThread, SentMessage } from './types'
+import { outfitMessage } from './outfit'
+import type { ClassmateMessage, Equipped, MessageInput, MessageThread, SentMessage } from './types'
 
 export interface DemoMessage {
   id: string
@@ -9,6 +10,7 @@ export interface DemoMessage {
   recipient_id: string
   note: string | null
   text: string | null
+  outfit?: Equipped
   status: 'pending' | 'approved' | 'rejected'
   created_at: number
   delivered_at: number | null
@@ -27,6 +29,7 @@ function view(m: DemoMessage, studentId: string): ClassmateMessage {
   const mine = m.sender_id === studentId
   return {
     id: m.id, mine, note: m.note, text: m.text,
+    ...(m.outfit && { outfit: { ...m.outfit } }),
     status: !mine || m.status === 'approved' ? 'sent' : m.status,
     unread: !mine && m.read_at === null,
     at: new Date(at(m)).toISOString(),
@@ -76,19 +79,23 @@ export function markRead(all: DemoMessage[], studentId: string, peerId: string, 
 
 export function addMessage(all: DemoMessage[], studentId: string, peerId: string, input: MessageInput, id: string, now = Date.now()): SentMessage {
   const note = input.note ?? null
-  const text = input.text === undefined ? null : cleanMessage(input.text)
+  if (input.outfit !== undefined && (input.text !== undefined || input.note !== undefined)) throw new Error('MESAJ_GECERSIZ')
+  const card = input.outfit === undefined ? undefined : outfitMessage(input.outfit)
+  const text = card?.text ?? (input.text === undefined ? null : cleanMessage(input.text))
   if (input.text !== undefined && new TextEncoder().encode(input.text).length > MESSAGE_MAX_BYTES) throw new Error('MESAJ_BUYUK')
   if (!input.id || (note === null) === (text === null) || (note !== null && !isQuickNote(note)) ||
     (text !== null && invalidMessageText(text))) throw new Error('MESAJ_GECERSIZ')
   const same = all.find((m) => m.sender_id === studentId && m.client_id === input.id)
   if (same) {
-    if (same.expires_at <= now || same.recipient_id !== peerId || same.note !== note || same.text !== text) throw new Error('MESAJ_GECERSIZ')
+    if (JSON.stringify(same.outfit) !== JSON.stringify(card?.outfit)) throw new Error('MESAJ_GECERSIZ')
+    if (same.expires_at <= now || same.recipient_id !== peerId || same.note !== note || (!card && same.text !== text)) throw new Error('MESAJ_GECERSIZ')
     return { ...view(same, studentId), ...messageWait(all, studentId, peerId, now) }
   }
   const { wait_ms: wait } = messageWait(all, studentId, peerId, now)
   if (wait > 0) throw new Error(`MESAJ_BEKLE:${wait}`)
   const message: DemoMessage = {
     id, client_id: input.id, sender_id: studentId, recipient_id: peerId, note, text,
+    ...(card && { outfit: card.outfit }),
     status: 'approved', created_at: now, delivered_at: now, read_at: null, expires_at: now + KEEP,
   }
   all.push(message)

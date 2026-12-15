@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, CLASS_CODE } from '../data/api'
 import { report, useVisit } from './activity'
-import { errText, type Gender, type RosterStudent, type StudentHome, type SubmitResult } from '../data/types'
+import { errText, type Equipped, type Gender, type RosterStudent, type StudentHome, type SubmitResult } from '../data/types'
 import { Avatar } from '../avatar/Avatar'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { Quiz } from './Quiz'
@@ -56,7 +56,21 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
   const [err, setErr] = useState('')
   const [startIndex, setStartIndex] = useState(0)
   const [mediaDrafts] = useState(() => preview?.taskDrafts ?? new Map<string, string>())
+  const [chatDrafts, setChatDrafts] = useState(() => preview?.chatDrafts ?? new Map<string, string>())
+  const [messageAttempts, setMessageAttempts] = useState(() => new Map<string, string>())
+  const [openChatId, setOpenChatId] = useState<string | null>(null)
+  const [shopOutfit, setShopOutfit] = useState<Equipped>()
   const [opening, setOpening] = useState<Opening | null>(null)
+
+  const openShop = () => {
+    setOpenChatId(null)
+    setShopOutfit(undefined)
+    setScreen('shop')
+  }
+  const tryOutfit = useCallback((outfit: Equipped) => {
+    setShopOutfit(outfit)
+    setScreen('shop')
+  }, [])
 
   const showHome = useCallback((saved: StudentHome) => {
     setHome(saved)
@@ -69,6 +83,10 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
     requests.reset(null)
     setResult(null); setFresh(false)
     mediaDrafts.clear()
+    setChatDrafts(new Map())
+    setMessageAttempts(new Map())
+    setOpenChatId(null)
+    setShopOutfit(undefined)
     setOpening(null)
     setTok(null); setHome(null); setChosen(null); setErr(''); setScreen('pick')
   }, [mediaDrafts, requests])
@@ -151,9 +169,13 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
       />
     )
   if (screen === 'result' && result && home.assignment)
-    return <ResultScreen token={token!} result={result} fresh={fresh} home={home} onHome={() => setScreen('home')} onShop={() => setScreen('shop')} />
+    return <ResultScreen token={token!} result={result} fresh={fresh} home={home} onHome={() => setScreen('home')} onShop={openShop} />
   if (screen === 'shop')
-    return <Shop home={home} token={token!} onBack={() => { refresh(); setScreen('home') }}
+    return <Shop home={home} token={token!} initialOutfit={shopOutfit} shareAttempts={messageAttempts} onBack={() => {
+      setShopOutfit(undefined)
+      refresh()
+      setScreen('home')
+    }}
       onChange={(saved) => {
         if (!requests.current(token)) return
         requests.reset(token)
@@ -166,11 +188,12 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
       error={err}
       onRetry={refresh}
       mediaDrafts={mediaDrafts}
+      chat={{ drafts: chatDrafts, attempts: messageAttempts, openId: openChatId, onOpen: setOpenChatId, onTryOutfit: tryOutfit }}
       lastOpening={opening}
       onStart={(start) => { setStartIndex(start); setScreen('quiz') }}
       onShowResult={() => { setResult(home.my_result); setFresh(false); setScreen('result') }}
       onPractice={onPractice}
-      onShop={() => setScreen('shop')}
+      onShop={openShop}
       onLogout={logout}
       token={token!}
     />

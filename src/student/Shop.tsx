@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { report, useVisit } from './activity'
+import { isOutfit } from '../data/outfit'
 import { SLOT_NAMES } from '../data/shopItems'
 import { errText, type Equipped, type ShopItem, type Slot, type StudentHome } from '../data/types'
 import { Avatar, ItemPreview, availablePoses, companionOf, currentId, poseOf } from '../avatar/Avatar'
@@ -8,7 +9,8 @@ import { SHOP_FILTERS, defaultFilter, inFilter, isRecommended, type ShopFilter }
 import { goalKey, jerseyKey } from '../avatar/goal'
 import { Icon, StarCount } from '../ui/Icon'
 import { Confetti } from './Confetti'
-import { NO_TRIAL, canUsePetPose, equipConflicts, hiddenParts, previewOf, rebaseTrial, trialsOf, tryOn, untry, type Trial } from './shopTrial'
+import { NO_TRIAL, canUsePetPose, equipConflicts, hiddenParts, outfitSnapshot, outfitTrialBase, previewOf, rebaseTrial, trialsOf, tryOn, untry, type Trial } from './shopTrial'
+import { OutfitShare } from './OutfitShare'
 import { useStudentApi } from './previewContext'
 import './shop.css'
 
@@ -44,6 +46,12 @@ function productGroups(items: ShopItem[]) {
   return [...groups.entries()]
 }
 
+interface MirrorState {
+  source?: Equipped
+  trial: Trial
+  removed?: Slot[]
+}
+
 interface Fix { item: ShopItem; clear: Slot[] }
 interface Change {
   validate: (saved: StudentHome) => string | undefined
@@ -55,9 +63,9 @@ interface Change {
   purchase?: boolean
 }
 
-export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
+export function Shop({ home, token, onBack, onChange, onSessionExpired, initialOutfit, shareAttempts }: {
   home: StudentHome; token: string; onBack: () => void; onChange: (saved: StudentHome) => void
-  onSessionExpired?: () => void
+  onSessionExpired?: () => void; initialOutfit?: Equipped; shareAttempts?: Map<string, string>
 }) {
   const api = useStudentApi(token)
   useVisit(token, ['shop_open'])
@@ -65,7 +73,14 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
   const [section, setSection] = useState(0)
   const [slot, setSlot] = useState<Slot>('hat')
   const [variants, setVariants] = useState<Record<string, string>>({})
-  const [choices, setTrial] = useState<Trial>(NO_TRIAL)
+  const [dismissedOutfit, setDismissedOutfit] = useState<Equipped>()
+  const sharedOutfit = initialOutfit !== dismissedOutfit && isOutfit(initialOutfit) ? initialOutfit : undefined
+  const [trialState, setTrialState] = useState<MirrorState>({ trial: NO_TRIAL })
+  const choices = trialState.source === sharedOutfit ? trialState.trial : NO_TRIAL
+  const removed = trialState.source === sharedOutfit ? trialState.removed : undefined
+  const setTrial = (trial: Trial) => setTrialState({ source: sharedOutfit, trial, removed })
+  const [share, setShare] = useState<Equipped>()
+  const [attempts] = useState(() => shareAttempts ?? new Map<string, string>())
   // Seçilmediyse profilin grubu; seçim kategoriler arasında korunur.
   const [picked, setPicked] = useState<ShopFilter | null>(null)
   const [msg, setMsg] = useState<{ text: string; ok: boolean; preview?: boolean } | null>(null)
@@ -79,6 +94,8 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
   const dialog = useRef<HTMLDialogElement>(null)
   const fixDialog = useRef<HTMLDialogElement>(null)
   const mirrorDialog = useRef<HTMLDialogElement>(null)
+  const mirrorButton = useRef<HTMLButtonElement>(null)
+  const shareButton = useRef<HTMLButtonElement>(null)
   useEffect(() => { if (purchase) dialog.current?.showModal() }, [purchase])
   useEffect(() => { if (fix) fixDialog.current?.showModal() }, [fix])
   useEffect(() => {
@@ -137,8 +154,9 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
 
   const { animal, id: seed, gender } = home.me
   const eq = home.me.equipped
-  const trial = rebaseTrial(animal, eq, choices)
-  const previewEq = previewOf(eq, trial)
+  const mirrorBase = sharedOutfit ? outfitTrialBase(animal, eq, sharedOutfit, seed, gender, removed) : eq
+  const trial = rebaseTrial(animal, mirrorBase, choices)
+  const previewEq = previewOf(mirrorBase, trial)
   const slotId = (look: Equipped, s: Slot) => {
     if (s === 'pet') { const pet = companionOf(animal, look); return pet ? petItemId(pet.id) : undefined }
     if (s === 'pose') {
@@ -165,13 +183,15 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
   const previewJersey = jerseyKey(previewEq.clothes)
   const nameOf = (id?: string) => (id && (items.find((item) => item.id === id)?.name ?? CATALOG.get(id)?.name)) || ''
   const partName = (look: Equipped, s: Slot) => nameOf(s === 'pet' ? slotId(look, s) : look[s]) || SLOT_NAMES[s]
+  const fromShare = (it: ShopItem) => it.id === sharedOutfit?.[it.slot]
   const filterable = slot !== 'pose' // Pozlar herkes için aynıdır, cinsiyet filtresi uygulanmaz.
   // Satın alınan, takılı ve aynada denenen parça her filtrede görünür (bedava olmak tek başına yetmez).
-  const kept = (it: ShopItem) => home.owned.includes(it.id) || wornId(it.slot) === it.id || trial.look[it.slot] === it.id
+  const kept = (it: ShopItem) => home.owned.includes(it.id) || wornId(it.slot) === it.id || trial.look[it.slot] === it.id ||
+    fromShare(it) || (!!sharedOutfit && slotId(previewEq, it.slot) === it.id)
   const available = items.filter((it) => {
     if (it.slot !== slot) return false
     if (slot === 'pose') return poses.includes(it.id) || !!goalKey(it.id)
-    if (slot === 'pet') return ownedPetIds.has(it.id)
+    if (slot === 'pet') return ownedPetIds.has(it.id) || fromShare(it)
     return true
   })
   const inShelf = (it: ShopItem, filter: ShopFilter) => !filterable || inFilter(it.id, filter) || kept(it)
@@ -199,9 +219,9 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
 
   function tryItem(it: ShopItem) {
     const onMirror = trial.look[it.slot] === it.id && !(it.slot in trial.cleared)
-    const visible = !(it.slot in trial.look) && slotId(eq, it.slot) === it.id && !hidden.some((h) => h.slot === it.slot)
-    if (onMirror || visible) { report(token, ['try_off', it.id]); setTrial(untry(animal, eq, trial, it.slot)); setMsg(null); return }
-    const next = tryOn(animal, eq, trial, it.slot, it.id)
+    const visible = !(it.slot in trial.look) && slotId(mirrorBase, it.slot) === it.id && !hidden.some((h) => h.slot === it.slot)
+    if (onMirror || visible) { report(token, ['try_off', it.id]); setTrial(untry(animal, mirrorBase, trial, it.slot)); setMsg(null); return }
+    const next = tryOn(animal, mirrorBase, trial, it.slot, it.id)
     if (!next.choices.some(([part, id]) => part === it.slot && id === it.id)) {
       setMsg({ text: `${it.name} bu görünümde gösterilemiyor.`, ok: false })
       return
@@ -209,7 +229,17 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
     report(token, ['try_on', it.id])
     setTrial(next)
     const off = (Object.keys(next.cleared) as Slot[]).filter((s) => next.cleared[s] === it.slot && !(s in trial.cleared))
-    setMsg({ text: `${it.name} aynada.${off.length ? ` Görünsün diye ${list(off.map((s) => partName(eq, s)))} geçici çıktı.` : ''}`, ok: true, preview: true })
+    setMsg({ text: `${it.name} aynada.${off.length ? ` Görünsün diye ${list(off.map((s) => partName(mirrorBase, s)))} geçici çıktı.` : ''}`, ok: true, preview: true })
+  }
+
+  function removeFromMirror(it: ShopItem) {
+    if (!sharedOutfit) return
+    report(token, ['try_off', it.id])
+    const removedSlots = [...new Set([...(removed ?? []), it.slot])]
+    const base = outfitTrialBase(animal, eq, sharedOutfit, seed, gender, removedSlots)
+    const slots: Slot[] = it.slot === 'pet' && !goalKey(previewEq.pose) ? ['pet', 'pose'] : [it.slot]
+    setTrialState({ source: sharedOutfit, trial: untry(animal, base, trial, ...slots), removed: removedSlots })
+    setMsg({ text: `${it.name} aynadan çıktı.`, ok: true })
   }
 
   function showHidden(s: Slot) {
@@ -235,7 +265,25 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
 
   function finishEquip(saved: StudentHome, slots: Slot[]) {
     const { animal, equipped } = saved.me
-    setTrial((t) => untry(animal, equipped, t, ...slots))
+    setTrialState((current) => current.source ? current : { trial: untry(animal, equipped, current.trial, ...slots) })
+  }
+
+  function resetLook() {
+    report(token, ['try_off'])
+    setDismissedOutfit(initialOutfit)
+    setTrialState({ trial: NO_TRIAL })
+    setMsg(null)
+    mirrorButton.current?.focus()
+  }
+
+  function openShare() {
+    if (mirrorDialog.current?.open) mirrorDialog.current.close()
+    setShare(outfitSnapshot(animal, previewEq, seed, gender))
+  }
+
+  function closeShare() {
+    setShare(undefined)
+    shareButton.current?.focus({ preventScroll: true })
   }
 
   function applyItem(it: ShopItem, clear: Slot[] = []) {
@@ -286,7 +334,8 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
   }
 
   function itemActions(it: ShopItem, showTry = true) {
-    const has = owned(it)
+    const sold = it.slot !== 'pet' || ownedPetIds.has(it.id)
+    const has = sold && owned(it)
     const worn = wornId(it.slot) === it.id
     const onMirror = trial.look[it.slot] === it.id && !(it.slot in trial.cleared)
     const canBuy = home.me.stars >= it.price
@@ -294,20 +343,27 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
     const jersey = !!jerseyKey(it.id), goal = !!goalKey(it.id)
     const removable = REMOVABLE.includes(it.slot) || jersey || goal
     const hiddenInMirror = hidden.some((h) => h.slot === it.slot)
+    const shownInShare = !!sharedOutfit && !hiddenInMirror && slotId(previewEq, it.slot) === it.id
+    const canRemoveFromMirror = shownInShare && removable
+    const shownFromShare = shownInShare && !onMirror
+    const canTry = !worn || it.slot in trial.look || hiddenInMirror || (!!sharedOutfit && !shownInShare)
     return <div className="item-foot">
-      {showTry && (!worn || it.slot in trial.look || hiddenInMirror) && <button type="button" className="try-item" aria-pressed={onMirror} disabled={busy}
-        aria-label={onMirror ? `${it.name} aynada, geri al` : `${it.name} ürününü aynada dene`} onClick={() => tryItem(it)}>
-        {onMirror ? <><Icon name="check" size={16} />Aynada</> : 'Dene'}
+      {showTry && shownFromShare && !canRemoveFromMirror && !worn && <span className="now">Aynada</span>}
+      {showTry && (canRemoveFromMirror || (canTry && !shownFromShare)) && <button type="button" className="try-item"
+        aria-pressed={canRemoveFromMirror ? undefined : onMirror} disabled={busy}
+        aria-label={canRemoveFromMirror ? `${it.name} ürününü aynadan çıkar` : onMirror ? `${it.name} aynada, geri al` : `${it.name} ürününü aynada dene`}
+        onClick={() => canRemoveFromMirror ? removeFromMirror(it) : tryItem(it)}>
+        {canRemoveFromMirror ? 'Aynadan çıkar' : onMirror ? <><Icon name="check" size={16} />Aynada</> : 'Dene'}
       </button>}
-      {worn ? removable ? <button className="btn small ghost" disabled={actionsDisabled} onClick={() => remove(it)}>
+      {worn ? removable && !sharedOutfit ? <button className="btn small ghost" disabled={actionsDisabled} onClick={() => remove(it)}>
         {jersey ? 'Formayı çıkar' : goal ? 'Sevinci bırak' : 'Çıkar'}</button> : !showTry ? <span className="now">Takılı</span> : null : has ?
-        <button className="btn small blue" disabled={actionsDisabled || !!cannotWear} onClick={() => equip(it)}>Tak</button> :
+        <button className="btn small blue" disabled={actionsDisabled || !!cannotWear} onClick={() => equip(it)}>Tak</button> : sold &&
         <button className="btn small gold" disabled={actionsDisabled || !canBuy} aria-label={`${it.name}, ${it.price} yıldızla satın al`} onClick={() => { report(token, ['buy_open', it.id]); setPurchase(it) }}>
           <Icon name="star" size={20} />{it.price} · Satın al
         </button>}
       {has && !worn && cannotWear && <span className="need">{cannotWear}</span>}
       {worn && !has && it.slot === 'hair' && <span className="need">Başlangıç saçı · Değiştirirsen geri almak {it.price} yıldız.</span>}
-      {!worn && !has && !canBuy && <span className="need">{it.price - home.me.stars} yıldız daha gerekiyor</span>}
+      {!worn && !has && sold && !canBuy && <span className="need">{it.price - home.me.stars} yıldız daha gerekiyor</span>}
     </div>
   }
 
@@ -363,11 +419,16 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
       <dialog ref={mirrorDialog} className="panel mirror-dialog" aria-label="Büyük ayna">
         <Avatar animal={animal} equipped={previewEq} seed={seed} gender={gender} size={260} pet interactive onPlay={(kind) => report(token, [kind])} />
         {hiddenNote}
-        <button className="btn ghost" onClick={() => mirrorDialog.current?.close()}>Kapat</button>
+        <div className="shop-mirror-actions">
+          <button className="btn blue" type="button" onClick={openShare}>Kombin gönder</button>
+          <button className="btn ghost" type="button" onClick={() => mirrorDialog.current?.close()}>Kapat</button>
+        </div>
       </dialog>
+      {share && <OutfitShare home={home} token={token} outfit={share} attempts={attempts}
+        onClose={closeShare} onSessionExpired={onSessionExpired} />}
       {party > 0 && <Confetti key={party} n={16} />}
       <div className="hud">
-        <button className="icon-btn" disabled={busy} onClick={onBack} aria-label="Ana sayfa"><Icon name="back" size={26} /></button>
+        <button className="icon-btn" disabled={busy} onClick={onBack} aria-label={initialOutfit ? 'Sohbete dön' : 'Ana sayfa'}><Icon name="back" size={26} /></button>
         <span className="hud-title pop">Dükkân</span>
         <span className="grow" />
         <StarCount n={home.me.stars} key={home.me.stars} bump={party > 0} />
@@ -375,27 +436,30 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
       <div className="shop-layout">
         <div className="shop-editor">
           <aside className="panel mirror" aria-label="Kombin aynası">
-            <button type="button" className="mirror-open" aria-label="Aynayı büyüt" onClick={() => { report(token, ['mirror']); mirrorDialog.current?.showModal() }}>
+            <button ref={mirrorButton} type="button" className="mirror-open" aria-label="Aynayı büyüt" onClick={() => { report(token, ['mirror']); mirrorDialog.current?.showModal() }}>
               <div className="stage"><Avatar animal={animal} equipped={previewEq} seed={seed} gender={gender} size={160} pet /></div>
               <span className="mirror-zoom"><Icon name="eye" size={16} /> Büyüt</span>
             </button>
-            <section className={'shop-trials' + (trials.length ? '' : ' empty')} aria-labelledby="trials-title">
-              <h2 id="trials-title">Denediklerin{trials.length > 0 && <span className="trial-count">{trials.length}</span>}</h2>
+            <section className={'shop-trials' + (trials.length || sharedOutfit ? '' : ' empty')} aria-labelledby="trials-title">
+              <h2 id="trials-title">{sharedOutfit ? 'Gelen kombin' : 'Denediklerin'}
+                {!sharedOutfit && trials.length > 0 && <span className="trial-count">{trials.length}</span>}
+              </h2>
               {trials.length === 0
-                ? <p className="trial-hint">Dene’ye bas, aynada gör.</p>
+                ? <p className="trial-hint">{sharedOutfit ? 'Aynanda dene ve değiştir.' : 'Dene’ye bas, aynada gör.'}</p>
                 : <ul>
                   {trials.map(([part, id]) => <li key={part}>
                     <button type="button" disabled={busy} title={`${SLOT_NAMES[part]}: geri al`}
                       aria-label={`${nameOf(id) || SLOT_NAMES[part]} denemesini geri al`}
-                      onClick={() => { report(token, ['try_off', id]); setTrial(untry(animal, eq, trial, part)); setMsg(null) }}>
+                      onClick={() => { report(token, ['try_off', id]); setTrial(untry(animal, mirrorBase, trial, part)); setMsg(null) }}>
                       <span>{nameOf(id) || SLOT_NAMES[part]}</span><Icon name="x" size={14} />
                     </button>
                   </li>)}
                 </ul>}
-              {cleared.length > 0 && <p className="trial-cleared">Geçici çıktı: {list(cleared.map((s) => partName(eq, s)))}</p>}
-              {trials.length > 0 && <button type="button" className="reset-look" disabled={busy}
-                onClick={() => { report(token, ['try_off']); setTrial(NO_TRIAL); setMsg(null) }}>Hepsini geri al</button>}
+              {cleared.length > 0 && <p className="trial-cleared">Geçici çıktı: {list(cleared.map((s) => partName(mirrorBase, s)))}</p>}
+              {(trials.length > 0 || sharedOutfit) && <button type="button" className="reset-look" disabled={busy}
+                onClick={resetLook}>{sharedOutfit ? 'Görünümüme dön' : 'Hepsini geri al'}</button>}
             </section>
+            <button ref={shareButton} className="btn small blue shop-share" type="button" disabled={busy} onClick={openShare}>Kombin gönder</button>
             {hiddenNote}
             <p role="status" className={'shop-status' + (unverified ? ' error' : !msg || msg.preview ? ' visually-hidden' : msg.ok ? '' : ' error')}>{unverified ? UNVERIFIED : msg?.text}</p>
             {unverified && <button type="button" className="btn small ghost" disabled={busy} onClick={() => { void act(unverified, true) }}>Yenile</button>}
@@ -457,11 +521,13 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
           </div>}
           <div className="shop-grid">
             {productGroups(part.items).map(([key, group]) => {
-              const it = group.find((item) => item.id === variants[key]) ?? group.find((item) => wornId(slot) === item.id) ?? group[0]
+              const mirrorVariant = sharedOutfit ? group.find((item) => slotId(previewEq, slot) === item.id) : undefined
+              const it = group.find((item) => item.id === variants[key]) ?? mirrorVariant ?? group.find(fromShare)
+                ?? group.find((item) => wornId(slot) === item.id) ?? group[0]
               const worn = wornId(slot) === it.id
               const tier = slot === 'held' ? (it.price >= 20 ? ' rare' : ' common') : ''
               // Kart, ürünü denendiği sahneyle gösterir: forma, sevinç ya da kucak onu saklamaz.
-              const scene = previewOf(eq, tryOn(animal, eq, trial, it.slot, it.id))
+              const scene = previewOf(mirrorBase, tryOn(animal, mirrorBase, trial, it.slot, it.id))
               return <article key={key} className={'item' + tier + (worn ? ' worn' : '')}>
                 <div className={'item-thumb slot-' + slot}>
                   <ItemPreview id={it.id} slot={it.slot} animal={animal} seed={seed} gender={gender} equipped={scene} />
