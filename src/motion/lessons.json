@@ -1,0 +1,307 @@
+{
+  "3m": [
+    {
+      "say": "Teneffüs zilini birlikte bekleyelim mi? Önce saatin iki kolunu tanıyalım.",
+      "clock": [
+        11,
+        0
+      ],
+      "note": "Zil ne zaman çalacak?"
+    },
+    {
+      "say": "Kısa kolun adı akrep. On biri gösteriyor. Saati ondan öğreniyoruz.",
+      "clock": [
+        11,
+        0
+      ],
+      "focus": "hour",
+      "note": "Akrep • saat"
+    },
+    {
+      "say": "Uzun kol, yani yelkovan, tam on ikide. Henüz bir dakika bile geçmedi. Saat tam on bir.",
+      "clock": [
+        11,
+        0
+      ],
+      "focus": "minute",
+      "digital": "11.00"
+    },
+    {
+      "say": "Şimdi yelkovan üçe geldi. Bir turun dört eş parçasından birini dolaştı. Buna çeyrek tur diyoruz.",
+      "clock": [
+        11,
+        15
+      ],
+      "focus": "minute",
+      "note": "Çeyrek tur • 15 dakika"
+    },
+    {
+      "say": "Akrep de on biri biraz geçti. On biri çeyrek geçiyor. İşte zil çaldı!",
+      "clock": [
+        11,
+        15
+      ],
+      "focus": "hour",
+      "digital": "11.15"
+    },
+    {
+      "say": "Teneffüs bittiğinde yelkovan altıya ulaştı. Tam bir turun yarısı, otuz dakika.",
+      "clock": [
+        11,
+        30
+      ],
+      "focus": "minute",
+      "note": "Yarım tur • 30 dakika"
+    },
+    {
+      "say": "Akrep on bir ile on ikinin tam ortasında. Henüz on ikiye ulaşmadı. Saat on bir buçuk.",
+      "clock": [
+        11,
+        30
+      ],
+      "focus": "hour",
+      "digital": "11.30"
+    },
+    {
+      "say": "Biraz daha bekleyelim. Yelkovan dokuzda. Kırk beş dakika geçmiş. Turun bitmesine bir çeyrek kaldı.",
+      "clock": [
+        11,
+        45
+      ],
+      "focus": "minute",
+      "note": "60 − 45 = 15 dakika"
+    },
+    {
+      "say": "Akrep hangi sayıya yaklaşıyor? On ikiye! Öyleyse on ikiye çeyrek var. Yazarken hâlâ on birle başlıyoruz.",
+      "clock": [
+        11,
+        45
+      ],
+      "focus": "hour",
+      "digital": "11.45"
+    },
+    {
+      "say": "Şimdi başka bir saat kuralım. Dörde çeyrek var. Önce yelkovanı dokuza getirelim.",
+      "clock": [
+        3,
+        45
+      ],
+      "focus": "minute",
+      "note": "Dörde çeyrek var."
+    },
+    {
+      "say": "Akrep dörde yaklaştı ama henüz üçü gösteren bölümde. Ekrana üç ve kırk beş yazıyoruz.",
+      "clock": [
+        3,
+        45
+      ],
+      "focus": "hour",
+      "digital": "03.45"
+    }
+  ],
+  "3t": [
+    {
+      "say": "Bugün sınıf gazetesine minicik bir haber yazalım. Önce şu iki cümleyi oku.",
+      "art": "garden",
+      "line": "Gün doğdu. iki kelebek uçtu."
+    },
+    {
+      "say": "Nokta, ilk cümlenin bittiğini söylüyor. Bak, ikinci cümle burada başlıyor.",
+      "art": "garden",
+      "phase": 1,
+      "line": "Gün doğdu*. i*ki kelebek uçtu."
+    },
+    {
+      "say": "İki sözcüğünün başına büyük, noktalı İ yazdık. Çünkü yeni bir cümleye başladık.",
+      "art": "garden",
+      "phase": 2,
+      "line": "Gün doğdu. *İ*ki kelebek uçtu."
+    },
+    {
+      "say": "Şimdi habere iki arkadaşımız da katılsın. Bu cümlede kimlerin adı geçiyor?",
+      "line": "Bahçeye deniz ile arda geldi."
+    },
+    {
+      "say": "Deniz ve Arda kişi adları. Cümlenin ortasında da büyük harfle başlarlar. Aradaki ile küçük kalır.",
+      "line": "Bahçeye *D*eniz ile *A*rda geldi."
+    },
+    {
+      "say": "Peki, burada deniz sözcüğü yine bir arkadaşımızın adı mı? Hayır, yüzdüğümüz deniz. Küçük harf kullanıyoruz.",
+      "line": "Bugün *deniz* çok sakindi."
+    },
+    {
+      "say": "Sıra gezi haberinde. Türkiye ülkenin, İzmir şehrin adı. İkisi de özel ad.",
+      "line": "*Türkiye* gezimiz *İzmir*’de başladı."
+    },
+    {
+      "say": "Şehir sözcüğü ise tek başına bir yerin özel adı değil. Cümlenin içinde küçük yazılır.",
+      "line": "İzmir güzel bir *şehir*."
+    },
+    {
+      "say": "Son olarak dergimizin kapağına bakalım. Adı, Renkli Kanatlar. Adın iki sözcüğü de büyük harfle başlıyor.",
+      "art": "cover",
+      "line": "*R*enkli *K*anatlar"
+    },
+    {
+      "say": "Kapaktaki ada dergisi sözcüğü dâhil mi? Hayır. Bu yüzden dergisi küçük harfle başlıyor. Haberimiz hazır!",
+      "art": "cover",
+      "phase": 1,
+      "line": "Renkli Kanatlar *dergisi* çıktı."
+    }
+  ],
+  "4m": [
+    {
+      "say": "İki kutumuz var. Her birinde on üç boya kalemi var. Hepsi kaç kalem eder?",
+      "line": "13 + 13",
+      "note": "2 kutu"
+    },
+    {
+      "say": "Aynı sayıyı iki kez toplamak yerine çarpalım. Üste on üçü yazdım.",
+      "top": 13,
+      "note": "13 × 2"
+    },
+    {
+      "say": "Bir onluk solda,",
+      "top": 13,
+      "focus": "tens",
+      "note": "1 onluk"
+    },
+    {
+      "say": "üç birlik sağda. İki de tek basamaklı. Birlikleri aynı sütuna yazalım.",
+      "top": 13,
+      "factor": 2,
+      "focus": "ones",
+      "note": "3 birlik"
+    },
+    {
+      "say": "Sağdan başla. İki kere üç, altı. Altı birliği çizginin altına yaz.",
+      "top": 13,
+      "factor": 2,
+      "focus": "ones",
+      "result": "6",
+      "note": "2 × 3 = 6"
+    },
+    {
+      "say": "Şimdi iki kere bir onluk, iki onluk eder. Altının soluna iki yazdım. Toplam yirmi altı kalem!",
+      "top": 13,
+      "factor": 2,
+      "focus": "tens",
+      "result": "26",
+      "note": "2 × 1 onluk = 2 onluk"
+    },
+    {
+      "say": "Bir de üç kutunun her birinde kırk yedi kalem olduğunu düşün. Birlikler bu kez tek haneye sığacak mı?",
+      "top": 47,
+      "factor": 3,
+      "focus": "ones"
+    },
+    {
+      "say": "Üç kere yedi, yirmi bir. Yirmi bir birliği, iki onluk ve bir birlik diye ayıralım.",
+      "top": 47,
+      "factor": 3,
+      "focus": "ones",
+      "note": "21 = 2 onluk + 1 birlik"
+    },
+    {
+      "say": "Birliği sağa yazıyoruz. İki onluğu da unutmamak için onlar sütununun üstüne küçük bir iki koyuyoruz. İşte bu, elde.",
+      "top": 47,
+      "factor": 3,
+      "carry": 2,
+      "focus": "carry",
+      "result": "1",
+      "note": "Elde 2 onluk"
+    },
+    {
+      "say": "Önce üç ile dört onluğu çarp. On iki onluk bulduk. Daha işimiz bitmedi.",
+      "top": 47,
+      "factor": 3,
+      "carry": 2,
+      "focus": "tens",
+      "result": "1",
+      "note": "3 × 4 = 12 onluk"
+    },
+    {
+      "say": "Şimdi eldeki iki onluğu ekle. On dört onluk oldu. Elde çarpılmaz, çarpmadan sonra eklenir.",
+      "top": 47,
+      "factor": 3,
+      "carry": 2,
+      "focus": "carry",
+      "result": "1",
+      "note": "12 + 2 = 14 onluk"
+    },
+    {
+      "say": "On dört onluk, bir yüzlük ve dört onluktur. Birin soluna on dördü yazınca yüz kırk bir kalem bulduk.",
+      "top": 47,
+      "factor": 3,
+      "focus": "result",
+      "result": "141",
+      "note": "140 + 1 = 141"
+    },
+    {
+      "say": "Kontrol edelim. Kırk yedi ile kırk yediyi toplarsak doksan dört. Bir kırk yedi daha, yüz kırk bir. Aynı sonuca ulaştık!",
+      "line": "47 + 47 = 94",
+      "note": "94 + 47 = 141"
+    }
+  ],
+  "4t": [
+    {
+      "say": "Bir öykünün içine saklanmış öğüdü bulalım mı? Duru okul bahçesine ağır bir saksı getirdi.",
+      "art": "pot",
+      "line": "Duru saksıyı taşımak istedi."
+    },
+    {
+      "say": "Tek başına kaldırmayı denedi. Saksı yerinden bile kıpırdamadı.",
+      "art": "pot",
+      "phase": 1,
+      "line": "*Tek başına* taşıyamadı."
+    },
+    {
+      "say": "Sonra arkadaşı geldi. İkisi birer yandan tutunca saksıyı kolayca taşıdılar.",
+      "art": "pot",
+      "phase": 2,
+      "line": "*Birlikte* taşıdılar."
+    },
+    {
+      "say": "Başta ne oldu, sonunda ne değişti? Saksı aynı saksı. İki arkadaş güçlerini birleştirdi.",
+      "art": "pot",
+      "phase": 2,
+      "line": "Tek başına zordu. *Birlikte kolaylaştı.*"
+    },
+    {
+      "say": "Atasözleri, insanların yaşadıklarından çıkardığı dersleri kısa ve kalıplaşmış sözlerle anlatır. Bu olaya hangi söz yakışır?",
+      "line": "Birlikte çalışmak işi kolaylaştırır."
+    },
+    {
+      "say": "Bir elin nesi var, iki elin sesi var. Burada asıl düşünce, yardımlaşmanın gücü.",
+      "art": "pot",
+      "phase": 2,
+      "line": "Bir elin nesi var, *iki elin sesi var*."
+    },
+    {
+      "say": "Şimdi başka bir olay. Oya, kuş evinin çatısı için bir tahta hazırladı.",
+      "art": "roof",
+      "line": "Oya bir kuş evi yapıyor."
+    },
+    {
+      "say": "Tahtayı kesmeden önce iki kez ölçtü. Çatı yerine tam oturdu.",
+      "art": "roof",
+      "phase": 1,
+      "line": "*Önce ölçtü.* Sonra kesti."
+    },
+    {
+      "say": "Bu kez işi kolaylaştıran, bir arkadaşın yardımı mıydı? Hayır. Oya ölçüyü kontrol ederek hata yapmayı önledi.",
+      "art": "roof",
+      "phase": 2,
+      "line": "Kontrol etti. *Çatı tam oturdu.*"
+    },
+    {
+      "say": "İki ölç, bir biç. Bu öğüt yalnız tahta keserken mi işe yarar?",
+      "line": "*İki ölç, bir biç.*"
+    },
+    {
+      "say": "Bir davetiyeyi bastırmadan önce tarihini kontrol ederken de işe yarar. Olay değişti, öğüt aynı kaldı.",
+      "line": "Önce *kontrol et*, sonra işe koyul.",
+      "note": "Davetiye • 18 Aralık"
+    }
+  ]
+}

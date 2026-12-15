@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { errText, type Equipped, type Gender, type StudentHome } from '../data/types'
 import { Avatar, peekMetrics, skinColor, type Look, type Mood } from '../avatar/Avatar'
 import { Icon } from '../ui/Icon'
@@ -6,7 +6,11 @@ import { report, useVisit } from './activity'
 import { Modal } from '../ui/Modal'
 import { topicsFor } from './topics'
 import { markOpened, topicKey } from './homework'
-import { useStudentPreview, type DraftStore } from './previewContext'
+import { PREVIEW_TOKEN, useStudentPreview, type DraftStore } from './previewContext'
+import { matchMotionWeek } from '../motion/IntegrationWeek'
+import { Stage } from '../motion/Stage'
+import type { StageProps } from '../motion/model'
+import '../motion/Integration.css'
 
 type A = NonNullable<StudentHome['assignment']>
 
@@ -39,13 +43,20 @@ export function clearDraft(studentId: string, assignmentId: string, store?: Draf
   try { (store ?? localStorage).removeItem(draftKey(studentId, assignmentId)) } catch { /* boş */ }
 }
 
-export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, seed, gender, startIndex }: {
-  token: string; assignment: A; onSubmit: (answers: Record<string, number>) => Promise<void>; onCancel: () => void
+function QuestionStage(props: StageProps) {
+  // Cevap değişince aynı sorunun anlatım durumunu sıfırlama.
+  const [intro] = useState(props.intro)
+  return <Stage {...props} intro={intro} />
+}
+
+export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, animal, equipped, seed, gender, startIndex }: {
+  assignment: A; onSubmit: (answers: Record<string, number>) => Promise<void>; onCancel: () => void
   animal: string; equipped: Equipped; seed: string; gender?: Gender | null; startIndex?: number
-}) {
+} & ({ token: string; trialDrafts?: never } | { token: null; trialDrafts: DraftStore })) {
   const qs = assignment.questions
   const preview = useStudentPreview(token)
-  const [draft] = useState(() => loadDraft(seed, assignment, preview?.drafts))
+  const drafts = trialDrafts ?? preview?.drafts
+  const [draft] = useState(() => loadDraft(seed, assignment, drafts))
   const [answers, setAnswers] = useState<Record<string, number>>(draft?.answers ?? {})
   const topics = topicsFor(assignment)
   const split = topics.length > 1
@@ -62,17 +73,21 @@ export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, 
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [ask, setAsk] = useState<'send' | null>(null)
-  useVisit(token, ['homework_open', assignment.id])
-  useVisit(token, ['question', String(i + 1)])
+  const motion = useMemo(() => matchMotionWeek(assignment), [assignment])
+  useVisit(token ?? PREVIEW_TOKEN, ['homework_open', assignment.id])
+  useVisit(token ?? PREVIEW_TOKEN, ['question', String(i + 1)])
   const q = qs[i]
+  const order = motion?.optionOrder[i]
+  const stageOptions = useMemo(() => order?.map(k => q.options[k]), [order, q.options])
+  useEffect(() => { if (motion) window.scrollTo(0, 0) }, [i, motion])
   const t = topicAt(i)
   const from = split ? topics[t].start : 0
   // Başla, Diğer konu ve Geri aynı yoldan geçer. Görülmeyen konuyu okundu sayma.
   useEffect(() => {
     const key = topicKey(assignment.id, from)
     if (preview) preview.opened.add(key)
-    else markOpened(seed, key)
-  }, [preview, seed, assignment.id, from])
+    else if (token !== null) markOpened(seed, key)
+  }, [preview, seed, assignment.id, from, token])
   const to = split ? endOf(t) : qs.length
   const last = i === to - 1
   const blanks = qs.filter((x) => answers[x.id] === undefined).length
@@ -81,27 +96,46 @@ export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, 
   const [nod, setNod] = useState(0)
   const lastAct = useRef(Date.now())
   const sending = useRef(false)
+  const hasSavedDraft = useRef(draft !== null)
 
   useEffect(() => {
-    if (Object.keys(answers).length) saveDraft(seed, assignment.id, { answers, i }, preview?.drafts)
-  }, [answers, i, seed, assignment.id, preview])
+    if (Object.keys(answers).length) {
+      saveDraft(seed, assignment.id, { answers, i }, drafts)
+      hasSavedDraft.current = true
+    } else if (hasSavedDraft.current) {
+      clearDraft(seed, assignment.id, drafts)
+      hasSavedDraft.current = false
+    }
+  }, [answers, i, seed, assignment.id, drafts])
 
   // Yeni soruda: soruya bak.
-  useEffect(() => { setLook({ x: 0, y: 0.9 }); setMood('idle'); lastAct.current = Date.now() }, [i])
+  useEffect(() => {
+    if (motion) return
+    setLook({ x: 0, y: 0.9 }); setMood('idle'); lastAct.current = Date.now()
+  }, [i, motion])
   // Boşta kalınca ara sıra etrafa / çocuğa bakar.
   useEffect(() => {
+    if (motion) return
     const t = setInterval(() => {
       if (Date.now() - lastAct.current < 3500) return
       const r = Math.random()
       setLook(r < 0.35 ? { x: 0, y: -0.5 } : r < 0.6 ? { x: -0.7, y: 0.6 } : r < 0.8 ? { x: 0.7, y: 0.6 } : { x: 0, y: 0.9 })
     }, 2200)
     return () => clearInterval(t)
-  }, [])
+  }, [motion])
 
-  function pick(k: number) {
-    report(token, ['answer', `${i + 1} ${'ABCD'[k]}`])
-    setAnswers({ ...answers, [q.id]: k })
+  function pick(k: number | undefined) {
+    if (sending.current || ask) return
+    setAnswers(current => {
+      if (k !== undefined) return { ...current, [q.id]: k }
+      const next = { ...current }
+      delete next[q.id]
+      return next
+    })
     setErr('')
+    if (k === undefined) return
+    if (token !== null) report(token, ['answer', `${i + 1} ${'ABCD'[k]}`])
+    if (motion) return
     lastAct.current = Date.now()
     const n = q.options.length
     setLook(q.type === 'tf' ? { x: k === 0 ? -0.9 : 0.9, y: 0.9 } : { x: 0.25, y: 0.5 + (k / Math.max(1, n - 1)) * 0.5 })
@@ -135,7 +169,7 @@ export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, 
     if (sending.current) return
     sending.current = true
     setAsk(null); setBusy(true); setErr(''); setMood('happy')
-    try { await onSubmit(answers); clearDraft(seed, assignment.id, preview?.drafts) } catch (e) { setErr(errText(e)); setBusy(false); sending.current = false }
+    try { await onSubmit(answers); clearDraft(seed, assignment.id, drafts) } catch (e) { setErr(errText(e)); setBusy(false); sending.current = false }
   }
 
   return (
@@ -150,7 +184,14 @@ export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, 
       </div>
       <p className="q-count display pop">{split ? `${topics[t].title} · ` : ''}Soru {i - from + 1} / {to - from}</p>
 
-      <div className="peek-wrap" style={{ marginTop: pk.room + 26 }}>
+      {motion && order && stageOptions ? (
+        <fieldset className="motion-quiz-stage" disabled={busy || ask !== null} aria-label="Sesli soru sahnesi">
+          <QuestionStage key={q.id} grade={motion.grade} index={i} options={stageOptions}
+            answer={answered ? order.indexOf(answers[q.id]) : undefined}
+            onPick={k => pick(k === undefined ? undefined : order[k])}
+            intro={!answered && (i === 0 || i === 5)} />
+        </fieldset>
+      ) : <div className="peek-wrap" style={{ marginTop: pk.room + 26 }}>
         <div className={'peeker' + (busy ? ' hop' : '')} key={'p' + i} style={{ top: -pk.offset }}>
           <div className={'peek-nod' + (nod ? ' n' + (nod % 2) : '')}>
             <Avatar animal={animal} equipped={{ ...equipped, bg: undefined }} size={PEEK} seed={seed} gender={gender} frame={false} look={look} mood={busy ? 'happy' : mood} />
@@ -172,7 +213,7 @@ export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, 
             ))}
           </div>
         </section>
-      </div>
+      </div>}
 
       {err && <p className="q-inline-error" role="status">{err}</p>}
       <div className="q-nav">
@@ -186,7 +227,7 @@ export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, 
 
       {ask === 'send' && (
         <Modal ribbon="Son adım" title="Gönderelim mi?" onClose={() => setAsk(null)}>
-          <p className="muted">{preview ? 'Cevapların yalnızca bu denemede görünür.' : 'Gönderince cevaplarını değiştiremezsin.'}</p>
+          <p className="muted">{preview || trialDrafts ? 'Cevapların yalnızca bu denemede görünür.' : 'Gönderince cevaplarını değiştiremezsin.'}</p>
           <div className="row">
             <button className="btn" onClick={send}><Icon name="flag" size={24} />Gönder!</button>
             <button className="btn ghost" onClick={() => setAsk(null)}>Bir bakayım</button>

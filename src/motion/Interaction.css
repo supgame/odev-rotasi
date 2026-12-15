@@ -1,0 +1,308 @@
+.motion-pick {
+  --pick-ink: #24384d;
+  --pick-accent: #244f80;
+  --pick-line: #b3c1d2;
+  --pick-selected: #e4f0ff;
+  color: var(--pick-ink);
+  min-width: 0;
+}
+
+.motion-pick-instruction {
+  display: block;
+  margin: 0 0 .65rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.motion-pick-button {
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--pick-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--pick-ink);
+  padding: .5rem .65rem;
+  font: inherit;
+  font-size: .96rem;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-align: start;
+  cursor: pointer;
+}
+
+.motion-pick-button[aria-pressed="true"] {
+  background: var(--pick-selected);
+  border-color: var(--pick-accent);
+  box-shadow: inset 0 0 0 1px var(--pick-accent);
+}
+
+.motion-pick-button:disabled {
+  cursor: default;
+  opacity: .55;
+}
+
+.motion-pick-button:focus-visible,
+.motion-pick-clear:focus-visible,
+.motion-pick-number input:focus-visible {
+  outline: 3px solid #285f9c;
+  outline-offset: 2px;
+}
+
+.motion-pick-choices {
+  display: grid;
+  gap: .4rem;
+}
+
+.motion-pick-times {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.motion-pick-times .motion-pick-button {
+  padding-inline: .3rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.motion-pick-clear {
+  background: none;
+  border: none;
+  color: var(--pick-accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: .9rem;
+  min-height: 44px;
+  margin-top: .2rem;
+  padding: .35rem 0;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.motion-pick-place {
+  --place-cell: clamp(46px, 15vw, 62px);
+  width: max-content;
+  position: relative;
+  margin: .25rem auto;
+  padding: .15rem .15rem .45rem;
+  border-bottom: 3px solid var(--pick-ink);
+}
+
+.motion-pick-place-top,
+.motion-pick-place-bottom {
+  display: grid;
+  grid-template-columns: repeat(2, var(--place-cell));
+  gap: .18rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.motion-pick-place-top {
+  font-size: 2rem;
+  font-weight: 750;
+  line-height: 1.2;
+  margin-bottom: .3rem;
+}
+
+.motion-pick-between {
+  display: block;
+  margin: .65rem auto 0;
+}
+
+.motion-pick-place-symbol {
+  position: absolute;
+  left: -1.25rem;
+  bottom: .48rem;
+  font-size: 1.5rem;
+  font-weight: 750;
+}
+
+.motion-pick-slot {
+  padding: .2rem;
+  min-height: 46px;
+  font-size: 1.4rem;
+  text-align: center;
+  border-style: dashed;
+}
+
+.motion-pick-slot[aria-pressed="true"] {
+  border-style: solid;
+}
+
+.motion-pick-digits {
+  margin: 0;
+}
+
+.motion-pick-number {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .15em;
+  margin: .25rem 0 .55rem;
+  font-size: 1.65rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.motion-pick-number input {
+  box-sizing: content-box;
+  min-height: 44px;
+  width: 4ch;
+  padding: 0 .45rem;
+  border: 2px solid var(--pick-accent);
+  border-radius: 9px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+
+.motion-pick-keypad {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .25rem;
+  max-width: 370px;
+  margin-inline: auto;
+}
+
+.motion-pick-keypad .motion-pick-button {
+  text-align: center;
+  padding: .2rem;
+  font-size: 1.04rem;
+}
+
+.motion-pick-confirm {
+  margin-top: .55rem;
+  border-color: var(--pick-accent);
+  background: var(--pick-accent);
+  color: #fff;
+}
+
+.motion-pick-status {
+  margin: .4rem 0;
+  color: #40546a;
+  font-size: .9rem;
+  line-height: 1.4;
+}
+
+.motion-pick-carry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .4rem;
+}
+
+.motion-pick-carry-slot {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: .25rem;
+  place-items: center;
+  border: 1px solid var(--pick-line);
+  border-radius: 12px;
+  background: #f6f9fd;
+  padding: .35rem .25rem;
+  text-align: center;
+  font-weight: 650;
+  font-size: .9rem;
+}
+
+.motion-pick-carry-slot output {
+  width: 2.2rem;
+  border-bottom: 2px solid var(--pick-accent);
+  font-size: 1.3rem;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.motion-pick-pieces,
+.motion-pick-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+}
+
+.motion-pick-pieces .motion-pick-button {
+  min-width: 36px;
+  padding-inline: .25rem;
+  text-align: center;
+}
+
+.motion-pick-sentence {
+  gap: .35rem;
+  line-height: 1.45;
+}
+
+.motion-pick-sentence > span {
+  padding-inline: .1rem;
+}
+
+.motion-pick-match {
+  display: grid;
+  min-width: 0;
+}
+
+.motion-pick-match-source {
+  text-align: center;
+}
+
+.motion-pick-match-line {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--pick-accent);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.motion-pick-match-targets {
+  display: grid;
+  min-width: 0;
+}
+
+.motion-pick-match-clock {
+  grid-template-rows: auto 20px auto;
+}
+
+.motion-pick-match-clock .motion-pick-match-source {
+  justify-self: center;
+  min-width: 4.5rem;
+  font-size: 1.25rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.motion-pick-match-clock .motion-pick-match-targets {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .2rem;
+}
+
+.motion-pick-match-clock .motion-pick-match-targets .motion-pick-button {
+  padding: .2rem;
+  display: grid;
+  justify-items: center;
+}
+
+.motion-pick-clock-face {
+  display: block;
+  width: 100%;
+  max-width: 90px;
+}
+
+.motion-pick-match-story {
+  grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1.8fr);
+  align-items: center;
+}
+
+.motion-pick-match-story .motion-pick-match-targets {
+  grid-template-rows: repeat(3, 1fr);
+  gap: .3rem;
+}
+
+.motion-pick-match-story .motion-pick-button {
+  padding-inline: .45rem;
+  font-size: .88rem;
+}
+
+.motion-pick-match-story .motion-pick-match-line {
+  align-self: stretch;
+}

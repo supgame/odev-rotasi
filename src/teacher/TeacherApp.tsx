@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Avatar } from '../avatar/Avatar'
 import { InitialsBadge } from '../ui/InitialsBadge'
 import { api } from '../data/api'
@@ -10,19 +10,34 @@ import { IndividualTasks } from './IndividualTasks'
 import { TeacherActivity } from './Activity'
 import { customReward } from '../student/reward'
 import { TeacherStudentPreview, type PreviewData } from './StudentPreview'
+import { MotionPreview } from '../motion/IntegrationPreview'
+import { createMotionPreviewDrafts, motionPreviewLink } from '../motion/IntegrationWeek'
 import './teacher.css'
 
 type Tab = 'odev' | 'bireysel' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif'
+
+function subscribeToHash(notify: () => void) {
+  window.addEventListener('hashchange', notify)
+  return () => window.removeEventListener('hashchange', notify)
+}
+const currentHash = () => window.location.hash
 
 export function TeacherApp() {
   const [teacher, setTeacher] = useState<string | null>()
   useEffect(() => api.onTeacherSessionChange(setTeacher), [])
   if (teacher === undefined) return <div className="center"><span className="loading">Yükleniyor…</span></div>
   if (teacher === null) return <TeacherLogin />
-  return <Panel key={teacher} onOut={async () => {
+  return <SignedInTeacher key={teacher} onOut={async () => {
     await api.teacherLogout()
     setTeacher(current => current === teacher ? null : current)
   }} />
+}
+
+function SignedInTeacher({ onOut }: { onOut: () => Promise<void> }) {
+  const hash = useSyncExternalStore(subscribeToHash, currentHash)
+  const [drafts] = useState(createMotionPreviewDrafts)
+  const grade = hash === motionPreviewLink(3) ? 3 : hash === motionPreviewLink(4) ? 4 : null
+  return grade ? <MotionPreview key={grade} grade={grade} drafts={drafts} /> : <Panel onOut={onOut} />
 }
 
 function TeacherLogin() {
@@ -190,6 +205,10 @@ function Assignments() {
   if (edit) return <AssignmentForm init={edit} onDone={() => { setEdit(null); load() }} />
   return (
     <section>
+      <div className="row motion-preview-actions" aria-label="18–21 Aralık sesli ödev denemeleri">
+        <a className="btn ghost" href={motionPreviewLink(3)}>3. sınıf sesli ödev denemesi</a>
+        <a className="btn ghost" href={motionPreviewLink(4)}>4. sınıf sesli ödev denemesi</a>
+      </div>
       <div className="row">
         <button className="btn blue" onClick={() => newOne(3)}>+ 3. sınıf ödevi</button>
         <button className="btn red" onClick={() => newOne(4)}>+ 4. sınıf ödevi</button>

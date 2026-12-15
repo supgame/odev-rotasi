@@ -1,0 +1,366 @@
+{
+  "3-0": [
+    {
+      "say": "Sabah oldu. Duvar saatine birlikte bakalım.",
+      "clock": [
+        8,
+        0
+      ],
+      "note": "Sabah"
+    },
+    {
+      "say": "Önce kısa ibrenin gösterdiği sayıyı bul.",
+      "clock": [
+        8,
+        0
+      ],
+      "focus": "hour"
+    },
+    {
+      "say": "Şimdi de uzun ibreye bak. Bu saati dijital ekranda nasıl gösterirsin?",
+      "clock": [
+        8,
+        0
+      ],
+      "focus": "minute"
+    }
+  ],
+  "3-1": [
+    {
+      "say": "Kukla gösterisinin perdesi sabah açıldı. Biletin üzerindeki saat silinmiş!",
+      "art": "puppet",
+      "line": "Kukla gösterisi • Sabah"
+    },
+    {
+      "say": "Gösteri başlarken uzun ibre buradaydı.",
+      "clock": [
+        10,
+        30
+      ],
+      "focus": "minute"
+    },
+    {
+      "say": "Kısa ibre de bu iki sayının tam ortasındaydı. Bilete hangi saati yazalım?",
+      "clock": [
+        10,
+        30
+      ],
+      "focus": "hour"
+    }
+  ],
+  "3-2": [
+    {
+      "say": "Okul servisi sabah yediyi çeyrek geçe geliyor.",
+      "art": "bus",
+      "line": "Yediyi çeyrek geçe"
+    },
+    {
+      "say": "Dijital saatin dakika bölümü boş kaldı. Çeyrek geçeyi göstermek için oraya ne yazarsın?",
+      "line": "Yediyi *çeyrek geçe*",
+      "note": "Servis saati"
+    }
+  ],
+  "3-3": [
+    {
+      "say": "Efe müzedeki duvar saatine baktı. Sen de ekrandaki saati incele.",
+      "digital": "09.45"
+    },
+    {
+      "say": "Önce saati, sonra dakika bölümünü düşün. Efe bu saati nasıl okumalı?",
+      "digital": "09.45",
+      "note": "Efe nasıl okumalı?"
+    }
+  ],
+  "3-4": [
+    {
+      "say": "Nehir oyuncak saatini ayarlayacak. Hedefi ekrandaki saat.",
+      "digital": "06.15"
+    },
+    {
+      "say": "Hem akrebin hem yelkovanın yerini düşün. Bu ekranı ona uygun kadranla eşleştir.",
+      "digital": "06.15"
+    }
+  ],
+  "3-5": [
+    {
+      "say": "Yağmur dindi.",
+      "art": "birds",
+      "line": "Yağmur dindi."
+    },
+    {
+      "say": "Bahçede iki serçe belirdi.",
+      "art": "birds",
+      "phase": 1,
+      "line": "Yağmur dindi. bahçede iki serçe belirdi.",
+      "caption": "Yağmur dindi. bahçede iki serçe belirdi."
+    },
+    {
+      "say": "Bir sözcüğün ilk harfi küçük kalmış. Hangisini düzeltirsin?",
+      "art": "birds",
+      "phase": 2,
+      "line": "Yağmur dindi. bahçede iki serçe belirdi."
+    }
+  ],
+  "3-6": [
+    {
+      "say": "Bugün iki arkadaşımız birlikte bir öykü okudu.",
+      "art": "book",
+      "line": "Öyküyü …"
+    },
+    {
+      "say": "Adlarını duyalım. Elif ile Can. İkisinin de adını doğru yazan cümleyi bul.",
+      "art": "book",
+      "phase": 1,
+      "line": "Öyküyü … ile … okudu.",
+      "caption": "İki kişinin adını da doğru yazan cümleyi bul."
+    }
+  ],
+  "3-7": [
+    {
+      "say": "Bir kartpostal geldi. Üzerinde şöyle yazıyor.",
+      "art": "post",
+      "line": "Teyzem …"
+    },
+    {
+      "say": "Teyzem Türkiye’nin başkenti Ankara’da yaşıyor.",
+      "line": "Teyzem türkiye’nin başkenti ankara’da yaşıyor.",
+      "caption": "Kartpostalı dikkatle oku."
+    },
+    {
+      "say": "İki sözcüğün ilk harfini büyütmemiz gerekiyor. Sence hangileri?",
+      "line": "Teyzem türkiye’nin başkenti ankara’da yaşıyor."
+    }
+  ],
+  "3-8": [
+    {
+      "say": "Mina ile ben bahçeye bir fidan diktik.",
+      "art": "tree",
+      "line": "Bahçede bir gün",
+      "caption": "İki arkadaş bahçede bir fidan dikti."
+    },
+    {
+      "say": "Bu anıyı günlüğüme yazacağım. Büyük ve küçük harflere dikkat et. Hangi cümleyi yazmalıyım?",
+      "art": "tree",
+      "phase": 1,
+      "line": "Günlüğüm"
+    }
+  ],
+  "3-9": [
+    {
+      "say": "Okulun yeni dergisi çıktı. Kapağında yazan ada dikkat et.",
+      "art": "pen",
+      "line": "MERAKLI KALEM"
+    },
+    {
+      "say": "Panoya bir duyuru asacağız. Derginin adına hangi sözcükler dâhil? Doğru yazılan duyuruyu seç.",
+      "art": "pen",
+      "phase": 1,
+      "line": "Duyuruyu seç."
+    }
+  ],
+  "4-0": [
+    {
+      "say": "Otuz iki.",
+      "top": 32
+    },
+    {
+      "say": "Solda üç onluk var.",
+      "top": 32,
+      "focus": "tens"
+    },
+    {
+      "say": "Sağda iki birlik var.",
+      "top": 32,
+      "focus": "ones"
+    },
+    {
+      "say": "Otuz ikiyi üçle çarpacağız. Alttaki üçü nereye yazalım?",
+      "top": 32,
+      "note": "32 × 3"
+    },
+    {
+      "say": "Buraya mı?",
+      "top": 32,
+      "focus": "left"
+    },
+    {
+      "say": "Yoksa buraya mı? Şimdi yerini sen seç.",
+      "top": 32,
+      "focus": "right"
+    }
+  ],
+  "4-1": [
+    {
+      "say": "Bu kez üst satıra yirmi bir yazdık.",
+      "top": 21
+    },
+    {
+      "say": "Altına da dört geldi. Birliklerden başla.",
+      "top": 21,
+      "factor": 4,
+      "focus": "ones"
+    },
+    {
+      "say": "Sonra onlar basamağına geç. Çarpımı bulup boşluğa yaz.",
+      "top": 21,
+      "factor": 4,
+      "focus": "tens"
+    }
+  ],
+  "4-2": [
+    {
+      "say": "Kırk altıyı üçle çarpıyoruz.",
+      "top": 46,
+      "factor": 3
+    },
+    {
+      "say": "Şimdilik yalnızca üç ile altıyı çarp. Bulduğun sayıda kaç birlik, kaç onluk var?",
+      "top": 46,
+      "factor": 3,
+      "focus": "ones"
+    },
+    {
+      "say": "Aşağıya ne yazacağını ve kaç onluk elde tutacağını göster.",
+      "top": 46,
+      "factor": 3,
+      "note": "Yazılan rakam ve elde"
+    }
+  ],
+  "4-3": [
+    {
+      "say": "Bora, yirmi yedi ile üçü çarpıyor. İşlemini kontrol edebilir misin?",
+      "top": 27,
+      "factor": 3
+    },
+    {
+      "say": "Üçle yediyi çarptı, aşağıya bir yazdı.",
+      "top": 27,
+      "factor": 3,
+      "focus": "ones",
+      "result": "1"
+    },
+    {
+      "say": "Sonra üçle ikiyi çarptı. Sonucu altmış bir buldu.",
+      "top": 27,
+      "factor": 3,
+      "focus": "tens",
+      "result": "61",
+      "note": "Bora’nın işlemi"
+    },
+    {
+      "say": "Bora bir adımı unutmuş. Sence hangisini?",
+      "top": 27,
+      "factor": 3,
+      "result": "61",
+      "note": "Bora’nın işlemi"
+    }
+  ],
+  "4-4": [
+    {
+      "say": "Son işlemde elli sekizi dörtle çarpacaksın.",
+      "top": 58,
+      "factor": 4
+    },
+    {
+      "say": "Önce sağdaki sütunu düşün.",
+      "top": 58,
+      "factor": 4,
+      "focus": "ones"
+    },
+    {
+      "say": "Sonra soldaki sütuna geç. İşlemini kontrol et ve sonucunu yaz.",
+      "top": 58,
+      "factor": 4,
+      "focus": "tens"
+    }
+  ],
+  "4-5": [
+    {
+      "say": "Ela eski bir gömleğin düğmelerini sakladı.",
+      "art": "button",
+      "line": "Düğmeleri sakladı."
+    },
+    {
+      "say": "Bir gün kuklasına göz ararken o düğmeleri hatırladı. İşte kuklanın yeni gözleri!",
+      "art": "button",
+      "phase": 1,
+      "line": "Düğmeler kuklanın gözleri oldu."
+    },
+    {
+      "say": "Sakla samanı, gelir zamanı. Bu söz, Ela’nın yaşadıklarıyla ilgili bize ne anlatıyor?",
+      "art": "button",
+      "phase": 2,
+      "line": "Sakla samanı, gelir zamanı."
+    }
+  ],
+  "4-6": [
+    {
+      "say": "Mert uçurtmasını hemen uçurmak istiyordu. Çıtaları ölçmeden kesti.",
+      "art": "kite",
+      "line": "Ölçmeden kesti."
+    },
+    {
+      "say": "Çıtalar eşit olmayınca uçurtmayı baştan yapmak zorunda kaldı.",
+      "art": "kite",
+      "phase": 1,
+      "line": "Yeniden başladı."
+    },
+    {
+      "say": "Mert’in yaptığıyla sonucunu birlikte düşün. Bu olaya hangi atasözü uyar?",
+      "art": "kite",
+      "phase": 2,
+      "line": "Ölçmeden kesti. Yeniden başladı."
+    }
+  ],
+  "4-7": [
+    {
+      "say": "Damlaya damlaya,",
+      "line": "Damlaya damlaya…"
+    },
+    {
+      "say": "göl olur. Bu sözle ne anlatılmak isteniyor?",
+      "line": "Damlaya damlaya *göl olur*."
+    },
+    {
+      "say": "Üç küçük olayı oku. Sözle aynı düşünceyi anlatan olayı bul ve ikisini eşleştir.",
+      "line": "Damlaya damlaya göl olur."
+    }
+  ],
+  "4-8": [
+    {
+      "say": "Suna’nın bisikleti gezi sırasında bozuldu.",
+      "art": "bike",
+      "line": "Bisiklet bozuldu."
+    },
+    {
+      "say": "Ekin gruptan ayrıldı. Suna’nın bisikletini eve kadar itti.",
+      "art": "bike",
+      "phase": 1,
+      "line": "Ekin bisikleti eve kadar itti."
+    },
+    {
+      "say": "Dost kara günde belli olur. Bu sözün olaya neden uyduğunu hangi cümle açıklıyor?",
+      "art": "bike",
+      "phase": 2,
+      "line": "Dost kara günde belli olur."
+    }
+  ],
+  "4-9": [
+    {
+      "say": "Öykü yazma sırası sende. Öykünün öğüdü şu olsun. Ev alma, komşu al.",
+      "art": "homes",
+      "line": "Ev alma, komşu al."
+    },
+    {
+      "say": "İlk cümleyi ben yazdım. Ailemle iki ev gezdik.",
+      "art": "homes",
+      "phase": 1,
+      "line": "Ailemle iki ev gezdik."
+    },
+    {
+      "say": "Şimdi öyküyü sen tamamla. Hangi devam cümlesi bu öğüdü anlatır?",
+      "line": "Ailemle iki ev gezdik. …",
+      "note": "Ev alma, komşu al."
+    }
+  ]
+}
