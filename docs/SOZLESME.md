@@ -54,6 +54,7 @@ Hepsi `jsonb` döner. Hata: `raise exception` ile kısa Türkçe mesaj kodu (`PI
 Supabase Auth (e-posta + şifre). RLS: öğretmen yalnız `classes.teacher_id = auth.uid()` olan sınıfın satırlarını görür/yazar.
 - students CRUD (pin ve gender dahil görür/değiştirir), assignments CRUD, submissions okuma, kâğıt için `teacher_add_paper(p_assignment_id, p_student_id, p_correct int)` RPC (source='kagit', yıldız = 10 + correct).
 - `teacher_reset_pin(p_student_id)` her oturumu ve başarısız giriş sayacını kapatır. Süresi dolmamış bir yazışma varsa sistem eski şifreden farklı dört rakam belirler. Öğretmen yeni şifreyi öğrenciye özel olarak iletir. Yazışma yoksa öğrenci şifresini bir sonraki girişte kendisi seçer.
+- `teacher_student_preview(p_class_id, p_student_id)` oturum açmış sınıf sahibine, seçilen öğrenci o sınıftaysa `{ home, tasks, practice }` döndürür. `home` öğrenci ekranıyla aynı takvimi ve cevap anahtarı çıkarılmış soruları kullanır. Geçmişte yalnız seçilen sınıftaki teslimler görünür. `tasks` seçilen öğrenciye atanmış, süresi dolmamış bireysel ödevlerdir. `practice` açık ortak ödevi, açık ödev yoksa en yakın planlı ortak ödevi cevap anahtarıyla verir. İkisi de yoksa `null` döner. Bu okuma öğrenci oturumu açmaz, PIN veya oturum anahtarı döndürmez, mesaj veya medya yüklemez ve hiçbir öğrenci kaydını değiştirmez.
 
 ## Sınıf ekranı ve takvim
 

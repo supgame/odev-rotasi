@@ -63,7 +63,7 @@ class Element extends Node {
   removeAttribute(name) { this.attrs.delete(name) }
 }
 function button(node, text) {
-  if (node.tagName === 'BUTTON' && (node.textContent === text || node.getAttribute('aria-label') === text)) return node
+  if (node.tagName === 'BUTTON' && (node.textContent.trim() === text || node.getAttribute('aria-label') === text)) return node
   for (const child of node.childNodes) {
     const found = button(child, text)
     if (found) return found
@@ -77,7 +77,7 @@ function tabs(t) {
     createTextNode: value => Object.assign(new Node(3, '#text'), { nodeValue: value }),
   })
   const win = Object.assign(new EventTarget(), {
-    document: doc, HTMLIFrameElement: class {}, Image: class {}, Node, scrollTo() {}, setTimeout, clearTimeout,
+    document: doc, HTMLIFrameElement: class {}, Image: class {}, Node, scrollTo() {}, setTimeout, clearTimeout, setInterval, clearInterval,
   })
   doc.defaultView = win
   const global = { document: doc, window: win, Image: win.Image, IS_REACT_ACT_ENVIRONMENT: true }
@@ -251,6 +251,135 @@ test('öğretmen: öğrenci kısayolu, ilk 50 hareket, devamı ve temiz filtrele
   assert.doesNotMatch(tab.text(), /Ana sayfayı açtı/)
   await tab.click('Yenile')
   assert.equal(activity.mock.callCount(), 4)
+})
+
+async function previewPanel(t) {
+  store.clear()
+  await api.teacherLogin('', '')
+  const previewHome = { ...home, owned: [] }
+  t.mock.method(api, 'tAssignments', async () => [])
+  t.mock.method(api, 'tStudents', async () => [{ ...home.me, pin: null }])
+  t.mock.method(api, 'shop', async () => [])
+  const read = t.mock.method(api, 'tPreview', async () => ({ home: previewHome, tasks: [], practice: null }))
+  const calls = []
+  for (const method of ['login', 'studentLogout', 'activity', 'messageCounts', 'messages', 'sendMessage', 'readMessages',
+    'submit', 'studentTasks', 'submitTask', 'buy', 'equip', 'equipTogether', 'setGender', 'home']) {
+    t.mock.method(api, method, async () => { calls.push(method); throw new Error('Öğrenci API çağrısı') })
+  }
+  const browser = tabs(t)
+  const tab = await browser.open(TeacherApp)
+  await tab.click('Öğrenciler')
+  return { tab, browser, read, calls, previewHome }
+}
+
+test('Dene mevcut öğrenci oturumunu, taslağını, açıldı bilgisini ve gerçek API’yi kullanmaz', async t => {
+  const { tab, read, calls, previewHome } = await previewPanel(t)
+  const assignment = { id: 'hafta', title: 'Sayılar', closes_at: new Date(Date.now() + 3600_000).toISOString(),
+    questions: [{ id: 'q', type: 'tf', text: 'Bir çifttir.', options: ['Doğru', 'Yanlış'] }] }
+  previewHome.assignment = assignment
+  read.mock.mockImplementation(async () => ({ home: previewHome, tasks: [],
+    practice: { ...assignment, grade: 3, opens_at: new Date().toISOString(), questions: [{ ...assignment.questions[0], answer: 1 }] } }))
+  storage.setItem(TOKEN, 'öğrencinin-açık-oturumu')
+  storage.setItem('odev-rotasi:taslak:a:hafta', JSON.stringify({ answers: { q: 0 }, i: 0 }))
+  const previous = new Map(store)
+  const reads = t.mock.method(storage, 'getItem')
+  const writes = [t.mock.method(storage, 'setItem'), t.mock.method(storage, 'removeItem')]
+  await tab.click('Dene (Örnek)')
+  assert.match(tab.text(), /Merhaba Örnek!/)
+  assert.deepEqual(read.mock.calls[0].arguments, ['a'])
+  await tab.click('Başla')
+  await tab.click('Yanlış')
+  await tab.click('Çık')
+  assert.match(tab.text(), /Kontrol et/)
+  await tab.click('Öğrencilere dön')
+  await tab.click('Dene (Örnek)')
+  assert.match(tab.text(), /Başla/)
+  assert.doesNotMatch(tab.text(), /Kontrol et/)
+  assert.deepEqual(calls, [])
+  assert.deepEqual(store, previous)
+  assert.ok(reads.mock.calls.every(c => c.arguments[0] === DEMO))
+  assert.ok(writes.every(fn => fn.mock.callCount() === 0))
+  const { hasUnopened, topicKey } = await vite.ssrLoadModule('/src/student/homework.ts')
+  assert.equal(hasUnopened('a', [topicKey('hafta', 0)], storage), true)
+})
+
+test('planlı ödev denemede çözülebilir, çıkınca gerçek takvim ve teslim durumu korunur', async t => {
+  const { tab, read, calls, previewHome } = await previewPanel(t)
+  previewHome.next_opens_at = new Date(Date.now() + 3600_000).toISOString()
+  const practice = { id: 'gelecek', grade: 3, title: 'Yeni konu', opens_at: previewHome.next_opens_at,
+    closes_at: new Date(Date.now() + 7200_000).toISOString(),
+    questions: [{ id: 'q', type: 'tf', text: 'İki çifttir.', options: ['Doğru', 'Yanlış'], answer: 0 }] }
+  read.mock.mockImplementation(async () => ({ home: previewHome, tasks: [], practice }))
+  await tab.click('Dene (Örnek)')
+  assert.match(tab.text(), /günü açılacak/)
+  await tab.click('Ortak ödevi dene')
+  await tab.click('Başla')
+  await tab.click('Doğru')
+  await tab.click('Bitir')
+  await tab.click('Gönder!')
+  assert.match(tab.text(), /1 \/ 1 doğru/)
+  await tab.click('Öğrencilere dön')
+  await tab.click('Dene (Örnek)')
+  assert.match(tab.text(), /günü açılacak/)
+  assert.doesNotMatch(tab.text(), /Tamamladın|Görev tamam!/)
+  assert.equal(previewHome.my_result, null)
+  assert.equal(previewHome.me.stars, 0)
+  assert.deepEqual(calls, [])
+})
+
+test('bireysel ödev yönergesini denemede açmak öğrenciye ait yeni işaretini etkilemez', async t => {
+  const { tab, read, calls, previewHome } = await previewPanel(t)
+  const task = { id: 'kisa', kind: 'photo', title: 'Yazma', instruction: 'Bir çiçek çiz.',
+    closes_at: new Date(Date.now() + 3600_000).toISOString(), submitted_at: null }
+  read.mock.mockImplementation(async () => ({ home: previewHome, tasks: [task], practice: null }))
+  await tab.click('Dene (Örnek)')
+  await tab.click('Başla')
+  assert.match(tab.text(), /Bir çiçek çiz\./)
+  await tab.click('Listeye dön')
+  assert.doesNotMatch(tab.text(), /! Yeni/)
+  await tab.click('Öğrencilere dön')
+  await tab.click('Dene (Örnek)')
+  assert.match(tab.text(), /! Yeni/)
+  const { hasUnopened, taskKey } = await vite.ssrLoadModule('/src/student/homework.ts')
+  assert.equal(hasUnopened('a', [taskKey(task.id)], storage), true)
+  assert.deepEqual(calls, [])
+})
+
+test('iptal edilen, yetkisiz veya yanlış öğrenciye ait yanıt deneme ekranını açmaz', async t => {
+  const { tab, read, calls, previewHome } = await previewPanel(t)
+  const late = Promise.withResolvers()
+  read.mock.mockImplementationOnce(() => late.promise)
+  await tab.click('Dene (Örnek)')
+  await tab.click('Vazgeç')
+  read.mock.mockImplementationOnce(async () => { throw new Error('YETKISIZ') })
+  await tab.click('Dene (Örnek)')
+  assert.match(tab.text(), /deneme açılamadı/)
+  await act(async () => late.resolve({ home: previewHome, tasks: [], practice: null }))
+  assert.doesNotMatch(tab.text(), /Merhaba Örnek!/)
+  read.mock.mockImplementationOnce(async () => ({ home: { ...previewHome, me: { ...previewHome.me, id: 'b' } }, tasks: [], practice: null }))
+  await tab.click('Dene (Örnek)')
+  assert.match(tab.text(), /deneme açılamadı/)
+  assert.doesNotMatch(tab.text(), /Öğrencilere dön/)
+  assert.deepEqual(calls, [])
+})
+
+test('öğretmen diğer sekmeden çıkınca açık deneme kapanır, bekleyen okuma da ekranı geri açamaz', async t => {
+  for (const pending of [true, false]) await t.test(pending ? 'bekleyen' : 'açık', async t => {
+    const { tab, browser, read, calls, previewHome } = await previewPanel(t)
+    const request = Promise.withResolvers()
+    if (pending) read.mock.mockImplementation(() => request.promise)
+    await tab.click('Dene (Örnek)')
+    assert.equal(read.mock.callCount(), 1)
+    if (!pending) assert.match(tab.text(), /Merhaba Örnek!/)
+    const old = storage.getItem(DEMO)
+    const next = JSON.stringify({ ...JSON.parse(old), teacher: false })
+    storage.setItem(DEMO, next)
+    await browser.changed(DEMO, old, next)
+    await act(async () => request.resolve({ home: previewHome, tasks: [], practice: null }))
+    assert.match(tab.text(), /Öğretmen girişi/)
+    assert.doesNotMatch(tab.text(), /Örnek|Öğrencilere dön/)
+    assert.deepEqual(calls, [])
+  })
 })
 
 test('canlı API öğretmen oturumu açıkken öğrenci çıkışını anon olarak gönderir', async (t) => {

@@ -2,12 +2,12 @@
 // Kurallar SOZLESME.md ile aynı (puanlama, yıldız, kilit), böylece canlıya geçince davranış değişmez.
 import { SHOP_ITEMS } from './shopItems'
 import { NEWLY_PRICED } from '../avatar/repriced'
-import { equipConflicts } from '../student/shopTrial'
 import { deleteDemoTaskMedia, expireDemoTaskMedia, readDemoTaskMedia, saveDemoTaskMedia } from './demoTaskMedia'
 import { addMessage, conversation, countUnread, liveMessages, markRead, type DemoMessage } from './demoMessages'
 import { APP_ACTIVITY_KINDS, type ActivityEvent } from './activity'
 import { activityPage, expiredMessageEvents, recentEvents, recordActivity } from './demoActivity'
-import type { Api, Equipped, Slot, TeacherTask, Question, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
+import { equippedTogether, gradeAssignment, publicAssignment, validateTaskMedia } from './studentRules'
+import type { Api, Equipped, Slot, TeacherTask, Question, StudentHome, Task, TAssignment, TClass, TStudent, TSubmission } from './types'
 
 interface DB {
   cls: TClass
@@ -27,7 +27,6 @@ interface DB {
 const KEY = 'odevrotasi_demo_v1'
 const teacherSessions = new Set<(teacherId: string | null) => void>()
 const CATALOG = new Map(SHOP_ITEMS.map((item) => [item.id, item]))
-const CONFLICT_SLOTS = new Set<Slot>(['clothes', 'pose', 'held'])
 const uid = () => Math.random().toString(36).slice(2, 10)
 
 function seed(): DB {
@@ -70,7 +69,7 @@ function seed(): DB {
   }
 }
 
-function load(): DB {
+function load(persistChanges = true): DB {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
@@ -84,6 +83,7 @@ function load(): DB {
           }
         }
       }
+      if (!persistChanges) return db
       const now = Date.now()
       const messages = liveMessages(db.messages, now)
       const events = recentEvents(db.events)
@@ -109,7 +109,7 @@ function load(): DB {
     }
   } catch { /* boş */ }
   const db = seed()
-  save(db)
+  if (persistChanges) save(db)
   return db
 }
 function save(db: DB) {
@@ -138,26 +138,65 @@ function canEquip(db: DB, studentId: string, slot: Slot, itemId: string) {
     db.purchases.some((purchase) => purchase.student_id === studentId && purchase.item_id === itemId)
 }
 
-function grade(a: TAssignment, answers: Record<string, number>): SubmitResult {
-  const items = a.questions.map((q) => {
-    const given = answers[q.id] ?? null
-    return { id: q.id, given, answer: q.answer!, ok: given === q.answer, explanation: q.explanation }
-  })
-  const correct = items.filter((i) => i.ok).length
-  return { correct, total: items.length, stars_earned: 10 + correct, items }
-}
-
-function activeFor(db: DB, g: number) {
-  const now = Date.now()
+function activeFor(db: DB, g: number, now: number) {
   return db.assignments
     .filter((a) => a.grade === g && Date.parse(a.opens_at) <= now && now < Date.parse(a.closes_at))
     .sort((a, b) => Date.parse(b.opens_at) - Date.parse(a.opens_at))[0]
 }
 
+function nextFor(db: DB, grade: number, now: number) {
+  return db.assignments
+    .filter((item) => item.grade === grade && Date.parse(item.opens_at) > now)
+    .sort((left, right) => Date.parse(left.opens_at) - Date.parse(right.opens_at))[0]
+}
+
+function homeFor(db: DB, st: DB['students'][number], a: TAssignment | undefined, next: TAssignment | undefined): StudentHome {
+  const sub = a && db.submissions.find((x) => x.assignment_id === a.id && x.student_id === st.id)
+  const home: StudentHome = {
+    me: { id: st.id, display_name: st.display_name, animal: st.animal, grade: st.grade, stars: stars(db, st.id), equipped: st.equipped ?? {}, gender: st.gender ?? null },
+    owned: db.purchases.filter((p) => p.student_id === st.id).map((p) => p.item_id),
+    assignment: a ? publicAssignment(a) : null,
+    my_result: sub && a
+      ? sub.source === 'kagit'
+        ? { correct: sub.correct, total: sub.total, stars_earned: sub.stars_earned, items: [] }
+        : gradeAssignment(a, sub.answers)
+      : null,
+    // student_home ile aynı sözleşme. Açık ödev my_result içindedir.
+    past: db.submissions.filter((x) => x.student_id === st.id && x.assignment_id !== a?.id).map((x) => ({
+      title: db.assignments.find((a2) => a2.id === x.assignment_id)?.title ?? '?',
+      correct: x.correct, total: x.total, stars_earned: x.stars_earned, created_at: x.created_at,
+    })),
+    classmates: db.students.filter((s) => s.id !== st.id).map((s) => ({ id: s.id, display_name: s.display_name, animal: s.animal, equipped: s.equipped ?? {}, gender: s.gender ?? null })),
+    goal: {
+      target: db.cls.goal_target,
+      reward: db.cls.goal_reward,
+      current: db.submissions.reduce((acc, x) => acc + x.stars_earned, 0) + db.students.reduce((acc, s) => acc + s.stars_bonus, 0),
+    },
+  }
+  if (sub && home.my_result) home.my_result.stars_earned = sub.stars_earned
+  if (!a) {
+    home.next_opens_at = next?.opens_at ?? null
+    if (next) {
+      // 0033 ile aynı standart haftalık başlık. Serbest başlığı açılıştan önce çıkarma.
+      const match = /^[A-Za-zÇĞİÖŞÜçğıöşü]+(?: [A-Za-zÇĞİÖŞÜçğıöşü]+)* ve [A-Za-zÇĞİÖŞÜçğıöşü]+(?: [A-Za-zÇĞİÖŞÜçğıöşü]+)* [0-9]{2}\.[0-9]{2}\.[0-9]{2}–[0-9]{2}\.[0-9]{2}\.[0-9]{2} ([^\s/](?:[^/\r\n]*[^\s/])?) \/ ([^\s/](?:[^/\r\n]*[^\s/])?)$/.exec(next.title)
+      if (match && match[0] === next.title) home.next_topics = match.slice(1)
+    }
+  }
+  return home
+}
+
+function tasksFor(db: DB, studentId: string, now: number): Task[] {
+  return (db.tasks ?? []).flatMap(({ id, title, instruction, kind, closes_at, recipients }) => {
+    const recipient = recipients.find(r => r.student_id === studentId)
+    return recipient && Date.parse(closes_at) > now
+      ? [{ id, title, instruction, kind, closes_at, submitted_at: recipient.submitted_at }] : []
+  }).sort((a, b) => Number(!!a.submitted_at) - Number(!!b.submitted_at))
+}
+
 const taskKey = (id: string, sid: string) => KEY + '_task_' + id + '_' + sid
 
-function teacherDB() {
-  const db = load()
+function teacherDB(persistChanges = true) {
+  const db = load(persistChanges)
   if (!db.teacher) throw new Error('YETKISIZ')
   return db
 }
@@ -175,19 +214,6 @@ function taskForSubmit(db: DB, token: string, id: string) {
   if (recipient.submitted_at) throw new Error('ZATEN_GONDERILDI')
   if (Date.parse(task.closes_at) <= Date.now()) throw new Error('SET_KAPALI')
   return { task, recipient }
-}
-
-function validateTaskMedia(kind: TeacherTask['kind'], media: string) {
-  const invalid = new Error('MEDYA_GECERSIZ')
-  if (media.length > 1398359) throw invalid
-  const pattern = kind === 'photo' ? /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/
-    : /^data:audio\/(?:webm|ogg|mp4|wav|mpeg|aac)(?:;codecs=[A-Za-z0-9.,_-]+)?;base64,([A-Za-z0-9+/]+={0,2})$/
-  const encoded = pattern.exec(media)?.[1]
-  if (!encoded || encoded.length % 4) throw invalid
-  let bytes: string
-  try { bytes = atob(encoded) } catch { throw invalid }
-  if (!bytes.length || bytes.length > 1048576 ||
-      (kind === 'photo' && (!bytes.startsWith('\xff\xd8') || !bytes.endsWith('\xff\xd9')))) throw invalid
 }
 
 function appActivityDetail(db: DB, student: DB['students'][number], kind: string, detail?: string): string | null {
@@ -327,10 +353,7 @@ export const mockApi: Api = {
     expireDemoTaskMedia()
     const db = load()
     const student = bySession(db, token)
-    return (db.tasks ?? []).flatMap(({ recipients, ...task }) => {
-      const r = recipients.find(r => r.student_id === student.id)
-      return r && Date.parse(task.closes_at) > Date.now() ? [{ ...task, submitted_at: r.submitted_at }] : []
-    }).sort((a, b) => Number(!!a.submitted_at) - Number(!!b.submitted_at))
+    return tasksFor(db, student.id, Date.now())
   },
   async submitTask(token, id, media) {
     const { task, recipient } = taskForSubmit(load(), token, id)
@@ -400,44 +423,10 @@ export const mockApi: Api = {
   },
   async home(token) {
     const db = load()
-    const st = bySession(db, token)
-    const a = activeFor(db, st.grade)
-    const sub = a && db.submissions.find((x) => x.assignment_id === a.id && x.student_id === st.id)
-    const home: StudentHome = {
-      me: { id: st.id, display_name: st.display_name, animal: st.animal, grade: st.grade, stars: stars(db, st.id), equipped: st.equipped, gender: st.gender ?? null },
-      owned: db.purchases.filter((p) => p.student_id === st.id).map((p) => p.item_id),
-      assignment: a ? { id: a.id, title: a.title, closes_at: a.closes_at, questions: a.questions.map(({ answer: _a, explanation: _e, ...q }) => q) } : null,
-      my_result: sub && a
-        ? sub.source === 'kagit'
-          ? { correct: sub.correct, total: sub.total, stars_earned: sub.stars_earned, items: [] }
-          : grade(a, sub.answers)
-        : null,
-      // student_home ile aynı sözleşme. Açık ödev my_result içindedir.
-      past: db.submissions.filter((x) => x.student_id === st.id && x.assignment_id !== a?.id).map((x) => ({
-        title: db.assignments.find((a2) => a2.id === x.assignment_id)?.title ?? '?',
-        correct: x.correct, total: x.total, stars_earned: x.stars_earned, created_at: x.created_at,
-      })),
-      classmates: db.students.filter((s) => s.id !== st.id).map((s) => ({ id: s.id, display_name: s.display_name, animal: s.animal, equipped: s.equipped, gender: s.gender ?? null })),
-      goal: {
-        target: db.cls.goal_target,
-        reward: db.cls.goal_reward,
-        current: db.submissions.reduce((acc, x) => acc + x.stars_earned, 0) + db.students.reduce((acc, s) => acc + s.stars_bonus, 0),
-      },
-    }
-    if (sub && home.my_result) home.my_result.stars_earned = sub.stars_earned
-    if (!a) {
-      const now = Date.now()
-      const next = db.assignments
-        .filter((item) => item.grade === st.grade && Date.parse(item.opens_at) > now)
-        .sort((left, right) => Date.parse(left.opens_at) - Date.parse(right.opens_at))[0]
-      home.next_opens_at = next?.opens_at ?? null
-      if (next) {
-        // 0033 ile aynı standart haftalık başlık. Serbest başlığı açılıştan önce çıkarma.
-        const match = /^[A-Za-zÇĞİÖŞÜçğıöşü]+(?: [A-Za-zÇĞİÖŞÜçğıöşü]+)* ve [A-Za-zÇĞİÖŞÜçğıöşü]+(?: [A-Za-zÇĞİÖŞÜçğıöşü]+)* [0-9]{2}\.[0-9]{2}\.[0-9]{2}–[0-9]{2}\.[0-9]{2}\.[0-9]{2} ([^\s/](?:[^/\r\n]*[^\s/])?) \/ ([^\s/](?:[^/\r\n]*[^\s/])?)$/.exec(next.title)
-        if (match && match[0] === next.title) home.next_topics = match.slice(1)
-      }
-    }
-    return wait(home)
+    const student = bySession(db, token)
+    const now = Date.now()
+    const active = activeFor(db, student.grade, now)
+    return wait(homeFor(db, student, active, active ? undefined : nextFor(db, student.grade, now)))
   },
   async submit(token, assignmentId, answers) {
     const db = load()
@@ -447,7 +436,7 @@ export const mockApi: Api = {
     const now = Date.now()
     if (now < Date.parse(a.opens_at) || now >= Date.parse(a.closes_at)) throw new Error('SET_KAPALI')
     if (db.submissions.some((x) => x.assignment_id === a.id && x.student_id === st.id)) throw new Error('ZATEN_GONDERILDI')
-    const r = grade(a, answers)
+    const r = gradeAssignment(a, answers)
     db.submissions.push({ assignment_id: a.id, student_id: st.id, answers, correct: r.correct, total: r.total, stars_earned: r.stars_earned, source: 'online', created_at: new Date().toISOString() })
     recordActivity(db, st, 'submission', a.title)
     save(db)
@@ -488,24 +477,10 @@ export const mockApi: Api = {
   async equipTogether(token, slot, itemId, clear, expected) {
     const db = load()
     const st = bySession(db, token)
-    if (!CONFLICT_SLOTS.has(slot)) throw new Error('YUVA_GECERSIZ')
-    if (expected === null || typeof expected !== 'object' || Array.isArray(expected) ||
-      Object.keys(expected).length !== Object.keys(st.equipped).length ||
-      Object.entries(expected).some(([part, id]) => !Object.hasOwn(st.equipped, part) || st.equipped[part as Slot] !== id)) {
-      throw new Error('GORUNUM_DEGISTI')
-    }
-    if (!canEquip(db, st.id, slot, itemId)) throw new Error('ESYA_TAKILAMAZ')
-    const conflicts = equipConflicts(st.animal, st.equipped, slot, itemId)
-    if (!Array.isArray(clear) || clear.length === 0 || clear.length !== conflicts.length ||
-      new Set(clear).size !== clear.length ||
-      clear.some((part) => !CONFLICT_SLOTS.has(part) || part === slot || !conflicts.includes(part))) {
-      throw new Error('BIRLIKTE_GECERSIZ')
-    }
-    const equipped = { ...st.equipped, [slot]: itemId }
+    const equipped = equippedTogether(st, slot, itemId, clear, expected, canEquip(db, st.id, slot, itemId))
     for (const part of clear) {
-      const previous = equipped[part]
+      const previous = st.equipped[part]
       if (previous) recordActivity(db, st, 'unequip', CATALOG.get(previous)?.name ?? null)
-      delete equipped[part]
     }
     if (st.equipped[slot] !== itemId) {
       const previous = st.equipped[slot]
@@ -541,7 +516,7 @@ export const mockApi: Api = {
     return load().teacher
   },
   onTeacherSessionChange(notify) {
-    const sync = () => notify(load().teacher ? 'demo' : null)
+    const sync = () => notify(load(false).teacher ? 'demo' : null)
     const onStorage = (event: StorageEvent) => {
       if ((event.key === KEY || event.key === null) && event.storageArea === localStorage) sync()
     }
@@ -560,8 +535,22 @@ export const mockApi: Api = {
     const db = load(); db.cls = { ...db.cls, ...c }; save(db)
   },
   async tStudents() {
-    const db = load()
+    // Denemeden listeye geri dönmek eski mesajları veya hareketleri değiştirmemeli.
+    const db = load(false)
     return wait(db.students.map((s) => ({ id: s.id, display_name: s.display_name, animal: s.animal, grade: s.grade, pin: s.pin, stars: stars(db, s.id), gender: s.gender ?? null })))
+  },
+  async tPreview(studentId) {
+    const db = teacherDB(false)
+    const student = db.students.find(candidate => candidate.id === studentId)
+    if (!student) throw new Error('YETKISIZ')
+    const now = Date.now()
+    const active = activeFor(db, student.grade, now)
+    const next = active ? undefined : nextFor(db, student.grade, now)
+    return {
+      home: homeFor(db, student, active, next),
+      tasks: tasksFor(db, studentId, now),
+      practice: active ?? next ?? null,
+    }
   },
   async tAddStudent(s) {
     const db = load()

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Avatar } from '../avatar/Avatar'
-import { api } from '../data/api'
 import { report, useVisit } from './activity'
 import { cleanMessage, invalidMessageText, MESSAGE_MAX_BYTES, QUICK_NOTES, type QuickNote } from '../data/messages'
 import { ERR, type ClassmateMessage, type StudentHome } from '../data/types'
@@ -8,6 +7,7 @@ import { Icon } from '../ui/Icon'
 import { InitialsBadge } from '../ui/InitialsBadge'
 import { byName } from './SinifIsim'
 import { isExpired, isRefused, messageDay, messageDayLabel, messageError, messageText, messageTime, pollWhileVisible, uuid } from './classmateMessages'
+import { useStudentApi, useStudentPreview } from './previewContext'
 import './Classmates.css'
 
 type Mate = StudentHome['classmates'][number]
@@ -29,9 +29,11 @@ function Portrait({ mate, size, big = false, token }: { mate: Mate; size: number
 }
 
 function Mates({ mates, token, locked, onLogout }: { mates: Mate[]; token: string; locked: boolean; onLogout: () => void }) {
+  const api = useStudentApi(token)
+  const preview = useStudentPreview(token)
   const [unread, setUnread] = useState<Record<string, number>>({})
   const [openId, setOpenId] = useState<string | null>(null)
-  const [drafts] = useState(() => new Map<string, string>()) // pencere kapanınca yarım kalan yazı kaybolmasın
+  const [drafts] = useState(() => preview?.chatDrafts ?? new Map<string, string>()) // pencere kapanınca yarım kalan yazı kaybolmasın
   const [attempts] = useState(() => new Map<string, string>())
   const alive = useRef(false)
   const version = useRef(0)
@@ -50,8 +52,8 @@ function Mates({ mates, token, locked, onLogout }: { mates: Mate[]; token: strin
     } catch (e) {
       if (isExpired(e)) expired() // başka hatada rozet eski hâlinde kalır, arkadaş yine açılır
     }
-  }, [token, expired])
-  useEffect(() => { if (!locked) return pollWhileVisible(loadCounts, 30_000) }, [loadCounts, locked])
+  }, [api, token, expired])
+  useEffect(() => { if (!preview && !locked) return pollWhileVisible(loadCounts, 30_000) }, [preview, loadCounts, locked])
 
   const total = mates.reduce((sum,m) => sum + (unread[m.id] ?? 0), 0)
   const open = mates.find((m) => m.id === openId)
@@ -60,7 +62,7 @@ function Mates({ mates, token, locked, onLogout }: { mates: Mate[]; token: strin
       <h2 id="home-mates-title">Sınıf arkadaşların</h2>
       <p className="mate-tip">
         {total > 0 && <strong>{total} yeni mesajın var. </strong>}
-        Profilini görmek ve mesaj göndermek için arkadaşına dokun.
+        {preview ? 'Bir profili açıp sohbeti deneyebilirsin. Mesajlar kimseye gitmez.' : 'Profilini görmek ve mesaj göndermek için arkadaşına dokun.'}
       </p>
       <ul className="mates">
         {[...mates].sort(byName).map((m) => {
@@ -89,6 +91,8 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
   mate: Mate; token: string; drafts: Map<string, string>; attempts: Map<string, string>
   onRead: () => Promise<void>; onExpired: () => void; onClose: () => void
 }) {
+  const api = useStudentApi(token)
+  const preview = useStudentPreview(token)
   const dialog = useRef<HTMLDialogElement>(null)
   const thread = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
@@ -160,9 +164,12 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
     })().finally(() => { activeLoad.current = null })
     activeLoad.current = pending
     return pending
-  }, [token, mate.id, onExpired])
+  }, [api, token, mate.id, onExpired])
 
-  useEffect(() => pollWhileVisible(load, 3_000), [load])
+  useEffect(() => {
+    if (preview) { void load(); return }
+    return pollWhileVisible(load, 3_000)
+  }, [preview, load])
 
   useLayoutEffect(() => {
     if (profile) backButton.current?.focus()
@@ -244,7 +251,7 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
       visible.clear()
       document.removeEventListener('visibilitychange', mark)
     }
-  }, [messages, profile, unavailable, token, mate.id, onRead, onExpired])
+  }, [api, messages, profile, unavailable, token, mate.id, onRead, onExpired])
 
   function write(value: string) {
     setText(value)
@@ -283,8 +290,8 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
         return [...rest.slice(0, next), saved, ...rest.slice(next)]
       })
       if ('note' in content) setNotesOpen(false)
-      setNotice(saved.status === 'sent' ? 'Mesajın gönderildi.' : 'Bu mesaj henüz iletilmedi.')
-      if (document.visibilityState === 'visible') {
+      setNotice(preview ? 'Mesaj yalnızca deneme sohbetine eklendi.' : saved.status === 'sent' ? 'Mesajın gönderildi.' : 'Bu mesaj henüz iletilmedi.')
+      if (!preview && document.visibilityState === 'visible') {
         if (refreshAfter) void refreshAfter.then(() => { if (alive.current && document.visibilityState === 'visible') void load() })
         else void load()
       }
@@ -360,7 +367,8 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
       </header>
       <div className="mate-info" id="mate-info">
         <Icon name="eye" size={15} />
-        <span>Öğretmenin bu sohbeti görebilir. <span className="mate-retention">Mesajlar 30 gün görünür.</span></span>
+        {preview ? <span>Deneme sohbeti. Mesajlar kimseye gitmez.</span>
+          : <span>Öğretmenin bu sohbeti görebilir. <span className="mate-retention">Mesajlar 30 gün görünür.</span></span>}
       </div>
       <div className="mate-profile-view" hidden={!profile}>
         {profile && <div className="mate-profile-portrait"><Portrait mate={mate} size={240} big token={token} /></div>}
@@ -369,7 +377,7 @@ function MateDialog({ mate, token, drafts, attempts, onRead, onExpired, onClose 
         <div className="mate-thread-wrap">
           <div ref={thread} className="mate-thread" role="region" aria-label="Sohbet geçmişi" tabIndex={0} onScroll={trackScroll}>
             {unavailable ? <p className="mate-thread-state" role="status">{unavailable}</p>
-              : messages?.length ? <MessageList messages={messages} name={mate.display_name} />
+              : messages?.length ? <MessageList messages={messages} name={mate.display_name} preview={!!preview} />
               : !loadError && (messages ? <div className="mate-welcome">
                 <div className="mate-welcome-portrait" aria-hidden="true"><Portrait mate={mate} size={106} /></div>
                 <h3>İlk selam senden gelsin!</h3>
@@ -433,7 +441,7 @@ function scrollToMessage(scroller: HTMLElement, bubble: HTMLElement) {
   scroller.scrollTop += bubble.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12
 }
 
-function MessageList({ messages, name }: { messages: ClassmateMessage[]; name: string }) {
+function MessageList({ messages, name, preview }: { messages: ClassmateMessage[]; name: string; preview: boolean }) {
   return <ol className="mate-list" aria-label="Mesajlar" aria-live="polite" aria-relevant="additions">
     {messages.map((m, index) => {
       const startsDay = index === 0 || messageDay(messages[index - 1].at) !== messageDay(m.at)
@@ -445,7 +453,7 @@ function MessageList({ messages, name }: { messages: ClassmateMessage[]; name: s
             <span className="mate-message-text">{messageText(m)}</span>{' '}
             <small className="mate-message-meta" data-unread={m.unread ? m.id : undefined}>
               <time dateTime={m.at}>{messageTime(m.at)}</time>
-              {m.mine && (m.status === 'sent'
+              {m.mine && (preview ? <span className="mate-state">Deneme</span> : m.status === 'sent'
                 ? <span className="mate-sent" role="img" aria-label="Gönderildi"><Icon name="check" size={13} /></span>
                 : <span className="mate-state">İletilmedi</span>)}
             </small>

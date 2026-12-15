@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { api } from '../data/api'
 import { report } from './activity'
 import { errText, type Task } from '../data/types'
 import { TaskRecorder } from './TaskRecorder'
 import { hasUnopened, markOpened, taskKey } from './homework'
+import { useStudentApi, useStudentPreview } from './previewContext'
 
 // Öğretmen tek alana yazar: ilk paragraf yönerge, boş satırdan sonrası okuma metni.
 export function TaskInstruction({ text }: { text: string }) {
@@ -23,6 +23,8 @@ export function IndividualTasks({ token, studentId, drafts, onSessionExpired, on
   onLock: (locked: boolean) => void
   children?: ReactNode
 }) {
+  const api = useStudentApi(token)
+  const preview = useStudentPreview(token)
   const [tasks, setTasks] = useState<Task[]>([])
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
@@ -37,7 +39,8 @@ export function IndividualTasks({ token, studentId, drafts, onSessionExpired, on
     async function load() {
       const id = ++request
       try {
-        const next = (await api.studentTasks(token)).filter(task => Date.parse(task.closes_at) > Date.now())
+        const assigned = await api.studentTasks(token)
+        const next = preview ? assigned : assigned.filter(task => Date.parse(task.closes_at) > Date.now())
         if (id !== request) return
         const usable = new Set(next.filter(task => !task.submitted_at).map(task => task.id))
         for (const key of drafts.keys()) if (!usable.has(key)) drafts.delete(key)
@@ -60,7 +63,7 @@ export function IndividualTasks({ token, studentId, drafts, onSessionExpired, on
       request++
       window.removeEventListener('focus', load)
     }
-  }, [token, drafts, onSessionExpired, reload])
+  }, [api, token, drafts, onSessionExpired, reload, preview])
 
   async function submit(id: string, media: string) {
     try {
@@ -77,14 +80,21 @@ export function IndividualTasks({ token, studentId, drafts, onSessionExpired, on
 
   const open = tasks.some(task => task.id === selected) ? selected : null
   const pending = tasks.filter(task => !task.submitted_at && !closed.includes(task.id))
-  const fresh = hasUnopened(studentId, pending.map(task => taskKey(task.id)))
+  const keys = pending.map(task => taskKey(task.id))
+  const fresh = preview ? keys.some(key => !preview.opened.has(key)) : hasUnopened(studentId, keys)
   // Görev bileşenleri listede ve ayrıntıda aynı yerde kalır; taslak ve kilit durumu kaybolmaz.
   return <div className="student-homework">
     <section className={open ? 'hw-detail' : 'hw-group hw-own'} aria-label={open ? 'Ödev ayrıntısı' : 'Bireysel ödevlerim'}>
       {!open && <h2>Bireysel ödevlerim{fresh && <span className="hw-alert" role="img" aria-label="Açılmamış ödev var">! Yeni</span>}</h2>}
       {tasks.map(task => <IndividualTask key={task.id} token={token} task={task} drafts={drafts}
         view={open === task.id ? 'detail' : !open && pending.includes(task) ? 'row' : 'none'}
-        onOpen={() => { report(token, ['task_open', task.id]); markOpened(studentId, taskKey(task.id)); setSelected(task.id) }}
+        onOpen={() => {
+          report(token, ['task_open', task.id])
+          const key = taskKey(task.id)
+          if (preview) preview.opened.add(key)
+          else markOpened(studentId, key)
+          setSelected(task.id)
+        }}
         onBack={() => setSelected(null)} onSubmit={submit} onLock={onLock} />)}
       {!open && !pending.length && !error && <p className="hw-empty" role="status">{loaded ? 'Şu an bekleyen bireysel ödevin yok.' : 'Yükleniyor…'}</p>}
       {error && <p className="hw-problem" role="alert">{error} <button type="button" className="link hw-retry" onClick={() => { setError(''); setLoaded(false); setReload(value => value + 1) }}>Yeniden dene</button></p>}
@@ -99,6 +109,7 @@ function IndividualTask({ token, task, drafts, view, onOpen, onBack, onSubmit, o
   onOpen: () => void; onBack: () => void
   onSubmit: (id: string, media: string) => Promise<void>; onLock: (locked: boolean) => void
 }) {
+  const preview = useStudentPreview(token)
   const submitted = !!task.submitted_at
   const [recording, setRecording] = useState(false)
   const [media, setMedia] = useState(() => drafts.get(task.id) ?? '')
@@ -178,7 +189,7 @@ function IndividualTask({ token, task, drafts, view, onOpen, onBack, onSubmit, o
     <h3>{task.title}</h3>
     <TaskInstruction text={task.instruction} />
     <div className="task-answer" onPlayCapture={() => report(token, ['task_play', task.id])}>
-      {submitted ? <strong role="status">Ödevin öğretmenine ulaştı.</strong>
+      {submitted ? <strong role="status">{preview ? 'Deneme tamamlandı. Dosya gönderilmedi.' : 'Ödevin öğretmenine ulaştı.'}</strong>
         : closed ? <strong role="status">Bu ödevin süresi bitti.</strong> : <>
         <h4>{task.kind === 'photo' ? 'Fotoğrafın' : 'Ses kaydın'}</h4>
         {task.kind === 'photo' ? <div className="task-photo-actions">
@@ -201,7 +212,7 @@ function IndividualTask({ token, task, drafts, view, onOpen, onBack, onSubmit, o
           </button>
         </div>}
         {error && <p className="err" role="alert">{error}</p>}
-        <p className="task-note">Gönderdiğin {task.kind === 'photo' ? 'fotoğraf' : 'ses kaydı'} 7 gün sonra silinir.</p>
+        <p className="task-note">{preview ? 'Dosyan ve gönderimin bu denemede kalır.' : `Gönderdiğin ${task.kind === 'photo' ? 'fotoğraf' : 'ses kaydı'} 7 gün sonra silinir.`}</p>
       </>}
     </div>
   </article>

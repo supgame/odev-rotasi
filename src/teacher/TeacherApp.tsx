@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Avatar } from '../avatar/Avatar'
 import { InitialsBadge } from '../ui/InitialsBadge'
 import { api } from '../data/api'
@@ -9,6 +9,7 @@ import { Icon, Logo } from '../ui/Icon'
 import { IndividualTasks } from './IndividualTasks'
 import { TeacherActivity } from './Activity'
 import { customReward } from '../student/reward'
+import { TeacherStudentPreview, type PreviewData } from './StudentPreview'
 import './teacher.css'
 
 type Tab = 'odev' | 'bireysel' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif'
@@ -55,7 +56,55 @@ function Panel({ onOut }: { onOut: () => Promise<void> }) {
   const [tab, setTab] = useState<Tab>('odev')
   const [activityStudent, setActivityStudent] = useState('')
   const [exit, setExit] = useState<'idle' | 'waiting' | 'error'>('idle')
+  const [preview, setPreview] = useState<PreviewData | null>(null)
+  const [openingPreview, setOpeningPreview] = useState<string | null>(null)
+  const [previewError, setPreviewError] = useState('')
+  const selectedPreview = useRef<symbol | null>(null)
+  const [triedStudent, setTriedStudent] = useState('')
+  useEffect(() => () => { selectedPreview.current = null }, [])
+
+  function cancelPreviewLoad() {
+    selectedPreview.current = null
+    setOpeningPreview(null)
+    setPreviewError('')
+  }
+
+  function changeTab(next: Tab, student = '') {
+    if (next !== tab) {
+      cancelPreviewLoad()
+      setTriedStudent('')
+    }
+    setActivityStudent(student)
+    setTab(next)
+  }
+
+  async function openPreview(student: TStudent) {
+    if (selectedPreview.current) return
+    const { id, display_name: name } = student
+    const request = Symbol()
+    selectedPreview.current = request
+    setOpeningPreview(name)
+    setPreviewError('')
+    try {
+      const [snapshot, catalog] = await Promise.all([api.tPreview(id), api.shop()])
+      if (selectedPreview.current !== request) return
+      if (snapshot.home.me.id !== id) throw new Error('Öğrenci denemesi eşleşmedi.')
+      setTriedStudent(id)
+      setPreview({ snapshot, catalog })
+    } catch {
+      if (selectedPreview.current === request) setPreviewError(`${name} için deneme açılamadı. Yeniden dene.`)
+    } finally {
+      if (selectedPreview.current === request) {
+        selectedPreview.current = null
+        setOpeningPreview(null)
+      }
+    }
+  }
+
+  const closePreview = useCallback(() => { setPreview(null) }, [])
+
   async function signOut() {
+    cancelPreviewLoad()
     setExit('waiting')
     try { await onOut() }
     catch { setExit('error') }
@@ -69,6 +118,7 @@ function Panel({ onOut }: { onOut: () => Promise<void> }) {
       </>}
     </section>
   </div>
+  if (preview) return <TeacherStudentPreview {...preview} onExit={closePreview} />
   return (
     <div className="page wide t">
       <div className="t-head">
@@ -77,13 +127,13 @@ function Panel({ onOut }: { onOut: () => Promise<void> }) {
         {api.mode === 'demo' && <span className="badge">DEMO</span>}
         <span className="grow" />
         <span className="t-links">
-          <a href="#/" className="link">Öğrenci görünümü</a>
+          <button type="button" className="link" onClick={() => changeTab('ogrenci')}>Öğrenci olarak dene</button>
           <button className="link" onClick={signOut}>Çıkış</button>
         </span>
       </div>
       <div className="tabs">
         {([['odev', 'Ödevler', 'pencil'], ['bireysel', 'Bireysel ödevler', 'pencil'], ['hareket', 'Hareketler', 'clock'], ['sonuc', 'Sonuçlar', 'chart'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest']] as const).map(([k, l, ic]) => (
-          <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setActivityStudent(''); setTab(k) }}><Icon name={ic} size={26} />{l}</button>
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => changeTab(k)}><Icon name={ic} size={26} />{l}</button>
         ))}
       </div>
       <div className="panel">
@@ -91,7 +141,8 @@ function Panel({ onOut }: { onOut: () => Promise<void> }) {
         {tab === 'bireysel' && <IndividualTasks formatDate={shortDate} dateInput={toLocalInput} />}
         {tab === 'hareket' && <TeacherActivity key={activityStudent} initialStudentId={activityStudent} />}
         {tab === 'sonuc' && <Results />}
-        {tab === 'ogrenci' && <Students onActivity={id => { setActivityStudent(id); setTab('hareket') }} />}
+        {tab === 'ogrenci' && <Students onActivity={id => changeTab('hareket', id)} onPreview={openPreview}
+          opening={openingPreview} onCancelPreview={cancelPreviewLoad} previewError={previewError} triedStudent={triedStudent} />}
         {tab === 'sinif' && <ClassGoal />}
       </div>
     </div>
@@ -326,7 +377,10 @@ function Results() {
 }
 
 // ---------- Öğrenciler ----------
-function Students({ onActivity }: { onActivity: (id: string) => void }) {
+function Students({ onActivity, onPreview, opening, onCancelPreview, previewError, triedStudent }: {
+  onActivity: (id: string) => void; onPreview: (student: TStudent) => void; opening: string | null;
+  onCancelPreview: () => void; previewError: string; triedStudent: string
+}) {
   const [list, setList] = useState<TStudent[]>([])
   const [show, setShow] = useState(false)
   const [resetting, setResetting] = useState('')
@@ -335,19 +389,43 @@ function Students({ onActivity }: { onActivity: (id: string) => void }) {
   const [err, setErr] = useState('')
   const load = useCallback(() => { api.tStudents().then(setList) }, [])
   useEffect(load, [load])
+  const previewButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => { previewButton.current?.focus?.() }, [list, triedStudent])
   return (
     <section>
+      <p className="hint">Öğrencinin ekranını denemek için adının yanındaki Dene’ye bas.</p>
       <p className="hint">Gerçek soyadı ve fotoğraf yazma. Ad ya da takma ad yeter.</p>
       <label className="check"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Şifreleri göster</label>
       {resetNotice && <p role="status">{resetNotice}</p>}
-      <div className="tbl-wrap"><table className="tbl">
-        <thead><tr><th>Öğrenci</th><th>Sınıf</th><th>Cinsiyet</th><th>Şifre</th><th>Yıldız</th><th /></tr></thead>
-        <tbody>
+      {opening !== null && <div className="teacher-preview-status">
+        <span role="status">{opening} için deneme açılıyor…</span>
+        <button type="button" className="link" onClick={onCancelPreview}>Vazgeç</button>
+      </div>}
+      {previewError && <p role="alert" className="err">{previewError}</p>}
+      <div className="tbl-wrap teacher-students-wrap"><table className="tbl teacher-students" role="table" aria-label="Öğrenciler">
+        <thead role="rowgroup"><tr role="row">
+          <th scope="col" role="columnheader">Öğrenci</th><th scope="col" role="columnheader">Sınıf</th>
+          <th scope="col" role="columnheader">Cinsiyet</th><th scope="col" role="columnheader">Şifre</th>
+          <th scope="col" role="columnheader">Yıldız</th><th scope="col" role="columnheader">İşlemler</th>
+        </tr></thead>
+        <tbody role="rowgroup">
           {list.map((s) => (
-            <tr key={s.id}>
-              <td><span className="t-who">{s.gender ? <Avatar animal={s.animal} seed={s.id} gender={s.gender} size={34} /> : <InitialsBadge name={s.display_name} size={34} />} {s.display_name}</span></td>
-              <td><span className={'grade-pill g' + s.grade}>{s.grade}</span></td>
-              <td>
+            <tr key={s.id} role="row">
+              <td className="teacher-student-identity" role="cell"><div className="teacher-student-name">
+                <button type="button" className="btn blue small teacher-try-student" aria-label={`Dene (${s.display_name})`}
+                  ref={triedStudent === s.id ? previewButton : undefined}
+                  disabled={opening !== null} onClick={() => onPreview(s)}>Dene</button>
+                <span className="t-who">
+                  {s.gender ? <Avatar animal={s.animal} seed={s.id} gender={s.gender} size={34} /> : <InitialsBadge name={s.display_name} size={34} />}
+                  <span>{s.display_name}</span>
+                </span>
+              </div></td>
+              <td className="teacher-student-field" role="cell">
+                <span className="teacher-mobile-label" aria-hidden="true">Sınıf</span>
+                <span className={'grade-pill g' + s.grade}>{s.grade}</span>
+              </td>
+              <td className="teacher-student-field" role="cell">
+                <span className="teacher-mobile-label" aria-hidden="true">Cinsiyet</span>
                 <select className="mini-select" aria-label={`${s.display_name} cinsiyeti`} value={s.gender ?? ''} onChange={async (e) => {
                   const g = (e.target.value || null) as Gender | null
                   setErr('')
@@ -356,9 +434,15 @@ function Students({ onActivity }: { onActivity: (id: string) => void }) {
                   <option value="">Seçilmedi</option><option value="kiz">Kız</option><option value="erkek">Erkek</option>
                 </select>
               </td>
-              <td>{s.pin === null ? <span className="muted">Yok</span> : show ? s.pin : '••••'}</td>
-              <td>{s.stars}</td>
-              <td className="nowrap">
+              <td className="teacher-student-field" role="cell">
+                <span className="teacher-mobile-label" aria-hidden="true">Şifre</span>
+                <span>{s.pin === null ? <span className="muted">Yok</span> : show ? s.pin : '••••'}</span>
+              </td>
+              <td className="teacher-student-field" role="cell">
+                <span className="teacher-mobile-label" aria-hidden="true">Yıldız</span>
+                <span>{s.stars}</span>
+              </td>
+              <td className="teacher-student-actions" role="cell"><div className="teacher-student-action-row">
                 <button className="link activity-shortcut" aria-label={`${s.display_name} hesap hareketleri`} onClick={() => onActivity(s.id)}>Hareketler</button>
                 <button className="link" disabled={!!resetting} onClick={async () => {
                   if (!confirm(`${s.display_name} için şifre sıfırlansın mı? Tüm oturumları kapanır. Kayıtlı mesajı varsa yeni şifreyi sen iletirsin. Yoksa ilk girişte kendisi seçer.`)) return
@@ -374,8 +458,8 @@ function Students({ onActivity }: { onActivity: (id: string) => void }) {
                   } catch (e) { setErr(errText(e)) }
                   finally { setResetting('') }
                 }}>Şifre sıfırla</button>
-                <button className="link danger" onClick={async () => { if (confirm(`${s.display_name} hesabı silinsin mi? Ödevleri ve tüm yazışmaları iki taraftan da silinir. Mesaj dışındaki hareketler en fazla 30 gün görünür.`)) { await api.tDeleteStudent(s.id); load() } }}>Sil</button>
-              </td>
+                <button className="link danger teacher-student-delete" onClick={async () => { if (confirm(`${s.display_name} hesabı silinsin mi? Ödevleri ve tüm yazışmaları iki taraftan da silinir. Mesaj dışındaki hareketler en fazla 30 gün görünür.`)) { await api.tDeleteStudent(s.id); load() } }}>Sil</button>
+              </div></td>
             </tr>
           ))}
         </tbody>

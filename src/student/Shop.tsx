@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../data/api'
 import { report, useVisit } from './activity'
 import { SLOT_NAMES } from '../data/shopItems'
 import { errText, type Equipped, type ShopItem, type Slot, type StudentHome } from '../data/types'
@@ -10,6 +9,7 @@ import { goalKey, jerseyKey } from '../avatar/goal'
 import { Icon, StarCount } from '../ui/Icon'
 import { Confetti } from './Confetti'
 import { NO_TRIAL, canUsePetPose, equipConflicts, hiddenParts, previewOf, rebaseTrial, trialsOf, tryOn, untry, type Trial } from './shopTrial'
+import { useStudentApi } from './previewContext'
 import './shop.css'
 
 const REMOVABLE: Slot[] = ['hat', 'glasses', 'bg', 'pet', 'held']
@@ -59,6 +59,7 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
   home: StudentHome; token: string; onBack: () => void; onChange: (saved: StudentHome) => void
   onSessionExpired?: () => void
 }) {
+  const api = useStudentApi(token)
   useVisit(token, ['shop_open'])
   const [items, setItems] = useState<ShopItem[]>([])
   const [section, setSection] = useState(0)
@@ -83,7 +84,7 @@ export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
   useEffect(() => {
     api.shop().then((catalog) => setItems(catalog.map((item) => ({ ...item, name: CATALOG.get(item.id)?.name ?? item.name }))))
       .catch((e) => setMsg({ text: errText(e), ok: false }))
-  }, [])
+  }, [api])
   useEffect(() => {
     if (!party) return
     const t = window.setTimeout(() => setParty(0), 1600)

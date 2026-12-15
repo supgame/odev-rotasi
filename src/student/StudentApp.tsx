@@ -12,6 +12,7 @@ import { rememberOpening, type Opening } from './assignmentOpening'
 import { Shop } from './Shop'
 import { Confetti } from './Confetti'
 import { CARD_COLORS, byName, initials, longestWord } from './SinifIsim'
+import { PREVIEW_TOKEN, StudentPreviewContext, useStudentPreview, type PreviewContext } from './previewContext'
 import './student.css'
 
 const TOKEN_KEY = 'odevrotasi_token'
@@ -30,7 +31,21 @@ const mustAsk = (id: string) => { try { return localStorage.getItem(ASK_KEY(id))
 type Screen = 'pick' | 'pin' | 'home' | 'quiz' | 'result' | 'shop'
 
 export function StudentApp() {
-  const [token, setTok] = useState(getToken)
+  return <StudentScreens />
+}
+
+export function StudentPreview({ context, onExit, onPractice }: {
+  context: PreviewContext; onExit: () => void; onPractice?: () => void
+}) {
+  return <StudentPreviewContext.Provider value={context}>
+    <StudentScreens previewExit={onExit} onPractice={onPractice} />
+  </StudentPreviewContext.Provider>
+}
+
+function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void; onPractice?: () => void }) {
+  const [token, setTok] = useState(() => previewExit ? PREVIEW_TOKEN : getToken())
+  const preview = useStudentPreview(token)
+  const studentApi = preview?.client ?? api
   const activeToken = useRef(token)
   const [requests] = useState(() => homeRequests(token))
   const [screen, setScreen] = useState<Screen>(token ? 'home' : 'pick')
@@ -40,7 +55,7 @@ export function StudentApp() {
   const [fresh, setFresh] = useState(false) // sonuç ekranı az önce mi gönderildi (konfeti + sayaç)
   const [err, setErr] = useState('')
   const [startIndex, setStartIndex] = useState(0)
-  const [mediaDrafts] = useState(() => new Map<string, string>())
+  const [mediaDrafts] = useState(() => preview?.taskDrafts ?? new Map<string, string>())
   const [opening, setOpening] = useState<Opening | null>(null)
 
   const showHome = useCallback((saved: StudentHome) => {
@@ -60,20 +75,22 @@ export function StudentApp() {
 
   const logout = useCallback(() => {
     if (!token || !requests.current(token)) return
+    if (previewExit) { previewExit(); return }
     if (getToken() === token) setToken(null)
     clearSession()
-    void api.studentLogout(token).catch(() => undefined)
-  }, [clearSession, requests, token])
+    void studentApi.studentLogout(token).catch(() => undefined)
+  }, [clearSession, previewExit, requests, studentApi, token])
 
   const refresh = useCallback(async () => {
     if (!token) return
-    await requests.read(token, api.home, showHome, (e) => {
+    await requests.read(token, studentApi.home, showHome, (e) => {
       if (String(e).includes('OTURUM_YOK')) logout()
       else setErr(errText(e))
     })
-  }, [token, logout, requests, showHome])
+  }, [token, logout, requests, showHome, studentApi])
 
   useEffect(() => {
+    if (previewExit) return
     const sync = () => {
       if (activeToken.current && getToken() !== activeToken.current) clearSession()
     }
@@ -83,12 +100,17 @@ export function StudentApp() {
     window.addEventListener('storage', onStorage)
     sync()
     return () => window.removeEventListener('storage', onStorage)
-  }, [clearSession])
+  }, [clearSession, previewExit])
+  useEffect(() => {
+    if (!previewExit) return
+    requests.reset(PREVIEW_TOKEN)
+    return () => requests.reset(null)
+  }, [previewExit, requests])
   useEffect(() => { if (token) refresh() }, [token, refresh])
   useEffect(() => { window.scrollTo(0, 0) }, [screen])
 
-  if (screen === 'pick') return <PickName onPick={(s) => { setChosen(s); setScreen('pin') }} />
-  if (screen === 'pin' && chosen)
+  if (!previewExit && screen === 'pick') return <PickName onPick={(s) => { setChosen(s); setScreen('pin') }} />
+  if (!previewExit && screen === 'pin' && chosen)
     return (
       <PinScreen
         student={chosen}
@@ -102,9 +124,9 @@ export function StudentApp() {
       />
     )
   if (!home) return <Loading text={err} onRetry={() => { setErr(''); void refresh() }} />
-  if (!home.me.gender && mustAsk(home.me.id))
+  if (!previewExit && !home.me.gender && mustAsk(home.me.id))
     return <GenderPick home={home} onPick={async (g) => {
-      await api.setGender(token!, g)
+      await studentApi.setGender(token!, g)
       askLater(home.me.id, false)
       await refresh()
     }} />
@@ -120,7 +142,7 @@ export function StudentApp() {
         gender={home.me.gender}
         onCancel={() => setScreen('home')}
         onSubmit={async (answers) => {
-          const r = await api.submit(token!, home.assignment!.id, answers)
+          const r = await studentApi.submit(token!, home.assignment!.id, answers)
           if (!requests.current(token)) return
           setResult(r); setFresh(true)
           setScreen('result')
@@ -147,6 +169,7 @@ export function StudentApp() {
       lastOpening={opening}
       onStart={(start) => { setStartIndex(start); setScreen('quiz') }}
       onShowResult={() => { setResult(home.my_result); setFresh(false); setScreen('result') }}
+      onPractice={onPractice}
       onShop={() => setScreen('shop')}
       onLogout={logout}
       token={token!}

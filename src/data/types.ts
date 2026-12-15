@@ -103,6 +103,8 @@ interface TaskDetails {
   closes_at: string
 }
 export interface Task extends TaskDetails { submitted_at: string | null }
+/** Yetkili öğretmen isteğine ait, öğrenci oturumu içermeyen önizleme verisi. */
+export type PreviewSnapshot = { home: StudentHome; tasks: Task[]; practice: TAssignment | null }
 export interface TeacherTask extends TaskDetails {
   recipients: { student_id: string; submitted_at: string | null; expires_at: string | null }[]
 }
@@ -152,6 +154,7 @@ export interface Api {
   tClass(): Promise<TClass>
   tSaveClass(c: Partial<TClass>): Promise<void>
   tStudents(): Promise<TStudent[]>
+  tPreview(studentId: string): Promise<PreviewSnapshot>
   tAddStudent(s: { display_name: string; grade: 3 | 4; gender: Gender | null }): Promise<void>
   tSetGender(id: string, gender: Gender | null): Promise<void>
   tDeleteStudent(id: string): Promise<void>

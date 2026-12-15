@@ -6,6 +6,7 @@ import { report, useVisit } from './activity'
 import { Modal } from '../ui/Modal'
 import { topicsFor } from './topics'
 import { markOpened, topicKey } from './homework'
+import { useStudentPreview, type DraftStore } from './previewContext'
 
 type A = NonNullable<StudentHome['assignment']>
 
@@ -16,9 +17,9 @@ const PEEK = 180
 // Taslak: sayfa yenilenir ya da çocuk çıkarsa işaretlediği cevaplar telefonda kalır.
 type Draft = { answers: Record<string, number>; i: number }
 const draftKey = (studentId: string, assignmentId: string) => `odev-rotasi:taslak:${studentId}:${assignmentId}`
-export function loadDraft(studentId: string, a: A): Draft | null {
+export function loadDraft(studentId: string, a: A, store?: DraftStore): Draft | null {
   try {
-    const raw = localStorage.getItem(draftKey(studentId, a.id))
+    const raw = (store ?? localStorage).getItem(draftKey(studentId, a.id))
     if (!raw) return null
     const d = JSON.parse(raw) as Draft
     // Öğretmen soruyu değiştirdiyse artık var olmayan soru/şık cevaplarını at.
@@ -31,11 +32,11 @@ export function loadDraft(studentId: string, a: A): Draft | null {
     return { answers, i: Math.min(Math.max(0, d.i | 0), a.questions.length - 1) }
   } catch { return null }
 }
-function saveDraft(studentId: string, assignmentId: string, d: Draft) {
-  try { localStorage.setItem(draftKey(studentId, assignmentId), JSON.stringify(d)) } catch { /* boş */ }
+function saveDraft(studentId: string, assignmentId: string, d: Draft, store?: DraftStore) {
+  try { (store ?? localStorage).setItem(draftKey(studentId, assignmentId), JSON.stringify(d)) } catch { /* boş */ }
 }
-export function clearDraft(studentId: string, assignmentId: string) {
-  try { localStorage.removeItem(draftKey(studentId, assignmentId)) } catch { /* boş */ }
+export function clearDraft(studentId: string, assignmentId: string, store?: DraftStore) {
+  try { (store ?? localStorage).removeItem(draftKey(studentId, assignmentId)) } catch { /* boş */ }
 }
 
 export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, seed, gender, startIndex }: {
@@ -43,7 +44,8 @@ export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, 
   animal: string; equipped: Equipped; seed: string; gender?: Gender | null; startIndex?: number
 }) {
   const qs = assignment.questions
-  const [draft] = useState(() => loadDraft(seed, assignment))
+  const preview = useStudentPreview(token)
+  const [draft] = useState(() => loadDraft(seed, assignment, preview?.drafts))
   const [answers, setAnswers] = useState<Record<string, number>>(draft?.answers ?? {})
   const topics = topicsFor(assignment)
   const split = topics.length > 1
@@ -67,8 +69,10 @@ export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, 
   const from = split ? topics[t].start : 0
   // Başla, Diğer konu ve Geri aynı yoldan geçer. Görülmeyen konuyu okundu sayma.
   useEffect(() => {
-    markOpened(seed, topicKey(assignment.id, from))
-  }, [seed, assignment.id, from])
+    const key = topicKey(assignment.id, from)
+    if (preview) preview.opened.add(key)
+    else markOpened(seed, key)
+  }, [preview, seed, assignment.id, from])
   const to = split ? endOf(t) : qs.length
   const last = i === to - 1
   const blanks = qs.filter((x) => answers[x.id] === undefined).length
@@ -79,8 +83,8 @@ export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, 
   const sending = useRef(false)
 
   useEffect(() => {
-    if (Object.keys(answers).length) saveDraft(seed, assignment.id, { answers, i })
-  }, [answers, i, seed, assignment.id])
+    if (Object.keys(answers).length) saveDraft(seed, assignment.id, { answers, i }, preview?.drafts)
+  }, [answers, i, seed, assignment.id, preview])
 
   // Yeni soruda: soruya bak.
   useEffect(() => { setLook({ x: 0, y: 0.9 }); setMood('idle'); lastAct.current = Date.now() }, [i])
@@ -131,7 +135,7 @@ export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, 
     if (sending.current) return
     sending.current = true
     setAsk(null); setBusy(true); setErr(''); setMood('happy')
-    try { await onSubmit(answers); clearDraft(seed, assignment.id) } catch (e) { setErr(errText(e)); setBusy(false); sending.current = false }
+    try { await onSubmit(answers); clearDraft(seed, assignment.id, preview?.drafts) } catch (e) { setErr(errText(e)); setBusy(false); sending.current = false }
   }
 
   return (
@@ -182,7 +186,7 @@ export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, 
 
       {ask === 'send' && (
         <Modal ribbon="Son adım" title="Gönderelim mi?" onClose={() => setAsk(null)}>
-          <p className="muted">Gönderince cevaplarını değiştiremezsin.</p>
+          <p className="muted">{preview ? 'Cevapların yalnızca bu denemede görünür.' : 'Gönderince cevaplarını değiştiremezsin.'}</p>
           <div className="row">
             <button className="btn" onClick={send}><Icon name="flag" size={24} />Gönder!</button>
             <button className="btn ghost" onClick={() => setAsk(null)}>Bir bakayım</button>

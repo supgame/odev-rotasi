@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { api } from '../data/api'
+import { PREVIEW_TOKEN } from './previewContext'
 
 // Yalnız uygulama içinde gerçekleşen hareketler. Şifre denemesi ve kayda
 // dönüşen işlemleri veritabanı, işlemin kendisiyle aynı anda günlüğe ekler.
@@ -14,6 +15,7 @@ type Interaction =
 /** Ham yazı, dosya veya giriş verisi gönderme. Bağlantı sorunu çocuğun
  * ödevini engellemesin, sonraki hesapta eski oturum adına işlem yapılmasın. */
 export function report(token: string, [kind, detail, peerId]: Interaction) {
+  if (token === PREVIEW_TOKEN) return
   void api.activity(token, kind, detail, peerId).catch(() => undefined)
 }
 
@@ -22,6 +24,7 @@ export function report(token: string, [kind, detail, peerId]: Interaction) {
 export function useVisit(token: string, visit: Interaction | null) {
   const last = useRef<string | null>(null)
   useEffect(() => {
+    if (token === PREVIEW_TOKEN) return
     const key = visit && JSON.stringify([token, ...visit])
     if (visit && key !== last.current) report(token, visit)
     last.current = key

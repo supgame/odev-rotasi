@@ -10,11 +10,12 @@ import { topicsFor } from './topics'
 import { customReward } from './reward'
 import { openingReader, rememberOpening, RETRY, whenOpen, type Opening } from './assignmentOpening'
 import { achievements, hasUnopened, rating, shortTitle, topicKey } from './homework'
+import { useStudentPreview } from './previewContext'
 import './HomeScreen.css'
 
 // Planlı ödevin saatini bekler; saat öğrenilemediyse seyrek yeniden sorar. Kayıt, fotoğraf ya da gönderim sürerken,
 // sekme gizliyken ve önceki istek bitmeden istek atmaz.
-function useOpening(home: StudentHome, saved: Opening | null, locked: boolean, onRetry: () => Promise<void>) {
+function useOpening(home: StudentHome, saved: Opening | null, locked: boolean, onRetry: () => Promise<void>, live: boolean) {
   const open = !!home.assignment
   const opensAt = rememberOpening(saved, home.me.id, open, home.next_opens_at)?.at ?? null
   const unknown = !open && home.next_opens_at === undefined
@@ -23,6 +24,7 @@ function useOpening(home: StudentHome, saved: Opening | null, locked: boolean, o
   const [passed, setPassed] = useState<string | null>(null)
   useEffect(() => { update(locked, onRetry) })
   useEffect(() => {
+    if (!live) return
     const check = () => { void retry() }
     const missed = known.current
     known.current = opensAt
@@ -32,26 +34,27 @@ function useOpening(home: StudentHome, saved: Opening | null, locked: boolean, o
     // Bir saniye pay: sunucunun saati biraz geride olabilir.
     if (opensAt) stops.push(whenOpen(Date.parse(opensAt) + 1_000, idle, check))
     return () => stops.forEach((stop) => stop())
-  }, [open, opensAt, idle, retry])
+  }, [live, open, opensAt, idle, retry])
   // Ayrı etki: başarısız yanıtlar geldikçe bekleme aralığı baştan başlamasın.
   useEffect(() => {
-    if (unknown) return whenOpen(Date.now() + RETRY, idle, () => { void retry() })
-  }, [unknown, idle, retry])
+    if (live && unknown) return whenOpen(Date.now() + RETRY, idle, () => { void retry() })
+  }, [live, unknown, idle, retry])
   // Saat öğrenilemediyse ekranda yalnız henüz gelmemiş son bilinen saat gösterilir.
   useEffect(() => {
-    if (unknown && opensAt) return whenOpen(Date.parse(opensAt), () => true, () => setPassed(opensAt), true)
-  }, [unknown, opensAt])
+    if (live && unknown && opensAt) return whenOpen(Date.parse(opensAt), () => true, () => setPassed(opensAt), true)
+  }, [live, unknown, opensAt])
   const shown = home.next_opens_at !== undefined ? home.next_opens_at
     : opensAt && opensAt !== passed ? opensAt : undefined
   return { shown, retry }
 }
 
-export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onShop, onLogout, token, mediaDrafts, lastOpening = null }: {
+export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onPractice, onShop, onLogout, token, mediaDrafts, lastOpening = null }: {
   home: StudentHome
   error: string
   onRetry: () => Promise<void>
   onStart: (start: number) => void
   onShowResult: () => void
+  onPractice?: () => void
   onShop: () => void
   onLogout: () => void
   token: string
@@ -59,9 +62,10 @@ export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onShop
   lastOpening?: Opening | null // oturumda son öğrenilen açılış saati; ekran yeniden kurulunca kaybolmasın
 }) {
   const { me } = home
+  const preview = useStudentPreview(token)
   useVisit(token, ['home'])
   const [locked, setLocked] = useState(false) // ses kaydı / fotoğraf hazırlanırken ekrandan çıkılmasın
-  const { shown, retry } = useOpening(home, lastOpening, locked, onRetry)
+  const { shown, retry } = useOpening(home, lastOpening, locked, onRetry, !preview)
   return (
     <main className="page kampus home-campus">
       <header className="kampus-bar">
@@ -78,7 +82,7 @@ export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onShop
         <div className="home-tasks">
           <h1 className="home-hello">Merhaba {me.display_name}!</h1>
           <IndividualTasks key={token} token={token} studentId={me.id} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
-            <CommonTasks home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} />
+            <CommonTasks token={token} home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} onPractice={onPractice} />
           </IndividualTasks>
         </div>
 
@@ -87,20 +91,25 @@ export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onShop
         <Classmates home={home} token={token} locked={locked} onLogout={onLogout} />
       </div>
 
-      <p className="home-privacy">Öğretmenin girişlerini, mesajlarını ve burada yaptığın işlemleri görebilir.</p>
-      <button type="button" className="home-leave" disabled={locked} onClick={onLogout}><Icon name="door" size={20} />Ben {me.display_name} değilim</button>
+      {!preview && <>
+        <p className="home-privacy">Öğretmenin girişlerini, mesajlarını ve burada yaptığın işlemleri görebilir.</p>
+        <button type="button" className="home-leave" disabled={locked} onClick={onLogout}><Icon name="door" size={20} />Ben {me.display_name} değilim</button>
+      </>}
     </main>
   )
 }
 
-function CommonTasks({ home, error, onRetry, onStart, onShowResult }: {
-  home: StudentHome; error: string; onRetry: () => Promise<void>; onStart: (start: number) => void; onShowResult: () => void
+function CommonTasks({ token, home, error, onRetry, onStart, onShowResult, onPractice }: {
+  token: string; home: StudentHome; error: string; onRetry: () => Promise<void>; onStart: (start: number) => void
+  onShowResult: () => void; onPractice?: () => void
 }) {
   const { assignment: a, my_result: r, me } = home
+  const preview = useStudentPreview(token)
   const [busy, setBusy] = useState(false)
   const topics = a ? topicsFor(a) : []
-  const answers = a && !r ? loadDraft(me.id, a)?.answers : undefined
-  const fresh = !!a && !r && hasUnopened(me.id, topics.map((t) => topicKey(a.id, t.start)))
+  const answers = a && !r ? loadDraft(me.id, a, preview?.drafts)?.answers : undefined
+  const keys = a ? topics.map(t => topicKey(a.id, t.start)) : []
+  const fresh = !!a && !r && (preview ? keys.some(key => !preview.opened.has(key)) : hasUnopened(me.id, keys))
   async function retry() {
     setBusy(true)
     try { await onRetry() } finally { setBusy(false) }
@@ -137,6 +146,7 @@ function CommonTasks({ home, error, onRetry, onStart, onShowResult }: {
       {error && <p className="hw-problem" role="alert">{error}
         <button type="button" className="link hw-retry" disabled={busy} onClick={() => void retry()}>{busy ? 'Yükleniyor…' : 'Yeniden dene'}</button>
       </p>}
+      {onPractice && <button type="button" className="btn small ghost preview-practice" onClick={onPractice}>Ortak ödevi dene</button>}
     </section>
   )
 }
