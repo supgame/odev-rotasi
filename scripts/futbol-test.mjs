@@ -85,13 +85,14 @@ test('Katalog: forma boyanmaz, kart SVG, Yanımda katmanı goal/side; erkeğe ö
 
 const KID = { skin: 'skin_tan', hair: 'hair_short', clothes: 'clothes_tshirt', ccolor: 'ccolor_blue' }
 
-test('Sekiz forma ve dört sevinç için gerçek sahnenin tüm futbol katmanları mevcut ve kadraja sığıyor', () => {
+test('Sekiz forma ve açık sevinçler için gerçek sahnenin tüm futbol katmanları mevcut ve kadraja sığıyor', () => {
   for (const player of PLAYERS) {
     assert.match(read('public/av/' + A.jerseyCard(player)), /<svg\b/)
     for (const pose of ['side', ...Object.keys(POSES)]) {
       const eq = { ...KID, clothes: 'clothes_jersey_' + player, pose: pose === 'side' ? 'pose_side' : 'pose_goal_' + pose }
       const { kid, kidBox } = A.sceneParts('cat', eq, 'test', 'erkek')
-      assert.ok(kid.some(p => p.src === `goal/${pose}/${player}.webp`))
+      const jerseyDir = A.isPausedPose(eq.pose) ? 'side' : pose
+      assert.ok(kid.some(p => p.src === `goal/${jerseyDir}/${player}.webp`))
       assert.ok(kidBox.y + kidBox.size <= 1, 'Forma altı kesiliyor')
       for (const { src } of kid.filter(p => p.src.startsWith('goal/'))) {
         const bytes = readFileSync(new URL('../public/av/' + src, import.meta.url))
@@ -116,8 +117,8 @@ test('Forma takılıyken hayvan düz yanda: kucak, temas, v2 ve Elimde sahnesine
   }
 })
 
-test('Gol pozu: baş kırpılır, forma, sonra saç önü, en üstte tene boyalı kollar; forma yoksa basic', () => {
-  for (const goal of Object.keys(POSES)) for (const [clothes, file] of [['clothes_tshirt', 'basic'], ['clothes_jersey_ronaldo', 'ronaldo']]) {
+test('Gol pozu: baş, kıyafet, saç önü ve tene boyalı kollar doğru sırada', () => {
+  for (const goal of Object.keys(POSES).filter(p => !A.isPausedPose('pose_goal_' + p))) for (const [clothes, file] of [['clothes_tshirt', 'clothes/tshirt'], ['clothes_jersey_ronaldo', 'ronaldo']]) {
     for (const showPet of [true, false]) {
       const eq = { ...KID, clothes, pose: 'pose_goal_' + goal, held: 'held_kite', hat: 'hat_crown' }
       const sp = A.sceneParts('rabbit', eq, 'x', 'erkek', showPet)
@@ -125,16 +126,25 @@ test('Gol pozu: baş kırpılır, forma, sonra saç önü, en üstte tene boyal�
       assert.equal(sp.held, undefined)
       if (showPet) assert.equal(sp.pose, 'side')
       const kid = sp.kid
-      const body = kid.findIndex((p) => p.src === `goal/${goal}/${file}.webp`)
-      const arms = kid.findIndex((p) => p.src === `goal/${goal}/arms.webp`)
-      const head = kid.findIndex((p) => p.sourceClip === A.GOAL_HEAD_CLIP)
+      const jerseyFolder = goal === 'yildiz' && clothes !== 'clothes_tshirt' ? 'jerseys/' : ''
+      const body = kid.findIndex((p) => p.src === `goal/${goal}/${jerseyFolder}${file}.webp`)
+      const armFile = goal === 'yildiz' ? 'arms_star_v3' : 'arms'
+      const arms = kid.findIndex((p) => p.src === `goal/${goal}/${armFile}.webp`)
+      const clip = goal === 'yildiz' ? A.YILDIZ_HEAD_CLIP : A.GOAL_HEAD_CLIP
+      const head = kid.findIndex((p) => p.sourceClip === clip)
       assert.ok(head >= 0 && body > head && arms === kid.length - 1, `${goal} ${clothes}`)
       assert.equal(kid[arms].ref, 190)
-      assert.ok(kid[arms].color && !kid[arms].mask)
-      assert.ok(!kid[body].color && !kid[body].mask)
-      assert.ok(kid.slice(body + 1, arms).every((p) => /^(hair|ears|hat|glasses)\//.test(p.src)), 'forma ile kol arasında yalnız saç önü/kulak/şapka/gözlük')
+      assert.equal(kid[arms].mask, goal === 'yildiz' ? 'goal/yildiz/arms_star_v3_mask.webp' : undefined)
+      assert.ok(kid[arms].color)
+      if (clothes === 'clothes_tshirt') {
+        assert.equal(kid[body].mask, `goal/${goal}/clothes/tshirt_mask.webp`)
+        assert.equal(kid[body].color, A.ITEMS.find((p) => p.id === KID.ccolor).raw.color)
+      } else {
+        assert.ok(!kid[body].color && !kid[body].mask)
+      }
+      assert.ok(kid.slice(body + 1, arms).every((p) => /^(hair|ears|hat|glasses)\//.test(p.src)), 'kıyafet ile kol arasında yalnız saç önü/kulak/şapka/gözlük')
       assert.ok(kid.slice(body + 1, arms).some((p) => p.src.startsWith('hat/')))
-      assert.ok(!kid.some((p) => /^clothes\//.test(p.src)), 'normal kıyafet çizilmez')
+      assert.ok(!kid.some((p) => /^clothes\//.test(p.src)), 'düz duruşun kıyafet katmanı gol pozunda kullanılmaz')
       assert.equal(eq.clothes, clothes)
     }
   }
@@ -159,9 +169,9 @@ test('Forma/sevinç yokken eski sahneler aynen çalışır', () => {
   assert.equal(held.item, 'football')
 })
 
-test('Dükkân: antrenman forması açıklaması, çıkış düğmeleri, poz listesi', () => {
+test('Dükkân: yedek forma yok, çıkış düğmeleri, poz listesi', () => {
   const shop = read('src/student/Shop.tsx')
-  assert.match(shop, /mavi antrenman forması/)
+  assert.doesNotMatch(shop, /mavi|antrenman/i)
   assert.match(shop, /Formayı çıkar/)
   assert.match(shop, /Sevinci bırak/)
   assert.match(shop, /!!goalKey\(it\.id\)/) // gol pozları hayvandan bağımsız listelenir
@@ -175,4 +185,22 @@ test('Forma poz denemesinde geçici çıkar ve kalıcı takmada önce forma içi
   assert.equal(A.sceneOf('cat', A.previewOf(eq, trial), 'x', 'erkek', true, true).pose, 'shoulder')
   assert.deepEqual(A.equipConflicts('cat', eq, 'pose', 'pose_shoulder'), ['clothes'])
   assert.deepEqual(A.equipConflicts('cat', { ...eq, clothes: undefined }, 'clothes', eq.clothes), [])
+})
+
+test('Görseli bekleyen poz, mevcut alışverişi ve formayı koruyarak öğrenci sahnesinden ve denemeden çıkar', () => {
+  const id = 'pose_goal_yildiz'
+  assert.equal(A.goalKey(id), 'yildiz')
+  assert.equal(A.isPausedPose(id), true)
+  assert.equal(A.isPausedPose('clothes_jersey_yildiz'), false)
+  assert.deepEqual(Object.keys(POSES).filter(p => !A.isPausedPose('pose_goal_' + p)), ['icardi', 'yamal', 'trossard'])
+  for (const animal of ['cat', 'rabbit', 'horse']) {
+    const eq = Object.freeze({ ...KID, pose: id, hat: 'hat_crown', clothes: 'clothes_jersey_yildiz' })
+    const sp = A.sceneParts(animal, eq, 'x', 'erkek')
+    assert.notEqual(sp.mode, 'gol')
+    assert.ok(!sp.kid.some(p => p.src.startsWith('goal/yildiz/')))
+    assert.ok(sp.kid.some(p => p.src === 'goal/side/yildiz.webp'))
+    assert.ok(sp.kid.some(p => p.src.startsWith('hat/')))
+    assert.deepEqual(A.tryOn(animal, KID, A.NO_TRIAL, 'pose', id), A.NO_TRIAL)
+    assert.equal(eq.pose, id)
+  }
 })

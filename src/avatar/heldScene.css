@@ -1,3 +1,14 @@
+/* Arkadaş eldeki eşyanın katmanıyla aynı sırada, ondan sonra çizilir: kol ve ip onu bölmez. */
+.avatar.scene-held :is(.av-held-companion, .av-held-pet-encounter) { z-index: 3; }
+
+.av-held-perch { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+/* Koyu at, koyu uzun buklelerin önünde: ince, yumuşak sıcak krem kontur. */
+.av-held-pet-rim {
+  filter: drop-shadow(calc(var(--held-u, 1px) * 2.5) 0 .4px #f6dcb0) drop-shadow(calc(var(--held-u, 1px) * -2.5) 0 .4px #f6dcb0)
+    drop-shadow(0 calc(var(--held-u, 1px) * -2.5) .4px #f6dcb0);
+}
+
 .avatar.with-pet.scene-held .av-clip:has(:is(.av-held-camera, .av-held-basketball, .av-held-plant, .av-held-gift, .av-held-boat)) {
   clip-path: inset(0 2% 1% round 0 0 22% 22% / 0 0 15% 15%);
 }

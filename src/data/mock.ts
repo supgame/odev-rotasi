@@ -2,8 +2,12 @@
 // Kurallar SOZLESME.md ile aynı (puanlama, yıldız, kilit), böylece canlıya geçince davranış değişmez.
 import { SHOP_ITEMS } from './shopItems'
 import { RABBIT_CRADLE } from '../avatar/catalog'
+import { isPausedPose } from '../avatar/goal'
 import { equipConflicts } from '../student/shopTrial'
 import { deleteDemoTaskMedia, expireDemoTaskMedia, readDemoTaskMedia, saveDemoTaskMedia } from './demoTaskMedia'
+import { addMessage, conversation, countUnread, liveMessages, markRead, type DemoMessage } from './demoMessages'
+import { APP_ACTIVITY_KINDS, type ActivityEvent } from './activity'
+import { activityPage, expiredMessageEvents, recentEvents, recordActivity } from './demoActivity'
 import type { Api, Equipped, Slot, TeacherTask, Question, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
 
 interface DB {
@@ -16,9 +20,13 @@ interface DB {
   fails: Record<string, number[]>
   teacher: boolean
   tasks?: TeacherTask[]
+  messages?: DemoMessage[]
+  events?: ActivityEvent[]
+  immediateMessages?: boolean
 }
 
 const KEY = 'odevrotasi_demo_v1'
+const teacherSessions = new Set<(teacherId: string | null) => void>()
 const CATALOG = new Map(SHOP_ITEMS.map((item) => [item.id, item]))
 const CONFLICT_SLOTS = new Set<Slot>(['clothes', 'pose', 'held'])
 const uid = () => Math.random().toString(36).slice(2, 10)
@@ -45,7 +53,7 @@ function seed(): DB {
     { id: 'q5', type: 'tf', text: 'Kültürel mirasımız geçmişten bugüne gelen değerlerimizdir.', options: ['Doğru', 'Yanlış'], answer: 0, explanation: 'Atasözleri, el sanatları, tarihi yapılar kültürel mirasımızdır.' },
   ]
   return {
-    cls: { name: '3-4. Sınıf', code: 'DOGANLI', goal_target: 300, goal_reward: 'Pazartesi 15 dakika oyun!' },
+    cls: { name: '3-4. Sınıf', code: 'DOGANLI', goal_target: 300, goal_reward: '' },
     students: [
       s('Ali', '🦁', 3), s('Elif', '🐱', 3), s('Mert', '🐶', 3), s('Zeynep', '🦊', 3), s('Yusuf', '🐼', 3),
       s('Ayşe', '🐰', 4, RABBIT_CRADLE), s('Emir', '🐯', 4), s('Defne', '🐨', 4), s('Ömer', '🐸', 4), s('Nehir', '🐵', 4),
@@ -59,13 +67,38 @@ function seed(): DB {
     sessions: {},
     fails: {},
     teacher: false,
+    immediateMessages: true,
   }
 }
 
 function load(): DB {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      const db: DB = JSON.parse(raw)
+      const now = Date.now()
+      const messages = liveMessages(db.messages, now)
+      const events = recentEvents(db.events)
+      if ((!db.immediateMessages && messages.some(m => m.status === 'pending')) ||
+          messages.length !== (db.messages?.length ?? 0) ||
+          events.length !== (db.events?.length ?? 0)) {
+        if (!db.immediateMessages) {
+          const students = new Set(db.students.map(student => student.id))
+          const active = new Set(db.students.filter(student => student.pin != null).map(student => student.id))
+          for (const m of messages) {
+            if (m.status === 'pending' && students.has(m.sender_id) && active.has(m.recipient_id)) {
+              m.status = 'approved'
+              m.delivered_at = now
+            }
+          }
+          db.immediateMessages = true
+        }
+        db.events = [...events, ...expiredMessageEvents(db, now)]
+        db.messages = messages
+        save(db)
+      }
+      return db
+    }
   } catch { /* boş */ }
   const db = seed()
   save(db)
@@ -93,7 +126,7 @@ function bySession(db: DB, token: string) {
 }
 
 function canEquip(db: DB, studentId: string, slot: Slot, itemId: string) {
-  return CATALOG.get(itemId)?.slot === slot &&
+  return !isPausedPose(itemId) && CATALOG.get(itemId)?.slot === slot &&
     db.purchases.some((purchase) => purchase.student_id === studentId && purchase.item_id === itemId)
 }
 
@@ -149,6 +182,61 @@ function validateTaskMedia(kind: TeacherTask['kind'], media: string) {
       (kind === 'photo' && (!bytes.startsWith('\xff\xd8') || !bytes.endsWith('\xff\xd9')))) throw invalid
 }
 
+function appActivityDetail(db: DB, student: DB['students'][number], kind: string, detail?: string): string | null {
+  const invalid = new Error('ETKINLIK_GECERSIZ')
+  switch (kind) {
+    case 'homework_open': case 'result': case 'answers_view': {
+      const assignment = db.assignments.find(assignment => assignment.id === detail && assignment.grade === student.grade)
+      if (!assignment) throw invalid
+      return assignment.title
+    }
+    case 'task_open': case 'task_file': case 'task_record': case 'task_play': case 'task_photo': {
+      const task = db.tasks?.find(task => task.id === detail && task.recipients.some(r => r.student_id === student.id))
+      if (!task) throw invalid
+      return task.title
+    }
+    case 'question':
+      if (!detail || !/^[1-9]\d{0,3}$/.test(detail)) throw invalid
+      return detail + '. soru'
+    case 'answer': {
+      const answer = detail && /^([1-9]\d{0,3}) ([A-D])$/.exec(detail)
+      if (!answer) throw invalid
+      return answer[1] + '. soru · ' + answer[2]
+    }
+    case 'shop_tab': {
+      const labels: Record<string, string> = {
+        skin: 'Ten rengi', fshape: 'Yüz şekli', ears: 'Kulak', eyes: 'Göz', cheek: 'Yanak',
+        hair: 'Saç', hcolor: 'Saç rengi', hat: 'Şapka', glasses: 'Gözlük', clothes: 'Kıyafet',
+        ccolor: 'Kıyafet rengi', face: 'Yüz', mouth: 'Ağız', nose: 'Burun', brow: 'Kaş',
+        eshape: 'Göz biçimi', pet: 'Hayvan', pose: 'Poz', bg: 'Arka plan', held: 'Elimdeki eşya',
+      }
+      if (!detail || !Object.hasOwn(labels, detail)) throw invalid
+      return labels[detail]
+    }
+    case 'shop_filter': {
+      const labels: Record<string, string> = { all: 'Tümü', kiz: 'Kız', erkek: 'Erkek', unisex: 'Herkese uygun' }
+      if (!detail || !Object.hasOwn(labels, detail)) throw invalid
+      return labels[detail]
+    }
+    case 'try_on': case 'buy_open': case 'try_off':
+      if (detail === undefined && kind === 'try_off') return 'Tüm denemeler'
+      if (!detail || !/^[a-z][a-z0-9_]{0,119}$/.test(detail)) throw invalid
+      if (kind === 'buy_open' && !CATALOG.has(detail)) throw invalid
+      return CATALOG.get(detail)?.name ?? null
+    default:
+      if (detail !== undefined) throw invalid
+      return null
+  }
+}
+
+function withPeer(db: DB, token: string, peerId: string) {
+  const student = bySession(db, token)
+  const peer = db.students.find((s) => s.id === peerId)
+  if (peerId === student.id || !peer) throw new Error('ARKADAS_YOK')
+  if (peer.pin === null) throw new Error('ARKADAS_HAZIR_DEGIL')
+  return student
+}
+
 export function resetDemo() {
   const { tasks } = load()
   const keys = (tasks ?? []).flatMap(task => task.recipients.map(recipient => taskKey(task.id, recipient.student_id)))
@@ -158,6 +246,44 @@ export function resetDemo() {
 
 export const mockApi: Api = {
   mode: 'demo',
+  async messageCounts(token) {
+    const db = load()
+    return wait(countUnread(liveMessages(db.messages), bySession(db, token).id))
+  },
+  async messages(token, peerId) {
+    const db = load()
+    return wait(conversation(liveMessages(db.messages), withPeer(db, token, peerId).id, peerId))
+  },
+  async sendMessage(token, peerId, input) {
+    const db = load()
+    const student = withPeer(db, token, peerId)
+    db.messages = liveMessages(db.messages)
+    const sent = addMessage(db.messages, student.id, peerId, input, uid() + uid())
+    localStorage.setItem(KEY, JSON.stringify(db)) // kota dolduysa gönderilmiş gibi görünmesin
+    return wait(sent)
+  },
+  async readMessages(token, peerId, ids) {
+    const db = load()
+    markRead(liveMessages(db.messages), bySession(db, token).id, peerId, ids)
+    save(db)
+  },
+  async activity(token, kind, detail, peerId) {
+    const db = load()
+    const student = bySession(db, token)
+    if (!APP_ACTIVITY_KINDS.has(kind)) throw new Error('ETKINLIK_GECERSIZ')
+    const withPeer = kind === 'conversation' || kind === 'profile'
+    const peer = withPeer && db.students.find(candidate => candidate.id === peerId && candidate.id !== student.id)
+    if (withPeer !== (peerId !== undefined)) throw new Error('ETKINLIK_GECERSIZ')
+    if (withPeer && !peer) throw new Error('ARKADAS_YOK')
+    recordActivity(db, student, kind, appActivityDetail(db, student, kind, detail), 'app', peer || undefined)
+    save(db)
+  },
+  async tActivity(filter) {
+    return wait(activityPage(teacherDB(), filter))
+  },
+  async tActivityStudents() {
+    return wait(teacherDB().students.map(({ id, display_name, grade }) => ({ id, display_name, grade })))
+  },
   async tCreateTask({ student_ids, title, instruction, kind, closes_at }) {
     const db = teacherDB()
     const ids = [...new Set(student_ids)]
@@ -214,6 +340,7 @@ export const mockApi: Api = {
       const current = taskForSubmit(db, token, id).recipient
       current.submitted_at = new Date().toISOString()
       current.expires_at = new Date(expiresAt).toISOString()
+      recordActivity(db, bySession(db, token), 'task_submit', task.title)
       saveTasks(db)
     } catch (e) {
       await deleteDemoTaskMedia([key]).catch(() => undefined)
@@ -230,21 +357,38 @@ export const mockApi: Api = {
   async login(_code, studentId, pin) {
     const db = load()
     const st = db.students.find((s) => s.id === studentId)
-    if (!st) throw new Error('OTURUM_YOK')
-    const recent = (db.fails[st.id] ?? []).filter((t) => Date.now() - t < 600e3)
-    if (recent.length >= 5) throw new Error('KILITLI')
-    if (!/^\d{4}$/.test(pin)) throw new Error('PIN_HATALI')
-    if (st.pin === null) st.pin = pin
-    else if (st.pin !== pin) {
-      db.fails[st.id] = [...recent, Date.now()]
+    if (!st || (_code && _code !== db.cls.code)) throw new Error('PIN_HATALI')
+    const now = Date.now()
+    const attempts = (db.fails[st.id] ?? []).slice(-5)
+    const latest = attempts.at(-1)
+    if (attempts.length === 5 && latest !== undefined && latest - attempts[0] <= 600e3 && now - latest < 600e3) {
+      recordActivity(db, st, 'login_locked')
       save(db)
-      throw new Error('PIN_HATALI')
+      throw new Error('KILITLI')
     }
-    db.fails[st.id] = []
+    const recent = attempts.filter(time => now - time < 600e3)
+    db.fails[st.id] = recent
+    const first = st.pin === null
+    if (!/^\d{4}$/.test(pin) || (!first && st.pin !== pin)) {
+      db.fails[st.id] = [...recent, now]
+      const locked = recent.length === 4
+      recordActivity(db, st, 'login_failed', locked ? 'KILITLI' : 'PIN_HATALI')
+      save(db)
+      throw new Error(locked ? 'KILITLI' : 'PIN_HATALI')
+    }
+    if (first) st.pin = pin
+    recordActivity(db, st, first ? 'login_first' : 'login_ok')
     const token = uid() + uid()
     db.sessions[token] = st.id
     save(db)
     return wait(token)
+  },
+  async studentLogout(token) {
+    const db = load()
+    const student = db.students.find(candidate => candidate.id === db.sessions[token])
+    if (student) recordActivity(db, student, 'logout')
+    delete db.sessions[token]
+    save(db)
   },
   async home(token) {
     const db = load()
@@ -273,6 +417,18 @@ export const mockApi: Api = {
       },
     }
     if (sub && home.my_result) home.my_result.stars_earned = sub.stars_earned
+    if (!a) {
+      const now = Date.now()
+      const next = db.assignments
+        .filter((item) => item.grade === st.grade && Date.parse(item.opens_at) > now)
+        .sort((left, right) => Date.parse(left.opens_at) - Date.parse(right.opens_at))[0]
+      home.next_opens_at = next?.opens_at ?? null
+      if (next) {
+        // 0033 ile aynı standart haftalık başlık. Serbest başlığı açılıştan önce çıkarma.
+        const match = /^[A-Za-zÇĞİÖŞÜçğıöşü]+(?: [A-Za-zÇĞİÖŞÜçğıöşü]+)* ve [A-Za-zÇĞİÖŞÜçğıöşü]+(?: [A-Za-zÇĞİÖŞÜçğıöşü]+)* [0-9]{2}\.[0-9]{2}\.[0-9]{2}–[0-9]{2}\.[0-9]{2}\.[0-9]{2} ([^\s/](?:[^/\r\n]*[^\s/])?) \/ ([^\s/](?:[^/\r\n]*[^\s/])?)$/.exec(next.title)
+        if (match && match[0] === next.title) home.next_topics = match.slice(1)
+      }
+    }
     return wait(home)
   },
   async submit(token, assignmentId, answers) {
@@ -285,6 +441,7 @@ export const mockApi: Api = {
     if (db.submissions.some((x) => x.assignment_id === a.id && x.student_id === st.id)) throw new Error('ZATEN_GONDERILDI')
     const r = grade(a, answers)
     db.submissions.push({ assignment_id: a.id, student_id: st.id, answers, correct: r.correct, total: r.total, stars_earned: r.stars_earned, source: 'online', created_at: new Date().toISOString() })
+    recordActivity(db, st, 'submission', a.title)
     save(db)
     return wait(r)
   },
@@ -292,10 +449,11 @@ export const mockApi: Api = {
     const db = load()
     const st = bySession(db, token)
     const item = CATALOG.get(itemId)
-    if (!item) throw new Error('YOK')
+    if (!item || isPausedPose(itemId)) throw new Error('YOK')
     if (db.purchases.some((p) => p.student_id === st.id && p.item_id === itemId)) return wait(undefined)
     if (stars(db, st.id) < item.price) throw new Error('YETERSIZ_YILDIZ')
     db.purchases.push({ student_id: st.id, item_id: itemId })
+    recordActivity(db, st, 'buy', item.name)
     save(db)
     return wait(undefined)
   },
@@ -303,12 +461,17 @@ export const mockApi: Api = {
     const db = load()
     const st = bySession(db, token)
     if (!SHOP_ITEMS.some((item) => item.slot === slot)) throw new Error('YUVA_GECERSIZ')
+    const previous = st.equipped[slot]
     if (itemId) {
       if (!canEquip(db, st.id, slot, itemId)) throw new Error('ESYA_TAKILAMAZ')
       st.equipped = { ...st.equipped, [slot]: itemId }
     } else {
       const { [slot]: _removed, ...equipped } = st.equipped
       st.equipped = equipped
+    }
+    if (previous !== (itemId ?? undefined)) {
+      if (previous) recordActivity(db, st, 'unequip', CATALOG.get(previous)?.name ?? null)
+      if (itemId) recordActivity(db, st, 'equip', CATALOG.get(itemId)?.name ?? null)
     }
     save(db)
     return wait(undefined)
@@ -330,7 +493,16 @@ export const mockApi: Api = {
       throw new Error('BIRLIKTE_GECERSIZ')
     }
     const equipped = { ...st.equipped, [slot]: itemId }
-    for (const part of clear) delete equipped[part]
+    for (const part of clear) {
+      const previous = equipped[part]
+      if (previous) recordActivity(db, st, 'unequip', CATALOG.get(previous)?.name ?? null)
+      delete equipped[part]
+    }
+    if (st.equipped[slot] !== itemId) {
+      const previous = st.equipped[slot]
+      if (previous) recordActivity(db, st, 'unequip', CATALOG.get(previous)?.name ?? null)
+      recordActivity(db, st, 'equip', CATALOG.get(itemId)?.name ?? null)
+    }
     st.equipped = equipped
     localStorage.setItem(KEY, JSON.stringify(db))
     return wait(undefined)
@@ -339,22 +511,38 @@ export const mockApi: Api = {
     const db = load()
     const st = bySession(db, token)
     if (gender !== 'kiz' && gender !== 'erkek') throw new Error('CINSIYET_GECERSIZ')
+    if (st.gender !== gender) recordActivity(db, st, 'gender', gender === 'kiz' ? 'Kız' : 'Erkek')
     st.gender = gender // takılı eşyalar ve alımlar olduğu gibi kalır
     save(db)
     return wait(undefined)
   },
   async shop() {
-    return wait(SHOP_ITEMS)
+    return wait(SHOP_ITEMS.filter(item => !isPausedPose(item.id)))
   },
 
   async teacherLogin() {
     const db = load(); db.teacher = true; save(db)
+    for (const notify of teacherSessions) notify('demo')
   },
   async teacherLogout() {
     const db = load(); db.teacher = false; save(db)
+    for (const notify of teacherSessions) notify(null)
   },
   async teacherIsIn() {
     return load().teacher
+  },
+  onTeacherSessionChange(notify) {
+    const sync = () => notify(load().teacher ? 'demo' : null)
+    const onStorage = (event: StorageEvent) => {
+      if ((event.key === KEY || event.key === null) && event.storageArea === localStorage) sync()
+    }
+    teacherSessions.add(notify)
+    window.addEventListener('storage', onStorage)
+    sync()
+    return () => {
+      teacherSessions.delete(notify)
+      window.removeEventListener('storage', onStorage)
+    }
   },
   async tClass() {
     return wait(load().cls)
@@ -367,19 +555,29 @@ export const mockApi: Api = {
     return wait(db.students.map((s) => ({ id: s.id, display_name: s.display_name, animal: s.animal, grade: s.grade, pin: s.pin, stars: stars(db, s.id), gender: s.gender ?? null })))
   },
   async tAddStudent(s) {
-    const db = load(); db.students.push({ ...s, id: uid(), pin: null, stars_bonus: 0, equipped: {} }); save(db)
+    const db = load()
+    const student = { ...s, id: uid(), pin: null, stars_bonus: 0, equipped: {} }
+    db.students.push(student)
+    recordActivity(db, student, 'teacher_update', 'Hesap oluşturuldu')
+    save(db)
   },
   async tSetGender(id, gender) {
     const db = load()
     const st = db.students.find((s) => s.id === id)
-    if (st) st.gender = gender
+    if (st && st.gender !== gender) {
+      st.gender = gender
+      recordActivity(db, st, 'gender', gender === 'kiz' ? 'Kız' : gender === 'erkek' ? 'Erkek' : null)
+    }
     save(db)
   },
   async tDeleteStudent(id) {
     const db = load()
+    const student = db.students.find(s => s.id === id)
+    if (student) recordActivity(db, student, 'teacher_update', 'Hesap silindi')
     db.students = db.students.filter((s) => s.id !== id)
     db.submissions = db.submissions.filter((s) => s.student_id !== id)
     db.purchases = db.purchases.filter((p) => p.student_id !== id)
+    db.messages = db.messages?.filter((m) => m.sender_id !== id && m.recipient_id !== id)
     const keys = []
     for (const task of db.tasks ?? []) {
       if (!task.recipients.some(recipient => recipient.student_id === id)) continue
@@ -392,7 +590,16 @@ export const mockApi: Api = {
   async tResetPin(id) {
     const db = load()
     const st = db.students.find((s) => s.id === id)
-    if (st) { st.pin = null; db.fails[id] = [] }
+    if (st) {
+      const hasHistory = liveMessages(db.messages).some((m) => m.sender_id === id || m.recipient_id === id)
+      let next: string | null = null
+      if (hasHistory) {
+        do { next = (crypto.getRandomValues(new Uint32Array(1))[0] % 10000).toString().padStart(4, '0') } while (next === st.pin)
+      }
+      st.pin = next
+      db.fails[id] = []
+      recordActivity(db, st, 'pin_reset')
+    }
     for (const [t, sid] of Object.entries(db.sessions)) if (sid === id) delete db.sessions[t]
     save(db)
   },
@@ -417,10 +624,12 @@ export const mockApi: Api = {
   async tAddPaper(assignmentId, studentId, correct) {
     const db = load()
     const a = db.assignments.find((x) => x.id === assignmentId)
-    if (!a) return
+    const st = db.students.find(student => student.id === studentId)
+    if (!a || !st) return
     if (db.submissions.some((x) => x.assignment_id === assignmentId && x.student_id === studentId)) throw new Error('ZATEN_GONDERILDI')
     const c = Math.max(0, Math.min(correct, a.questions.length))
     db.submissions.push({ assignment_id: assignmentId, student_id: studentId, answers: {}, correct: c, total: a.questions.length, stars_earned: 10 + c, source: 'kagit', created_at: new Date().toISOString() })
+    recordActivity(db, st, 'submission', a.title + ' (kâğıt)')
     save(db)
   },
 }

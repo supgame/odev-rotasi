@@ -74,14 +74,15 @@
 }
 
 /* ---------- Sekmeler ---------- */
-.shop-refresh .shop-sections, .shop-refresh .shop-categories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shop-refresh .shop-categories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shop-refresh .shop-sections { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .shop-refresh .shop-sections {
   gap: 4px; padding: 4px; border: var(--edge); border-radius: 18px;
   background: #fff; box-shadow: 0 4px 0 var(--ink);
 }
 .shop-refresh .shop-sections button {
   min-height: 44px; padding: .3rem; border: 0; border-radius: 13px; background: transparent; color: var(--ink-2);
-  font-family: var(--display); font-size: 1.05rem; font-weight: 800;
+  font-family: var(--display); font-size: clamp(.78rem, 3.4vw, 1.05rem); font-weight: 800; overflow-wrap: anywhere;
   transition: background .15s, color .15s;
 }
 .shop-refresh .shop-sections button:hover { background: #f3efff; color: var(--ink); }
@@ -132,6 +133,11 @@
 .shop-refresh .item-thumb .pick-tag {
   position: absolute; z-index: 5; bottom: 6px; left: 6px; display: inline-flex; align-items: center; gap: 2px;
   background: #fff3c4; color: var(--ink); border: 2px solid var(--ink); border-radius: 9px; padding: 1px 6px; font-size: .72rem; font-weight: 800;
+}
+/* Poz kartında parmaklar ve dirsekler rozetin altında kalmasın. */
+.shop-refresh .item-thumb.slot-pose { box-sizing: content-box; padding-bottom: 26px; }
+.shop-refresh .item-thumb.slot-pose :is(.pick-tag, .worn-tag) {
+  left: 50%; bottom: 5px; transform: translateX(-50%); white-space: nowrap;
 }
 .shop-refresh .item.worn { border-color: var(--ink); box-shadow: 0 5px 0 var(--ink), 0 0 0 4px var(--green); background: #f1fbea; }
 .shop-refresh .item-name { margin: .6rem .3rem .35rem; font-family: var(--display); font-size: 1.05rem; line-height: 1.15; }
@@ -202,8 +208,8 @@
     border-bottom: 2.5px solid rgba(40,37,67,.35);
   }
   .shop-refresh :is(.mirror, .shop-controls) { display: contents; }
-  .shop-refresh .shop-sections { grid-area: sections; box-shadow: 0 3px 0 var(--ink); }
-  .shop-refresh .shop-sections button { min-height: 38px; font-size: .95rem; }
+  .shop-refresh .shop-sections { grid-area: sections; grid-template-columns: .78fr 1.25fr .85fr 1.2fr; gap: 2px; box-shadow: 0 3px 0 var(--ink); }
+  .shop-refresh .shop-sections button { min-height: 44px; padding-inline: 1px; white-space: nowrap; font-size: clamp(.76rem, 3.55vw, .95rem); }
   .shop-refresh .mirror-open {
     grid-area: mirror; align-self: stretch; height: 88px; padding: 0; overflow: hidden;
     border: 2.5px solid var(--ink); background: radial-gradient(circle at 50% 40%, #fff 0 40%, #eef6ff 80%);
@@ -256,8 +262,7 @@
 }
 
 @media (max-width: 360px) {
-  .shop-refresh .shop-sections { gap: 2px; }
-  .shop-refresh .shop-sections button { padding-inline: 0; font-size: .82rem; }
+  .shop-refresh .shop-sections button { padding-inline: 0; font-size: .76rem; }
   .shop-refresh .shop-editor { grid-template-columns: 76px minmax(0,1fr); padding-inline: 9px; gap: .25rem; }
   .shop-refresh .mirror .stage .avatar, .shop-refresh .shop-editor:has(.trial-count) .mirror .stage .avatar { transform: translate(-50%, -50%) scale(.455); }
   .shop-refresh .shop-categories button { font-size: .74rem; padding-inline: 0; }
@@ -270,3 +275,6 @@
   .shop-refresh .shop-trials ul { max-height: 32vh; overflow-y: auto; }
   .shop-refresh .shop-trials li button > span { white-space: normal; overflow-wrap: anywhere; }
 }
+
+.shop-refresh .shop-part + .shop-part { margin-top: 1.1rem; }
+.shop-refresh .shop-part .shop-empty { margin-bottom: .8rem; }

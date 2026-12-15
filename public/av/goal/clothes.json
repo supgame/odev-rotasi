@@ -1,0 +1,430 @@
+{
+  "icardi": {
+    "clothes_tshirt": {
+      "src": "goal/icardi/clothes/tshirt.webp",
+      "mask": "goal/icardi/clothes/tshirt_mask.webp",
+      "ref": 63.11
+    },
+    "clothes_hoodie": {
+      "src": "goal/icardi/clothes/hoodie.webp",
+      "mask": "goal/icardi/clothes/hoodie_mask.webp",
+      "ref": 92.05
+    },
+    "clothes_tracksuit": {
+      "src": "goal/icardi/clothes/tracksuit.webp",
+      "mask": "goal/icardi/clothes/tracksuit_mask.webp",
+      "ref": 57.78
+    },
+    "clothes_collared_sweater": {
+      "src": "goal/icardi/clothes/collared_sweater.webp",
+      "mask": "goal/icardi/clothes/collared_sweater_mask.webp",
+      "ref": 72.79
+    },
+    "clothes_blazer": {
+      "src": "goal/icardi/clothes/blazer.webp",
+      "mask": "goal/icardi/clothes/blazer_mask.webp",
+      "ref": 47.16
+    },
+    "clothes_overalls": {
+      "src": "goal/icardi/clothes/overalls.webp"
+    },
+    "clothes_striped_tee": {
+      "src": "goal/icardi/clothes/striped_tee.webp"
+    },
+    "clothes_football": {
+      "src": "goal/icardi/clothes/football.webp",
+      "mask": "goal/icardi/clothes/football_mask.webp",
+      "ref": 49.33
+    },
+    "clothes_astronaut": {
+      "src": "goal/icardi/clothes/astronaut.webp"
+    },
+    "clothes_knight": {
+      "src": "goal/icardi/clothes/knight.webp"
+    },
+    "clothes_superhero": {
+      "src": "goal/icardi/clothes/superhero.webp",
+      "mask": "goal/icardi/clothes/superhero_mask.webp",
+      "ref": 51.4
+    },
+    "clothes_doctor": {
+      "src": "goal/icardi/clothes/doctor.webp"
+    },
+    "clothes_dinosaur": {
+      "src": "goal/icardi/clothes/dinosaur.webp"
+    },
+    "clothes_winter_coat": {
+      "src": "goal/icardi/clothes/winter_coat.webp",
+      "mask": "goal/icardi/clothes/winter_coat_mask.webp",
+      "ref": 61.52
+    },
+    "clothes_knit_sweater": {
+      "src": "goal/icardi/clothes/knit_sweater.webp",
+      "mask": "goal/icardi/clothes/knit_sweater_mask.webp",
+      "ref": 71.67
+    },
+    "clothes_denim_jacket": {
+      "src": "goal/icardi/clothes/denim_jacket.webp"
+    },
+    "clothes_raincoat": {
+      "src": "goal/icardi/clothes/raincoat.webp",
+      "mask": "goal/icardi/clothes/raincoat_mask.webp",
+      "ref": 99.58
+    },
+    "clothes_dress": {
+      "src": "goal/icardi/clothes/dress.webp",
+      "mask": "goal/icardi/clothes/dress_mask.webp",
+      "ref": 63.4
+    },
+    "clothes_vest": {
+      "src": "goal/icardi/clothes/vest.webp",
+      "mask": "goal/icardi/clothes/vest_mask.webp",
+      "ref": 62.37
+    },
+    "clothes_plaid_shirt": {
+      "src": "goal/icardi/clothes/plaid_shirt.webp",
+      "mask": "goal/icardi/clothes/plaid_shirt_mask.webp",
+      "ref": 67.26
+    },
+    "clothes_chef": {
+      "src": "goal/icardi/clothes/chef.webp"
+    },
+    "clothes_pirate": {
+      "src": "goal/icardi/clothes/pirate.webp"
+    },
+    "clothes_pajama": {
+      "src": "goal/icardi/clothes/pajama.webp",
+      "mask": "goal/icardi/clothes/pajama_mask.webp",
+      "ref": 75.07
+    },
+    "clothes_princess": {
+      "src": "goal/icardi/clothes/princess.webp",
+      "mask": "goal/icardi/clothes/princess_mask.webp",
+      "ref": 63.75
+    },
+    "clothes_firefighter": {
+      "src": "goal/icardi/clothes/firefighter.webp"
+    }
+  },
+  "trossard": {
+    "clothes_tshirt": {
+      "src": "goal/trossard/clothes/tshirt.webp",
+      "mask": "goal/trossard/clothes/tshirt_mask.webp",
+      "ref": 70.76
+    },
+    "clothes_hoodie": {
+      "src": "goal/trossard/clothes/hoodie.webp",
+      "mask": "goal/trossard/clothes/hoodie_mask.webp",
+      "ref": 86.41
+    },
+    "clothes_tracksuit": {
+      "src": "goal/trossard/clothes/tracksuit.webp",
+      "mask": "goal/trossard/clothes/tracksuit_mask.webp",
+      "ref": 53.28
+    },
+    "clothes_collared_sweater": {
+      "src": "goal/trossard/clothes/collared_sweater.webp",
+      "mask": "goal/trossard/clothes/collared_sweater_mask.webp",
+      "ref": 69.06
+    },
+    "clothes_blazer": {
+      "src": "goal/trossard/clothes/blazer.webp",
+      "mask": "goal/trossard/clothes/blazer_mask.webp",
+      "ref": 48.28
+    },
+    "clothes_overalls": {
+      "src": "goal/trossard/clothes/overalls.webp"
+    },
+    "clothes_striped_tee": {
+      "src": "goal/trossard/clothes/striped_tee.webp"
+    },
+    "clothes_football": {
+      "src": "goal/trossard/clothes/football.webp",
+      "mask": "goal/trossard/clothes/football_mask.webp",
+      "ref": 47.84
+    },
+    "clothes_astronaut": {
+      "src": "goal/trossard/clothes/astronaut.webp"
+    },
+    "clothes_knight": {
+      "src": "goal/trossard/clothes/knight.webp"
+    },
+    "clothes_superhero": {
+      "src": "goal/trossard/clothes/superhero.webp",
+      "mask": "goal/trossard/clothes/superhero_mask.webp",
+      "ref": 49.6
+    },
+    "clothes_doctor": {
+      "src": "goal/trossard/clothes/doctor.webp"
+    },
+    "clothes_dinosaur": {
+      "src": "goal/trossard/clothes/dinosaur.webp"
+    },
+    "clothes_winter_coat": {
+      "src": "goal/trossard/clothes/winter_coat.webp",
+      "mask": "goal/trossard/clothes/winter_coat_mask.webp",
+      "ref": 57.92
+    },
+    "clothes_knit_sweater": {
+      "src": "goal/trossard/clothes/knit_sweater.webp",
+      "mask": "goal/trossard/clothes/knit_sweater_mask.webp",
+      "ref": 71.6
+    },
+    "clothes_denim_jacket": {
+      "src": "goal/trossard/clothes/denim_jacket.webp"
+    },
+    "clothes_raincoat": {
+      "src": "goal/trossard/clothes/raincoat.webp",
+      "mask": "goal/trossard/clothes/raincoat_mask.webp",
+      "ref": 91.48
+    },
+    "clothes_dress": {
+      "src": "goal/trossard/clothes/dress.webp",
+      "mask": "goal/trossard/clothes/dress_mask.webp",
+      "ref": 66.29
+    },
+    "clothes_vest": {
+      "src": "goal/trossard/clothes/vest.webp",
+      "mask": "goal/trossard/clothes/vest_mask.webp",
+      "ref": 66.23
+    },
+    "clothes_plaid_shirt": {
+      "src": "goal/trossard/clothes/plaid_shirt.webp",
+      "mask": "goal/trossard/clothes/plaid_shirt_mask.webp",
+      "ref": 66.21
+    },
+    "clothes_chef": {
+      "src": "goal/trossard/clothes/chef.webp"
+    },
+    "clothes_pirate": {
+      "src": "goal/trossard/clothes/pirate.webp"
+    },
+    "clothes_pajama": {
+      "src": "goal/trossard/clothes/pajama.webp",
+      "mask": "goal/trossard/clothes/pajama_mask.webp",
+      "ref": 71.54
+    },
+    "clothes_princess": {
+      "src": "goal/trossard/clothes/princess.webp",
+      "mask": "goal/trossard/clothes/princess_mask.webp",
+      "ref": 64.35
+    },
+    "clothes_firefighter": {
+      "src": "goal/trossard/clothes/firefighter.webp"
+    }
+  },
+  "yamal": {
+    "clothes_tshirt": {
+      "src": "goal/yamal/clothes/tshirt.webp",
+      "mask": "goal/yamal/clothes/tshirt_mask.webp",
+      "ref": 57.26
+    },
+    "clothes_hoodie": {
+      "src": "goal/yamal/clothes/hoodie.webp",
+      "mask": "goal/yamal/clothes/hoodie_mask.webp",
+      "ref": 91.14
+    },
+    "clothes_tracksuit": {
+      "src": "goal/yamal/clothes/tracksuit.webp",
+      "mask": "goal/yamal/clothes/tracksuit_mask.webp",
+      "ref": 56.94
+    },
+    "clothes_collared_sweater": {
+      "src": "goal/yamal/clothes/collared_sweater.webp",
+      "mask": "goal/yamal/clothes/collared_sweater_mask.webp",
+      "ref": 76.36
+    },
+    "clothes_blazer": {
+      "src": "goal/yamal/clothes/blazer.webp",
+      "mask": "goal/yamal/clothes/blazer_mask.webp",
+      "ref": 50.35
+    },
+    "clothes_overalls": {
+      "src": "goal/yamal/clothes/overalls.webp"
+    },
+    "clothes_striped_tee": {
+      "src": "goal/yamal/clothes/striped_tee.webp"
+    },
+    "clothes_football": {
+      "src": "goal/yamal/clothes/football.webp",
+      "mask": "goal/yamal/clothes/football_mask.webp",
+      "ref": 51.6
+    },
+    "clothes_astronaut": {
+      "src": "goal/yamal/clothes/astronaut.webp"
+    },
+    "clothes_knight": {
+      "src": "goal/yamal/clothes/knight.webp"
+    },
+    "clothes_superhero": {
+      "src": "goal/yamal/clothes/superhero.webp",
+      "mask": "goal/yamal/clothes/superhero_mask.webp",
+      "ref": 45.94
+    },
+    "clothes_doctor": {
+      "src": "goal/yamal/clothes/doctor.webp"
+    },
+    "clothes_dinosaur": {
+      "src": "goal/yamal/clothes/dinosaur.webp"
+    },
+    "clothes_winter_coat": {
+      "src": "goal/yamal/clothes/winter_coat.webp",
+      "mask": "goal/yamal/clothes/winter_coat_mask.webp",
+      "ref": 57.7
+    },
+    "clothes_knit_sweater": {
+      "src": "goal/yamal/clothes/knit_sweater.webp",
+      "mask": "goal/yamal/clothes/knit_sweater_mask.webp",
+      "ref": 70.94
+    },
+    "clothes_denim_jacket": {
+      "src": "goal/yamal/clothes/denim_jacket.webp"
+    },
+    "clothes_raincoat": {
+      "src": "goal/yamal/clothes/raincoat.webp",
+      "mask": "goal/yamal/clothes/raincoat_mask.webp",
+      "ref": 89.98
+    },
+    "clothes_dress": {
+      "src": "goal/yamal/clothes/dress.webp",
+      "mask": "goal/yamal/clothes/dress_mask.webp",
+      "ref": 63.26
+    },
+    "clothes_vest": {
+      "src": "goal/yamal/clothes/vest.webp",
+      "mask": "goal/yamal/clothes/vest_mask.webp",
+      "ref": 69.67
+    },
+    "clothes_plaid_shirt": {
+      "src": "goal/yamal/clothes/plaid_shirt.webp",
+      "mask": "goal/yamal/clothes/plaid_shirt_mask.webp",
+      "ref": 66.46
+    },
+    "clothes_chef": {
+      "src": "goal/yamal/clothes/chef.webp"
+    },
+    "clothes_pirate": {
+      "src": "goal/yamal/clothes/pirate.webp"
+    },
+    "clothes_pajama": {
+      "src": "goal/yamal/clothes/pajama.webp",
+      "mask": "goal/yamal/clothes/pajama_mask.webp",
+      "ref": 67.96
+    },
+    "clothes_princess": {
+      "src": "goal/yamal/clothes/princess.webp",
+      "mask": "goal/yamal/clothes/princess_mask.webp",
+      "ref": 68.57
+    },
+    "clothes_firefighter": {
+      "src": "goal/yamal/clothes/firefighter.webp"
+    }
+  },
+  "yildiz": {
+    "clothes_tshirt": {
+      "src": "goal/yildiz/clothes/tshirt.webp",
+      "mask": "goal/yildiz/clothes/tshirt_mask.webp",
+      "ref": 40.31
+    },
+    "clothes_hoodie": {
+      "src": "goal/yildiz/clothes/hoodie.webp",
+      "mask": "goal/yildiz/clothes/hoodie_mask.webp",
+      "ref": 93.13
+    },
+    "clothes_tracksuit": {
+      "src": "goal/yildiz/clothes/tracksuit.webp",
+      "mask": "goal/yildiz/clothes/tracksuit_mask.webp",
+      "ref": 56.4
+    },
+    "clothes_collared_sweater": {
+      "src": "goal/yildiz/clothes/collared_sweater.webp",
+      "mask": "goal/yildiz/clothes/collared_sweater_mask.webp",
+      "ref": 76.88
+    },
+    "clothes_blazer": {
+      "src": "goal/yildiz/clothes/blazer.webp",
+      "mask": "goal/yildiz/clothes/blazer_mask.webp",
+      "ref": 46.59
+    },
+    "clothes_overalls": {
+      "src": "goal/yildiz/clothes/overalls.webp"
+    },
+    "clothes_striped_tee": {
+      "src": "goal/yildiz/clothes/striped_tee.webp"
+    },
+    "clothes_football": {
+      "src": "goal/yildiz/clothes/football.webp",
+      "mask": "goal/yildiz/clothes/football_mask.webp",
+      "ref": 48.63
+    },
+    "clothes_astronaut": {
+      "src": "goal/yildiz/clothes/astronaut.webp"
+    },
+    "clothes_knight": {
+      "src": "goal/yildiz/clothes/knight.webp"
+    },
+    "clothes_superhero": {
+      "src": "goal/yildiz/clothes/superhero.webp",
+      "mask": "goal/yildiz/clothes/superhero_mask.webp",
+      "ref": 48.42
+    },
+    "clothes_doctor": {
+      "src": "goal/yildiz/clothes/doctor.webp"
+    },
+    "clothes_dinosaur": {
+      "src": "goal/yildiz/clothes/dinosaur.webp"
+    },
+    "clothes_winter_coat": {
+      "src": "goal/yildiz/clothes/winter_coat.webp",
+      "mask": "goal/yildiz/clothes/winter_coat_mask.webp",
+      "ref": 59.12
+    },
+    "clothes_knit_sweater": {
+      "src": "goal/yildiz/clothes/knit_sweater.webp",
+      "mask": "goal/yildiz/clothes/knit_sweater_mask.webp",
+      "ref": 68.33
+    },
+    "clothes_denim_jacket": {
+      "src": "goal/yildiz/clothes/denim_jacket.webp"
+    },
+    "clothes_raincoat": {
+      "src": "goal/yildiz/clothes/raincoat.webp",
+      "mask": "goal/yildiz/clothes/raincoat_mask.webp",
+      "ref": 85.38
+    },
+    "clothes_dress": {
+      "src": "goal/yildiz/clothes/dress.webp",
+      "mask": "goal/yildiz/clothes/dress_mask.webp",
+      "ref": 63.09
+    },
+    "clothes_vest": {
+      "src": "goal/yildiz/clothes/vest.webp",
+      "mask": "goal/yildiz/clothes/vest_mask.webp",
+      "ref": 64.76
+    },
+    "clothes_plaid_shirt": {
+      "src": "goal/yildiz/clothes/plaid_shirt.webp",
+      "mask": "goal/yildiz/clothes/plaid_shirt_mask.webp",
+      "ref": 62.57
+    },
+    "clothes_chef": {
+      "src": "goal/yildiz/clothes/chef.webp"
+    },
+    "clothes_pirate": {
+      "src": "goal/yildiz/clothes/pirate.webp"
+    },
+    "clothes_pajama": {
+      "src": "goal/yildiz/clothes/pajama.webp",
+      "mask": "goal/yildiz/clothes/pajama_mask.webp",
+      "ref": 69.63
+    },
+    "clothes_princess": {
+      "src": "goal/yildiz/clothes/princess.webp",
+      "mask": "goal/yildiz/clothes/princess_mask.webp",
+      "ref": 63.04
+    },
+    "clothes_firefighter": {
+      "src": "goal/yildiz/clothes/firefighter.webp"
+    }
+  }
+}

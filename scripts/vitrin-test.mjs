@@ -100,6 +100,10 @@ test('Yeni şapkalar her saçın kesim, örtü veya hacim kuralını uygular', (
         assert.equal(frontHair.src, hair.layers.front, id)
         assert.equal(frontHair.cut, undefined, id)
         assert.equal(frontHair.scaleY, undefined, id)
+      } else if (id === 'hat_propeller' && hair.id === 'hair_afro') {
+        assert.equal(frontHair.src, hair.layers.frontUnderHat, id)
+        assert.equal(frontHair.cut?.[0]?.src, hat.fit.cut, id)
+        assert.ok(A.headTop(frontHair) >= 168 && A.headTop(frontHair) < 220)
       } else if (hair.id === 'hair_afro') {
         assert.equal(frontHair.cut, undefined, id)
         assert.equal(frontHair.scale, 0.85, id)

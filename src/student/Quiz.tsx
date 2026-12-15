@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { errText, type Equipped, type Gender, type StudentHome } from '../data/types'
 import { Avatar, peekMetrics, skinColor, type Look, type Mood } from '../avatar/Avatar'
 import { Icon } from '../ui/Icon'
+import { report, useVisit } from './activity'
 import { Modal } from '../ui/Modal'
 import { topicsFor } from './topics'
 import { markOpened, topicKey } from './homework'
@@ -37,8 +38,8 @@ export function clearDraft(studentId: string, assignmentId: string) {
   try { localStorage.removeItem(draftKey(studentId, assignmentId)) } catch { /* boş */ }
 }
 
-export function Quiz({ assignment, onSubmit, onCancel, animal, equipped, seed, gender, startIndex }: {
-  assignment: A; onSubmit: (answers: Record<string, number>) => Promise<void>; onCancel: () => void
+export function Quiz({ token, assignment, onSubmit, onCancel, animal, equipped, seed, gender, startIndex }: {
+  token: string; assignment: A; onSubmit: (answers: Record<string, number>) => Promise<void>; onCancel: () => void
   animal: string; equipped: Equipped; seed: string; gender?: Gender | null; startIndex?: number
 }) {
   const qs = assignment.questions
@@ -59,6 +60,8 @@ export function Quiz({ assignment, onSubmit, onCancel, animal, equipped, seed, g
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [ask, setAsk] = useState<'send' | null>(null)
+  useVisit(token, ['homework_open', assignment.id])
+  useVisit(token, ['question', String(i + 1)])
   const q = qs[i]
   const t = topicAt(i)
   const from = split ? topics[t].start : 0
@@ -92,6 +95,7 @@ export function Quiz({ assignment, onSubmit, onCancel, animal, equipped, seed, g
   }, [])
 
   function pick(k: number) {
+    report(token, ['answer', `${i + 1} ${'ABCD'[k]}`])
     setAnswers({ ...answers, [q.id]: k })
     setErr('')
     lastAct.current = Date.now()

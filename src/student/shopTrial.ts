@@ -2,7 +2,7 @@
 import type { Equipped, Slot } from '../data/types'
 import { availablePoses, companionOf, poseOf } from '../avatar/Avatar'
 import { heldKind } from '../avatar/held'
-import { goalKey, jerseyKey } from '../avatar/goal'
+import { goalKey, isPausedPose, jerseyKey } from '../avatar/goal'
 
 type Choice = [Slot, string]
 export interface Trial {
@@ -29,13 +29,14 @@ export function hiddenParts(animal: string, look: Equipped): Hidden[] {
     if (goal || busyHands) by.push('pose')
     out.push({ slot: 'held', by })
   }
-  if (goal && look.clothes && !jersey) out.push({ slot: 'clothes', by: ['pose'] })
+  // Gol sevinci normal kıyafeti, rengi, şapkayı ve gözlüğü düşürmez; yalnız elle tutulan eşya sevinçle çakışır.
   if (jersey && pet && (look.pose === 'pose_hug' || look.pose === 'pose_shoulder') &&
       availablePoses(pet.id, look.held).includes(look.pose)) out.push({ slot: 'pose', by: ['clothes'] })
   return out
 }
 
 export function canUsePetPose(animal: string, eq: Equipped, id: string, mirrorPetId?: string): boolean {
+  if (isPausedPose(id)) return false
   if (goalKey(id)) return true
   const pet = companionOf(animal, eq)
   if (!pet || (mirrorPetId && pet.id !== mirrorPetId)) return false
@@ -57,20 +58,13 @@ function rebuild(animal: string, eq: Equipped, choices: Choice[]): Trial {
       for (const h of hiddenParts(animal, look)) {
         const heldTrialWithNewPet = slot === 'pet' && h.slot === 'held' && trial.choices.some(([part]) => part === 'held')
         if (h.slot === slot || heldTrialWithNewPet) h.by.forEach((s) => remove.add(s))
-        else if (h.by.includes(slot)) {
-          const declaredTrial = trial.choices.some(([part]) => part === h.slot)
-          // Gol sevinci kayıtlı normal kıyafeti geçici olarak örter.
-          const savedClothing = !declaredTrial && h.slot === 'clothes' && slot === 'pose'
-          if (!savedClothing) remove.add(h.slot)
-        }
+        else if (h.by.includes(slot)) remove.add(h.slot)
       }
       const jersey = jerseyKey(look.clothes)
-      const goal = goalKey(look.pose)
-      if ((jersey || goal) && trial.choices.some(([part]) => part === 'ccolor')) {
-        if (slot === 'ccolor') {
-          if (jersey) remove.add('clothes')
-          if (goal) remove.add('pose')
-        } else remove.add('ccolor')
+      // Forma boyanmaz. Gol sevinci ise renkli normal kıyafetle birlikte durur.
+      if (jersey && trial.choices.some(([part]) => part === 'ccolor')) {
+        if (slot === 'ccolor') remove.add('clothes')
+        else remove.add('ccolor')
       }
       const triedPose = trial.choices.find(([part]) => part === 'pose')?.[1]
       if (triedPose && !canUsePetPose(animal, look, triedPose)) remove.add('pose')

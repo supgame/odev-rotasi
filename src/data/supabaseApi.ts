@@ -1,5 +1,8 @@
 // Canlı mod: SOZLESME.md'deki RPC'ler ve öğretmen için RLS'li tablolar.
 import { createClient } from '@supabase/supabase-js'
+import { uuid } from './requestId.ts'
+import { isPausedPose } from '../avatar/goal.ts'
+import type { ActivityStudent } from './activity'
 import type { Api, Gender, RosterStudent, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
 
 export function makeSupabaseApi(url: string, anonKey: string, classCode: string): Api {
@@ -13,8 +16,33 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     return data as T
   }
   const srpc = <T,>(fn: string, args: Record<string, unknown>) => rpc<T>(fn, args, pub)
+  // Mesaj isteği askıda kalırsa ekran beklemesin; gönderim aynı kimlikle güvenle yinelenir.
+  async function message<T>(fn: string, args: Record<string, unknown>, client = pub): Promise<T> {
+    const { data, error } = await client.rpc(fn, args).abortSignal(AbortSignal.timeout(10_000))
+    if (error) throw new Error(error.message)
+    return data as T
+  }
+  // Yalnız aynı kimlikle tekrarı güvenli hareket ve çıkış istekleri.
+  // PIN, teslim ve para harcayan işlemler burada asla tekrarlanmaz.
+  async function deliver(fn: 'student_activity' | 'student_logout', args: Record<string, unknown>) {
+    const delays = [600, 2500, 8000, 20000, 40000]
+    for (let i = 0; ; i++) {
+      const { error, status } = await pub.rpc(fn, args).abortSignal(AbortSignal.timeout(10_000))
+      if (!error) return
+      if (![0, 408, 502, 503, 504].includes(status) || i === delays.length) throw new Error(error.message)
+      await new Promise<void>((done) => {
+        function resume() {
+          clearTimeout(timer)
+          globalThis.removeEventListener?.('online', resume)
+          done()
+        }
+        const timer = setTimeout(resume, delays[i])
+        globalThis.addEventListener?.('online', resume, { once: true })
+      })
+    }
+  }
   async function classId(): Promise<string> {
-    const { data, error } = await sb.from('classes').select('id').eq('code', classCode).single()
+    const { data, error } = await sb.from('classes').select('id').eq('code', classCode).abortSignal(AbortSignal.timeout(10_000)).single()
     if (error) throw new Error(error.message)
     return data.id
   }
@@ -25,6 +53,23 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
 
   return {
     mode: 'canli',
+    messageCounts: token => message('student_message_counts', { p_token: token }),
+    messages: (token, peerId) => message('student_messages', { p_token: token, p_peer_id: peerId }),
+    sendMessage: (token, peerId, { id, note, text }) => message('student_send_message', {
+      p_token: token, p_peer_id: peerId, p_client_id: id, p_note: note ?? null, p_text: text ?? null,
+    }),
+    readMessages: (token, peerId, ids) => message('student_read_messages', { p_token: token, p_peer_id: peerId, p_ids: ids }),
+    async activity(token, kind, detail, peerId) {
+      await deliver('student_activity', { p_event_id: uuid(), p_token: token, p_kind: kind, p_detail: detail ?? null, p_peer_id: peerId ?? null })
+    },
+    tActivity: async filter => message('teacher_activity', {
+      p_class_id: await classId(), p_student_id: filter.studentId ?? null, p_peer_id: filter.peerId ?? null,
+      p_category: filter.category ?? null, p_from: filter.from ?? null, p_until: filter.until ?? null, p_before: filter.before ?? null,
+    }, sb),
+    async tActivityStudents() {
+      return must(await sb.from('students').select('id,display_name,grade').eq('class_id', await classId())
+        .order('grade').order('display_name').abortSignal(AbortSignal.timeout(10_000))) as ActivityStudent[]
+    },
     studentTasks: token => srpc('student_tasks', { p_token: token }),
     submitTask: (token, id, media) => srpc('submit_task', { p_token: token, p_task_id: id, p_media: media }),
     tTasks: async () => rpc('teacher_tasks', { p_class_id: await classId() }),
@@ -39,26 +84,60 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
       return { className: r.class.name, students: r.students }
     },
     async login(code, studentId, pin) {
-      const r = await srpc<{ token: string }>('student_login', { p_class_code: code, p_student_id: studentId, p_pin: pin })
+      const r = await srpc<{ token?: string; code?: string }>('student_login', { p_class_code: code, p_student_id: studentId, p_pin: pin })
+      if (!r.token) throw new Error(r.code ?? 'OTURUM_YOK')
       return r.token
     },
-    home: (token) => srpc<StudentHome>('student_home', { p_token: token }),
+    studentLogout: token => deliver('student_logout', { p_token: token }),
+    async home(token) {
+      const args = { p_token: token }
+      const response = await pub.rpc('student_home_with_schedule', args)
+      if (!response.error) return response.data as StudentHome
+      if (response.error.code !== 'PGRST202') throw new Error(response.error.message)
+
+      // 0033 kurulmadıysa eski öğrenci ekranını ve varsa 0030'dan açılışı al.
+      const home = await srpc<StudentHome>('student_home', args)
+      if (home.assignment) return home
+      const { data, error } = await pub.rpc('next_assignment_open', args).abortSignal(AbortSignal.timeout(4000))
+      if (error?.message === 'OTURUM_YOK') throw new Error(error.message)
+      if (!error && (data === null || (typeof data === 'string' && Number.isFinite(Date.parse(data))))) {
+        home.next_opens_at = data
+      }
+      return home
+    },
     submit: (token, assignmentId, answers) => srpc<SubmitResult>('submit_assignment', { p_token: token, p_assignment_id: assignmentId, p_answers: answers }),
-    async buy(token, itemId) { await srpc('buy_item', { p_token: token, p_item_id: itemId }) },
-    async equip(token, slot, itemId) { await srpc('equip_item', { p_token: token, p_slot: slot, p_item_id: itemId }) },
+    async buy(token, itemId) {
+      if (isPausedPose(itemId)) throw new Error('YOK')
+      await srpc('buy_item', { p_token: token, p_item_id: itemId })
+    },
+    async equip(token, slot, itemId) {
+      if (isPausedPose(itemId)) throw new Error('ESYA_TAKILAMAZ')
+      await srpc('equip_item', { p_token: token, p_slot: slot, p_item_id: itemId })
+    },
     async equipTogether(token, slot, itemId, clear, expected) {
+      if (isPausedPose(itemId)) throw new Error('ESYA_TAKILAMAZ')
       await srpc('equip_together', { p_token: token, p_slot: slot, p_item_id: itemId, p_clear: clear, p_expected: expected })
     },
     async setGender(token, gender) { await srpc('set_my_gender', { p_token: token, p_gender: gender }) },
-    async shop() { return must(await pub.from('shop_items').select('id,slot,name,price').order('price')) as ShopItem[] },
+    async shop() {
+      const rows = must(await pub.from('shop_items').select('id,slot,name,price').order('price')) as ShopItem[]
+      return rows.filter(item => !isPausedPose(item.id))
+    },
 
     async teacherLogin(email, password) {
       const { error } = await sb.auth.signInWithPassword({ email, password })
       if (error) throw new Error(error.message)
     },
-    async teacherLogout() { await sb.auth.signOut() },
+    async teacherLogout() {
+      const { error } = await sb.auth.signOut()
+      if (error) throw new Error(error.message)
+    },
     async teacherIsIn() { return !!(await sb.auth.getSession()).data.session },
-    async tClass() { return must(await sb.from('classes').select('name,code,goal_target,goal_reward').eq('code', classCode).single()) as TClass },
+    onTeacherSessionChange(notify) {
+      const { data: { subscription } } = sb.auth.onAuthStateChange((_event, session) => notify(session?.user.id ?? null))
+      return () => subscription.unsubscribe()
+    },
+    async tClass() { return must(await sb.from('classes').select('name,code,goal_target,goal_reward').eq('code', classCode).abortSignal(AbortSignal.timeout(10_000)).single()) as TClass },
     async tSaveClass(c) { must(await sb.from('classes').update(c).eq('code', classCode)) },
     async tStudents() {
       const cid = await classId()

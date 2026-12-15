@@ -8,21 +8,26 @@ import { errText, type Gender, type TAssignment, type TClass, type TStudent, typ
 import { parseQuestions, questionsToText } from './questionText'
 import { Icon, Logo } from '../ui/Icon'
 import { IndividualTasks } from './IndividualTasks'
+import { TeacherActivity } from './Activity'
+import { customReward } from '../student/reward'
 import './teacher.css'
 
-type Tab = 'odev' | 'bireysel' | 'sonuc' | 'ogrenci' | 'sinif'
+type Tab = 'odev' | 'bireysel' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif'
 // Öğretmenin verdiği hayvan arkadaş (öğrenci dükkandan başkasını da alabilir; görünüşünü kendi seçer).
 const ANIMALS = ACTIVE_SPECIES
 
 export function TeacherApp() {
-  const [inn, setIn] = useState<boolean | null>(null)
-  useEffect(() => { api.teacherIsIn().then(setIn) }, [])
-  if (inn === null) return <div className="center"><span className="loading">Yükleniyor…</span></div>
-  if (!inn) return <TeacherLogin onIn={() => setIn(true)} />
-  return <Panel onOut={async () => { await api.teacherLogout(); setIn(false) }} />
+  const [teacher, setTeacher] = useState<string | null>()
+  useEffect(() => api.onTeacherSessionChange(setTeacher), [])
+  if (teacher === undefined) return <div className="center"><span className="loading">Yükleniyor…</span></div>
+  if (teacher === null) return <TeacherLogin />
+  return <Panel key={teacher} onOut={async () => {
+    await api.teacherLogout()
+    setTeacher(current => current === teacher ? null : current)
+  }} />
 }
 
-function TeacherLogin({ onIn }: { onIn: () => void }) {
+function TeacherLogin() {
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
@@ -33,7 +38,7 @@ function TeacherLogin({ onIn }: { onIn: () => void }) {
       <span className="ribbon"><Icon name="pencil" size={22} />Öğretmen</span>
       <h1>Öğretmen girişi</h1>
       {api.mode === 'demo' && <p className="hint">Demo modu: veriler yalnız bu tarayıcıda. Şifresiz girebilirsin.</p>}
-      <form onSubmit={async (e) => { e.preventDefault(); try { await api.teacherLogin(email, pw); onIn() } catch (x) { setErr(errText(x)) } }}>
+      <form onSubmit={async (e) => { e.preventDefault(); try { await api.teacherLogin(email, pw) } catch (x) { setErr(errText(x)) } }}>
         {api.mode === 'canli' && (
           <>
             <label>E-posta<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
@@ -49,8 +54,24 @@ function TeacherLogin({ onIn }: { onIn: () => void }) {
   )
 }
 
-function Panel({ onOut }: { onOut: () => void }) {
+function Panel({ onOut }: { onOut: () => Promise<void> }) {
   const [tab, setTab] = useState<Tab>('odev')
+  const [activityStudent, setActivityStudent] = useState('')
+  const [exit, setExit] = useState<'idle' | 'waiting' | 'error'>('idle')
+  async function signOut() {
+    setExit('waiting')
+    try { await onOut() }
+    catch { setExit('error') }
+  }
+  // Oturum kapanırken ve bağlantı hatasında özel bilgiler ekranda kalmasın.
+  if (exit !== 'idle') return <div className="page narrow t">
+    <section className="panel">
+      {exit === 'waiting' ? <p role="status">Oturum kapatılıyor…</p> : <>
+        <p role="alert">Çıkış tamamlanamadı. Öğretmen oturumu açık olabilir. Bağlantını kontrol edip yeniden dene.</p>
+        <button type="button" className="btn purple" onClick={signOut}>Çıkışı yeniden dene</button>
+      </>}
+    </section>
+  </div>
   return (
     <div className="page wide t">
       <div className="t-head">
@@ -60,19 +81,20 @@ function Panel({ onOut }: { onOut: () => void }) {
         <span className="grow" />
         <span className="t-links">
           <a href="#/" className="link">Öğrenci görünümü</a>
-          <button className="link" onClick={onOut}>Çıkış</button>
+          <button className="link" onClick={signOut}>Çıkış</button>
         </span>
       </div>
       <div className="tabs">
-        {([['odev', 'Ödevler', 'pencil'], ['bireysel', 'Bireysel ödevler', 'pencil'], ['sonuc', 'Sonuçlar', 'chart'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest']] as const).map(([k, l, ic]) => (
-          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k as Tab)}><Icon name={ic} size={26} />{l}</button>
+        {([['odev', 'Ödevler', 'pencil'], ['bireysel', 'Bireysel ödevler', 'pencil'], ['hareket', 'Hareketler', 'clock'], ['sonuc', 'Sonuçlar', 'chart'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest']] as const).map(([k, l, ic]) => (
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setActivityStudent(''); setTab(k) }}><Icon name={ic} size={26} />{l}</button>
         ))}
       </div>
       <div className="panel">
         {tab === 'odev' && <Assignments />}
         {tab === 'bireysel' && <IndividualTasks formatDate={shortDate} dateInput={toLocalInput} />}
+        {tab === 'hareket' && <TeacherActivity key={activityStudent} initialStudentId={activityStudent} />}
         {tab === 'sonuc' && <Results />}
-        {tab === 'ogrenci' && <Students />}
+        {tab === 'ogrenci' && <Students onActivity={id => { setActivityStudent(id); setTab('hareket') }} />}
         {tab === 'sinif' && <ClassGoal />}
       </div>
     </div>
@@ -307,9 +329,11 @@ function Results() {
 }
 
 // ---------- Öğrenciler ----------
-function Students() {
+function Students({ onActivity }: { onActivity: (id: string) => void }) {
   const [list, setList] = useState<TStudent[]>([])
   const [show, setShow] = useState(false)
+  const [resetting, setResetting] = useState('')
+  const [resetNotice, setResetNotice] = useState('')
   const [n, setN] = useState({ display_name: '', animal: ANIMALS[0].id, grade: 3 as 3 | 4, gender: null as Gender | null })
   const [err, setErr] = useState('')
   const load = useCallback(() => { api.tStudents().then(setList) }, [])
@@ -318,6 +342,7 @@ function Students() {
     <section>
       <p className="hint">Gerçek soyadı ve fotoğraf yazma. Ad ya da takma ad yeter.</p>
       <label className="check"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Şifreleri göster</label>
+      {resetNotice && <p role="status">{resetNotice}</p>}
       <div className="tbl-wrap"><table className="tbl">
         <thead><tr><th>Öğrenci</th><th>Sınıf</th><th>Cinsiyet</th><th>Şifre</th><th>Yıldız</th><th /></tr></thead>
         <tbody>
@@ -337,15 +362,29 @@ function Students() {
               <td>{s.pin === null ? <span className="muted">Yok</span> : show ? s.pin : '••••'}</td>
               <td>{s.stars}</td>
               <td className="nowrap">
-                <button className="link" onClick={async () => { if (confirm(`${s.display_name} şifresi sıfırlansın mı? Bir sonraki girişte yenisini seçer.`)) { await api.tResetPin(s.id); load() } }}>Şifre sıfırla</button>
-                <button className="link danger" onClick={async () => { if (confirm(`${s.display_name} ve bütün kayıtları silinsin mi?`)) { await api.tDeleteStudent(s.id); load() } }}>Sil</button>
+                <button className="link activity-shortcut" aria-label={`${s.display_name} hesap hareketleri`} onClick={() => onActivity(s.id)}>Hareketler</button>
+                <button className="link" disabled={!!resetting} onClick={async () => {
+                  if (!confirm(`${s.display_name} için şifre sıfırlansın mı? Tüm oturumları kapanır. Kayıtlı mesajı varsa yeni şifreyi sen iletirsin. Yoksa ilk girişte kendisi seçer.`)) return
+                  setResetting(s.id); setResetNotice(''); setErr(''); setShow(false)
+                  try {
+                    await api.tResetPin(s.id)
+                    const students = await api.tStudents()
+                    setList(students)
+                    const current = students.find((student) => student.id === s.id)
+                    if (current) setResetNotice(current.pin
+                      ? `${s.display_name} için yeni şifre hazır. “Şifreleri göster” ile bakıp yalnız kendisine ilet.`
+                      : `${s.display_name} ilk girişte yeni şifresini seçecek.`)
+                  } catch (e) { setErr(errText(e)) }
+                  finally { setResetting('') }
+                }}>Şifre sıfırla</button>
+                <button className="link danger" onClick={async () => { if (confirm(`${s.display_name} hesabı silinsin mi? Ödevleri ve tüm yazışmaları iki taraftan da silinir. Mesaj dışındaki hareketler en fazla 30 gün görünür.`)) { await api.tDeleteStudent(s.id); load() } }}>Sil</button>
               </td>
             </tr>
           ))}
         </tbody>
       </table></div>
       {err && <p className="err">{err}</p>}
-      <p className="hint">Cinsiyet yalnız başlangıç saçını, kıyafetini ve dükkândaki önerileri belirler; hiçbir eşyayı kilitlemez. Değiştirince aldığı ve taktığı eşyalar aynen kalır. Boş bırakırsan çocuk ilk girişte kendisi seçer.</p>
+      <p className="hint">Herkes aynı görünümle başlar. Cinsiyet dükkândaki önerileri belirler. Tüm ürünlere erişilebilir. Değiştirince aldığı ve taktığı eşyalar aynen kalır. Boş bırakırsan çocuk ilk girişte kendisi seçer.</p>
       <h3>Öğrenci ekle</h3>
       <div className="row">
         <input placeholder="Ad" value={n.display_name} onChange={(e) => setN({ ...n, display_name: e.target.value })} />
@@ -363,15 +402,41 @@ function Students() {
 function ClassGoal() {
   const [c, setC] = useState<TClass | null>(null)
   const [msg, setMsg] = useState('')
-  useEffect(() => { api.tClass().then(setC) }, [])
-  if (!c) return null
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let active = true
+    api.tClass().then((next) => {
+      if (active) setC({ ...next, goal_reward: customReward(next.goal_reward) })
+    }).catch((e) => { if (active) setError(errText(e)) })
+    return () => { active = false }
+  }, [attempt])
+  if (!c) return error ? <p role="alert">{error} <button className="link" onClick={() => { setError(''); setAttempt(n => n + 1) }}>Yeniden dene</button></p> : <p role="status">Sınıf sandığı yükleniyor…</p>
+  const valid = Number.isInteger(c.goal_target) && c.goal_target > 0 && c.goal_target <= 2147483647
+  const change = (next: TClass) => { setMsg(''); setError(''); setC(next) }
+  const save = async () => {
+    if (!valid || saving) return
+    setSaving(true); setError(''); setMsg('')
+    try {
+      const goal_reward = customReward(c.goal_reward)
+      await api.tSaveClass({ goal_target: c.goal_target, goal_reward })
+      setC({ ...c, goal_reward })
+      setMsg('Kaydedildi.')
+    } catch (e) { setError(errText(e)) }
+    finally { setSaving(false) }
+  }
   return (
     <section className="form">
-      <label>Hedef yıldız<input type="number" value={c.goal_target} onChange={(e) => setC({ ...c, goal_target: Number(e.target.value) })} /></label>
-      <label>Ödül<input value={c.goal_reward} onChange={(e) => setC({ ...c, goal_reward: e.target.value })} /></label>
+      <label>Hedef yıldız<input type="number" min="1" step="1" disabled={saving} aria-invalid={!valid} value={c.goal_target || ''} onChange={(e) => change({ ...c, goal_target: Number(e.target.value) })} /></label>
+      {!valid && <p className="err" role="alert">Hedefe 1 veya daha büyük bir tam sayı yaz.</p>}
+      <label>Ödül (isteğe bağlı)<input value={c.goal_reward} disabled={saving} placeholder="Sınıfça film izleyelim" onChange={(e) => change({ ...c, goal_reward: e.target.value })} /></label>
+      <p className="hint">Ödülü boş bırakırsan yalnız sınıf sandığı görünür.</p>
+      {error && <p role="alert" className="err">{error}</p>}
       <div className="row">
-        <button className="btn purple" onClick={async () => { await api.tSaveClass({ goal_target: c.goal_target, goal_reward: c.goal_reward }); setMsg('Kaydedildi.') }}>Kaydet</button>
-        {msg && <span className="toast">{msg}</span>}
+        <button className="btn purple" disabled={saving || !valid} onClick={save}>{saving ? 'Kaydediliyor…' : 'Kaydet'}</button>
+        {c.goal_reward.trim() && <button className="link" disabled={saving} onClick={() => change({ ...c, goal_reward: '' })}>Ödülü temizle</button>}
+        {msg && <span className="toast" role="status">{msg}</span>}
       </div>
       {api.mode === 'demo' && (
         <p><button className="link danger" onClick={() => { if (confirm('Demo verisi sıfırlansın mı?')) { resetDemo(); location.reload() } }}>Demo verisini sıfırla</button></p>

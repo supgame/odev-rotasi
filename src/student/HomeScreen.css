@@ -27,6 +27,11 @@
 .home-campus .hw-row { margin-top: .5rem; padding: .7rem .8rem; border: 0; border-radius: 15px; background: #fffdf8; }
 .home-campus .hw-row > span { overflow-wrap: break-word; }
 .home-campus .hw-row > span small { display: block; color: #405b63; font-size: .85rem; }
+.home-campus .hw-common .hw-soon-topics { margin: 0; padding: 0; list-style: none; }
+.home-campus .hw-common .hw-soon-topics > li { overflow-wrap: anywhere; }
+.home-campus .hw-common .hw-deadline { margin: .25rem 0; color: #405b63; font-size: .9rem; }
+.home-campus .hw-common .hw-deadline > time { font-weight: 700; }
+.home-campus .hw-soon > time { flex: none; color: var(--group); font-weight: 800; white-space: nowrap; }
 .home-campus .hw-common { container-type: inline-size; }
 @container (max-width: 420px) {
   .home-campus .hw-complete { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -35,6 +40,14 @@
 .home-campus .hw-empty { margin: .2rem 0; text-align: start; color: #405b63; }
 .home-campus .hw-problem { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .8rem; margin: .5rem 0 0; color: #8d1f1f; }
 .home-campus .hw-problem .link { min-height: 44px; }
+
+/* Bireysel ödev ayrıntısı: başlık, yönerge, okuma metni, cevap alanı. */
+.home-campus .individual-task h3 { margin: .9rem 0 .5rem; color: var(--kampus-teal); font-size: clamp(1.45rem, 5.5vw, 1.9rem); line-height: 1.2; letter-spacing: -.025em; }
+.home-campus .individual-instruction { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.55; }
+.home-campus .individual-reading { margin-top: .9rem; padding: 1rem clamp(.85rem, 3vw, 1.25rem); border: 1px solid #e6cf8e; border-radius: 16px; background: #fff3cf; font-size: 1.2rem; line-height: 1.75; white-space: pre-wrap; }
+.home-campus .task-answer { margin-top: 1.25rem; padding-top: 1rem; border-top: 2px dashed #bfd8c8; }
+.home-campus .task-answer h4 { margin: 0; font-size: 1rem; }
+.home-campus .individual-task .task-note { margin: .9rem 0 0; color: #405b63; font-size: .8rem; }
 
 .home-campus .home-corner { grid-area: corner; min-width: 0; align-self: start; overflow: hidden; border: 1px solid var(--kampus-line); border-radius: 26px; background: #fffdf6; box-shadow: 0 16px 40px -28px #102d4680; }
 .home-campus .corner-stage {
@@ -51,8 +64,8 @@
 .home-campus .corner-goal > .ic { flex: none; }
 .home-campus .corner-goal > div { flex: 1; min-width: 0; }
 .home-campus .corner-goal.full { background: #e4f3d6; }
-.home-campus .corner-goal p { margin: .15rem 0 .5rem; }
-.home-campus .corner-meter { height: 14px; overflow: hidden; border: 1px solid #b9953c; border-radius: 99px; background: #fffdf6; }
+.home-campus .corner-goal p { margin: .15rem 0 0; overflow-wrap: anywhere; }
+.home-campus .corner-meter { margin-top: .5rem; height: 14px; overflow: hidden; border: 1px solid #b9953c; border-radius: 99px; background: #fffdf6; }
 .home-campus .corner-meter i { display: block; height: 100%; border-radius: 99px; background: var(--kampus-orange); }
 .home-campus .corner-goal small { font-weight: 800; }
 
@@ -99,3 +112,4 @@
 @media (prefers-reduced-motion: reduce) {
   .home-campus .hw-alert { animation: none; }
 }
+.home-campus .home-privacy { max-width: 42rem; margin: 1.5rem auto .3rem; padding-inline: 1rem; color: #405b63; text-align: center; font-size: .9rem; }

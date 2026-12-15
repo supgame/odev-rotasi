@@ -1177,16 +1177,16 @@
       "reactionDetail": "pose/v2/cradle-lion-roar.webp",
       "petPlace": { "scale": 0.89, "dx": 7, "dy": 23 },
       "petRect": [
-        227,
+        234,
         270,
-        126,
+        111,
         202
       ],
       "reaction": {
         "type": "roar",
         "pivot": [
-          257,
-          341
+          260,
+          335
         ],
         "label": "Aslana dokun",
         "reply": "Rrr!"

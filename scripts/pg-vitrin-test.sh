@@ -16,7 +16,7 @@ create table auth.users (id uuid primary key);
 create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
 SQL
 sed '/^-- Gerçek sınıf kaydı/,$d' supabase/KURULUM_TEK_SEFER.sql
-cat supabase/migrations/0028_vitrin.sql supabase/migrations/0029_birlikte_tak.sql
+cat supabase/migrations/0028_vitrin.sql supabase/migrations/0029_birlikte_tak.sql supabase/migrations/0032_poz_kiyafet.sql
 cat <<'SQL'
 insert into auth.users values ('00000000-0000-0000-0000-000000000001');
 insert into public.classes (name,code,teacher_id) select 'Deneme','TEST',id from auth.users;
@@ -85,7 +85,7 @@ for (const species of A.SPECIES) {
     set.add('(' + values.map(quoted).join(',') + ')')
   }
 }
-if (set.size < 1980) throw Error('Beklenenden az çakışma senaryosu')
+if (set.size < 1824) throw Error('Beklenenden az çakışma senaryosu')
 console.log("insert into cases values\n"+[...set].join(',\n')+";")
 JS
 cat <<'SQL'
@@ -102,5 +102,31 @@ do $$ declare c record; n int:=0; begin
  raise notice 'mismatches %',n; assert n=0;
 end $$;
 select count(*) as matching_cases from cases;
+-- Artık çakışmayan 4 poz ve 36 kıyafeti iki yönde birden kaydet. Yalnız hata çıkmaması yetmez.
+insert into public.purchases(student_id,item_id)
+ select s.id, i.id from public.students s cross join public.shop_items i
+ where s.display_name='A' and (i.slot='clothes' or i.id like 'pose_goal_%')
+ on conflict do nothing;
+do $$ declare c record; n int:=0; expected jsonb; begin
+ for c in select g.id goal, k.id garment from public.shop_items g cross join public.shop_items k
+          where g.slot='pose' and g.id like 'pose_goal_%' and k.slot='clothes' loop
+   expected := jsonb_build_object('clothes',c.garment,'pose',c.goal);
+   update students set equipped='{}' where display_name='A';
+   perform public.equip_item('A','pose',c.goal);
+   perform public.equip_item('A','clothes',c.garment);
+   assert (public.student_home('A')->'me'->'equipped')=expected, 'önce poz';
+   update students set equipped='{}' where display_name='A';
+   perform public.equip_item('A','clothes',c.garment);
+   perform public.equip_item('A','pose',c.goal);
+   assert (public.student_home('A')->'me'->'equipped')=expected, 'önce kıyafet';
+   begin
+     perform public.equip_together('A','clothes',c.garment,array['pose'],expected);
+     raise exception 'pozun kaldırılmasına izin verildi';
+   exception when others then assert sqlerrm='BIRLIKTE_GECERSIZ',sqlerrm; end;
+   n:=n+1;
+ end loop;
+ raise notice 'goal and outfit pairs %, both orders, obsolete clear rejected',n;
+ assert n>=144;
+end $$;
 SQL
 } | podman exec -i "$ct" psql -h 127.0.0.1 -X -q -v ON_ERROR_STOP=1 -U postgres 2>&1

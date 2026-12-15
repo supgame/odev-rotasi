@@ -73,11 +73,12 @@ test('Forma, gol, kucak ve omuz denemesi eldeki eşyayı gizlemeden önce çıka
   }
 })
 
-test('Formalı kucak denemesi formayı, gollü kıyafet denemesi sevinci çıkarır; gol normal kıyafeti silmez', () => {
+test('Formalı kucak denemesi formayı çıkarır; gol sevinci ile normal kıyafet birbirini silmez', () => {
   const a = A.tryOn('dog', { clothes: JERSEY }, A.NO_TRIAL, 'pose', 'pose_hug')
   assert.deepEqual(a.cleared, { clothes: 'pose' })
   const b = A.tryOn('dog', { pose: GOAL }, A.NO_TRIAL, 'clothes', 'clothes_hoodie')
-  assert.deepEqual(b.cleared, { pose: 'clothes' })
+  assert.deepEqual(b.cleared, {})
+  assert.deepEqual(A.equipConflicts('dog', { pose: GOAL }, 'clothes', 'clothes_hoodie'), [])
   const c = A.tryOn('dog', { clothes: 'clothes_hoodie' }, A.NO_TRIAL, 'pose', GOAL)
   assert.deepEqual(c.cleared, {})
 })
@@ -145,7 +146,7 @@ test('Gol ya da forma önceki görünmez kıyafet denemesini düşürür ve kay�
   assert.deepEqual(A.equipConflicts('dog', { clothes: JERSEY, pose: GOAL }, 'ccolor', 'ccolor_blue'), [])
   const clothes = A.tryOn('dog', eq, A.NO_TRIAL, 'clothes', 'clothes_hoodie')
   const goal = A.tryOn('dog', eq, clothes, 'pose', GOAL)
-  assert.deepEqual(A.trialsOf(goal), [['pose', GOAL]])
+  assert.deepEqual(A.trialsOf(goal), [['pose', GOAL], ['clothes', 'clothes_hoodie']])
   assert.deepEqual(A.previewOf(eq, goal), { ...eq, pose: GOAL })
   const color = A.tryOn('dog', eq, A.NO_TRIAL, 'ccolor', 'ccolor_blue')
   const jersey = A.tryOn('dog', eq, color, 'clothes', JERSEY)
@@ -174,8 +175,8 @@ test('Forma denemesi kazakla değişince papağanın artık çizilemeyen Yanımd
   assert.equal(A.sceneOf('cat', A.previewOf(eq, t), 'x', null, true, true).pose, 'side')
   t = A.tryOn('cat', eq, t, 'clothes', 'clothes_hoodie')
   assert.deepEqual(A.trialsOf(t), [['clothes', 'clothes_hoodie']])
-  assert.equal(A.previewOf(eq, t).pose, undefined)
-  assert.equal(A.sceneOf('cat', A.previewOf(eq, t), 'x', null, true, true).pose, 'shoulder')
+  assert.equal(A.previewOf(eq, t).pose, GOAL) // gol sevinci normal kıyafetle kalır
+  assert.deepEqual(t.cleared, {})
 })
 
 test('Kucaktaki yavrunun gövdesi, yüzü ve tepki çizimi 28 kıyafette aynı yere oturur', () => {

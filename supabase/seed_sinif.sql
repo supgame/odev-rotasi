@@ -8,6 +8,6 @@ begin
     raise exception 'Önce Authentication > Users bölümünde tek bir öğretmen kullanıcısı olmalı (şu an: %).', v_count;
   end if;
   insert into public.classes (name, code, teacher_id, goal_target, goal_reward)
-  values ('3-4. Sınıf', 'DOGANLI', v_teacher, 300, 'Pazartesi 15 dakika oyun!')
+  values ('3-4. Sınıf', 'DOGANLI', v_teacher, 300, '')
   on conflict (code) do nothing;
 end $$;

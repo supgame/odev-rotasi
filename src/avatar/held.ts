@@ -75,6 +75,8 @@ export interface HeldPetPlacement {
   bottom: number
   width: number
   flipX: boolean
+  /** Çizimin dolu alanı [x, y, w, h], avatar kenarına oran. */
+  visible: [number, number, number, number]
 }
 
 export const HELD_ACTION: Record<HeldKind, string> = {
@@ -95,16 +97,23 @@ export function heldKind(id?: string): HeldKind | undefined {
   return id?.startsWith('held_') && key && Object.hasOwn(art, key) ? key as HeldKind : undefined
 }
 
+/** Uçurtma ipinin elden sonrası (512'lik kid tuvali, px): arkadaşın solundan boşlukla yükselir. */
+const KITE_STRING_RISE: [number, number][] = [[350, 466], [372, 464], [384, 446], [398, 425], [374, 300]]
+/** Yükselen ip giysinin ve arka saçın önünde kalır; ön saç yine örter. */
+const KITE_STRING_BRIDGE: [number, number, number, number] = [334, 250, 90, 230]
+
 export function heldArt(kind: HeldKind, hair?: string): HeldArt {
   const base = art[kind] as HeldArt
+  if (kind !== 'kite' || !base.string || !base.pivot) return base
   // Hacimli saçın yanında uçurtmanın sol köşesini aç. Makara elde kalır.
-  if (kind !== 'kite' || (hair !== 'hair_afro' && hair !== 'hair_curly_long') || !base.string || !base.pivot) return base
-  const dx = hair === 'hair_afro' ? 40 : 27
-  const path = base.string.path.slice()
-  const [controlX, controlY] = path[path.length - 2]
-  path[path.length - 2] = [controlX + dx / 512, controlY]
-  path[path.length - 1] = [base.pivot[0] + dx / 512, base.pivot[1]]
-  return { ...base, place: [dx, 0, 0.84, 0], string: { ...base.string, path } }
+  const dx = hair === 'hair_afro' ? 40 : hair === 'hair_curly_long' ? 27 : 0
+  const path: [number, number][] = [
+    ...base.string.path.slice(0, 4),
+    ...KITE_STRING_RISE.map(([x, y]): [number, number] => [x / 512, y / 512]),
+    [base.pivot[0] + dx / 512, base.pivot[1]],
+  ]
+  const string = { ...base.string, path, bridge: KITE_STRING_BRIDGE }
+  return dx ? { ...base, place: [dx, 0, 0.84, 0], string } : { ...base, string }
 }
 
 export function heldPetFrames(id: string): HeldPetFrames | undefined {
@@ -117,25 +126,31 @@ export function heldPetFrames(id: string): HeldPetFrames | undefined {
   }
 }
 
+// Elde eşya varken arkadaş çocuğun yanında, önde oturur. Görünen çizimin uzun kenarı her türde `reach` kadardır,
+// ayaklar `ground` çizgisine basar. Uçurtmanın kuyruğu ve ipi için hayvan sağa çekilip küçülür.
+const HELD_SPOT = { center: 0.78, reach: 0.345, ground: 0.93 }
+const KITE_SPOT = { center: 0.832, reach: 0.235, ground: 0.93 }
+/** Formalı filin eski yeri (eşyasız çağrı). */
+const PLAIN_SPOT = { center: 0.81, reach: 0.28, ground: 0.93 }
+/** Kart çizimlerinin (256 px, av/pet) ortak dolu alanı. */
+const CARD_BOUNDS: HeldPetFrames['bounds'] = [0.05, 0.055, 0.9, 0.89]
+/** Kartta sağa bakanlar: çocuğa dönsün diye aynalanır. */
+const FACES_RIGHT = new Set(['chick', 'dragon', 'eagle'])
+
 export function heldPetPlacement(id: string, defaultSrc: string, broad: boolean, item?: HeldKind): HeldPetPlacement {
-  // Uçurtmanın kuyruğu ve ipi için hayvanın solunda boşluk bırak.
-  const kite = item === 'kite'
-  const center = kite ? 0.858 : 0.81
   const frames = heldPetFrames(id)
-  if (!frames) {
-    const width = kite ? 0.235 : broad ? 0.34 : 0.33
-    return { src: defaultSrc, left: center - width / 2, bottom: 0.065, width, flipX: id === 'chick' }
-  }
-  const [x, y, width, height] = frames.bounds
-  const visibleWidth = (kite ? 0.20 : 0.28) * Math.min(1, width / height)
-  const scale = visibleWidth / width
-  const top = 0.93 - (y + height) * scale
+  const spot = item === 'kite' ? KITE_SPOT : item ? HELD_SPOT : PLAIN_SPOT
+  const [x, y, width, height] = frames?.bounds ?? CARD_BOUNDS
+  const scale = !frames && !item ? (broad ? 0.34 : 0.33) : spot.reach / Math.max(width, height)
+  const left = spot.center - (x + width / 2) * scale
+  const top = spot.ground - (y + height) * scale
   return {
-    src: frames.rest,
-    left: center - (x + width / 2) * scale,
+    src: frames?.rest ?? defaultSrc,
+    left,
     bottom: 1 - (top + scale),
     width: scale,
-    flipX: false,
+    flipX: !frames && FACES_RIGHT.has(id),
+    visible: [left + x * scale, top + y * scale, width * scale, height * scale],
   }
 }
 

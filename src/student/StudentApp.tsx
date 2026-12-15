@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, CLASS_CODE } from '../data/api'
+import { report, useVisit } from './activity'
 import { errText, type Gender, type RosterStudent, type StudentHome, type SubmitResult } from '../data/types'
 import { Avatar } from '../avatar/Avatar'
 import { Icon, Logo, StarCount } from '../ui/Icon'
@@ -7,6 +8,7 @@ import { Quiz } from './Quiz'
 import { HomeScreen } from './HomeScreen'
 import { rating } from './homework'
 import { homeRequests } from './homeRequests'
+import { rememberOpening, type Opening } from './assignmentOpening'
 import { Shop } from './Shop'
 import { Confetti } from './Confetti'
 import { CARD_COLORS, byName, initials, longestWord } from './SinifIsim'
@@ -28,7 +30,8 @@ const mustAsk = (id: string) => { try { return localStorage.getItem(ASK_KEY(id))
 type Screen = 'pick' | 'pin' | 'home' | 'quiz' | 'result' | 'shop'
 
 export function StudentApp() {
-  const [token, setTok] = useState<string | null>(getToken())
+  const [token, setTok] = useState(getToken)
+  const activeToken = useRef(token)
   const [requests] = useState(() => homeRequests(token))
   const [screen, setScreen] = useState<Screen>(token ? 'home' : 'pick')
   const [chosen, setChosen] = useState<RosterStudent | null>(null)
@@ -38,26 +41,49 @@ export function StudentApp() {
   const [err, setErr] = useState('')
   const [startIndex, setStartIndex] = useState(0)
   const [mediaDrafts] = useState(() => new Map<string, string>())
+  const [opening, setOpening] = useState<Opening | null>(null)
 
-  const logout = useCallback(() => {
-    if (!requests.current(token)) return
+  const showHome = useCallback((saved: StudentHome) => {
+    setHome(saved)
+    setOpening((last) => rememberOpening(last, saved.me.id, !!saved.assignment, saved.next_opens_at))
+    setErr('')
+  }, [])
+
+  const clearSession = useCallback(() => {
+    activeToken.current = null
     requests.reset(null)
     setResult(null); setFresh(false)
     mediaDrafts.clear()
-    setToken(null); setTok(null); setHome(null); setChosen(null); setErr(''); setScreen('pick')
-  }, [mediaDrafts, requests, token])
+    setOpening(null)
+    setTok(null); setHome(null); setChosen(null); setErr(''); setScreen('pick')
+  }, [mediaDrafts, requests])
+
+  const logout = useCallback(() => {
+    if (!token || !requests.current(token)) return
+    if (getToken() === token) setToken(null)
+    clearSession()
+    void api.studentLogout(token).catch(() => undefined)
+  }, [clearSession, requests, token])
 
   const refresh = useCallback(async () => {
     if (!token) return
-    await requests.read(token, api.home, (saved) => {
-      setHome(saved)
-      setErr('')
-    }, (e) => {
+    await requests.read(token, api.home, showHome, (e) => {
       if (String(e).includes('OTURUM_YOK')) logout()
       else setErr(errText(e))
     })
-  }, [token, logout, requests])
+  }, [token, logout, requests, showHome])
 
+  useEffect(() => {
+    const sync = () => {
+      if (activeToken.current && getToken() !== activeToken.current) clearSession()
+    }
+    const onStorage = (event: StorageEvent) => {
+      if ((event.key === TOKEN_KEY || event.key === null) && event.storageArea === localStorage) sync()
+    }
+    window.addEventListener('storage', onStorage)
+    sync()
+    return () => window.removeEventListener('storage', onStorage)
+  }, [clearSession])
   useEffect(() => { if (token) refresh() }, [token, refresh])
   useEffect(() => { window.scrollTo(0, 0) }, [screen])
 
@@ -69,6 +95,7 @@ export function StudentApp() {
         onBack={() => setScreen('pick')}
         onDone={(t) => {
           if (!chosen.has_pin && !chosen.gender) askLater(chosen.id, true)
+          activeToken.current = t
           requests.reset(t)
           setToken(t); setTok(t); setScreen('home')
         }}
@@ -84,7 +111,7 @@ export function StudentApp() {
 
   if (screen === 'quiz' && home.assignment)
     return (
-      <Quiz
+      <Quiz token={token!}
         assignment={home.assignment}
         startIndex={startIndex}
         animal={home.me.animal}
@@ -102,13 +129,13 @@ export function StudentApp() {
       />
     )
   if (screen === 'result' && result && home.assignment)
-    return <ResultScreen result={result} fresh={fresh} home={home} onHome={() => setScreen('home')} onShop={() => setScreen('shop')} />
+    return <ResultScreen token={token!} result={result} fresh={fresh} home={home} onHome={() => setScreen('home')} onShop={() => setScreen('shop')} />
   if (screen === 'shop')
     return <Shop home={home} token={token!} onBack={() => { refresh(); setScreen('home') }}
       onChange={(saved) => {
         if (!requests.current(token)) return
         requests.reset(token)
-        setHome(saved); setErr('')
+        showHome(saved)
       }} onSessionExpired={logout} />
 
   return (
@@ -117,6 +144,7 @@ export function StudentApp() {
       error={err}
       onRetry={refresh}
       mediaDrafts={mediaDrafts}
+      lastOpening={opening}
       onStart={(start) => { setStartIndex(start); setScreen('quiz') }}
       onShowResult={() => { setResult(home.my_result); setFresh(false); setScreen('result') }}
       onShop={() => setScreen('shop')}
@@ -309,10 +337,12 @@ function GenderPick({ home, onPick }: { home: StudentHome; onPick: (g: Gender) =
 }
 
 // ---------- 5) Sonuç ----------
-function ResultScreen({ result, fresh, home, onHome, onShop }: {
+function ResultScreen({ token, result, fresh, home, onHome, onShop }: {
+  token: string
   result: SubmitResult; fresh: boolean; home: StudentHome; onHome: () => void; onShop: () => void
 }) {
   const assignment = home.assignment!
+  useVisit(token, ['result', assignment.id])
   const n = rating(result.correct, result.total)
   const msg = n === 3 ? 'Hepsi doğru, süpersin!' : n === 2 ? 'Çok iyi gidiyorsun!' : 'Görevi bitirdin, aferin!'
   const [shown, setShown] = useState(fresh ? 0 : result.stars_earned)
@@ -342,11 +372,11 @@ function ResultScreen({ result, fresh, home, onHome, onShop }: {
         </div>
         <h1 className="result-score"><b>{result.correct}</b> / {result.total} doğru</h1>
         <p className="result-cheer">{msg}</p>
-        <Avatar animal={home.me.animal} equipped={home.me.equipped} seed={home.me.id} gender={home.me.gender} size={120} mood="happy" />
+        <Avatar animal={home.me.animal} equipped={home.me.equipped} seed={home.me.id} gender={home.me.gender} size={120} mood="happy" onPlay={(kind) => report(token, [kind])} />
         <div className="earned"><StarCount n={shown} big plus /></div>
         <p className="muted">yıldız kazandın</p>
         <div className="row result-actions">
-          {result.items.length > 0 && <button className="btn blue" onClick={() => { setShownAnswers(true); document.getElementById('answer-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><Icon name="eye" size={24} />Cevaplarıma bak</button>}
+          {result.items.length > 0 && <button className="btn blue" onClick={() => { report(token, ['answers_view', assignment.id]); setShownAnswers(true); document.getElementById('answer-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><Icon name="eye" size={24} />Cevaplarıma bak</button>}
           <button className="btn ghost" onClick={onHome}><Icon name="home" size={24} />Ana sayfa</button>
           <button className="shop-quiet" onClick={onShop}><Icon name="bag" size={22} />Dükkân</button>
         </div>

@@ -1,15 +1,52 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { StudentHome } from '../data/types'
 import { Avatar } from '../avatar/Avatar'
+import { report, useVisit } from './activity'
 import { Icon, Logo, StarCount } from '../ui/Icon'
-import { InitialsBadge } from '../ui/InitialsBadge'
 import { IndividualTasks } from './IndividualTasks'
-import { byName } from './SinifIsim'
+import { loadDraft } from './Quiz'
+import { Classmates } from './Classmates'
 import { topicsFor } from './topics'
+import { customReward } from './reward'
+import { openingReader, rememberOpening, RETRY, whenOpen, type Opening } from './assignmentOpening'
 import { achievements, hasUnopened, rating, shortTitle, topicKey } from './homework'
 import './HomeScreen.css'
 
-export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onShop, onLogout, token, mediaDrafts }: {
+// Planlı ödevin saatini bekler; saat öğrenilemediyse seyrek yeniden sorar. Kayıt, fotoğraf ya da gönderim sürerken,
+// sekme gizliyken ve önceki istek bitmeden istek atmaz.
+function useOpening(home: StudentHome, saved: Opening | null, locked: boolean, onRetry: () => Promise<void>) {
+  const open = !!home.assignment
+  const opensAt = rememberOpening(saved, home.me.id, open, home.next_opens_at)?.at ?? null
+  const unknown = !open && home.next_opens_at === undefined
+  const known = useRef<string | null>(null)
+  const [{ update, retry, idle }] = useState(openingReader)
+  const [passed, setPassed] = useState<string | null>(null)
+  useEffect(() => { update(locked, onRetry) })
+  useEffect(() => {
+    const check = () => { void retry() }
+    const missed = known.current
+    known.current = opensAt
+    const stops: (() => void)[] = []
+    // Ödev tam iki sorgunun arasında açıldıysa saat kaybolur ama ödev gelmez: bir kez daha bak.
+    if (!open && missed && missed !== opensAt && Date.parse(missed) <= Date.now()) stops.push(whenOpen(Date.now() + 2_000, idle, check, true))
+    // Bir saniye pay: sunucunun saati biraz geride olabilir.
+    if (opensAt) stops.push(whenOpen(Date.parse(opensAt) + 1_000, idle, check))
+    return () => stops.forEach((stop) => stop())
+  }, [open, opensAt, idle, retry])
+  // Ayrı etki: başarısız yanıtlar geldikçe bekleme aralığı baştan başlamasın.
+  useEffect(() => {
+    if (unknown) return whenOpen(Date.now() + RETRY, idle, () => { void retry() })
+  }, [unknown, idle, retry])
+  // Saat öğrenilemediyse ekranda yalnız henüz gelmemiş son bilinen saat gösterilir.
+  useEffect(() => {
+    if (unknown && opensAt) return whenOpen(Date.parse(opensAt), () => true, () => setPassed(opensAt), true)
+  }, [unknown, opensAt])
+  const shown = home.next_opens_at !== undefined ? home.next_opens_at
+    : opensAt && opensAt !== passed ? opensAt : undefined
+  return { shown, retry }
+}
+
+export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onShop, onLogout, token, mediaDrafts, lastOpening = null }: {
   home: StudentHome
   error: string
   onRetry: () => Promise<void>
@@ -19,9 +56,12 @@ export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onShop
   onLogout: () => void
   token: string
   mediaDrafts: Map<string, string>
+  lastOpening?: Opening | null // oturumda son öğrenilen açılış saati; ekran yeniden kurulunca kaybolmasın
 }) {
   const { me } = home
+  useVisit(token, ['home'])
   const [locked, setLocked] = useState(false) // ses kaydı / fotoğraf hazırlanırken ekrandan çıkılmasın
+  const { shown, retry } = useOpening(home, lastOpening, locked, onRetry)
   return (
     <main className="page kampus home-campus">
       <header className="kampus-bar">
@@ -38,29 +78,16 @@ export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onShop
         <div className="home-tasks">
           <h1 className="home-hello">Merhaba {me.display_name}!</h1>
           <IndividualTasks key={token} token={token} studentId={me.id} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
-            <CommonTasks home={home} error={error} onRetry={onRetry} onStart={onStart} onShowResult={onShowResult} />
+            <CommonTasks home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} />
           </IndividualTasks>
         </div>
 
-        <Corner home={home} />
+        <Corner token={token} home={home} />
 
-        {home.classmates.length > 0 && (
-          <section className="home-mates" aria-labelledby="home-mates-title">
-            <h2 id="home-mates-title">Takım arkadaşların</h2>
-            <div className="mates">
-              {[...home.classmates].sort(byName).map((m) => (
-                <div key={m.id} className="mate">
-                  {m.gender
-                    ? <Avatar animal={m.animal} equipped={m.equipped} seed={m.id} gender={m.gender} size={62} />
-                    : <InitialsBadge name={m.display_name} size={62} />}
-                  <span>{m.display_name}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+        <Classmates home={home} token={token} locked={locked} onLogout={onLogout} />
       </div>
 
+      <p className="home-privacy">Öğretmenin girişlerini, mesajlarını ve burada yaptığın işlemleri görebilir.</p>
       <button type="button" className="home-leave" disabled={locked} onClick={onLogout}><Icon name="door" size={20} />Ben {me.display_name} değilim</button>
     </main>
   )
@@ -72,6 +99,7 @@ function CommonTasks({ home, error, onRetry, onStart, onShowResult }: {
   const { assignment: a, my_result: r, me } = home
   const [busy, setBusy] = useState(false)
   const topics = a ? topicsFor(a) : []
+  const answers = a && !r ? loadDraft(me.id, a)?.answers : undefined
   const fresh = !!a && !r && hasUnopened(me.id, topics.map((t) => topicKey(a.id, t.start)))
   async function retry() {
     setBusy(true)
@@ -85,13 +113,27 @@ function CommonTasks({ home, error, onRetry, onStart, onShowResult }: {
           <span id="hw-done">{topics.map((t) => t.title).join(' / ')}<small>Tamamladın</small></span>
           <button type="button" className="btn blue" aria-describedby="hw-done" onClick={onShowResult}>Cevaplarıma bak</button>
         </div>
-      ) : a ? topics.map((topic) => (
-        <div className="hw-row" key={topic.start}>
-          <span id={'hw-topic-' + topic.start}>{topic.title}</span>
-          <button type="button" className="btn" aria-describedby={'hw-topic-' + topic.start}
-            onClick={() => onStart(topic.start)}>Başla</button>
-        </div>
-      )) : !error && <p className="hw-empty">Şu an açık ortak ödev yok.</p>}
+      ) : a ? <>
+        <p className="hw-deadline">Son teslim <time dateTime={a.closes_at}>{assignmentDate(a.closes_at, { day: 'numeric', month: 'short' })} · {assignmentClock(a.closes_at)}</time></p>
+        {topics.map((topic, index) => {
+          const end = topics[index + 1]?.start ?? a.questions.length
+          const total = end - topic.start
+          const marked = answers ? a.questions.slice(topic.start, end).filter((q) => answers[q.id] !== undefined).length : 0
+          const label = marked === 0 ? 'Başla' : marked === total ? 'Kontrol et' : 'Devam et'
+          return (
+            <div className="hw-row" key={topic.start}>
+              <span id={'hw-topic-' + topic.start}>{topic.title}{marked > 0 && <small>{marked}/{total} soru işaretlendi</small>}</span>
+              <button type="button" className="btn" aria-describedby={'hw-topic-' + topic.start}
+                onClick={() => onStart(topic.start)}>{label}</button>
+            </div>
+          )
+        })}
+      </> : home.next_opens_at ? <Scheduled at={home.next_opens_at} topics={home.next_topics} />
+        : !error && (home.next_opens_at === undefined
+          ? <p className="hw-problem" role="status">Ödev takvimine ulaşılamadı.
+            <button type="button" className="link hw-retry" disabled={busy} onClick={() => void retry()}>{busy ? 'Yükleniyor…' : 'Yeniden dene'}</button>
+          </p>
+          : <p className="hw-empty">Şu an açık ortak ödev yok.</p>)}
       {error && <p className="hw-problem" role="alert">{error}
         <button type="button" className="link hw-retry" disabled={busy} onClick={() => void retry()}>{busy ? 'Yükleniyor…' : 'Yeniden dene'}</button>
       </p>}
@@ -99,25 +141,49 @@ function CommonTasks({ home, error, onRetry, onStart, onShowResult }: {
   )
 }
 
-// Öğrenci köşesi: avatar, sınıf hedefi ve biriken kazanımlar.
-function Corner({ home }: { home: StudentHome }) {
+const assignmentDate = (at: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', ...options }).format(new Date(at))
+const assignmentClock = (at: string) =>
+  assignmentDate(at, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).replace(':', '.')
+
+function Scheduled({ at, topics }: { at: string; topics?: string[] }) {
+  return (
+    <>
+      {topics?.length ? (
+        <ul className="hw-soon-topics">
+          {topics.map((topic, index) => <li className="hw-row" key={index}>{topic}</li>)}
+        </ul>
+      ) : null}
+      <div className="hw-row hw-soon">
+        <span>{!topics?.length && 'Haftalık tekrar'}
+          <small>{assignmentDate(at, { day: 'numeric', month: 'long' })} {assignmentDate(at, { weekday: 'long' })} günü açılacak</small>
+        </span>
+        <time dateTime={at}>Saat {assignmentClock(at)}</time>
+      </div>
+    </>
+  )
+}
+
+// Sandık sınıfın ilerlemesini her zaman gösterir. Ödül metnini öğretmen seçer.
+function Corner({ home, token }: { home: StudentHome; token: string }) {
   const { me, goal: g, assignment: a, my_result: r } = home
   const [all, setAll] = useState(false)
-  const pct = Math.min(100, Math.round((g.current / Math.max(1, g.target)) * 100))
+  const reward = customReward(g.reward)
+  const pct = Math.min(100, Math.floor((g.current / Math.max(1, g.target)) * 100))
   const done = achievements(home.past, a?.title, r)
   const earned = done.reduce((sum, p) => sum + p.stars_earned, 0)
   return (
     <section className="home-corner" aria-labelledby="home-corner-title">
       <div className="corner-stage">
         <h2 id="home-corner-title">Köşem</h2>
-        <Avatar animal={me.animal} equipped={me.equipped} seed={me.id} gender={me.gender} size={260} pet interactive />
+        <Avatar animal={me.animal} equipped={me.equipped} seed={me.id} gender={me.gender} size={260} pet interactive onPlay={(kind) => report(token, [kind])} />
       </div>
 
       <div className={'corner-goal' + (pct >= 100 ? ' full' : '')}>
         <Icon name={pct >= 100 ? 'chest-open' : 'chest'} size={48} />
         <div>
           <h3>{pct >= 100 ? 'Sınıf sandığı açıldı!' : 'Sınıf sandığı'}</h3>
-          <p>{g.reward}</p>
+          {reward && <p>{reward}</p>}
           <div className="corner-meter" role="progressbar" aria-label="Sınıfın yıldız hedefi" aria-valuemin={0} aria-valuemax={g.target} aria-valuenow={Math.min(g.current, g.target)}>
             <i style={{ width: pct + '%' }} />
           </div>
@@ -140,7 +206,7 @@ function Corner({ home }: { home: StudentHome }) {
               </li>
             ))}
           </ul>
-          {done.length > 3 && <button type="button" className="corner-more" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Daha az göster' : 'Hepsini göster'}</button>}
+          {done.length > 3 && <button type="button" className="corner-more" aria-expanded={all} onClick={() => { report(token, ['reward']); setAll(!all) }}>{all ? 'Daha az göster' : 'Hepsini göster'}</button>}
         </> : <p className="corner-total">Bitirdiğin ortak ödevler burada görünecek.</p>}
       </div>
     </section>

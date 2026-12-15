@@ -28,7 +28,15 @@ export function part(r: Raw | undefined, k: string | null, color?: string): Part
 
 type HatKind = 'top' | 'brim' | 'wrap'
 type HairMode = 'tuck' | 'puff' | 'cover'
-interface HatFit { kind: HatKind; top: number[]; place?: { scale?: number; dy?: number; dx?: number }; cut?: string; tuckedTop?: Record<string, number>; hairDy?: Record<string, number> }
+interface HatFit {
+  kind: HatKind
+  top: number[]
+  place?: { scale?: number; scaleY?: number; dy?: number; dx?: number }
+  cut?: string
+  tuckHair?: string[]
+  tuckedTop?: Record<string, number>
+  hairDy?: Record<string, number>
+}
 interface HairFit { brim: HairMode; wrap: HairMode; top: number[]; tuckedTop?: Record<string, number>; minSquash?: number; useUnderHat?: boolean }
 
 const PROFILE_STEP = 512 / 64
@@ -79,7 +87,8 @@ function shadeFor(hat: Part, under: (Part | null | undefined)[]): Shade {
 
 /** Hacimli saçın şapka tepesinden çıkmaması için dikey sıkıştırma (1 = gerek yok). */
 function squashFor(hair: HairFit, hat: HatFit, width: number): number {
-  const S = hat.place?.scale ?? 1, dy = hat.place?.dy ?? 0, dx = hat.place?.dx ?? 0
+  // scaleY: başı saracak kadar genişletilen şapkanın tepesi tuvalden çıkmasın diye dikeyde daha az büyür.
+  const S = hat.place?.scale ?? 1, SY = hat.place?.scaleY ?? S, dy = hat.place?.dy ?? 0, dx = hat.place?.dx ?? 0
   const cols = hat.top.map((t, i) => [i, t] as const).filter(([, t]) => t < 512)
   if (!cols.length) return 1
   const L = cols[0][0], R = cols[cols.length - 1][0], W = R - L
@@ -91,7 +100,7 @@ function squashFor(hair: HairFit, hat: HatFit, width: number): number {
     const j = Math.floor((256 + (x - 256 - dx) / S) / PROFILE_STEP)
     // Yalnız şapkanın orta bölümü: kenarlarda saçın şapkanın yanından taşması doğal.
     if (j < L + W * 0.2 || j > R - W * 0.2) continue
-    const t = 256 + (hat.top[j] - 256) * S + dy
+    const t = 256 + (hat.top[j] - 256) * SY + dy
     s = Math.min(s, (SQUASH_ANCHOR - t - SQUASH_MARGIN) / (SQUASH_ANCHOR - h))
   }
   return Math.max(hair.minSquash ?? SQUASH_MIN, Math.min(1, s))
@@ -131,9 +140,10 @@ export function headParts({ hair: hairItem, hcol, hat, glasses: gl, skin, ear: e
   // The alternate two-bun drawing keeps the hairline without the raised buns.
   // Open decorations (bands, crowns and party hats) keep the original drawing.
   const tuckedBuns = hairId === 'hair_space_buns' && (kind === 'brim' || kind === 'wrap')
+  const tailoredHair = tuckedBuns || hatFit?.tuckHair?.includes(hairId)
   const mode: HairMode | undefined = !hatFit || !hairFit || kind === 'top'
     ? undefined
-    : tuckedBuns ? 'tuck' : hairFit[kind === 'brim' ? 'brim' : 'wrap']
+    : tailoredHair ? 'tuck' : hairFit[kind === 'brim' ? 'brim' : 'wrap']
   // Şapkanın oturma çizgisinin üstünü sil: kesim maskesi şapkanın yerleşimiyle saç parçasının kaynak tuvaline konur.
   const cut = (p: Part | null, front = false): Part | null => {
     if (!p || mode !== 'tuck' || !hatFit?.cut) return p
@@ -146,7 +156,7 @@ export function headParts({ hair: hairItem, hcol, hat, glasses: gl, skin, ear: e
   const squash = mode === 'puff' && hairFit && hatFit ? squashFor(hairFit, hatFit, width) : 1
   const squashed = (p: Part | null): Part | null =>
     p && (squash < 1 || width < 1) ? { ...p, scale: width, scaleY: squash, dy: (SQUASH_ANCHOR - 256) * (1 - squash) } : p
-  const useUnderHat = tuckedBuns || (mode === 'tuck' && hairFit?.useUnderHat && !hatFit?.tuckedTop)
+  const useUnderHat = tailoredHair || (mode === 'tuck' && hairFit?.useUnderHat && !hatFit?.tuckedTop)
   const hairPart = (key: string) => (useUnderHat ? part(hair, key + 'UnderHat', hcol) : null) ?? part(hair, key, hcol)
   const back = hairPart('back')
   const backHair = [

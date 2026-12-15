@@ -138,7 +138,8 @@ export function IndividualTasks({ formatDate, dateInput }: {
           ))}
         </div>
         <label>Ödev başlığı<input required maxLength={120} disabled={saving} value={title} onChange={e => setTitle(e.target.value)} /></label>
-        <label>Çocuğa verilecek yönerge<textarea required rows={3} maxLength={4000} disabled={saving} value={instruction} onChange={e => setInstruction(e.target.value)} /></label>
+        <label>Çocuğa verilecek yönerge<textarea required rows={3} maxLength={4000} disabled={saving} value={instruction} aria-describedby="task-reading-hint" onChange={e => setInstruction(e.target.value)} /></label>
+        <p className="hint" id="task-reading-hint">Okuma metninden önce bir satır boş bırak.</p>
         <label>Teslim zamanı<input required type="datetime-local" disabled={saving} value={closes} onChange={e => setCloses(e.target.value)} /></label>
         <fieldset className="individual-student-select" disabled={saving}>
           <legend>Öğrencileri seç</legend>

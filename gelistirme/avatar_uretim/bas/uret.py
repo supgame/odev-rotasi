@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 import sapka_otur
 
@@ -42,13 +42,13 @@ SAPKA = {
 }
 SAPKA2 = {
     'beret': dict(kind='wrap', scarf_dy=-7),
-    'straw': dict(kind='brim', scarf_dy=-6, opening=True),
+    'straw': dict(kind='brim', scarf_dy=-6),
     'bow_band': dict(kind='top'),
     'flower_crown': dict(kind='top', place=dict(scale=1.12, dy=15)),
     'party': dict(kind='top', perch=True),
-    'chef': dict(kind='wrap'),
+    'chef': dict(kind='wrap', place=dict(scale=1.49, scaleY=1.11, dy=7)),
     'fire': dict(kind='brim'),
-    'grad': dict(kind='wrap', flaps=True, scarf_dy=-4),
+    'grad': dict(kind='wrap', flaps=True, scarf_dy=-4, place=dict(scale=1.16, scaleY=1.04)),
     'viking': dict(kind='wrap'),
     'bunny': dict(kind='wrap', scarf_dy=-6),
     'bike': dict(kind='wrap', flaps=True),
@@ -107,17 +107,15 @@ def profile(a):
 def visible_top(hair_alpha, cut, place):
     """Şapka kesiminden sonra kalan ön saçın ilk dolu satırı."""
     scale = place.get('scale', 1)
-    dx = (1 - scale) * N / 2 + place.get('dx', 0)
-    dy = (1 - scale) * N / 2 + place.get('dy', 0)
-    moved = cut.transform(
-        (N, N), Image.Transform.AFFINE, (1 / scale, 0, -dx / scale, 0, 1 / scale, -dy / scale),
-        resample=Image.Resampling.BILINEAR,
-    )
+    w, h = round(N * scale), round(N * place.get('scaleY', scale))
+    moved = Image.new('L', (N, N))
+    moved.paste(cut.resize((w, h), Image.Resampling.LANCZOS),
+                (round((N - w) / 2 + place.get('dx', 0)), round((N - h) / 2 + place.get('dy', 0))))
     top = np.flatnonzero((hair_alpha * (1 - np.asarray(moved) / 255) > 0.5).any(1))
     return int(top[0]) if top.size else N
 
 
-def seat_line(a, flaps, opening=False):
+def seat_line(a, flaps):
     """Her sütunda şapkanın oturduğu satır (şapkanın kendi tuvalinde)."""
     solid = a > 0.5
     cols = np.where(solid.any(0))[0]
@@ -126,10 +124,7 @@ def seat_line(a, flaps, opening=False):
     for x in range(L, R + 1):
         ys = np.where(solid[:, x])[0]
         if len(ys):
-            # Yüz açıklığı olan siperlikte (hasır) oturma çizgisi açıklığın üst
-            # kavisini izler; alt kanada inerse şakakta saçta dik çentik açar.
-            gap = np.where(np.diff(ys) > 8)[0] if opening else []  # fiyonk içi küçük boşluk sayılmaz
-            bottom[x] = ys[gap[0]] if len(gap) else ys[-1]
+            bottom[x] = ys[-1]
     mid = np.median(bottom[N // 2 - 16:N // 2 + 16])
     limit = mid + HANG
     if flaps:
@@ -150,8 +145,8 @@ def seat_line(a, flaps, opening=False):
     return seat - OVERLAP
 
 
-def cut_mask(a, flaps, opening=False):
-    seat = seat_line(a, flaps, opening)
+def cut_mask(a, flaps):
+    seat = seat_line(a, flaps)
     yy = np.arange(N)[:, None]
     m = (yy < seat[None, :]).astype(np.float32)
     # 1.5 px yumuşak kenar (şapkanın dışında kalan kısa kesik kenarları için).
@@ -200,6 +195,55 @@ def afro_temple_fill():
     return layer_path, mask_path, ref
 
 
+def draw_straw_brim():
+    """Kaynak kubbe ve kurdelenin arkasına tek parça dokulu siperlik çiz."""
+    source = Path(__file__).with_name('kaynak') / 'straw.webp'
+    with Image.open(source) as original:
+        crown = np.array(original.convert('RGBA'))
+
+    # Ön kenar ortada kaş hizasının üstünde, uçlarda başın iki yanına doğru yükselir.
+    outline = (
+        ((96, 164), (96, 154), (171, 132), (255, 132)),
+        ((255, 132), (339, 132), (415, 154), (415, 164)),
+        ((415, 164), (415, 172), (340, 178), (255, 178)),
+        ((255, 178), (170, 178), (96, 172), (96, 164)),
+    )
+    scale = 4
+    points = []
+    for start, c1, c2, end in outline:
+        for t in np.linspace(0, 1, 64):
+            u = 1 - t
+            points.append(tuple(scale * (u**3 * a + 3 * u*u*t * b + 3 * u*t*t * c + t**3 * d)
+                                for a, b, c, d in zip(start, c1, c2, end)))
+    coverage = Image.new('L', (N * scale, N * scale))
+    ImageDraw.Draw(coverage).polygon(points, fill=255)
+    inset = coverage.filter(ImageFilter.MinFilter(11))
+    opacity = np.asarray(coverage.resize((N, N), Image.Resampling.LANCZOS))
+    inside = np.asarray(inset.resize((N, N), Image.Resampling.LANCZOS)) / 255
+
+    yy, xx = np.ogrid[:N, :N]
+    spread = np.abs(xx - 255) / 159
+    # Dokuma çizgileri ve ön kenardaki koyu kat, siperliğin kavisine paralel.
+    row = yy - 8 * spread**2
+    highlight = np.exp(-((row - 153) / 9)**2)
+    shaded_lip = np.clip((row - 166) / 11, 0, 1)
+    weave = 6 * np.sin(1.7 * row + .4 * np.sin(xx * .24)) + 3 * np.cos(1.1 * xx + np.pi * row)
+    light = np.array([226, 151, 64]) + highlight[..., None] * [24, 37, 40]
+    light -= shaded_lip[..., None] * [52, 62, 35]
+    straw = np.clip(light + weave[..., None], 0, 255)
+    brim = np.empty((N, N, 4), dtype=np.uint8)
+    brim[..., :3] = np.rint(np.array([92, 48, 17]) * (1 - inside[..., None]) + straw * inside[..., None])
+    brim[..., 3] = opacity
+
+    # Renk maskesi kurdeleye ait. Az genişletmek, fiyonkun eski mürekkep dış çizgisini de korur.
+    with Image.open(AV / 'hat/straw_mask.webp') as ribbon:
+        ribbon_alpha = ribbon.convert('L').point(lambda v: 255 if v > 64 else 0).filter(ImageFilter.MaxFilter(5))
+    keep = (yy <= 140 + 5 * np.minimum(spread**2, .32)) | (np.asarray(ribbon_alpha) > 0)
+    crown[..., 3] = np.where(keep, crown[..., 3], 0)
+    drawing = Image.alpha_composite(Image.fromarray(brim), Image.fromarray(crown))
+    drawing.save(AV / 'hat/straw.webp', lossless=True)
+
+
 def hat_fits(specs):
     hats = {}
     cuts = {}
@@ -218,7 +262,7 @@ def hat_fits(specs):
             base = int(np.where(a[:, x] > 0.5)[0][-1])
             fit['perch'] = {'x': x, 'y': base}
         if spec['kind'] != 'top':
-            im = cut_mask(a, spec.get('flaps', False), spec.get('opening', False))
+            im = cut_mask(a, spec.get('flaps', False))
             save_alpha(im, f'hat/{name}_cut.webp')
             fit['cut'] = f'hat/{name}_cut.webp'
             cuts[fit['cut']] = im
@@ -226,10 +270,12 @@ def hat_fits(specs):
     return hats, cuts
 
 
-def sapka2_fits(man):
+def sapka2_fits(man, names=SAPKA2):
     slots = man['slots']
     layers = {it['layer'] for it in slots['hat']['items']}
-    hats, cuts = hat_fits({name: spec for name, spec in SAPKA2.items() if f'hat/{name}.webp' in layers})
+    if 'straw' in names and 'hat/straw.webp' in layers:
+        draw_straw_brim()
+    hats, cuts = hat_fits({name: SAPKA2[name] for name in names if f'hat/{name}.webp' in layers})
     front = {}
     for hair in slots['hair']['items']:
         front[hair['id']] = alpha(hair['layers']['front'])
@@ -253,7 +299,8 @@ def sapka2_fits(man):
         if it['layer'] in hats:
             it['fit'] = hats[it['layer']]
     # Bant ve külahın saça oturuşu (yerleşim + saç başına kaydırma).
-    sapka_otur.apply(man)
+    if 'bow_band' in names or 'party' in names:
+        sapka_otur.apply(man)
     return hats
 
 
@@ -262,10 +309,11 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--sac2', action='store_true', help='Yalnız ikinci saç partisinin oturuşunu ölç')
     group.add_argument('--sapka2', action='store_true', help='Yalnız ikinci şapka partisinin oturuşunu ölç')
+    group.add_argument('--sapka', choices=SAPKA2, nargs='+', help='Yalnız seçilen ikinci parti şapkalarını yenile')
     args = parser.parse_args()
     man = json.loads((AV / 'manifest.json').read_text())
-    if args.sapka2:
-        hats = sapka2_fits(man)
+    if args.sapka2 or args.sapka:
+        hats = sapka2_fits(man, args.sapka or SAPKA2)
     elif args.sac2:
         hats = {it['layer']: it['fit'] for it in man['slots']['hat']['items']}
         cuts = {}
@@ -278,7 +326,7 @@ def main():
         for it in man['slots']['hat']['items']:
             if it['layer'] in hats:
                 it['fit'] = hats[it['layer']]
-    for it in [] if args.sapka2 else man['slots']['hair']['items']:
+    for it in [] if args.sapka2 or args.sapka else man['slots']['hair']['items']:
         name = it['id'][len('hair_'):]
         spec = SAC[name]
         if args.sac2 and not spec.get('under_hat'):
@@ -304,7 +352,7 @@ def main():
                 it['mask'][k] = mask
                 it['ref'][k] = ref
         it['fit'] = fit
-    if not args.sapka2:
+    if not (args.sapka2 or args.sapka):
         hats.update(sapka2_fits(man))
     (AV / 'manifest.json').write_text(sapka_otur.dump(man))
     print('şapka:', ', '.join(f"{k.split('/')[1][:-5]}={v['kind']}" for k, v in hats.items()))

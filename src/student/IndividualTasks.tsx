@@ -1,8 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../data/api'
+import { report } from './activity'
 import { errText, type Task } from '../data/types'
 import { TaskRecorder } from './TaskRecorder'
 import { hasUnopened, markOpened, taskKey } from './homework'
+
+// Öğretmen tek alana yazar: ilk paragraf yönerge, boş satırdan sonrası okuma metni.
+export function TaskInstruction({ text }: { text: string }) {
+  const clean = text.replace(/\r\n?/g, '\n').replace(/^(?:[^\S\n]*\n)+/, '').trimEnd()
+  const gap = /\n(?:[^\S\n]*\n)+/.exec(clean)
+  return <>
+    <p className="individual-instruction">{gap ? clean.slice(0, gap.index) : clean}</p>
+    {gap && <div className="individual-reading">{clean.slice(gap.index + gap[0].length)}</div>}
+  </>
+}
 
 export function IndividualTasks({ token, studentId, drafts, onSessionExpired, onLock, children }: {
   token: string
@@ -71,9 +82,9 @@ export function IndividualTasks({ token, studentId, drafts, onSessionExpired, on
   return <div className="student-homework">
     <section className={open ? 'hw-detail' : 'hw-group hw-own'} aria-label={open ? 'Ödev ayrıntısı' : 'Bireysel ödevlerim'}>
       {!open && <h2>Bireysel ödevlerim{fresh && <span className="hw-alert" role="img" aria-label="Açılmamış ödev var">! Yeni</span>}</h2>}
-      {tasks.map(task => <IndividualTask key={task.id} task={task} drafts={drafts}
+      {tasks.map(task => <IndividualTask key={task.id} token={token} task={task} drafts={drafts}
         view={open === task.id ? 'detail' : !open && pending.includes(task) ? 'row' : 'none'}
-        onOpen={() => { markOpened(studentId, taskKey(task.id)); setSelected(task.id) }}
+        onOpen={() => { report(token, ['task_open', task.id]); markOpened(studentId, taskKey(task.id)); setSelected(task.id) }}
         onBack={() => setSelected(null)} onSubmit={submit} onLock={onLock} />)}
       {!open && !pending.length && !error && <p className="hw-empty" role="status">{loaded ? 'Şu an bekleyen bireysel ödevin yok.' : 'Yükleniyor…'}</p>}
       {error && <p className="hw-problem" role="alert">{error} <button type="button" className="link hw-retry" onClick={() => { setError(''); setLoaded(false); setReload(value => value + 1) }}>Yeniden dene</button></p>}
@@ -82,7 +93,8 @@ export function IndividualTasks({ token, studentId, drafts, onSessionExpired, on
   </div>
 }
 
-function IndividualTask({ task, drafts, view, onOpen, onBack, onSubmit, onLock }: {
+function IndividualTask({ token, task, drafts, view, onOpen, onBack, onSubmit, onLock }: {
+  token: string
   task: Task; drafts: Map<string, string>; view: 'row' | 'detail' | 'none'
   onOpen: () => void; onBack: () => void
   onSubmit: (id: string, media: string) => Promise<void>; onLock: (locked: boolean) => void
@@ -105,6 +117,7 @@ function IndividualTask({ task, drafts, view, onOpen, onBack, onSubmit, onLock }
   }, [locked, onLock])
   async function choosePhoto(file?: File) {
     if (!file) return
+    report(token, ['task_file', task.id])
     setMedia('')
     if (!file.type.startsWith('image/')) { setError('Bir fotoğraf seç.'); return }
     setDecoding(true)
@@ -129,6 +142,7 @@ function IndividualTask({ task, drafts, view, onOpen, onBack, onSubmit, onLock }
         const padding = preview.endsWith('==') ? 2 : preview.endsWith('=') ? 1 : 0
         const bytes = (preview.length - jpegPrefix.length) * 3 / 4 - padding
         if (preview.startsWith(jpegPrefix) && bytes <= 1024 * 1024) {
+          report(token, ['task_photo', task.id])
           setMedia(preview)
           setError('')
           return
@@ -162,30 +176,33 @@ function IndividualTask({ task, drafts, view, onOpen, onBack, onSubmit, onLock }
   return <article className="individual-task">
     <button type="button" className="btn ghost hw-back" disabled={locked} onClick={onBack}>Listeye dön</button>
     <h3>{task.title}</h3>
-    <p className="individual-instruction">{task.instruction}</p>
-    {submitted ? <strong role="status">Ödevin öğretmenine ulaştı.</strong>
-      : closed ? <strong role="status">Bu ödevin süresi bitti.</strong> : <>
-      <p className="hint">Gönderdiğin {task.kind === 'photo' ? 'fotoğraf' : 'ses kaydı'} 7 gün sonra silinir.</p>
-      {task.kind === 'photo' ? <div className="task-photo-actions">
-        {['Fotoğraf çek', 'Galeriden seç'].map((label, i) =>
-          <label key={label} className="btn ghost task-upload">{label}
-            <input type="file" accept="image/*" capture={i === 0 ? 'environment' : undefined}
-              disabled={busy || decoding}
-              onChange={e => { void choosePhoto(e.target.files?.[0]); e.target.value = '' }} />
-          </label>)}
-      </div> : <TaskRecorder audio={media || undefined} disabled={busy}
-        onAudio={value => setMedia(value ?? '')} onRecording={setRecording} />}
-      {decoding && <p role="status">Fotoğraf hazırlanıyor…</p>}
-      {media && !recording && <div className="task-preview">
-        {task.kind === 'photo' && <>
-          <img src={media} alt="Ödev fotoğrafının ön izlemesi" />
-          <button type="button" className="btn ghost" disabled={busy || decoding} onClick={() => setMedia('')}>Fotoğrafı sil</button>
-        </>}
-        <button type="button" className="btn purple" disabled={busy || decoding} onClick={() => void submit()}>
-          {busy ? 'Gönderiliyor…' : 'Öğretmenime gönder'}
-        </button>
-      </div>}
-      {error && <p className="err" role="alert">{error}</p>}
-    </>}
+    <TaskInstruction text={task.instruction} />
+    <div className="task-answer" onPlayCapture={() => report(token, ['task_play', task.id])}>
+      {submitted ? <strong role="status">Ödevin öğretmenine ulaştı.</strong>
+        : closed ? <strong role="status">Bu ödevin süresi bitti.</strong> : <>
+        <h4>{task.kind === 'photo' ? 'Fotoğrafın' : 'Ses kaydın'}</h4>
+        {task.kind === 'photo' ? <div className="task-photo-actions">
+          {['Fotoğraf çek', 'Galeriden seç'].map((label, i) =>
+            <label key={label} className="btn ghost task-upload">{label}
+              <input type="file" accept="image/*" capture={i === 0 ? 'environment' : undefined}
+                disabled={busy || decoding}
+                onChange={e => { void choosePhoto(e.target.files?.[0]); e.target.value = '' }} />
+            </label>)}
+        </div> : <TaskRecorder audio={media || undefined} disabled={busy}
+          onAudio={value => { if (value) report(token, ['task_record', task.id]); setMedia(value ?? '') }} onRecording={setRecording} />}
+        {decoding && <p role="status">Fotoğraf hazırlanıyor…</p>}
+        {media && !recording && <div className="task-preview">
+          {task.kind === 'photo' && <>
+            <img src={media} alt="Ödev fotoğrafının ön izlemesi" />
+            <button type="button" className="btn ghost" disabled={busy || decoding} onClick={() => setMedia('')}>Fotoğrafı sil</button>
+          </>}
+          <button type="button" className="btn purple" disabled={busy || decoding} onClick={() => void submit()}>
+            {busy ? 'Gönderiliyor…' : 'Öğretmenime gönder'}
+          </button>
+        </div>}
+        {error && <p className="err" role="alert">{error}</p>}
+        <p className="task-note">Gönderdiğin {task.kind === 'photo' ? 'fotoğraf' : 'ses kaydı'} 7 gün sonra silinir.</p>
+      </>}
+    </div>
   </article>
 }

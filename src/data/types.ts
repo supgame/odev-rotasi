@@ -1,3 +1,6 @@
+import type { ActivityEvent, ActivityFilter, ActivityStudent } from './activity'
+import type { QuickNote } from './messages'
+
 export type Slot = 'skin' | 'fshape' | 'ears' | 'eyes' | 'cheek' | 'hair' | 'hcolor' | 'hat' | 'glasses' | 'clothes' | 'ccolor' | 'face' | 'mouth' | 'nose' | 'brow' | 'eshape' | 'pet' | 'pose' | 'bg' | 'held'
 export type Equipped = Partial<Record<Slot, string>>
 /** Yalnız başlangıç görünümü ve dükkân önerisi için; eşya kilitlemez. null = eski kayıt, görünüm değişmez. */
@@ -41,6 +44,10 @@ export interface StudentHome {
   me: { id: string; display_name: string; animal: string; grade: 3 | 4; stars: number; equipped: Equipped; gender?: Gender | null }
   owned: string[]
   assignment: null | { id: string; title: string; closes_at: string; questions: Question[] }
+  /** Yalnız açık ödev yokken: sıradaki ortak ödevin açılış saati. Öğrenilemediyse alan hiç gelmez. */
+  next_opens_at?: string | null
+  /** Yalnız sıradaki ödevin standart haftalık başlığındaki konu adları. */
+  next_topics?: string[]
   my_result: SubmitResult | null
   past: { title: string; correct: number; total: number; stars_earned: number; created_at: string }[]
   classmates: { id: string; display_name: string; animal: string; equipped: Equipped; gender?: Gender | null }[]
@@ -99,7 +106,27 @@ export interface Task extends TaskDetails { submitted_at: string | null }
 export interface TeacherTask extends TaskDetails {
   recipients: { student_id: string; submitted_at: string | null; expires_at: string | null }[]
 }
+/** Öğrencinin gördüğü kısa mesaj. pending/rejected yalnız kendi yazdığı mesajda gelir. */
+export interface ClassmateMessage {
+  id: string
+  mine: boolean
+  note: string | null // hazır not kodu
+  text: string | null // kendi yazdığı
+  status: 'sent' | 'pending' | 'rejected'
+  unread: boolean
+  at: string
+}
+/** id: istemcinin ürettiği uuid. Yanıtı kaybolan gönderim aynı id ile yinelenir, ikinci mesaj oluşmaz. */
+export type MessageInput = { id: string } & ({ note: QuickNote; text?: undefined } | { text: string; note?: undefined })
 export interface Api {
+  /** Arkadaş id → okunmamış mesaj sayısı. */
+  messageCounts(token: string): Promise<Record<string, number>>
+  messages(token: string, peerId: string): Promise<ClassmateMessage[]>
+  sendMessage(token: string, peerId: string, input: MessageInput): Promise<ClassmateMessage>
+  readMessages(token: string, peerId: string, ids: string[]): Promise<void>
+  activity(token: string, kind: string, detail?: string, peerId?: string): Promise<void>
+  tActivity(filter: ActivityFilter): Promise<ActivityEvent[]>
+  tActivityStudents(): Promise<ActivityStudent[]>
   studentTasks(token: string): Promise<Task[]>
   submitTask(token: string, taskId: string, media: string): Promise<void>
   tTasks(): Promise<TeacherTask[]>
@@ -109,6 +136,7 @@ export interface Api {
   mode: 'demo' | 'canli'
   roster(classCode: string): Promise<{ className: string; students: RosterStudent[] }>
   login(classCode: string, studentId: string, pin: string): Promise<string>
+  studentLogout(token: string): Promise<void>
   home(token: string): Promise<StudentHome>
   submit(token: string, assignmentId: string, answers: Record<string, number>): Promise<SubmitResult>
   buy(token: string, itemId: string): Promise<void>
@@ -120,6 +148,7 @@ export interface Api {
   teacherLogin(email: string, password: string): Promise<void>
   teacherLogout(): Promise<void>
   teacherIsIn(): Promise<boolean>
+  onTeacherSessionChange(notify: (teacherId: string | null) => void): () => void
   tClass(): Promise<TClass>
   tSaveClass(c: Partial<TClass>): Promise<void>
   tStudents(): Promise<TStudent[]>
@@ -145,6 +174,14 @@ export const ERR: Record<string, string> = {
   YETERSIZ_YILDIZ: 'Yıldızın yetmiyor. Biraz daha ödev çöz!',
   ZATEN_GONDERILDI: 'Bu ödevi zaten gönderdin.',
   SET_KAPALI: 'Bu ödevin süresi bitti.',
+  ARKADAS_HAZIR_DEGIL: 'Arkadaşın ilk girişini yaptığında ona mesaj gönderebilirsin.',
+  ARKADAS_YOK: 'Bu arkadaşın artık sınıf listesinde görünmüyor.',
+  MESAJ_GECERSIZ: 'Bir mesaj yazıp yeniden dene. Görünmeyen özel karakterleri kaldır.',
+  MESAJ_BUYUK: 'Bu mesaj gönderilemeyecek kadar büyük. Birkaç parça hâlinde gönder.',
+  MESAJ_TEKRAR: 'Bunu az önce gönderdin. Başka bir not seçebilirsin.',
+  MESAJ_HIZLI: 'Çok hızlı gönderdin. Bir dakika sonra yeniden dene.',
+  MESAJ_GUNLUK: 'Bugün çok mesaj gönderdin. Yarın yine yazabilirsin.',
+  MESAJ_YOK: 'Mesaj bulunamadı veya süresi doldu.',
   CINSIYET_GECERSIZ: 'Kız ya da erkek kartından birini seç.',
 }
 

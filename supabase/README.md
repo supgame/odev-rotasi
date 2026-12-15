@@ -13,3 +13,19 @@ Mevcut kurulumda `migrations/0027_bireysel_odevler.sql` dosyasını SQL Editor'd
 Öğretmen bir ya da daha çok öğrenciye fotoğraf veya ses görevi atar. Seçilen öğrenciler görevlerini süre dolmadan bir kez teslim eder. Teslim edilen dosyayı sınıfın öğretmeni yedi gün açabilir. Her dakika çalışan `odev-rotasi-expired-task-media` işi süresi dolan dosyaları siler. Teslim tarihi panelde kalır.
 
 `tests/bireysel_odevler.sql` dosyası yalnız deneme veritabanında çalıştırılır. Test geçici verilerle atamayı, yetkileri, teslimi, süreyi ve temizliği doğrular, ardından işlemi geri alır.
+
+
+## 0030–0035 · Sınıf, ödevler ve görünüm
+
+Mevcut 0029 kurulumu için sıralama şöyledir. Uygulama yeni veritabanı işlevlerinden sonra yayımlanır. Tek kurulum dosyası boş veritabanı içindir.
+
+1. `0030_sonraki_odev_saati.sql` önceki öğrenci ekranına açılış saatini sağlar.
+2. `0031_sinif_mesajlari.sql` sınıf mesajlarının ilk sürümünü ve izinleri kurar. Yalnız öğretmen bir hesabın şifresini sıfırladığında, aktif mesaj geçmişi varsa yeni bir şifre üretir. Mevcut şifre ve oturumlar kurulumda değişmez.
+3. `0032_poz_kiyafet.sql` gol pozuyla kıyafetin birlikte takılmasına izin verir.
+4. `0033_planli_konular.sql` planlı saat ve iki konu için öğrenci ekranını tek sorguda okur.
+5. `0034_ogrenci_oturum_kapat.sql` çıkış yapan cihazın oturumunu iptal eder.
+6. `0035_hesap_etkinligi.sql` öğretmen onayını kaldırır. Mesajı alıcı doğrudan görür. Hesap hareketlerini okumak için sınıfın sahibi olan öğretmen gerekir. Öğretmen ve öğrenci arayüzlerini bu geçişle birlikte güncelle. Eski arayüzün gönderim öncesi onay açıklaması artık geçerli olmaz.
+
+0035 için 0027 ile kurulan `pg_cron` gereklidir. 30 günlük süreyi sorgular uygular. Fiziksel temizlik işlerini `cron.job` içinde kontrol et. `odev-rotasi-expired-messages` her saat 17. dakikada, `odev-rotasi-expired-activity` 23. dakikada çalışır. Mesaj metninin süresi dolsa da daha yeni okuma hareketi kendi 30 gününü tamamlar.
+
+0035 geçişinde bekleyen mesajlardan hâlâ geçerli olanlar, alıcı ilk girişini yaptıysa ve iki taraf da aynı sınıftaysa doğrudan iletilir. Reddedilmiş mesajlar kapalı kalır. Eski oturum, giriş denemesi, alışveriş ve teslimlerden yalnız mevcut satırlarla sınıfı doğrulanabilenler aktarılır. Yerel yükseltme ve sıfırdan kurulum denemesi için proje kökünde `bash scripts/pg-etkinlik-test.sh` çalıştırılır. Uygulama ayrıntıları [veri sözleşmesinde](../docs/SOZLESME.md).

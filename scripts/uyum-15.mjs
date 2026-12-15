@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const out = join(root, 'gelistirme/v3_denetim/aralik15/olcum')
+const out = join(root, process.env.UYUM_RAPOR || 'gelistirme/v3_denetim/aralik15/olcum')
 const { createCanvas, DOMMatrix, Path2D, Image } =
   (await import(process.env.UYUM_CANVAS ?? '/tmp/odev-uyum/node_modules/@napi-rs/canvas/index.js')).default
 

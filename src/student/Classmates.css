@@ -1,0 +1,76 @@
+/* Sınıf arkadaşları ve mesaj penceresi. Renkler .kampus değişkenlerinden gelir. */
+.home-mates .mates { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); margin: .9rem 0 0; padding: 0; list-style: none; }
+.home-mates .mates > li { min-width: 0; }
+.home-mates .mate-open { width: 100%; min-height: 44px; padding: .45rem .2rem; border: 0; border-radius: 16px; background: transparent; color: var(--ink); line-height: 1.2; }
+.home-mates .mate-open:hover:not(:disabled) { background: #eef6ec; }
+.home-mates .mate-open:disabled { opacity: .55; cursor: not-allowed; }
+.home-mates .mate-open .avatar { cursor: inherit; }
+.home-mates .mate-face { position: relative; display: grid; }
+.home-mates .mate-badge { position: absolute; z-index: 3; top: -5px; right: -8px; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 5px; border: 2px solid #fff; border-radius: 99px; background: #c7331f; color: #fff; font-size: .85rem; line-height: 1; }
+
+html:has(.mate-dialog[open]) { overflow: hidden; }
+.mate-dialog {
+  position: fixed; margin: auto; padding: 0; overflow: hidden auto; overscroll-behavior: contain;
+  width: min(880px, calc(100vw - 20px)); max-width: none; max-height: calc(100dvh - 20px);
+  border: 1px solid var(--kampus-line); border-radius: 24px; background: #fffdf6; color: var(--ink);
+  box-shadow: 0 24px 60px -20px #102d46aa; overflow-wrap: anywhere;
+}
+.mate-dialog[open] { animation: mate-in .2s ease-out; }
+.mate-dialog::backdrop { background: #102d4699; }
+@keyframes mate-in { from { opacity: 0; transform: translateY(12px); } }
+
+.mate-dialog .mate-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .6rem .7rem .6rem 1.1rem; border-bottom: 1px solid var(--kampus-line); background: #fffdf6; }
+.home-mates .mate-dialog .mate-head h2 { min-width: 0; margin: 0; font-size: clamp(1.35rem, 5vw, 1.8rem); }
+.mate-dialog .mate-close { display: inline-flex; flex: none; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .9rem; border: 1px solid var(--kampus-line); border-radius: 13px; background: var(--kampus-paper); color: var(--ink); font-weight: 800; white-space: nowrap; }
+
+.mate-dialog .mate-body { display: grid; grid-template-columns: minmax(0, 1fr); }
+.mate-dialog .mate-stage { display: grid; place-items: center; min-width: 0; padding: 1rem .5rem; background: linear-gradient(#dff0ee, #fff3d6); }
+.mate-dialog .mate-talk { min-width: 0; padding: 1rem 1.1rem 1.2rem; }
+.home-mates .mate-dialog h3 { margin: 0 0 .6rem; color: var(--kampus-teal); font-size: 1.15rem; }
+
+.mate-dialog .mate-info { margin: 0 0 .85rem; color: #405b63; font-size: .92rem; }
+.mate-dialog .mate-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.mate-dialog .mate-list li { justify-self: start; max-width: 88%; }
+.mate-dialog .mate-list li.mine { justify-self: end; }
+.mate-dialog .mate-list p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: .6rem .85rem; border-radius: 17px 17px 17px 5px; background: #fff0c9; font-size: 1.05rem; }
+.mate-dialog .mate-list .mine p { border-radius: 17px 17px 5px; background: #dcefe9; }
+.mate-dialog .mate-list small { display: block; margin: .2rem .4rem 0; color: #405b63; font-size: .8rem; }
+.mate-dialog .mate-list .mine small { text-align: end; }
+.mate-dialog .mate-list .mate-state { color: #8a3d15; font-weight: 800; }
+.mate-dialog .mate-quiet { margin: 0; color: #405b63; }
+.mate-dialog .mate-keep { margin-top: .9rem; font-size: .82rem; }
+.mate-dialog .mate-older, .mate-dialog .mate-problem button { min-height: 44px; padding: 0 .2rem; border: 0; background: transparent; color: var(--ink); font-weight: 800; text-decoration: underline; }
+.mate-dialog .mate-problem { margin: .6rem 0 0; color: #8d1f1f; }
+
+.home-mates .mate-tip { margin: .55rem 0 .7rem; font-size: .95rem; line-height: 1.4; color: #405b63; }
+.home-mates .mate-tip strong { color: #9c301b; }
+.mate-dialog .mate-options { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin-top: 1rem; background: #eceae1; border-radius: 17px; }
+.mate-dialog .mate-options button { font: inherit; font-weight: 800; min-height: 44px; border: 0; border-radius: 13px; background: transparent; color: var(--ink); }
+.mate-dialog .mate-options button[aria-pressed=true] { background: #146358; color: white; box-shadow: 0 2px 3px #012e2a20; }
+.mate-dialog .mate-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.mate-dialog .mate-notes button { min-height: 52px; padding: .45rem .6rem; border: 1.5px solid #bfd8c8; border-radius: 15px; background: #eef6ec; color: var(--ink); font-weight: 800; font-size: .98rem; line-height: 1.2; }
+.mate-dialog .mate-notes button:hover { border-color: var(--kampus-teal); background: #e0f0e4; }
+.mate-dialog [aria-disabled='true'] { opacity: .55; cursor: not-allowed; }
+
+.mate-dialog .mate-form { margin-top: 1.1rem; }
+.mate-dialog .mate-form label { display: flex; justify-content: space-between; margin: 0 0 .35rem; font-size: 1rem; }
+.mate-dialog .mate-form textarea { display: block; width: 100%; padding: .6rem .8rem; border: 1.5px solid var(--kampus-line); border-radius: 15px; background: #fff; font: inherit; font-size: 1.05rem; resize: vertical; min-height: 6.5rem; max-height: 45dvh; field-sizing: content; }
+.mate-dialog .mate-form textarea:focus { border-color: var(--kampus-teal); box-shadow: 0 0 0 3px #08776e40; }
+.mate-dialog .mate-form p { margin: .35rem 0 .7rem; color: #405b63; font-size: .88rem; }
+.mate-dialog .mate-form .btn { max-width: 100%; min-height: 48px; white-space: normal; }
+.mate-dialog .mate-notice { margin: 0; color: #145c3a; font-weight: 800; }
+.mate-dialog .mate-notice:not(:empty) { margin-top: .8rem; }
+
+@media (min-width: 760px) {
+  .mate-dialog .mate-body { grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
+  .mate-dialog .mate-stage { align-self: stretch; align-content: start; padding-top: clamp(1.5rem, 9vh, 5rem); }
+  .mate-dialog .mate-portrait { position: sticky; top: 90px; }
+  .mate-dialog .mate-talk { padding: 1.2rem 1.5rem 1.4rem; }
+}
+@media (max-width: 349px) {
+  .mate-dialog .mate-talk { padding-inline: .8rem; }
+  .mate-dialog .mate-notes button { padding-inline: .4rem; font-size: .92rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mate-dialog[open] { animation: none; }
+}

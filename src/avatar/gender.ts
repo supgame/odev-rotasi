@@ -1,24 +1,6 @@
-// Cinsiyet yalnız iki şeyi belirler: takılmamış yuvaların başlangıç havuzu ve dükkânda öneri sırası.
-// Dükkânda ayrıca Kız/Erkek/Unisex filtresi var. Hiçbir eşyayı kilitlemez (Tümü her zaman açık), gövde çizimi ortaktır. Cinsiyeti boş (eski) kayıt Avatar.tsx'teki DEF'i kullanır, görünümü değişmez.
-import type { Gender, Slot } from '../data/types'
-
-/** Takılmamış yuvaların başlangıç havuzları. Listede olmayan yuva ortak DEF'ten gelir. */
-export const GENDER_DEFAULTS: Record<Gender, Partial<Record<Slot, string[]>>> = {
-  kiz: {
-    hair: ['hair_ponytail', 'hair_straight_long', 'hair_bob', 'hair_bun', 'hair_braids'],
-    ccolor: ['ccolor_red', 'ccolor_white', 'ccolor_blue', 'ccolor_navy'],
-    brow: ['brow_soft', 'brow_expression'],
-    eshape: ['eshape_expression', 'eshape_sparkle', 'eshape_almond', 'eshape_gentle', 'eshape_plain_gentle'],
-    cheek: ['cheek_none', 'cheek_blush', 'cheek_blush', 'cheek_both', 'cheek_freckles'],
-  },
-  erkek: {
-    hair: ['hair_short', 'hair_side_part', 'hair_short', 'hair_side_part', 'hair_curly', 'hair_afro', 'hair_buzz', 'hair_fringe', 'hair_messy'],
-    ccolor: ['ccolor_blue', 'ccolor_navy', 'ccolor_gray', 'ccolor_black', 'ccolor_red'],
-    brow: ['brow_straight', 'brow_bold', 'brow_thick_flat', 'brow_angled'],
-    eshape: ['eshape_plain', 'eshape_plain_almond', 'eshape_sharp', 'eshape_small', 'eshape_plain_gentle'],
-    cheek: ['cheek_none'], // erkekte otomatik çil/allık yok (4 Ara 2026); isteyen dükkândan takar
-  },
-}
+// Cinsiyet yalnız dükkânda öneri sırasını ve Kız/Erkek/Ortak filtresini belirler. Hiçbir eşyayı kilitlemez (Tümü her zaman açık).
+// Başlangıç avatarı cinsiyetten bağımsızdır ve Avatar.tsx'teki DEF'te sabittir; gövde çizimi de ortaktır.
+import type { Gender } from '../data/types'
 
 // "Sana önerilenler": id ya da id öneki. Yalnız sıralamayı öne alır.
 const RECOMMENDED: Record<Gender, string[]> = {
@@ -74,7 +56,8 @@ const AUDIENCE: Record<Gender, string[]> = {
     'hat_bow_band_', 'hat_flower_crown', 'glasses_heart_', 'clothes_dress', 'clothes_princess', 'held_flower',
   ],
   erkek: [
-    'hair_short', 'hair_side_part', 'hair_spiky', 'hair_buzz', 'hair_fringe', 'hair_quiff', 'hair_mohawk', 'hair_messy',
+    // hair_short herkesin başlangıç saçı olduğu için ortak sayılır.
+    'hair_side_part', 'hair_spiky', 'hair_buzz', 'hair_fringe', 'hair_quiff', 'hair_mohawk', 'hair_messy',
     'clothes_football', 'clothes_jersey_', 'pose_goal_', 'held_football', 'held_toycar',
   ],
 }

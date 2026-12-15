@@ -13,7 +13,7 @@ Tek sabit link (WhatsApp grubuna sabitlenir). Cuma öğretmen seti yükler, link
 ## Tablolar
 - `classes(id uuid, name text, code text unique, teacher_id uuid -> auth.users, goal_target int default 300, goal_reward text)`
 - `students(id uuid, class_id, display_name text, animal text, grade int check 3|4, pin text null, stars_bonus int default 0, equipped jsonb default '{}', gender text null check 'kiz'|'erkek', created_at)`
-  - `gender` (0015): yalnız takılmamış yuvaların başlangıç görünümünü (saç, kıyafet rengi, kaş, göz biçimi/kirpik, yanak; `src/avatar/gender.ts`) ve dükkânda "Sana önerilen" sırasını belirler. Eşya kilitlemez, değişince alımlar ve takılılar korunur. null = eski kayıt, görünüm değişmez. Öğrenci ilk girişte (PIN'i yeni seçtiyse) iki kartla seçer; öğretmen ekleme sırasında ya da listeden değiştirir.
+  - `gender` (0015) yalnız dükkândaki öneri sırasını etkiler. Her öğrenci aynı ücretsiz yüz, ten, saç ve mavi tişörtle başlar. Eşya kilitlemez, değişince alımlar ve takılılar korunur. Öğrenci ilk girişte (PIN'i yeni seçtiyse) iki kartla seçer; öğretmen ekleme sırasında ya da listeden değiştirir.
   - `pin` null ise öğrenci ilk girişte kendi PIN'ini koyar.
   - `equipped`: `{ "<yuva>": "<eşya id>" }`, yuvalar: skin, hair, hcolor, hat, glasses, clothes, ccolor, face, pet, bg. Boş yuva öğrenci id'sinden bedava varsayılan alır; `pet` yoksa `animal` (öğretmenin verdiği hayvan) gösterilir.
 - `assignments(id uuid, class_id, grade int, title text, opens_at timestamptz, closes_at timestamptz, questions jsonb, created_at)`
@@ -53,4 +53,24 @@ Hepsi `jsonb` döner. Hata: `raise exception` ile kısa Türkçe mesaj kodu (`PI
 ## Öğretmen
 Supabase Auth (e-posta + şifre). RLS: öğretmen yalnız `classes.teacher_id = auth.uid()` olan sınıfın satırlarını görür/yazar.
 - students CRUD (pin ve gender dahil görür/değiştirir), assignments CRUD, submissions okuma, kâğıt için `teacher_add_paper(p_assignment_id, p_student_id, p_correct int)` RPC (source='kagit', yıldız = 10 + correct).
-- `teacher_reset_pin(p_student_id)` → pin = null.
+- `teacher_reset_pin(p_student_id)` her oturumu ve başarısız giriş sayacını kapatır. Süresi dolmamış bir yazışma varsa sistem eski şifreden farklı dört rakam belirler. Öğretmen yeni şifreyi öğrenciye özel olarak iletir. Yazışma yoksa öğrenci şifresini bir sonraki girişte kendisi seçer.
+
+## Sınıf ekranı ve takvim
+
+- `student_home_with_schedule(p_token)` öğrenci ekranını ve kendi sınıf düzeyindeki bir sonraki açılışı aynı anda okur. Açık ödev varken normal `student_home` yanıtı döner. Açık ödev yoksa `next_opens_at` zaman damgası veya null olur. Sadece standart iki konulu başlıkta `next_topics` gelir. Planlı sorular ve cevaplar açılmaz.
+- `student_logout(p_token)` yalnız verilen oturumu iptal eder. Başka sekmede oturum değişirse eski öğrenciye ait ekran ve taslak belleği kapanır.
+- `equip_together` gerçek çakışmalar için kullanılır. Gol sevinci ile kıyafet ve şapka birlikte kalır. Elde nesne ve iki el kullanan poz aynı anda takılmaz. Satın alınmış ürünler korunur.
+
+## Sınıf içi mesajlar
+
+- `student_message_counts(p_token)`, `student_messages(p_token, p_peer_id)` ve `student_read_messages(p_token, p_peer_id, p_ids)` yalnız oturum sahibinin kendi sınıfı içindeki konuşmaları işler. Konuşma en çok 50 kayıt döndürür. Okunmamışlar önce seçilir, mesajlar zaman sırasıyla gösterilir.
+- `student_send_message(p_token, p_peer_id, p_client_id, p_note, p_text)` hazır not veya serbest metin alır. İki tür de öğretmen müdahalesi olmadan hemen iletilir. Alıcının aynı sınıfta olması ve ilk girişini yapmış olması gerekir. Paragraflar korunur. İstek başına en çok 65.536 UTF-8 baytı kabul edilir. Büyük mesaj kesilmeden reddedilir.
+- Yeniden denemede aynı gönderim kimliği ikinci bir mesaj oluşturmaz. Yeni gönderimlerde aynı metin tekrar yazılabilir. Aynı hazır not aynı kişiye on dakika sonra tekrar gönderilebilir. Gönderen başına dakikada beş ve son 24 saatte 30 mesaj sınırı korunur.
+- Ekranda mesajın altındaki tarih görünürken, konuşma açık ve sekme öndeyken okundu bilgisi güncellenir. Böylece ekranı aşan paragraf, sonuna gelindiğinde okundu olabilir. Öğretmenin hareket geçmişine bakması öğrencinin rozetini değiştirmez.
+
+## Hesap hareketleri
+
+- `teacher_activity(p_class_id, p_student_id, p_peer_id, p_category, p_from, p_until, p_before)` yalnızca oturum açmış sınıf sahibi öğretmene açıktır. Zaman aralığı başlangıcı dahil, bitişi hariçtir. Hesap seçilince gönderen veya alıcı olduğu satırlar, ikinci hesap da seçilince aralarındaki işlemler gelir. Sayfalar yeni tarihten eskiye 50 satır döner. Devam etmek için son satırın `cursor` değeri kullanılır. Bu değer zaman ve kayıt kimliğini içerir. Sınırdaki satır silinse bile devam sayfası açılır. `correspondence` mesajları tek satırda okuma bilgisiyle, `failures` hatalı ve kilitli denemeleri getirir. Yalnız diğer taraf seçilirse tek kişilik işlemler listelenmez.
+- Giriş, ilk şifre belirleme, hatalı veya kilitli giriş, oturum kapatma, şifre sıfırlama, mesaj gönderme ve okuma, satın alma, görünüm değiştirme ve teslim gibi olaylar veritabanındaki işlemlerle ilişkilidir. Giriş satırı hedef hesabı ve sonucu gösterir. Yanlış denemeyi kimin yaptığı bilinemez. Denenen rakamlar, parolalar ve oturum anahtarları günlüğe yazılmaz.
+- `student_activity(p_token, p_kind, p_detail, p_peer_id, p_event_id)` yalnız belirlenen ekran olaylarını alır. Hesap oturumdan belirlenir. Bu olaylar profili ve konuşmayı açma, soru görüntüleme, seçenek seçme, ses veya fotoğraf hazırlama, dükkân ve avatar etkileşimleri gibi hareketleri kapsar. Uygulama bildirimi sunucudaki satın alma, teslim veya girişin kanıtı olarak kullanılmaz. Ham tuşlar, yazışma taslakları ve medya kaydedilmez. Geçici bağlantı sorunlarında aynı olay kimliğiyle en fazla beş kez yeniden denenir. Olay sunucuya ulaştığı anda tarihlenir. Uzun kesintide, sayfa kapanırsa veya oturum iptal olursa liste eksik kalabilir.
+- Mesajlar ve hareketler ayrı ayrı 30 gün görünür. Eski bir mesajın içeriği silindiğinde daha yakın tarihli okuma hareketinde yalnız taraflar ve zaman kalır. Öğrenci hesabı silinirse etkin konuşmalar iki taraftan ve öğretmen ekranından silinir. Diğer hareketler kendi süreleri dolunca kaldırılır. Daha önce silinen olaylar ve sunucuya hiç ulaşmamış denemeler sonradan oluşturulmaz. 0035 geçişinde yalnız süresi dolmamış, iki tarafı hâlâ aynı sınıfta ve alıcısı şifre oluşturmuş bekleyen yazılar iletilir. Reddedilmiş yazılar alıcıya açılmaz. Onay kuyruğu ve karar işlevleri kaldırılır.
