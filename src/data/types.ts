@@ -113,6 +113,7 @@ export interface Api {
   submit(token: string, assignmentId: string, answers: Record<string, number>): Promise<SubmitResult>
   buy(token: string, itemId: string): Promise<void>
   equip(token: string, slot: Slot, itemId: string | null): Promise<void>
+  equipTogether(token: string, slot: Slot, itemId: string, clear: Slot[], expected: Equipped): Promise<void>
   setGender(token: string, gender: Gender): Promise<void>
   shop(): Promise<ShopItem[]>
 

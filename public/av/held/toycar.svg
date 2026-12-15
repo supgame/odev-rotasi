@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="wood" x2=".15" y2="1">
+      <stop stop-color="#ffe0a1"/><stop offset=".54" stop-color="#f0ac63"/><stop offset="1" stop-color="#c87748"/>
+    </linearGradient>
+    <linearGradient id="paint" x2=".2" y2="1">
+      <stop stop-color="#ff9a76"/><stop offset=".53" stop-color="#e96857"/><stop offset="1" stop-color="#ac4948"/>
+    </linearGradient>
+    <linearGradient id="window" x2=".3" y2="1">
+      <stop stop-color="#d6f3e8"/><stop offset=".55" stop-color="#8bc7c4"/><stop offset="1" stop-color="#588e9b"/>
+    </linearGradient>
+    <linearGradient id="tire" x2="0" y2="1">
+      <stop stop-color="#685061"/><stop offset="1" stop-color="#352936"/>
+    </linearGradient>
+    <radialGradient id="hub" cx=".35" cy=".29" r=".76">
+      <stop stop-color="#ffe6aa"/><stop offset=".6" stop-color="#e8aa64"/><stop offset="1" stop-color="#ad6548"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round">
+    <path d="M173 413q2-9 18-14l11-14q12-15 34-16 24-2 38 10l13 17q17 0 19 12l1 13-11 10-116 1-9-7Z" fill="url(#wood)" stroke="#804b3b" stroke-width="2.6"/>
+    <path d="M202 395q9-15 25-18l12-1-2 19Zm42-19q19 0 29 12l6 8-37-1Z" fill="url(#window)" stroke="#906442" stroke-width="1.7"/>
+    <path d="M209 391q8-10 20-12m20 0q14 1 21 10" fill="none" stroke="#e8fff0" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+    <path d="M176 407q18-7 49-6 50-3 77 3l4 7v11l-9 9h-11q-2-18-17-18-17 0-18 18h-33q-2-18-18-18-15 0-17 16h-6l-6-5Z" fill="url(#paint)" stroke="#884647" stroke-width="2"/>
+    <path d="M175 408q19-6 51-5m21 0q23-1 39 1" fill="none" stroke="#ffc2a1" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M217 410q15-4 29-2m-19 14q8-1 18-1" fill="none" stroke="#b64f48" stroke-width="1.3" stroke-linecap="round" opacity=".78"/>
+    <path d="m237 406 1.9 4 4.4.5-3.2 3.1.8 4.5-3.9-2.1-4 2.1.7-4.5-3.2-3.1 4.5-.5Z" fill="#ffe29c" stroke="#ac6042" stroke-width=".8"/>
+    <path d="M292 407q7-2 12 2v6q-6 2-11-1Z" fill="#fff0a4" stroke="#9c5645" stroke-width="1.2"/>
+    <path d="M172 416q6-3 11-1l-1 6h-10Zm124 6 10-2v4l-6 4-5 1Z" fill="#f1b878" stroke="#985740" stroke-width="1.2"/>
+    <g stroke="#382933" stroke-width="2">
+      <circle cx="201" cy="425.5" r="16.7" fill="url(#tire)"/>
+      <circle cx="270" cy="425.5" r="16.7" fill="url(#tire)"/>
+      <circle cx="201" cy="425.5" r="10" fill="url(#hub)" stroke="#82503f" stroke-width="1.5"/>
+      <circle cx="270" cy="425.5" r="10" fill="url(#hub)" stroke="#82503f" stroke-width="1.5"/>
+    </g>
+    <path d="M190 421q3-6 9-7m60 7q3-6 9-7m-75 18q5 3 11 1m58-1q5 3 11 1" fill="none" stroke="#a17c76" stroke-width="1.25" stroke-linecap="round"/>
+    <path d="M197 421q4-2 8 0m61 0q4-2 8 0" fill="none" stroke="#ffefbd" stroke-width="1.25" stroke-linecap="round"/>
+    <circle cx="201" cy="425.5" r="3.1" fill="#a45843"/>
+    <circle cx="270" cy="425.5" r="3.1" fill="#a45843"/>
+  </g>
+</svg>

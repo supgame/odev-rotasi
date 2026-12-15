@@ -58,88 +58,20 @@ def omuz_seritleri(c):
         o+=p(f"M{368+i*1.5} {61+i*.55} L428 {86+i*.3} C468 {100+i} {502-i*.4} {130+i} {524-i*.2} {172+i*.6}",s=c,sw=5)
     return o
 
-# ---------- armalar (merkez 0,0 ; ~80px) ----------
-def arma_gs():
-    o=""
-    for i,x in enumerate((-30,-10,10,30)):
-        y=-47 if i in (1,2) else -41
-        pts=" ".join(f"{x+math.sin(a*math.pi/5)*(8 if a%2==0 else 3.5):.1f},{y-math.cos(a*math.pi/5)*(8 if a%2==0 else 3.5):.1f}" for a in range(10))
-        o+=f'<polygon points="{pts}" fill="#ffd23a" stroke="#7a0c24" stroke-width="1.2"/>'
-    o+='<circle cy="3" r="37" fill="#fff" stroke="#7a0c24" stroke-width="2"/>'
-    o=o.split('<circle cy="3"')[0]
-    o+='<ellipse cy="5" rx="34" ry="40" fill="#fff" stroke="#7a0c24" stroke-width="2.5"/>'
-    G="M15 -18 C7 -28 -12 -28 -20 -13 C-28 3 -20 23 -3 24 C8 25 16 19 17 8 L17 4 L3 4"
-    S="M14 -9 C9 -16 -7 -15 -6 -5 C-5 3 13 1 13 11 C13 20 -3 21 -9 13"
-    o+=p(G,s="#c4122f",sw=9)
-    o+=p(S,s="#7a4a00",sw=10.5,ex='stroke-linecap="round"')+p(S,s="#fdb515",sw=8,ex='stroke-linecap="round"')
-    o+=p("M17 14 L17 4 L3 4",s="#c4122f",sw=9)
-    o+=yazi("1905",0,39,11,"#111",maxw=30)
-    return o
+# ---------- armalar ----------
+# Gerçek kulüp armaları arma/*.svg (kaynaklar: arma/KAYNAK.md). Merkez 0,0; yükseklik forma birimiyle.
+# İç içe <svg> değil <g>: index.html'deki ".sahne svg" CSS'i iç svg boyutunu bozar.
+ARMA_BOY=dict(gs=96,juve=84,barca=78,arsenal=86,rm=98,psg=80)
 
-def arma_juve():
-    o=r(-30,-48,60,92,"#fff").replace("/>",' rx="7" stroke="#111" stroke-width="1.5"/>')
-    o+=yazi("JUVENTUS",0,-33,13,"#111",maxw=50)
-    o+=p("M-17 -27 L17 -27 L17 17 C17 31 8 39 -3 39 C-14 39 -21 31 -21 18 L-8 18 C-8 24 -7 28 -2 28 C3 28 4 24 4 17 L4 -16 L-17 -16 Z","#111")
-    return o
-
-def arma_barca():
-    d="M-38 -32 C-27 -27 -20 -34 -13 -38 C-5 -33 5 -33 13 -38 C20 -34 27 -27 38 -32 C35 -23 32 -18 34 -12 C41 5 40 24 20 33 C10 37 4 39 0 44 C-4 39 -10 37 -20 33 C-40 24 -41 5 -34 -12 C-32 -18 -35 -23 -38 -32Z"
-    cid="bc"
-    o=f'<clipPath id="ID-{cid}"><path d="{d}"/></clipPath>'+p(d,"#f2c230")
-    o+=f'<g clip-path="url(#ID-{cid})">'
-    o+=r(-40,-40,40,32,"#fff")+r(-23,-40,8,32,"#c8102e")+r(-40,-25,40,8,"#c8102e")
-    o+=r(0,-40,40,32,"#f8cf2c")+"".join(r(x,-40,4,32,"#c8102e") for x in (5,13,21,29))
-    o+=r(-40,-9,80,15,"#f2c230")
-    o+=r(-40,6,80,40,"#0b4ea2")+"".join(r(x,6,11.4,40,"#a50044") for x in (-28.5,-5.7,17.1))
-    o+='</g>'+p("M-38 -8H38M-37 6H37",s="#111",sw=1.5)
-    o+=yazi("FCB",0,4,14,"#111",ara=3)
-    o+='<circle cy="23" r="10" fill="#e8a63a" stroke="#111" stroke-width="1.2"/>'+p("M0 17 L5 21 L3 27 H-3 L-5 21Z M0 17V13 M5 21L10 20 M3 27L6 32 M-3 27L-6 32 M-5 21L-10 20","none","#5b3306",1.3)
-    o+=p(d,s="#0d2b5c",sw=5)+p(d,s="#f2c230",sw=1.8)
-    return o
-
-def arma_arsenal():
-    A="#d8b45a"; K="#7a5a17"
-    d="M-36 -36 C-16 -43 16 -43 36 -36 C40 -4 34 25 0 44 C-34 25 -40 -4 -36 -36Z"
-    o=p(d,"#d20a17",A,5)
-    o+=yazi("Arsenal",0,-17,19,"#fff",maxw=60)
-    # altın savaş topu
-    o+=p("M-25 3 C-27 -3 -22 -6 -17 -4 L24 0 L25 -3 L29 -2 L28 11 L24 11 L24 9 L1 13 L-19 11 C-25 11 -27 7 -25 3Z",A,K,1.2)
-    o+=p("M-6 12 L17 25 L26 25 L26 29 L13 29 L-12 17Z",A,K,1)
-    o+=f'<circle cx="-7" cy="17" r="11" fill="#d20a17" stroke="{A}" stroke-width="3.5"/>'
-    for i in range(8):
-        a=i*math.pi/4
-        o+=p(f"M-7 17 L{-7+10*math.cos(a):.1f} {17+10*math.sin(a):.1f}",s=A,sw=2)
-    o+=f'<circle cx="-7" cy="17" r="3.2" fill="{A}"/>'
-    return o
-
-def arma_rm():
-    A="#e0b12f"; K="#80600f"
-    o=""
-    o+=p("M-25 -22 C-34 -38 -21 -44 -13 -35 C-13 -47 -3 -47 0 -41 C3 -47 13 -47 13 -35 C21 -44 34 -38 25 -22 Z",A,K,1.6)
-    o+=p("M-22 -27 H22",s="#b4172f",sw=4)+p("M0 -41 V-51 M-4 -48 H4",s=K,sw=2.4)
-    o+="".join(f'<circle cx="{x}" cy="{y}" r="2.6" fill="#fff" stroke="{K}"/>' for x,y in ((-20,-37),(-7,-41),(7,-41),(20,-37)))
-    o+='<clipPath id="ID-rm"><circle cy="9" r="33"/></clipPath><circle cy="9" r="33" fill="#fff"/>'
-    o+=f'<g clip-path="url(#ID-rm)">'+p("M-34 -15 L-22 -28 L36 33 L23 45Z","#4b3593")+'</g>'
-    mono=lambda t,x,y,s:yazi(t,x,y,s,A,stroke=K,sw=2.4,font="Noto Serif Bold")
-    o+=mono("M",0,23,38)+mono("C",-13,27,42)+mono("F",13,29,35)
-    o+=f'<circle cy="9" r="33" fill="none" stroke="{A}" stroke-width="5"/><circle cy="9" r="36" fill="none" stroke="{K}" stroke-width="1.2"/><circle cy="9" r="30" fill="none" stroke="{K}" stroke-width="1"/>'
-    return o
-
-def arma_psg():
-    o='<circle r="41" fill="#061f4a" stroke="#fff" stroke-width="3"/><circle r="29" fill="none" stroke="#fff" stroke-width="1.3"/>'
-    def halka(s,a0,a1,rad,ters=False):
-        h=""
-        for i,ch in enumerate(s):
-            if ch==" ": continue
-            a=a0+(a1-a0)*i/(len(s)-1)
-            x=rad*math.sin(math.radians(a)); y=-rad*math.cos(math.radians(a))
-            h+=f'<g transform="translate({x:.1f} {y:.1f}) rotate({a+180 if ters else a:.1f})">{yazi(ch,0,3.4,9.6,"#fff")}</g>'
-        return h
-    o+=halka("PARIS",-52,52,35)+halka("SAINT-GERMAIN",250,110,35,True)
-    o+=p("M-2 -27 H2 L3 -12 L6 -2 L11 9 L19 20 H9 C7 11 3 8 0 8 C-3 8 -7 11 -9 20 H-19 L-11 9 L-6 -2 L-3 -12Z","#da1a32")
-    o+=p("M-6 -2 H6 M-10 8 H10 M-4 -11 H4",s="#fff",sw=1.5)
-    o+=p("M0 9 C5 14 4 19 1 22 C4 23 5 18 10 18 C14 19 12 25 8 24 C9 21 4 22 3 25 L6 29 H2 L0 27 L-2 29 H-6 L-3 25 C-4 22 -9 21 -8 24 C-12 25 -14 19 -10 18 C-5 18 -4 23 -1 22 C-4 19 -5 14 0 9Z","#fff")
-    return o
+def arma(ad):
+    s=(HERE/"arma"/f"{ad}.svg").read_text(encoding="utf-8").strip()
+    bas,ic=s[:-len("</svg>")].split(">",1)
+    w,h=map(float,re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"',bas).groups())
+    k=ARMA_BOY[ad]/h
+    if ad=="juve":  # siyah çift J siyah şeritte kaybolmasın: aynı yolun altına beyaz hale
+        yol=re.search(r' d="([^"]+)"',ic).group(1)
+        ic=f'<path d="{yol}" fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>'+ic
+    return f'<g transform="translate({-w*k/2:.2f} {-h*k/2:.2f}) scale({k:.5f})">{ic}</g>'
 
 # ---------- desenler ----------
 def serit(renkler,xs,w): return "".join(r(x,0,w,660,renkler) for x in xs)
@@ -181,21 +113,21 @@ def d_psg():
     return b, r(0,0,600,660,N), r(0,0,600,660,N)
 
 F=[
- dict(id="icardi",ad="ICARDI",no=9,kulup="Galatasaray",sezon="23/24",fiyat=35,des=d_gs,arma=arma_gs,marka="nike",mc="#fff",
+ dict(id="icardi",ad="ICARDI",no=9,kulup="Galatasaray",sezon="23/24",fiyat=35,des=d_gs,arma="gs",marka="nike",mc="#fff",
       yaka=("#a9062f","#fdb515","yuvarlak"),man=("#a9062f","#fdb515"),yf="#fff",yk="#4a0014"),
- dict(id="yildiz",ad="YILDIZ",no=10,kulup="Juventus",sezon="24/25",fiyat=35,des=d_juve,arma=arma_juve,marka="adidas",mc="#111216",omuz="#111216",
+ dict(id="yildiz",ad="YILDIZ",no=10,kulup="Juventus",sezon="24/25",fiyat=35,des=d_juve,arma="juve",marka="adidas",mc="#111216",omuz="#111216",
       yaka=("#111216","#d7b45a","yuvarlak"),man=("#111216","#d7b45a"),yf="#e7c25c",yk="#111216"),
- dict(id="yamal",ad="LAMINE YAMAL",no=19,kulup="Barcelona",sezon="24/25",fiyat=40,des=d_barca24,arma=arma_barca,marka="nike",mc="#e5be58",
+ dict(id="yamal",ad="LAMINE YAMAL",no=19,kulup="Barcelona",sezon="24/25",fiyat=40,des=d_barca24,arma="barca",marka="nike",mc="#e5be58",
       yaka=("#10224e","#e5be58","yuvarlak"),man=("#10224e","#e5be58"),yf="#e5be58",yk="#10224e"),
- dict(id="trossard",ad="TROSSARD",no=19,kulup="Arsenal",sezon="23/24",fiyat=30,des=d_ars,arma=arma_arsenal,marka="adidas",mc="#e9c66a",omuz="#d8b45a",
+ dict(id="trossard",ad="TROSSARD",no=19,kulup="Arsenal",sezon="23/24",fiyat=30,des=d_ars,arma="arsenal",marka="adidas",mc="#e9c66a",omuz="#d8b45a",
       yaka=("#f8f6f1","#c9a24a","yuvarlak"),man=("#e20613","#c9a24a"),yf="#fff",yk="#76030a"),
- dict(id="messi",ad="MESSI",no=10,kulup="Barcelona",sezon="11/12",fiyat=45,des=d_barca11,arma=arma_barca,marka="nike",mc="#f4c542",
+ dict(id="messi",ad="MESSI",no=10,kulup="Barcelona",sezon="11/12",fiyat=45,des=d_barca11,arma="barca",marka="nike",mc="#f4c542",
       yaka=("#08509e","#9c0c43","yuvarlak"),man=("#9c0c43","#08509e"),yf="#ffd33d",yk="#17153f"),
- dict(id="ronaldo",ad="RONALDO",no=7,kulup="Real Madrid",sezon="16/17",fiyat=45,des=d_rm,arma=arma_rm,marka="adidas",mc="#59418f",omuz="#59418f",
+ dict(id="ronaldo",ad="RONALDO",no=7,kulup="Real Madrid",sezon="16/17",fiyat=45,des=d_rm,arma="rm",marka="adidas",mc="#59418f",omuz="#59418f",
       yaka=("#fbfaf7","#59418f","v"),man=("#59418f","#28b7b0"),yf="#59418f",yk="#fff"),
- dict(id="neymar",ad="NEYMAR JR",no=11,kulup="Barcelona",sezon="14/15",fiyat=40,des=d_barca14,arma=arma_barca,marka="nike",mc="#f4c542",
+ dict(id="neymar",ad="NEYMAR JR",no=11,kulup="Barcelona",sezon="14/15",fiyat=40,des=d_barca14,arma="barca",marka="nike",mc="#f4c542",
       yaka=("#a80b45","#0050a0","yuvarlak"),man=("#0050a0","#a80b45"),yf="#ffd33d",yk="#17153f"),
- dict(id="mbappe",ad="MBAPPÉ",no=7,kulup="Paris Saint-Germain",sezon="20/21",fiyat=40,des=d_psg,arma=arma_psg,marka="nike",mc="#fff",
+ dict(id="mbappe",ad="MBAPPÉ",no=7,kulup="Paris Saint-Germain",sezon="20/21",fiyat=40,des=d_psg,arma="psg",marka="nike",mc="#fff",
       yaka=("#07204a","#d5152f","yuvarlak"),man=("#07204a","#d5152f"),yf="#fff",yk="#07204a"),
 ]
 
@@ -249,7 +181,7 @@ def forma_ic(f):
     o+=r(289,63,22,12,"#e9e6dc").replace('/>',' rx="1.5" opacity=".85"/>')
     # marka + arma
     o+=(nike(230,178,f["mc"],.95) if f["marka"]=="nike" else adidas(230,176,f["mc"]))
-    o+=f'<g transform="translate(372 {176 if f["id"]!="mbappe" else 170}) scale({0.82 if f["id"]=="mbappe" else 0.9})">{f["arma"]()}</g>'
+    o+=f'<g transform="translate(372 176) scale(.9)">{arma(f["arma"])}</g>'
     # ad + numara
     if f["id"]=="ronaldo": o+=yazi(f["ad"],300,277,54,f["yf"],maxw=232,ara=2)
     else: o+=yazi(f["ad"],300,277,54,f["yf"],maxw=262,ara=1,stroke=f["yk"],sw=8)

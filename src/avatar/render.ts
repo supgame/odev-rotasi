@@ -2,13 +2,15 @@
 // Boyama sözleşmesi (gelistirme/avatar_uretim/BRIEF.md ile birebir aynı):
 //   lum = 0.2126R + 0.7152G + 0.0722B ; dyed = clamp(color * lum / ref) ; out = rgb*(1-m) + dyed*m   (m = maske/255)
 
+import { printAt } from './prints'
+
 export type Box = [x: number, y: number, width: number, height: number]
 
 export interface Part {
   src: string // public/av altına göre yol
   mask?: string
   ref?: number
-  color?: string // 'rrggbb'
+  color?: string // 'rrggbb' veya 'rrggbb:baskı'
   dx?: number // yatay kaydırma, 512 px ölçeğinde
   dy?: number
   scale?: number
@@ -100,7 +102,8 @@ function tinted(im: CanvasImageSource, mask: HTMLImageElement | null, part: Part
   x.drawImage(im, 0, 0, n, n)
   const d = x.getImageData(0, 0, n, n)
   const p = d.data
-  const [cr, cg, cb] = hex(part.color!)
+  const [color, print] = part.color!.split(':')
+  const dye = hex(color)
   const iris = part.iris ? hex(part.iris) : null
   const k = 1 / Math.max(part.ref ?? 128, 1)
   for (let i = 0; i < p.length; i += 4) {
@@ -122,9 +125,10 @@ function tinted(im: CanvasImageSource, mask: HTMLImageElement | null, part: Part
     if (a === 0) continue
     const shine = part.metallic ? Math.max(0, 1 - Math.abs(col + row * 0.45 - 0.83) * 15) : 0
     const l = (0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2]) * k
-    p[i] = p[i] * (1 - a) + Math.min(255, cr * l) * a
-    p[i + 1] = p[i + 1] * (1 - a) + Math.min(255, cg * l) * a
-    p[i + 2] = p[i + 2] * (1 - a) + Math.min(255, cb * l) * a
+    const motif = (print && printAt(print, col * 512, row * 512)) || dye
+    p[i] = p[i] * (1 - a) + Math.min(255, motif[0] * l) * a
+    p[i + 1] = p[i + 1] * (1 - a) + Math.min(255, motif[1] * l) * a
+    p[i + 2] = p[i + 2] * (1 - a) + Math.min(255, motif[2] * l) * a
     if (shine) {
       p[i] += (255 - p[i]) * shine * a * 0.8
       p[i + 1] += (246 - p[i + 1]) * shine * a * 0.8

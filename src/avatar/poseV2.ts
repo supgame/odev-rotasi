@@ -22,6 +22,8 @@ interface PoseGarment {
   frontSkinMask?: string
   frontClothMask?: string
   pet?: string
+  /** Hayvan, tepki ve yüz ayrıntıları aynı konuma gelir. Taşıyan kollar değişmez. */
+  petPlace?: { scale: number; dx: number; dy: number }
   /** Actual animal hit target in full-scene 512px coordinates. */
   petRect?: [number, number, number, number]
   /** Head/nose removed from pet, placed here at its exact resting position. */
@@ -82,12 +84,14 @@ function validTemplate(value: unknown): value is PoseTemplate {
 }
 const templates: PoseTemplate[] = (manifest.poses as unknown[]).filter(validTemplate)
 type CradleCompanion = Required<Pick<PoseGarment, 'pet' | 'detail' | 'petRect'>> &
-  Pick<PoseGarment, 'accessory' | 'reactionDetail'> & { reaction: PoseReaction }
+  Pick<PoseGarment, 'accessory' | 'reactionDetail' | 'petPlace'> & { reaction: PoseReaction }
 function validCompanion(value: unknown): value is CradleCompanion {
   if (!value || typeof value !== 'object') return false
   const art = value as Partial<CradleCompanion>
   const r = art.reaction
   return typeof art.pet === 'string' && typeof art.detail === 'string' &&
+    (!art.petPlace || (Number.isFinite(art.petPlace.scale) && art.petPlace.scale > 0 &&
+      Number.isFinite(art.petPlace.dx) && Number.isFinite(art.petPlace.dy))) &&
     finiteArray(art.petRect, 4) && art.petRect[2] > 0 && art.petRect[3] > 0 && !!r &&
     (r.type === 'rub' || r.type === 'ear' || r.type === 'blink' || (r.type === 'roar' && typeof art.reactionDetail === 'string')) &&
     finiteArray(r.pivot, 2) && typeof r.label === 'string' && typeof r.reply === 'string' &&
@@ -162,11 +166,11 @@ export function poseV2Parts(pose: PoseV2Selection, back: Part[], head: Part[], h
         return { ...transformed, clip: [...clips, ...headClips], clipId: jawId }
       }),
       ...hairFront.map(transform),
-      ...(art.pet ? [{ src: art.pet }] : []),
+      ...(art.pet ? [{ src: art.pet, ...art.petPlace }] : []),
     ],
-    detail: [{ src: art.detail }],
-    reactionDetail: art.reactionDetail ? [{ src: art.reactionDetail }] : [],
-    accessory: art.accessory ? [{ src: art.accessory }] : [],
+    detail: [{ src: art.detail, ...art.petPlace }],
+    reactionDetail: art.reactionDetail ? [{ src: art.reactionDetail, ...art.petPlace }] : [],
+    accessory: art.accessory ? [{ src: art.accessory, ...art.petPlace }] : [],
     front: art.front ? [materials(art.front, art.frontSkinMask, art.frontClothMask)] : [],
   }
 }

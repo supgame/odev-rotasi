@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#ffe0a0"/><stop offset=".47" stop-color="#d9934a"/><stop offset="1" stop-color="#9d542e"/></linearGradient>
+    <linearGradient id="cord" x2="0" y2="1"><stop stop-color="#fff4ce"/><stop offset=".48" stop-color="#ead8a2"/><stop offset="1" stop-color="#9a7b52"/></linearGradient>
+  </defs>
+  <g stroke="#754326" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M217 428q37-6 70-5l1 29-70 8Z" fill="url(#wood)"/>
+    <path d="M227 429q26-6 48-4l2 27-49 6Z" fill="url(#cord)"/>
+    <path d="M214 420q5-5 13 0l5 42q-4 6-13 3Zm61-2q5-5 12-1l5 38q-3 8-12 6Z" fill="url(#wood)"/>
+  </g>
+  <path d="m232 434 18-8m-17 15 31-15m-30 21 38-18m-37 25 39-18m-32 18 33-13m-16 11 17-7" fill="none" stroke="#90794e" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="m219 424 4 33m57-36 4 33" fill="none" stroke="#fff0be" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+  <path d="m257 433 13-5" stroke="#704c31" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,172 @@
+.avatar.with-pet.scene-held .av-clip:has(:is(.av-held-camera, .av-held-basketball, .av-held-plant, .av-held-gift, .av-held-boat)) {
+  clip-path: inset(0 2% 1% round 0 0 22% 22% / 0 0 15% 15%);
+}
+
+.av-held .av-held-string-front {
+  z-index: 3;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+.avatar .av-held-string path {
+  stroke: #704c31;
+  stroke-width: 2.4;
+  filter: drop-shadow(0 .7px .55px #fff4cb);
+}
+
+.av-held-top, .av-held-burst, .av-held-shade, .av-held-touch, .av-held-touch-shadow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.av-held-shade, .av-held-touch {
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+.av-held-object, .av-held-shade {
+  transform-origin: var(--held-pivot-x, 50%) var(--held-pivot-y, 50%);
+}
+
+.av-held .av-held-object {
+  filter: drop-shadow(0 calc(var(--held-u, 1px) * 2) calc(var(--held-u, 1px) * 1.5) rgb(50 26 18 / 0.25));
+}
+.av-held.av-held-toycar .av-held-object {
+  filter: drop-shadow(0 calc(var(--held-u, 1px) * 5) calc(var(--held-u, 1px) * 3.2) rgb(40 23 18 / .42));
+}
+
+.av-held-top, .av-held-shade, .av-held-burst {
+  z-index: 3;
+  object-fit: contain;
+}
+
+.av-held-sphere {
+  background: radial-gradient(ellipse 14% 13% at 44% 73%, rgb(255 253 218 / 0.19), transparent 85%),
+    radial-gradient(ellipse 16% 17% at 52% 80%, transparent 53%, rgb(44 26 34 / 0.27));
+}
+
+.av-held .av-held-front {
+  filter: drop-shadow(0 calc(var(--held-u, 1px) * 1.2) calc(var(--held-u, 1px) * .8) rgb(66 32 21 / 0.21));
+}
+
+.av-held-touch { z-index: 5; }
+
+.av-held-playing.av-held-football .av-held-shade {
+  animation: held-ball 1280ms ease-out both;
+}
+
+.av-held-playing.av-held-football .av-held-touch {
+  animation: held-ball-contact 1280ms linear both;
+}
+
+.av-held.av-held-playing.av-held-book .av-book-leaf { animation: held-book-turn 940ms ease-in-out both; }
+.av-held.av-held-playing.av-held-toycar .av-held-object { animation: held-car-in-hand 820ms ease-in-out both; }
+.av-held-playing.av-held-flower .av-held-object { animation-name: held-flower-offer; }
+
+.av-held-playing.av-held-camera .av-held-object { animation: held-camera-click 440ms ease-out; }
+.av-held-playing.av-held-camera .av-held-burst { animation: held-camera-flash 470ms ease-out both; }
+.av-held-playing.av-held-basketball .av-held-object { animation: held-basketball-bounce 900ms ease-out both; }
+.av-held-playing.av-held-basketball .av-held-touch { animation: held-basketball-contact 900ms linear both; }
+.av-held-playing.av-held-plant .av-held-top { animation: held-plant-sway 800ms ease-in-out; }
+.av-held-playing.av-held-gift .av-held-top { animation: held-gift-lift 940ms ease-in-out; }
+.av-held-playing.av-held-gift .av-held-burst { animation: held-gift-confetti 860ms 80ms ease-out both; }
+.av-held-playing.av-held-boat .av-held-top { animation: held-boat-sail 920ms ease-in-out; }
+.av-held-playing.av-held-boat .av-held-burst { animation: held-boat-splash 780ms ease-out both; }
+
+@keyframes held-ball-contact {
+  0%, 53%, 100% { opacity: 1; }
+  8%, 44%, 61%, 92% { opacity: 0; }
+}
+
+@keyframes held-book-turn {
+  0%, 100% { opacity: 0; }
+  0% { transform: scaleX(1) scaleY(.18); }
+  16% { opacity: 1; transform: scaleX(.91) scaleY(.66); }
+  48% { opacity: 1; transform: scaleX(.12) scaleY(1); }
+  72% { opacity: 1; transform: scaleX(-.73) scaleY(.67); }
+  93% { opacity: 0; transform: scaleX(-1) scaleY(.15); }
+  100% { transform: scaleX(-1) scaleY(.15); }
+}
+
+@keyframes held-car-in-hand {
+  30% { transform: translateX(1.15%) rotate(1deg); }
+  60% { transform: translateX(-.8%) rotate(-.7deg); }
+}
+
+@keyframes held-flower-offer {
+  32% { transform: rotate(-10deg); }
+  68% { transform: rotate(3deg); }
+}
+
+@keyframes held-camera-click {
+  28% { transform: scale(.985) translateY(.5%); }
+  58% { transform: rotate(-1deg); }
+}
+
+@keyframes held-camera-flash {
+  0%, 100% { opacity: 0; }
+  19% { opacity: 1; }
+  42% { opacity: .68; }
+}
+
+@keyframes held-basketball-bounce {
+  0%, 100% { transform: none; }
+  10% { transform: scale(1.07, .91); }
+  33% { transform: translate(1%, -10%) rotate(18deg); animation-timing-function: ease-in; }
+  59% { transform: scale(1.055, .92); }
+  77% { transform: translate(-1%, -4%) rotate(-9deg); animation-timing-function: ease-in; }
+}
+
+@keyframes held-basketball-contact {
+  0%, 10%, 59%, 100% { opacity: 1; }
+  22%, 51%, 68%, 91% { opacity: 0; }
+}
+
+@keyframes held-plant-sway {
+  24% { transform: rotate(-12deg); }
+  52% { transform: rotate(8deg); }
+  76% { transform: rotate(-4deg); }
+}
+
+@keyframes held-gift-lift {
+  26%, 49% { transform: translate(-2%, -8%) rotate(-12deg); }
+  76% { transform: translate(-.6%, -1%) rotate(2deg); }
+}
+
+@keyframes held-gift-confetti {
+  0%, 100% { opacity: 0; }
+  0% { transform: translateY(7%); }
+  30% { opacity: 1; }
+  71% { opacity: .74; transform: translateY(-2%); }
+  100% { transform: translateY(3%); }
+}
+
+@keyframes held-boat-sail {
+  27% { transform: skewX(-7deg); }
+  56% { transform: skewX(6deg); }
+  84% { transform: skewX(-2deg); }
+}
+
+@keyframes held-boat-splash {
+  0%, 100% { opacity: 0; }
+  0% { transform: translateY(2%); }
+  28%, 53% { opacity: .95; }
+  100% { transform: translateY(-2%); }
+}
+
+/* Hareket azaltıldığında da dokunuşa yanıt veren, sabit bir ikinci kare. */
+@media (prefers-reduced-motion: reduce) {
+  .av-held-playing * { animation: none !important; transition: none !important; }
+  .av-held-playing .av-book-leaf { transform: scaleX(-.88); }
+  .av-held-playing.av-held-gift .av-held-top { transform: translate(-1%, -7%) rotate(-10deg); }
+  .av-held-playing.av-held-plant .av-held-top { transform: rotate(9deg); }
+  .av-held-playing.av-held-boat .av-held-top { transform: skewX(-6deg); }
+  .av-held-playing.av-held-camera .av-held-burst { opacity: .6; }
+  .av-held-playing.av-held-toycar .av-held-object { transform: translateX(1.2%) rotate(2deg); }
+  .av-held-playing.av-held-flower .av-held-object { transform: rotate(-6deg); }
+  .av-held-playing.av-held-kite .av-held-object { transform: rotate(6deg); }
+  .av-held-playing:is(.av-held-football,.av-held-basketball) :is(.av-held-object,.av-held-shade) { transform: translateY(-3%) rotate(15deg); }
+}

@@ -4,11 +4,11 @@ import { errText, type Gender, type RosterStudent, type StudentHome, type Submit
 import { Avatar } from '../avatar/Avatar'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { Quiz } from './Quiz'
-import { topicsFor } from './topics'
+import { HomeScreen } from './HomeScreen'
+import { rating } from './homework'
+import { homeRequests } from './homeRequests'
 import { Shop } from './Shop'
 import { Confetti } from './Confetti'
-import { IndividualTasks } from './IndividualTasks'
-import { InitialsBadge } from '../ui/InitialsBadge'
 import { CARD_COLORS, byName, initials, longestWord } from './SinifIsim'
 import './student.css'
 
@@ -29,6 +29,7 @@ type Screen = 'pick' | 'pin' | 'home' | 'quiz' | 'result' | 'shop'
 
 export function StudentApp() {
   const [token, setTok] = useState<string | null>(getToken())
+  const [requests] = useState(() => homeRequests(token))
   const [screen, setScreen] = useState<Screen>(token ? 'home' : 'pick')
   const [chosen, setChosen] = useState<RosterStudent | null>(null)
   const [home, setHome] = useState<StudentHome | null>(null)
@@ -39,19 +40,23 @@ export function StudentApp() {
   const [mediaDrafts] = useState(() => new Map<string, string>())
 
   const logout = useCallback(() => {
+    if (!requests.current(token)) return
+    requests.reset(null)
+    setResult(null); setFresh(false)
     mediaDrafts.clear()
-    setToken(null); setTok(null); setHome(null); setChosen(null); setScreen('pick')
-  }, [mediaDrafts])
+    setToken(null); setTok(null); setHome(null); setChosen(null); setErr(''); setScreen('pick')
+  }, [mediaDrafts, requests, token])
 
   const refresh = useCallback(async () => {
     if (!token) return
-    try {
-      setHome(await api.home(token))
-    } catch (e) {
+    await requests.read(token, api.home, (saved) => {
+      setHome(saved)
+      setErr('')
+    }, (e) => {
       if (String(e).includes('OTURUM_YOK')) logout()
       else setErr(errText(e))
-    }
-  }, [token, logout])
+    })
+  }, [token, logout, requests])
 
   useEffect(() => { if (token) refresh() }, [token, refresh])
   useEffect(() => { window.scrollTo(0, 0) }, [screen])
@@ -64,11 +69,12 @@ export function StudentApp() {
         onBack={() => setScreen('pick')}
         onDone={(t) => {
           if (!chosen.has_pin && !chosen.gender) askLater(chosen.id, true)
+          requests.reset(t)
           setToken(t); setTok(t); setScreen('home')
         }}
       />
     )
-  if (!home) return <Loading text={err} />
+  if (!home) return <Loading text={err} onRetry={() => { setErr(''); void refresh() }} />
   if (!home.me.gender && mustAsk(home.me.id))
     return <GenderPick home={home} onPick={async (g) => {
       await api.setGender(token!, g)
@@ -88,6 +94,7 @@ export function StudentApp() {
         onCancel={() => setScreen('home')}
         onSubmit={async (answers) => {
           const r = await api.submit(token!, home.assignment!.id, answers)
+          if (!requests.current(token)) return
           setResult(r); setFresh(true)
           setScreen('result')
           refresh()
@@ -97,11 +104,18 @@ export function StudentApp() {
   if (screen === 'result' && result && home.assignment)
     return <ResultScreen result={result} fresh={fresh} home={home} onHome={() => setScreen('home')} onShop={() => setScreen('shop')} />
   if (screen === 'shop')
-    return <Shop home={home} token={token!} onBack={() => { refresh(); setScreen('home') }} onChange={refresh} />
+    return <Shop home={home} token={token!} onBack={() => { refresh(); setScreen('home') }}
+      onChange={(saved) => {
+        if (!requests.current(token)) return
+        requests.reset(token)
+        setHome(saved); setErr('')
+      }} onSessionExpired={logout} />
 
   return (
     <HomeScreen
       home={home}
+      error={err}
+      onRetry={refresh}
       mediaDrafts={mediaDrafts}
       onStart={(start) => { setStartIndex(start); setScreen('quiz') }}
       onShowResult={() => { setResult(home.my_result); setFresh(false); setScreen('result') }}
@@ -112,17 +126,10 @@ export function StudentApp() {
   )
 }
 
-function Loading({ text }: { text?: string }) {
-  return <div className="center">{text ? <p className="panel err">{text}</p> : <span className="loading">Yükleniyor…</span>}</div>
-}
-
-/** 1-3 yıldız: hepsi doğru 3, yarısı ve fazlası 2, bitirdiysen 1. */
-function rating(correct: number, total: number) {
-  if (total > 0 && correct === total) return 3
-  return total > 0 && correct / total >= 0.5 ? 2 : 1
-}
-function MiniStars({ n, size = 16 }: { n: number; size?: number }) {
-  return <span className="mini-stars">{[0, 1, 2].map((i) => <Icon key={i} name="star" size={size} className={i < n ? '' : 'off'} />)}</span>
+function Loading({ text, onRetry }: { text?: string; onRetry?: () => void }) {
+  return <div className="center">{text
+    ? <div className="panel"><p className="err" role="alert">{text}</p>{onRetry && <button type="button" className="btn" onClick={onRetry}>Yeniden dene</button>}</div>
+    : <span className="loading" role="status">Yükleniyor…</span>}</div>
 }
 
 // ---------- 1) Oyuncu seç ----------
@@ -298,144 +305,6 @@ function GenderPick({ home, onPick }: { home: StudentHome; onPick: (g: Gender) =
         {err && <p className="err" aria-live="polite">{err}</p>}
       </div>
     </main>
-  )
-}
-
-// ---------- 3) Ana sayfa ----------
-function HomeScreen({ home, onStart, onShowResult, onShop, onLogout, token, mediaDrafts }: {
-  mediaDrafts: Map<string, string>
-  token: string
-  home: StudentHome; onStart: (start: number) => void; onShowResult: () => void; onShop: () => void; onLogout: () => void
-}) {
-  const { me, assignment: a, my_result: r } = home
-  const [locked, setLocked] = useState(false) // ses kaydı / fotoğraf hazırlanırken ekrandan çıkılmasın
-  const topics = a && !r ? topicsFor(a) : []
-  return (
-    <div className="page student-home">
-      <div className="hud">
-        <span className="hud-me"><Avatar animal={me.animal} equipped={me.equipped} seed={me.id} gender={me.gender} size={40} pet={false} alive={false} /><b>{me.display_name}</b></span>
-        <span className="grow" />
-        <StarCount n={me.stars} />
-        <button className="icon-btn pink" disabled={locked} onClick={onShop} aria-label="Dükkan"><Icon name="bag" size={30} /></button>
-      </div>
-
-      <div className="student-columns">
-        <div className="student-main">
-          <IndividualTasks key={token} token={token} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
-            {a && r ? (
-              <div className="hw-row">
-                <span id="hw-done">{topicsFor(a).map(topic => topic.title).join(' / ')}</span>
-                <button type="button" className="btn blue" aria-describedby="hw-done" onClick={onShowResult}>Cevaplarıma bak</button>
-              </div>
-            ) : topics.length > 0 ? topics.map((topic) => (
-              <div className="hw-row" key={topic.start}>
-                <span id={'hw-topic-' + topic.start}>{topic.title}</span>
-                <button type="button" className="btn" aria-describedby={'hw-topic-' + topic.start} onClick={() => onStart(topic.start)}>Başla</button>
-              </div>
-            )) : null}
-          </IndividualTasks>
-          <div className="student-profile">
-            <Avatar animal={me.animal} equipped={me.equipped} seed={me.id} gender={me.gender} size={240} pet interactive />
-          </div>
-        </div>
-
-        <div className="student-side">
-          <Route home={home} onShowResult={locked ? () => {} : onShowResult} />
-
-          {home.classmates.length > 0 && (
-            <section className="panel">
-              <span className="ribbon blue"><Icon name="users" size={24} />Takım arkadaşların</span>
-              <div className="mates">
-                {[...home.classmates].sort(byName).map((m) => (
-                  <div key={m.id} className="mate">
-                    {m.gender
-                      ? <Avatar animal={m.animal} equipped={m.equipped} seed={m.id} gender={m.gender} size={62} />
-                      : <InitialsBadge name={m.display_name} size={62} />}
-                    <span>{m.display_name}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-      </div>
-
-      <button className="btn ghost small leave" disabled={locked} onClick={onLogout}><Icon name="door" size={22} />Ben {me.display_name} değilim</button>
-    </div>
-  )
-}
-
-// Rota: haftalar bir harita yolunda seviye düğümleri. Üstte kilitli gelecek hafta, sonra bu hafta, aşağı doğru geçmiş haftalar.
-type Node =
-  | { kind: 'locked' }
-  | { kind: 'play' | 'done' | 'wait'; title: string; sub: string; stars?: number }
-  | { kind: 'past'; title: string; sub: string; stars: number }
-  | { kind: 'start' }
-const XS = [50, 72, 30, 66, 34, 62, 40]
-const ROW = 118
-
-function Route({ home, onShowResult }: { home: StudentHome; onShowResult: () => void }) {
-  const { assignment: a, my_result: r, goal: g } = home
-  const pct = Math.min(100, Math.round((g.current / Math.max(1, g.target)) * 100))
-  // canlıda "past" bu haftayı içermez, demoda içerir: bu haftayı bir kez göster
-  const past = [...home.past].sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at))
-  if (a && r) { const k = past.findIndex((p) => p.title === a.title); if (k >= 0) past.splice(k, 1) }
-  const nodes: Node[] = [
-    { kind: 'locked' },
-      a ? r ? { kind: 'done', title: 'Bu hafta', sub: `${r.correct}/${r.total} doğru`, stars: rating(r.correct, r.total) }
-      : { kind: 'play', title: 'Bu hafta', sub: 'Görev hazır' }
-      : { kind: 'wait', title: 'Bu hafta', sub: 'Cuma açılır' },
-    ...past.slice(0, 5).map((p): Node => ({ kind: 'past', title: p.title, sub: `${p.correct}/${p.total} doğru · +${p.stars_earned}`, stars: rating(p.correct, p.total) })),
-    { kind: 'start' },
-  ]
-  const done = past.length + (a && r ? 1 : 0)
-  const pts = nodes.map((_, i) => ({ x: XS[i % XS.length], y: ROW / 2 + i * ROW }))
-  const H = nodes.length * ROW
-  let d = `M ${pts[0].x} ${pts[0].y}`
-  for (let i = 1; i < pts.length; i++) {
-    const p = pts[i - 1], q = pts[i], my = (p.y + q.y) / 2
-    d += ` C ${p.x} ${my}, ${q.x} ${my}, ${q.x} ${q.y}`
-  }
-  return (
-    <section className="panel">
-      <span className="ribbon green"><Icon name="map" size={24} />Rotam</span>
-      <div className="route" style={{ height: H }}>
-        <svg className="path" viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden>
-          <path className="road" d={d} /><path className="road-in" d={d} /><path className="dash" d={d} />
-        </svg>
-        {nodes.map((n, i) => {
-          const { x, y } = pts[i]
-          const cur = n.kind === 'play' || n.kind === 'done' || n.kind === 'wait'
-          const gap = cur ? 60 : 48
-          const side = x > 52 ? { right: `calc(${100 - x}% + ${gap}px)` } : { left: `calc(${x}% + ${gap}px)` }
-          const cls = 'node' + (n.kind === 'locked' ? ' locked' : '') + (n.kind === 'start' ? ' start' : '') + (cur ? ' current' : '') + (n.kind === 'play' ? ' go' : '') + (n.kind === 'wait' ? ' wait' : '') + (n.kind === 'done' ? ' done-now' : '')
-          const click = n.kind === 'done' ? onShowResult : undefined
-          const Tag = click ? 'button' : 'div'
-          return (
-            <div key={i}>
-              <Tag className={cls} style={{ left: x + '%', top: y }} onClick={click} aria-label={'title' in n ? n.title : n.kind === 'start' ? 'Başlangıç' : 'Kilitli'}>
-                {n.kind === 'locked' ? <Icon name="lock" size={34} />
-                  : n.kind === 'start' ? <Icon name="flag" size={32} />
-                  : cur ? <Avatar animal={home.me.animal} equipped={home.me.equipped} seed={home.me.id} gender={home.me.gender} size={56} pet={false} alive={false} />
-                  : <Icon name="check" size={32} />}
-                {'stars' in n && n.stars !== undefined && <MiniStars n={n.stars} size={14} />}
-              </Tag>
-              <span className={'node-label' + (cur ? ' cur' : '') + (n.kind === 'locked' || n.kind === 'start' ? ' dim' : '')} style={{ top: y, ...side }}>
-                {n.kind === 'locked' ? <>Gelecek hafta<small>Kilitli</small></> : n.kind === 'start' ? <>Başlangıç<small>{done ? `${done} görev bitti` : 'Rota buradan başlar'}</small></> : <>{n.title}<small>{n.sub}</small></>}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-      <div className={'route-chest' + (pct >= 100 ? ' full' : '')}>
-        <Icon name={pct >= 100 ? 'chest-open' : 'chest'} size={42} className="chest-ic" />
-        <div className="route-chest-copy">
-          <b>{pct >= 100 ? 'Sınıf sandığı açıldı!' : 'Sınıf sandığı'}</b>
-          <span className="reward"><strong>{g.reward}</strong></span>
-          <div className="meter"><div style={{ width: pct + '%' }} /><span>{g.current} / {g.target}</span></div>
-        </div>
-      </div>
-    </section>
   )
 }
 

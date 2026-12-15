@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2=".15" y2="1">
+      <stop stop-color="#a4f8e2"/><stop offset=".37" stop-color="#2ea79f"/><stop offset=".7" stop-color="#167581"/><stop offset="1" stop-color="#1c5665"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#e2ffff" stop-opacity=".42"/><stop offset=".65" stop-color="#6acbe6" stop-opacity=".18"/><stop offset="1" stop-color="#596cc5" stop-opacity=".39"/>
+    </linearGradient>
+    <path id="rimShape" d="M165 199Q194 187 230 194L248 205Q256 212 264 205L282 194Q318 187 347 199L343 224Q338 246 310 248Q286 247 274 232L265 220Q256 213 247 220L238 232Q226 247 202 248Q174 246 169 224Z"/>
+  </defs>
+  <path d="m167 202-17-2-9 8m204-6 17-2 9 8" fill="none" stroke="#163b4a" stroke-width="9" stroke-linecap="round"/>
+  <use href="#rimShape" fill="url(#lens)" stroke="#15374c" stroke-width="8" stroke-linejoin="round"/>
+  <use href="#rimShape" fill="none" stroke="url(#rim)" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M176 203q28-9 50-4m110 4q-28-9-50-4" fill="none" stroke="#dafff4" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="m181 215 16-10m-8 17 25-17m84 0 25 17m-8-17 16 10" fill="none" stroke="#efffff" stroke-opacity=".56" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="m163 202 8-1-2 9-6-2zm186 0-8-1 2 9 6-2z" fill="#ff9877" stroke="#194452" stroke-width="2"/>
+</svg>

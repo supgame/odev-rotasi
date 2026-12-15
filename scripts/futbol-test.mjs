@@ -27,6 +27,7 @@ async function avatarModule() {
           "export { ITEMS } from '/src/avatar/catalog.ts'",
           "export { SHOP_ITEMS } from '/src/data/shopItems.ts'",
           "export { isRecommended } from '/src/avatar/gender.ts'",
+          "export { equipConflicts, hiddenParts, NO_TRIAL, previewOf, tryOn } from '/src/student/shopTrial.ts'",
         ].join('\n')
       },
     }],
@@ -158,11 +159,20 @@ test('Forma/sevinç yokken eski sahneler aynen çalışır', () => {
   assert.equal(held.item, 'football')
 })
 
-test('Dükkân: satın almadan önce basic forma uyarısı, çıkış düğmeleri, poz listesi', () => {
+test('Dükkân: antrenman forması açıklaması, çıkış düğmeleri, poz listesi', () => {
   const shop = read('src/student/Shop.tsx')
   assert.match(shop, /mavi antrenman forması/)
   assert.match(shop, /Formayı çıkar/)
   assert.match(shop, /Sevinci bırak/)
   assert.match(shop, /!!goalKey\(it\.id\)/) // gol pozları hayvandan bağımsız listelenir
-  assert.match(shop, /formBlocked/)
+})
+
+test('Forma poz denemesinde geçici çıkar ve kalıcı takmada önce forma için onay gerekir', () => {
+  const eq = { clothes: 'clothes_jersey_yamal', pet: 'pet_parrot', pose: 'pose_shoulder' }
+  assert.deepEqual(A.hiddenParts('cat', eq), [{ slot: 'pose', by: ['clothes'] }])
+  const trial = A.tryOn('cat', eq, A.NO_TRIAL, 'pose', 'pose_shoulder')
+  assert.deepEqual(trial.cleared, { clothes: 'pose' })
+  assert.equal(A.sceneOf('cat', A.previewOf(eq, trial), 'x', 'erkek', true, true).pose, 'shoulder')
+  assert.deepEqual(A.equipConflicts('cat', eq, 'pose', 'pose_shoulder'), ['clothes'])
+  assert.deepEqual(A.equipConflicts('cat', { ...eq, clothes: undefined }, 'clothes', eq.clothes), [])
 })

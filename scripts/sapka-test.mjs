@@ -1,5 +1,5 @@
 // node --test scripts/sapka-test.mjs — şapka temas gölgesi. Ağ ve tarayıcı gerekmez (görseller python3 + PIL ile okunur).
-// Denetlenen: 55 şapka × 23 saç × 3 yüz biçimi; gölge yalnız saç/baş/kulak üstünde, şapkanın altında/boşlukta/gözde yok,
+// Denetlenen: 60 şapka × 23 saç × 3 yüz biçimi; gölge yalnız saç/baş/kulak üstünde, şapkanın altında/boşlukta/gözde yok,
 // dar; katmanlar ayrı çizilince (alt/üst) de kendi içinde kırpılıyor; kucak/v2/temas sahnelerinde başla birlikte taşınıyor.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -109,7 +109,7 @@ function underUnion(shade) {
 }
 
 test('Her şapka gölgeli; gölge alt katmanları baş, saç ve görünen kulak; katmanlar ayrıkken de kendi içinde kırpılır', () => {
-  assert.equal(HATS.length, 55)
+  assert.equal(HATS.length, 60)
   for (const hat of HATS) {
     for (const hair of HAIRS) {
       const h = A.headParts(input(hat, hair, 'oval'))
@@ -141,13 +141,14 @@ test('Kucak, v2, avuç, temas, yanımda sahnelerinde gölge alt katmanları baş
     ['rabbit', 'pose_hug', true, 'clothes_blazer'], ['rabbit', 'pose_hug', true, 'clothes_hoodie'],
     ['chick', 'pose_side', true, 'clothes_tshirt'], ['cat', 'pose_side', true, 'clothes_tshirt'],
     ['dog', 'pose_hug', true, 'clothes_overalls'], ['fox', 'pose_goal_icardi', false, 'clothes_jersey_icardi'],
+    ['fox', 'pose_side', false, 'clothes_tshirt', 'held_basketball'],
   ]
   const modes = new Set()
   const off = []
-  for (const [animal, pose, pet, clothes] of scenes) {
+  for (const [animal, pose, pet, clothes, held] of scenes) {
     for (const hat of HATS) {
       for (const hair of ['hair_short', 'hair_afro', 'hair_straight_long']) {
-        const eq = { skin: 'skin_wheat', hcolor: 'hcolor_dark_brown', hair, hat: hat.id, clothes, ccolor: 'ccolor_blue', fshape: 'fshape_oval', ears: 'ears_small', pose }
+        const eq = { skin: 'skin_wheat', hcolor: 'hcolor_dark_brown', hair, hat: hat.id, pet: pet ? 'pet_' + animal : undefined, clothes, ccolor: 'ccolor_blue', fshape: 'fshape_oval', ears: 'ears_small', pose, held }
         const sp = A.sceneParts(animal, eq, 'denetim', null, pet)
         const kid = sp.kid
         modes.add(sp.mode)
@@ -168,7 +169,18 @@ test('Kucak, v2, avuç, temas, yanımda sahnelerinde gölge alt katmanları baş
     }
   }
   assert.deepEqual(off, [])
-  for (const m of ['portre', 'yanimda', 'v2', 'temas', 'gol']) assert.ok(modes.has(m), 'sahne denenmedi: ' + m)
+  for (const m of ['portre', 'yanimda', 'v2', 'temas', 'gol', 'elimde']) assert.ok(modes.has(m), 'sahne denenmedi: ' + m)
+})
+
+test('Sihirbaz silindirinin tepesi ile kıvrık kenarı arasında saydam yarık yok', () => {
+  const src = HATS.find((hat) => hat.id === 'hat_tophat').raw.layer
+  loadPlanes([src])
+  const a = planes.get(src)
+  for (let y = 107; y < 151; y++) {
+    for (let x = 190; x < 323; x++) {
+      assert.ok(a[y * N + x] > 127, `silindirin birleşiminde boşluk (${x},${y})`)
+    }
+  }
 })
 
 test('Piksel: gölge şapka konturundan dar düşer, yalnız saç/baş üstünde; şapkanın altına, boşluğa ve göze taşmaz', () => {
@@ -216,7 +228,7 @@ test('Piksel: gölge şapka konturundan dar düşer, yalnız saç/baş üstünde
       }
     }
   }
-  assert.equal(checked, 55 * HAIRS.length * SHAPES.length)
+  assert.equal(checked, 60 * HAIRS.length * SHAPES.length)
   console.log(`Kontrol: ${checked} kombin, hizalama uyarısı ${gaps.length}, zayıf gölge ${thin.length}`)
   if (gaps.length) console.log(`Hizalama (şapka alt kenarı altı boş) ${gaps.length}:\n  ` + gaps.slice(0, 40).join('\n  '))
   if (thin.length) console.log(`Gölgesi çok az ${thin.length}:\n  ` + thin.slice(0, 40).join('\n  '))

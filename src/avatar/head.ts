@@ -35,6 +35,8 @@ const PROFILE_STEP = 512 / 64
 const SQUASH_ANCHOR = 260 // hacimli saç yanak hizasında sabit kalır, tepesi aşağı iner
 const SQUASH_MIN = 0.55
 const SQUASH_MARGIN = 6
+// Şapka altında afro iki yana kanat gibi durmasın: tuvalin ortasına göre yatayda daraltılır (bukleler korunur).
+const PUFF_WIDTH: Partial<Record<string, number>> = { hair_afro: 0.85 }
 
 // Wavy medium hair leaves part of the ear visible behind the front locks.
 const PARTLY_COVERED_EARS = 'hair_wavy_medium'
@@ -76,7 +78,7 @@ function shadeFor(hat: Part, under: (Part | null | undefined)[]): Shade {
 }
 
 /** Hacimli saçın şapka tepesinden çıkmaması için dikey sıkıştırma (1 = gerek yok). */
-function squashFor(hair: HairFit, hat: HatFit): number {
+function squashFor(hair: HairFit, hat: HatFit, width: number): number {
   const S = hat.place?.scale ?? 1, dy = hat.place?.dy ?? 0, dx = hat.place?.dx ?? 0
   const cols = hat.top.map((t, i) => [i, t] as const).filter(([, t]) => t < 512)
   if (!cols.length) return 1
@@ -85,7 +87,7 @@ function squashFor(hair: HairFit, hat: HatFit): number {
   for (let i = 0; i < hair.top.length; i++) {
     const h = hair.top[i]
     if (h >= SQUASH_ANCHOR) continue
-    const x = (i + 0.5) * PROFILE_STEP
+    const x = 256 + ((i + 0.5) * PROFILE_STEP - 256) * width
     const j = Math.floor((256 + (x - 256 - dx) / S) / PROFILE_STEP)
     // Yalnız şapkanın orta bölümü: kenarlarda saçın şapkanın yanından taşması doğal.
     if (j < L + W * 0.2 || j > R - W * 0.2) continue
@@ -126,7 +128,12 @@ export function headParts({ hair: hairItem, hcol, hat, glasses: gl, skin, ear: e
   const hairFit = hair?.fit as HairFit | undefined
   const hairId = hairItem?.id ?? ''
   const kind = hatFit?.kind
-  const mode: HairMode | undefined = !hat || !hatFit || !hairFit || kind === 'top' ? undefined : hairFit[kind === 'brim' ? 'brim' : 'wrap']
+  // The alternate two-bun drawing keeps the hairline without the raised buns.
+  // Open decorations (bands, crowns and party hats) keep the original drawing.
+  const tuckedBuns = hairId === 'hair_space_buns' && (kind === 'brim' || kind === 'wrap')
+  const mode: HairMode | undefined = !hatFit || !hairFit || kind === 'top'
+    ? undefined
+    : tuckedBuns ? 'tuck' : hairFit[kind === 'brim' ? 'brim' : 'wrap']
   // Şapkanın oturma çizgisinin üstünü sil: kesim maskesi şapkanın yerleşimiyle saç parçasının kaynak tuvaline konur.
   const cut = (p: Part | null, front = false): Part | null => {
     if (!p || mode !== 'tuck' || !hatFit?.cut) return p
@@ -135,11 +142,11 @@ export function headParts({ hair: hairItem, hcol, hat, glasses: gl, skin, ear: e
     if (p.dx) c.dx = (c.dx ?? 0) - p.dx
     return { ...p, cut: [c] }
   }
-  const squash = mode === 'puff' && hairFit && hatFit ? squashFor(hairFit, hatFit) : 1
+  const width = mode === 'puff' ? PUFF_WIDTH[hairId] ?? 1 : 1
+  const squash = mode === 'puff' && hairFit && hatFit ? squashFor(hairFit, hatFit, width) : 1
   const squashed = (p: Part | null): Part | null =>
-    p && squash < 1 ? { ...p, scaleY: squash, dy: (SQUASH_ANCHOR - 256) * (1 - squash) } : p
-
-  const useUnderHat = mode === 'tuck' && hairFit?.useUnderHat && !hatFit?.tuckedTop
+    p && (squash < 1 || width < 1) ? { ...p, scale: width, scaleY: squash, dy: (SQUASH_ANCHOR - 256) * (1 - squash) } : p
+  const useUnderHat = tuckedBuns || (mode === 'tuck' && hairFit?.useUnderHat && !hatFit?.tuckedTop)
   const hairPart = (key: string) => (useUnderHat ? part(hair, key + 'UnderHat', hcol) : null) ?? part(hair, key, hcol)
   const back = hairPart('back')
   const backHair = [
@@ -154,14 +161,19 @@ export function headParts({ hair: hairItem, hcol, hat, glasses: gl, skin, ear: e
   const hatPlace = hairDy === undefined ? hatFit?.place : { ...hatFit?.place, dy: (hatFit?.place?.dy ?? 0) + hairDy }
   const frontHair = squashed(cut(hairPart('front'), true))
   const hatPart = headwear && placed(headwear, hatPlace)
+  // Göz bandının kayışı ve gözlük sapları kulaklıklı şapkanın altında kalır.
+  const underRim = gl?.id === 'glasses_eyepatch' || hat?.layer === 'hat/bear.webp' || hat?.layer === 'hat/earflap.webp'
+  const pointed = gl?.layer === 'glasses/heart.webp'
+  const frame = glasses && { ...glasses, scale: pointed ? .88 : .92, dy: pointed ? -3 : -4 }
   const front = [
     ...P(earBehind ? ear : null),
     ...P(frontHair),
     // Short styles expose the ears in front of the hair; covered styles omit
     // them so the original extraction cannot punch holes through the locks.
     ...P(earBehind ? null : ear),
+    ...P(underRim ? frame : null),
     ...P(hatPart && { ...hatPart, shade: shadeFor(hatPart, [...backHair, { src: face ?? faceOf(earArt) }, frontHair, ear]) }),
-    ...P(glasses && { ...glasses, scale: 0.92, dy: -4 }),
+    ...P(underRim ? null : frame),
   ]
   return { back: backHair, front }
 }

@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../data/api'
 import { errText, type Task } from '../data/types'
 import { TaskRecorder } from './TaskRecorder'
+import { hasUnopened, markOpened, taskKey } from './homework'
 
-export function IndividualTasks({ token, drafts, onSessionExpired, onLock, children }: {
+export function IndividualTasks({ token, studentId, drafts, onSessionExpired, onLock, children }: {
   token: string
+  studentId: string
   drafts: Map<string, string> // görev id → gönderilmemiş kayıt/fotoğraf; sahibi StudentApp
   onSessionExpired: () => void
   onLock: (locked: boolean) => void
@@ -64,14 +66,20 @@ export function IndividualTasks({ token, drafts, onSessionExpired, onLock, child
 
   const open = tasks.some(task => task.id === selected) ? selected : null
   const pending = tasks.filter(task => !task.submitted_at && !closed.includes(task.id))
-  return <section className="panel student-homework" aria-label="Ödevler">
+  const fresh = hasUnopened(studentId, pending.map(task => taskKey(task.id)))
+  // Görev bileşenleri listede ve ayrıntıda aynı yerde kalır; taslak ve kilit durumu kaybolmaz.
+  return <div className="student-homework">
+    <section className={open ? 'hw-detail' : 'hw-group hw-own'} aria-label={open ? 'Ödev ayrıntısı' : 'Bireysel ödevlerim'}>
+      {!open && <h2>Bireysel ödevlerim{fresh && <span className="hw-alert" role="img" aria-label="Açılmamış ödev var">! Yeni</span>}</h2>}
+      {tasks.map(task => <IndividualTask key={task.id} task={task} drafts={drafts}
+        view={open === task.id ? 'detail' : !open && pending.includes(task) ? 'row' : 'none'}
+        onOpen={() => { markOpened(studentId, taskKey(task.id)); setSelected(task.id) }}
+        onBack={() => setSelected(null)} onSubmit={submit} onLock={onLock} />)}
+      {!open && !pending.length && !error && <p className="hw-empty" role="status">{loaded ? 'Şu an bekleyen bireysel ödevin yok.' : 'Yükleniyor…'}</p>}
+      {error && <p className="hw-problem" role="alert">{error} <button type="button" className="link hw-retry" onClick={() => { setError(''); setLoaded(false); setReload(value => value + 1) }}>Yeniden dene</button></p>}
+    </section>
     {!open && children}
-    {tasks.map(task => <IndividualTask key={task.id} task={task} drafts={drafts}
-      view={open === task.id ? 'detail' : !open && pending.includes(task) ? 'row' : 'none'}
-      onOpen={() => setSelected(task.id)} onBack={() => setSelected(null)} onSubmit={submit} onLock={onLock} />)}
-    {!open && !children && !pending.length && !error && <p className="hw-empty" role="status">{loaded ? 'Şu an açık ödev yok.' : 'Yükleniyor…'}</p>}
-    {error && <p className="hint" role="status">{error} <button type="button" className="link hw-retry" onClick={() => setReload(value => value + 1)}>Yenile</button></p>}
-  </section>
+  </div>
 }
 
 function IndividualTask({ task, drafts, view, onOpen, onBack, onSubmit, onLock }: {
@@ -157,7 +165,7 @@ function IndividualTask({ task, drafts, view, onOpen, onBack, onSubmit, onLock }
     <p className="individual-instruction">{task.instruction}</p>
     {submitted ? <strong role="status">Ödevin öğretmenine ulaştı.</strong>
       : closed ? <strong role="status">Bu ödevin süresi bitti.</strong> : <>
-      <p className="hint">Gönderdiğin fotoğraf ve ses kayıtları 7 gün sonra silinir.</p>
+      <p className="hint">Gönderdiğin {task.kind === 'photo' ? 'fotoğraf' : 'ses kaydı'} 7 gün sonra silinir.</p>
       {task.kind === 'photo' ? <div className="task-photo-actions">
         {['Fotoğraf çek', 'Galeriden seç'].map((label, i) =>
           <label key={label} className="btn ghost task-upload">{label}

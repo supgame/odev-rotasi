@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="hull" x2=".25" y2="1"><stop stop-color="#ed986b"/><stop offset=".52" stop-color="#cd644f"/><stop offset="1" stop-color="#934647"/></linearGradient>
+    <linearGradient id="deck" x2="0" y2="1"><stop stop-color="#ffebb6"/><stop offset="1" stop-color="#db9a68"/></linearGradient>
+  </defs>
+  <g stroke="#784d45" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M174 416q61 6 138-12l24 9q-40 16-80 21-53 5-82-18Z" fill="url(#deck)"/>
+    <path d="M174 416q64 12 162-3-14 28-50 37-39 10-80 1-19-7-32-35Z" fill="url(#hull)"/>
+    <path d="M185 434q69 14 141-11l-7 8q-67 24-128 10Z" fill="#ffe1ae" stroke-width="1.2"/>
+  </g>
+  <path d="M190 425q46 11 112-4m-82 26q30 6 66-2" fill="none" stroke="#ffb383" stroke-width="1.6" stroke-linecap="round" opacity=".78"/>
+  <path d="M201 416q24 5 42 1m45-6 16-2" fill="none" stroke="#9b6846" stroke-width="1.4" stroke-linecap="round"/>
+  <circle cx="253" cy="418" r="4.2" fill="#ab744d" stroke="#6e5240" stroke-width="1.2"/>
+</svg>

@@ -194,6 +194,9 @@ using (exists (select 1 from public.assignments a join public.classes c on c.id 
                where a.id = assignment_id and c.teacher_id = (select auth.uid())));
 create policy authenticated_shop on public.shop_items for select to authenticated using (true);
 
+-- Dükkan kataloğu herkese açık (yalnız okuma): öğrenci sayfası anon anahtarla okur.
+grant select on public.shop_items to anon;
+create policy anon_shop on public.shop_items for select to anon using (true);
 
 insert into public.shop_items (id, slot, name, price) values
   ('skin_light', 'skin', 'Açık', 0),
@@ -835,6 +838,93 @@ grant execute on function public.roster(text), public.student_login(text, uuid, 
   public.buy_item(text, text), public.equip_item(text, text, text), public.set_my_gender(text, text) to anon;
 grant execute on function public.teacher_add_paper(uuid, uuid, integer), public.teacher_reset_pin(uuid) to authenticated;
 
+-- 0016_kapibara.sql
+-- scripts/shop-sql.ts çıktısından yalnız yeni Kapibara satırı.
+insert into public.shop_items (id, slot, name, price) values
+  ('pet_capybara', 'pet', 'Kapibara', 80)
+on conflict (id) do nothing;
+
+-- 0017_kuromi.sql
+-- scripts/shop-sql.ts çıktısından yalnız Kuromi satırı.
+insert into public.shop_items (id, slot, name, price) values
+  ('pet_kuromi', 'pet', 'Kuromi', 80)
+on conflict (id) do nothing;
+
+-- 0018_sac_partisi_2.sql
+insert into public.shop_items (id, slot, name, price) values
+  ('hair_buzz', 'hair', 'Asker tıraşı', 0),
+  ('hair_fringe', 'hair', 'Kâküllü kısa', 0),
+  ('hair_quiff', 'hair', 'Kabarık perçem', 10),
+  ('hair_mohawk', 'hair', 'İbik', 15),
+  ('hair_messy', 'hair', 'Dağınık kısa', 10),
+  ('hair_wavy_medium', 'hair', 'Dalgalı orta boy', 10),
+  ('hair_pigtails', 'hair', 'İki yandan kuyruk', 10),
+  ('hair_half_up', 'hair', 'Yarım topuz', 10),
+  ('hair_curly_long', 'hair', 'Uzun kıvırcık', 10)
+on conflict (id) do nothing;
+
+-- 0019_sapka_partisi_2.sql
+insert into public.shop_items (id, slot, name, price) values
+  ('hat_beret_red', 'hat', 'Fransız beresi (kırmızı)', 15),
+  ('hat_beret_navy', 'hat', 'Fransız beresi (lacivert)', 15),
+  ('hat_beret_black', 'hat', 'Fransız beresi (siyah)', 15),
+  ('hat_straw_cream', 'hat', 'Hasır güneş şapkası (krem kurdeleli)', 20),
+  ('hat_straw_pink', 'hat', 'Hasır güneş şapkası (pembe kurdeleli)', 20),
+  ('hat_bow_band_pink', 'hat', 'Fiyonklu saç bandı (pembe)', 10),
+  ('hat_bow_band_red', 'hat', 'Fiyonklu saç bandı (kırmızı)', 10),
+  ('hat_bow_band_purple', 'hat', 'Fiyonklu saç bandı (mor)', 10),
+  ('hat_bow_band_turquoise', 'hat', 'Fiyonklu saç bandı (turkuaz)', 10),
+  ('hat_flower_crown', 'hat', 'Çiçek taç', 30),
+  ('hat_party_blue', 'hat', 'Parti külahı (mavi)', 20),
+  ('hat_party_pink', 'hat', 'Parti külahı (pembe)', 20),
+  ('hat_party_yellow', 'hat', 'Parti külahı (sarı)', 20),
+  ('hat_chef', 'hat', 'Aşçı şapkası', 35),
+  ('hat_fire', 'hat', 'İtfaiyeci kaskı', 45),
+  ('hat_grad_black', 'hat', 'Mezuniyet kepi (siyah)', 40),
+  ('hat_grad_navy', 'hat', 'Mezuniyet kepi (lacivert)', 40),
+  ('hat_viking', 'hat', 'Boynuzlu miğfer', 50),
+  ('hat_bunny_white', 'hat', 'Tavşan kulaklı bere (beyaz)', 30),
+  ('hat_bunny_pink', 'hat', 'Tavşan kulaklı bere (pembe)', 30),
+  ('hat_bunny_gray', 'hat', 'Tavşan kulaklı bere (gri)', 30),
+  ('hat_bike_red', 'hat', 'Bisiklet kaskı (kırmızı)', 25),
+  ('hat_bike_blue', 'hat', 'Bisiklet kaskı (mavi)', 25),
+  ('hat_bike_green', 'hat', 'Bisiklet kaskı (yeşil)', 25),
+  ('hat_sailor', 'hat', 'Denizci şapkası', 30)
+on conflict (id) do nothing;
+
+-- 0020_kiyafet_partisi_2.sql
+insert into public.shop_items (id, slot, name, price) values
+  ('clothes_knit_sweater', 'clothes', 'Örgü kazak', 20),
+  ('clothes_denim_jacket', 'clothes', 'Kot ceket', 30),
+  ('clothes_plaid_shirt', 'clothes', 'Kareli gömlek', 20),
+  ('clothes_pajama', 'clothes', 'Yıldızlı pijama', 15),
+  ('clothes_raincoat', 'clothes', 'Yağmurluk', 25),
+  ('clothes_dress', 'clothes', 'Fırfır yakalı elbise', 25),
+  ('clothes_vest', 'clothes', 'Yelek ve gömlek', 25),
+  ('clothes_firefighter', 'clothes', 'İtfaiyeci ceketi', 50),
+  ('clothes_chef', 'clothes', 'Aşçı ceketi', 40),
+  ('clothes_pirate', 'clothes', 'Korsan kıyafeti', 45),
+  ('clothes_princess', 'clothes', 'Prenses elbisesi', 55)
+on conflict (id) do nothing;
+
+-- 0021_erkeksi_yuz.sql
+-- Erkeksi yüz seçeneklerini kataloğa ekle. Mevcut alımlar ve seçimler korunur.
+insert into public.shop_items (id, slot, name, price) values
+  ('eshape_sharp', 'eshape', 'Keskin göz', 0),
+  ('eshape_bold', 'eshape', 'Cesur göz', 0),
+  ('eshape_small', 'eshape', 'Küçük gülen göz', 0),
+  ('eshape_plain_gentle', 'eshape', 'Sade yumuşak göz', 0),
+  ('eshape_plain_sparkle', 'eshape', 'Sade iri göz', 0),
+  ('eshape_plain_upturned', 'eshape', 'Sade çekik göz', 0),
+  ('brow_angled', 'brow', 'Kararlı kaş', 0),
+  ('brow_thick_flat', 'brow', 'Gür düz kaş', 0),
+  ('brow_scar', 'brow', 'Çizikli kaş', 0),
+  ('mouth_grin', 'mouth', 'Yan sırıtış', 0),
+  ('mouth_confident', 'mouth', 'Kendinden emin', 0),
+  ('cheek_bandaid', 'cheek', 'Yara bandı', 0),
+  ('cheek_dirt', 'cheek', 'Toz lekesi', 0)
+on conflict (id) do nothing;
+
 -- 0023: Takım formaları (Kıyafet) ve gol sevinci pozları (Poz). Tekrar çalıştırılabilir.
 -- Kaynak: src/avatar/goal.ts (ad ve fiyat gelistirme/gol-sevinci/formalar/uret.py F ile aynı; scripts/futbol-test.mjs denetler).
 -- Yalnız ekler/günceller: başka eşyaya, alımlara ve takılı eşyalara dokunmaz. Yuvalar (clothes, pose) zaten geçerli.
@@ -1077,5 +1167,108 @@ grant execute on function public.student_tasks(text), public.submit_task(text, u
 
 select cron.schedule('odev-rotasi-expired-task-media', '* * * * *',
   'delete from odev_private.individual_task_media where expires_at <= statement_timestamp()');
+
+commit;
+
+-- 0028: Yeni vitrin ürünleri. Kayıtlı fiyatları ve alımları korur.
+insert into public.shop_items (id, slot, name, price) values
+  ('held_camera', 'held', 'Fotoğraf makinesi', 25),
+  ('held_basketball', 'held', 'Basketbol topu', 15),
+  ('held_plant', 'held', 'Minik filiz', 18),
+  ('held_gift', 'held', 'Sürpriz kutu', 20),
+  ('held_boat', 'held', 'Yelkenli', 22),
+  ('hat_frog', 'hat', 'Kurbağa şapkası', 30),
+  ('hat_tophat', 'hat', 'Sihirbaz silindiri', 35),
+  ('hat_dino', 'hat', 'Dinozor şapkası', 35),
+  ('hat_propeller', 'hat', 'Pervaneli şapka', 30),
+  ('hat_unicorn', 'hat', 'Tek boynuzlu at tacı', 35),
+  ('glasses_amber_hex', 'glasses', 'Bal rengi altıgen gözlük', 20),
+  ('glasses_reef_sport', 'glasses', 'Turkuaz spor gözlüğü', 25),
+  ('glasses_berry_wing', 'glasses', 'Böğürtlen kanat gözlük', 25),
+  ('clothes_rally', 'clothes', 'Ralli ceketi', 15),
+  ('clothes_daisy', 'clothes', 'Papatyalı elbise', 15),
+  ('clothes_cosmos', 'clothes', 'Gezegen kapüşonlusu', 20)
+on conflict (id) do nothing;
+
+-- 0029: Çakışan parçaları çıkarma ve yeni ürünü takma tek işlemde yazılır.
+begin;
+
+create or replace function public.equip_together(
+  p_token text, p_slot text, p_item_id text, p_clear text[], p_expected jsonb
+) returns void language plpgsql security definer set search_path = pg_catalog as $$
+declare
+  v_student public.students;
+  v_jerseys constant text[] := array[
+    'clothes_jersey_icardi', 'clothes_jersey_yildiz', 'clothes_jersey_yamal', 'clothes_jersey_trossard',
+    'clothes_jersey_messi', 'clothes_jersey_ronaldo', 'clothes_jersey_neymar', 'clothes_jersey_mbappe'
+  ];
+  v_goals constant text[] := array['pose_goal_icardi', 'pose_goal_yildiz', 'pose_goal_yamal', 'pose_goal_trossard'];
+  v_held_items constant text[] := array[
+    'held_football', 'held_book', 'held_toycar', 'held_flower', 'held_kite',
+    'held_camera', 'held_basketball', 'held_plant', 'held_gift', 'held_boat'
+  ];
+  v_jersey boolean;
+  v_goal boolean;
+  v_held boolean;
+  v_pet text;
+  v_pose text;
+  v_busy_hands boolean := false;
+  v_clear text[] := '{}';
+  v_slot text;
+begin
+  v_student := odev_private.lock_student(p_token);
+  if p_slot is null or p_slot not in ('clothes', 'pose', 'held') then
+    raise exception 'YUVA_GECERSIZ';
+  end if;
+  if p_expected is distinct from v_student.equipped then
+    raise exception 'GORUNUM_DEGISTI';
+  end if;
+  if p_item_id is null or p_item_id = '' then raise exception 'ESYA_TAKILAMAZ'; end if;
+  if array_ndims(p_clear) is distinct from 1 or cardinality(p_clear) not between 1 and 2 then
+    raise exception 'BIRLIKTE_GECERSIZ';
+  end if;
+
+  -- shopTrial.ts: denenen ürünü ekle, gizlenen parçaların çıkarılacak olanlarını bul.
+  v_jersey := coalesce((case when p_slot = 'clothes' then p_item_id else v_student.equipped->>'clothes' end) = any(v_jerseys), false);
+  v_pose := case when p_slot = 'pose' then p_item_id else v_student.equipped->>'pose' end;
+  v_goal := coalesce(v_pose = any(v_goals), false);
+  v_held := coalesce((case when p_slot = 'held' then p_item_id else v_student.equipped->>'held' end) = any(v_held_items), false);
+  if p_slot in ('held', 'pose') and v_pose in ('pose_hug', 'pose_shoulder') then
+    v_pet := regexp_replace(v_student.equipped->>'pet', '^pet_', '');
+    if not exists (select from public.shop_items where slot = 'pet' and id = 'pet_' || v_pet) then
+      -- companionOf/availablePoses: atanan kedi kendiliğinden gelmez. 🦫 Kunduz olarak eşleşir.
+      v_pet := case v_student.animal
+        when '🐶' then 'dog' when '🐰' then 'rabbit' when '🐼' then 'panda'
+        when '🦁' then 'lion' when '🐥' then 'chick' when '🦜' then 'parrot'
+        when 'cat' then null else v_student.animal end;
+    end if;
+    v_busy_hands := coalesce(
+      (v_pose = 'pose_hug' and v_pet in ('cat', 'dog', 'rabbit', 'panda', 'lion', 'chick', 'capybara'))
+      or (v_pose = 'pose_shoulder' and v_pet = 'parrot'), false);
+  end if;
+
+  if p_slot = 'held' and v_held then
+    if v_jersey then v_clear := array_append(v_clear, 'clothes'); end if;
+    if v_goal or v_busy_hands then v_clear := array_append(v_clear, 'pose'); end if;
+  elsif p_slot = 'clothes' then
+    if v_jersey and v_held then v_clear := array_append(v_clear, 'held'); end if;
+    if not v_jersey and v_goal then v_clear := array_append(v_clear, 'pose'); end if;
+  elsif p_slot = 'pose' then
+    if v_busy_hands and v_jersey then v_clear := array_append(v_clear, 'clothes'); end if;
+    if (v_goal or v_busy_hands) and v_held then v_clear := array_append(v_clear, 'held'); end if;
+  end if;
+  if v_clear <> array(select part from unnest(p_clear) as requested(part) order by part) then
+    raise exception 'BIRLIKTE_GECERSIZ';
+  end if;
+
+  foreach v_slot in array v_clear loop
+    perform public.equip_item(p_token, v_slot, null);
+  end loop;
+  perform public.equip_item(p_token, p_slot, p_item_id);
+end;
+$$;
+
+revoke all on function public.equip_together(text, text, text, text[], jsonb) from public, anon, authenticated;
+grant execute on function public.equip_together(text, text, text, text[], jsonb) to anon;
 
 commit;

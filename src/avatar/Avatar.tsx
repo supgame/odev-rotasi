@@ -5,6 +5,7 @@ import { WILD } from './wild'
 import './wild.css'
 import { BG } from './bg'
 import { fx, ITEMS, MANIFEST, SPECIES, type CatalogItem, type ItemSlot, type Raw, type Species } from './catalog'
+import { printedDye, type Print } from './prints'
 import { compose, composed, type Part } from './render'
 import { headParts, headTop } from './head'
 import { cradleFor, cradleParts, type CradleShape } from './companionCradle'
@@ -36,6 +37,16 @@ export function speciesOf(animal: string): Species {
 export function petOf(animal: string, eq?: Equipped): Species {
   const p = eq?.pet?.replace(/^pet_/, '')
   return (p && BY_ID.get(p)) || speciesOf(animal)
+}
+/** Öğretmen formunun varsayılanı kedi: öğrenci kendisi takmadıkça kendiliğinden gelmez. */
+export const DEFAULT_PET = 'cat'
+/** Sahnede görünen arkadaş. Atanan kedi yalnız açıkça takılınca, diğer atanmış hayvanlar her zaman. */
+export function companionOf(animal: string, eq?: Equipped): Species | null {
+  const p = eq?.pet?.replace(/^pet_/, '')
+  const worn = p ? BY_ID.get(p) : undefined
+  if (worn) return worn
+  const assigned = speciesOf(animal)
+  return assigned.id === DEFAULT_PET ? null : assigned
 }
 
 // Takılmamış yuvalar için öğrenciye özgü (seed'den) bedava varsayılanlar: herkes ilk gün farklı görünsün.
@@ -165,6 +176,13 @@ const staged = (ps: Part[], k?: number) => (k && ps.length ? [{ ...ps[0], stage:
 const SOLO_SCALE = 1.2
 const SOLO_TOP = 0.045 - 6 / 512 * SOLO_SCALE
 
+/** Baskılı kıyafet kendi kalıbının (raw.template) parçalarını kullanır, rengi baskıyla birlikte taşınır. */
+const templateOf = (it?: CatalogItem) => (it?.raw.template as string | undefined) ?? it?.id
+function fabricDye(raw: Raw | undefined, dye: CatalogItem | undefined) {
+  if (!raw?.print || !dye) return dye
+  return { ...dye, raw: { ...dye.raw, color: printedDye(dye.raw.color, raw.print as Print) } }
+}
+
 function clothesPart(cl: Raw | undefined, color: CatalogItem | undefined, skin?: string) {
   const layer = part(cl, null, cl?.tintable === false ? undefined : color?.raw.color)
   if (layer && skin && cl?.skinMask) {
@@ -192,7 +210,7 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
   const hat = pick(eq, 'hat', seed, g)?.raw
   const gl = pick(eq, 'glasses', seed, g)?.raw
   const clothes = pick(eq, 'clothes', seed, g)
-  const ccol = pick(eq, 'ccolor', seed, g)
+  const ccol = fabricDye(clothes?.raw, pick(eq, 'ccolor', seed, g))
   const faceIt = mood === 'happy' && HAPPY ? HAPPY : pick(eq, 'face', seed, g)
   const starter = STARTER_SMILES[hash(seed + 'smile') % STARTER_SMILES.length]
   // Arkadaşlı sahnede yüz sakin: seçilmemiş ifade dev açık ağızlı gülüşe düşmez.
@@ -250,7 +268,7 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
   const goal = !cradle && !pilot && !heldItem ? sportOf(eq)?.goal : undefined
   const goalLayers = goal ? goalBody(goal, jerseyKey(clothes?.id), skin) : undefined
   const garment = goalLayers ? goalLayers.garment : clothesPart(clothes?.raw, ccol, skin)
-  const heldLayers = heldItem && heldPose(clothes?.id, skin, ccol?.raw.color, ccol?.id === 'ccolor_gold', shape)
+  const heldLayers = heldItem && heldPose(templateOf(clothes), skin, ccol?.raw.color, ccol?.id === 'ccolor_gold', shape)
   const posed = posedContact(garment, skin, shape, layout)
   const cutBody = posed && friend?.cut ? { ...posed.body, sourceClip: cutHand(posed.body.sourceClip!) } : undefined
   const contactArm = posed && cutBody ? { ...posed, body: cutBody, hand: cutBody } : posed
@@ -294,15 +312,21 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
   const eyeAt = gazeEyes ? mid.indexOf(eyeDraw as Part) : -1
   const movingMid = eyeAt < 0 ? mid : [...mid.slice(0, eyeAt),
     { src: eyeStyle!.empty as string, sourceColumns: openColumns }, ...mid.slice(eyeAt + 1 + irisFix.length * 3)]
+  // Uzun ön bukleler bileği örtmesin. Her kıyafetin kendi çiziminden yalnız
+  // uzanan kolu öne al. İşaret parmağı için ayrı çizilen eli burada yineleme.
+  const extended = contactArm && !friend?.cut && hairItem &&
+    ['hair_curly_long', 'hair_wavy_long', 'hair_straight_long', 'hair_braids', 'hair_bangs_long'].includes(hairItem.id)
+    ? [{ ...contactArm.body, sourceClip: contactArm.arm.sourceClip }] : []
   const upper = contactArm
-    ? [contactArm.body, ...front]
+    ? [contactArm.body, ...front, ...extended]
     : [...P(garment), ...front, ...P(goalLayers?.arms)]
   const ir = V?.eyes?.iris
   const iris: Part[] = gazeEyes
     ? [{ src: eyeStyle!.iris as string, mask: eyeStyle!.mask as string, ref: eyeStyle!.ref as number, color: eyes, sourceColumns: openColumns }]
     : movingIris && ir ? [eyes ? { src: ir.layer, mask: ir.mask, ref: ir.ref, color: eyes } : { src: ir.layer }] : []
   // Elde eşya çiziminde göz tek görseldedir: uçurtmaya ya da arkadaşa bakış burada kaydırılır.
-  const eyeShift: [number, number] | undefined = heldItem === 'kite' ? [6, -5] : gaze
+  // Dar gözlerde de irisin üst kapağın altında kaybolmaması için bakışı sınırlı tut.
+  const eyeShift: [number, number] | undefined = heldItem === 'kite' ? [3, -1] : gaze
   const shiftWindow = heldItem && eyeShift && (gazeEyes ? eyeStyle?.open as string : movingIris ? V?.eyes?.open : undefined)
   const heldFace: Part[] = shiftWindow ? [
     ...(movingIris ? head.slice(0, 1) : head),
@@ -311,7 +335,7 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
     ...iris.map((p): Part => ({ ...p, sourceWindow: { mask: shiftWindow, offset: eyeShift } })),
     ...fixedIris(eyeShift),
   ] : [...head, ...mid]
-  const tshirt = clothes?.id === 'clothes_tshirt'
+  const tshirt = templateOf(clothes) === 'clothes_tshirt'
   const shirtDye = garment ? { color: clothColor(garment), metallic: garment.metallic } : undefined
   const jaw = POSE_JAWS[shape] ?? POSE_JAWS.oval
   const heldHeadClip = `M0 0H512V260L${[...jaw].reverse().map((point) => point.join(' ')).join('L')}L0 260Z`
@@ -326,7 +350,7 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
       ...(closedEye ? [eyeClear, closedEye] : [{ src: V.blink.layer, mask: V.blink.mask, ref: V.blink.ref, color: skin }]),
     ] : [],
     // Tek katmanlı çizimde kırpma resmin en üstüne biner: gözlük, ön saç ve şapka yine üstte kalsın.
-    blinkCover: goalLayers ? [...front, goalLayers.arms] : front,
+    blinkCover: goalLayers ? [...front, goalLayers.arms] : [...front, ...extended],
     upper,
     moving,
     skin,
@@ -337,13 +361,15 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
       // Gözün kendi kesimi korunur; o parçalar zaten çene çizgisinin içinde.
       ...heldFace.map((p) => ({ ...p, sourceClip: p.sourceClip ?? heldHeadClip })), ...front] : undefined,
     heldPose: heldLayers,
+    // Uçurtma ipi ön saçın ve şapkanın arkasından geçer.
+    heldCordOcclusion: heldItem === 'kite' ? front : [],
     goal,
   }
 }
 
 /** Hangi sahne çizilecek: hayvan, poz, kucak/v2/temas/Elimde (Avatar ve #/denetim aynı seçimi kullanır). */
 export function sceneOf(animal: string, eq: Equipped, sd: string, gender: Gender | null | undefined, frame: boolean, showPet: boolean, legacyPose = false) {
-  const p = showPet ? petOf(animal, eq) : null
+  const p = showPet ? companionOf(animal, eq) : null
   const wanted = p ? poseOf(eq, p.id) : 'side'
   const pose = legacyPose && (wanted === 'reach' || wanted === 'shoulder') ? 'side' : wanted
   // Forma ya da gol pozu: hayvan düz yanda, temas/kucak/v2/Elimde sahnesi yok (formalı çizimleri yok).
@@ -357,9 +383,9 @@ export function sceneOf(animal: string, eq: Equipped, sd: string, gender: Gender
   // Kollu dokunuş yalnız uzanma kolu çizili kıyafetle; sokulma her kıyafetle.
   const bond = bondArt && (!bondArt.arm || posedContact(garmentSrc, undefined, 'oval', armLayout(bondArt))) ? bondArt : undefined
   const requestedItem = frame && !plain && pose !== 'hug' && pose !== 'shoulder' ? heldKind(eq.held) : undefined
-  const pilot = p && !bond && !plain && !legacyPose && !requestedItem ? poseV2For(p.id, pose, currentId(eq, 'clothes', sd, gender)) : undefined
+  const pilot = p && !bond && !plain && !legacyPose && !requestedItem ? poseV2For(p.id, pose, templateOf(pick(eq, 'clothes', sd, gender))) : undefined
   const item = requestedItem && !pilot ? requestedItem : undefined
-  const held = item ? heldArt(item) : undefined
+  const held = item ? heldArt(item, item === 'kite' ? currentId(eq, 'hair', sd, gender) : undefined) : undefined
   // Elde eşya ya da forma varken arkadaş omzun arkasından bakar. Uçurtma ve gol sevinci kendi düzeninde.
   const shoulderScene = frame && !legacyPose && (pose === 'side' || pose === 'reach') && (item ? item !== 'kite' : !!sport && !sport.goal)
   const buddy = p && shoulderScene ? buddyFor(p.id) : undefined
@@ -387,9 +413,10 @@ export function sceneParts(animal: string, eq: Equipped, sd: string, gender?: Ge
     contactFlesh: L.contactArm?.hand,
     garment: L.garment, skin: L.skin, kidBox, encounter: fitEncounter(s.encounter, s.pose, kidBox, L.contactArm ? s.contactLayout : undefined),
     heldKid: L.heldKid ?? kid, heldPose: L.heldPose, heldObject: s.held, heldKind: s.item,
+    heldCordOcclusion: L.heldCordOcclusion,
     heldAnimal: s.item && s.p ? s.p : undefined,
     heldReaction: s.item && s.p ? COMPANION_ACTIONS[s.p.id] : undefined,
-    heldPet: s.item && s.p ? heldPetPlacement(s.p.id, fx(s.p.id), SIDE_PETS.has(s.p.id) || BULKY_PETS.has(s.p.id)) : undefined,
+    heldPet: s.item && s.p ? heldPetPlacement(s.p.id, fx(s.p.id), SIDE_PETS.has(s.p.id) || BULKY_PETS.has(s.p.id), s.item) : undefined,
     heldPetReaction: s.item && s.p ? heldPetFrames(s.p.id) : undefined,
   }
 }
@@ -474,6 +501,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
     : [], px)
   const uriHeldKid = useComp(held && L.heldKid ? L.heldKid : [], px)
   const uriHeldFront = useComp(held && L.heldPose ? [L.heldPose.front] : [], px)
+  const uriHeldCordOcclusion = useComp(held ? L.heldCordOcclusion : [], px, false)
 
   // Bakış çocukta kalır. Temas katmanı, elle temas noktasını korur.
   const hasLook = !!look
@@ -539,7 +567,11 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   const petStyle: CSSProperties & { left: number; bottom: number; width: number } = {
     left: petLeft * size, bottom: petBottom * size, width: petWidth * size, zIndex: closePet ? 2 : undefined,
   }
-  const heldPetVisual = held && p ? heldPetPlacement(p.id, fx(p.id), !!broadPet) : undefined
+  // Filin kartındaki geniş şeffaf kenar, forma sahnesinde ayakları havada bırakır.
+  // Ayak konumunu bildiğimiz yan çizimi aynı zemin çizgisine oturt.
+  const elephant = sporty && p?.id === 'elephant' ? heldPetPlacement(p.id, fx(p.id), true) : undefined
+  const heldPetVisual = held && p ? heldPetPlacement(p.id, fx(p.id), !!broadPet, item)
+    : elephant ? { ...elephant, src: AV(elephant.src), left: elephant.left + .025, bottom: elephant.bottom - .03 } : undefined
   const heldPetStyle = heldPetVisual ? {
     left: heldPetVisual.left * size, bottom: heldPetVisual.bottom * size, width: heldPetVisual.width * size,
     ['--held-pet-facing' as string]: heldPetVisual.flipX ? -1 : 1,
@@ -602,7 +634,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
       {pilotReady ? (
         <div className="av-stage av-v2" role="img" aria-label={p ? `${p.name} tutan çocuk` : undefined}>
           <img src={uriPilotBase} alt="" draggable={false} />
-          <img key={isPlaying ? tap : 0} src={animatePilot && uriPilotReactionDetail ? uriPilotReactionDetail : uriPilotDetail} alt="" draggable={false}
+          <img key={isPlaying ? tap : 0} src={isPlaying && action && uriPilotReactionDetail ? uriPilotReactionDetail : uriPilotDetail} alt="" draggable={false}
             className={animatePilot ? `av-v2-${pilot.reaction.type}` : undefined}
             style={{ transformOrigin: `${pivot[0] / 512 * 100}% ${pivot[1] / 512 * 100}%`, ['--av-nose-shift' as string]: `${1.5 / 512 * 100}%` }} />
           {uriPilotAccessory && accessoryPivot && <img key={`accessory:${isPlaying ? tap : 0}`}
@@ -638,7 +670,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
                 )}
               </div>
               {held && item && heldStyle && <HeldScene key={heldPlaying ? tap : 0} art={held} kind={item} front={uriHeldFront}
-                style={heldStyle} playing={!!(heldPlaying && playing?.motion)} />}
+                cordOcclusion={uriHeldCordOcclusion} style={heldStyle} playing={heldPlaying} />}
             </div>
             {!L.contactArm && grounded && !closePet && <span className="av-companion-ground" aria-hidden="true"
               style={{ left: sporty ? '84.5%' : item === 'kite' ? '85.8%' : '83%', bottom: contact || sporty ? '3.5%' : '7%' }} />}
@@ -752,7 +784,7 @@ export function ItemPreview({ id, slot, animal, equipped, seed, gender }: { id: 
     return <div className="av-product av-product-jersey"><img src={AV(raw.cardSvg)} alt="" draggable={false} /></div>
   }
   if (slot === 'clothes' || slot === 'ccolor') {
-    const color = slot === 'ccolor' ? ITEM.get(id) : pick(equipped, 'ccolor', seed, gender)
+    const color = slot === 'ccolor' ? ITEM.get(id) : fabricDye(raw, pick(equipped, 'ccolor', seed, gender))
     const garment = slot === 'ccolor' ? ITEM.get('clothes_tshirt')?.raw : raw
     if (garment?.card) {
       const card = clothesPart(garment.card, color)
@@ -773,8 +805,8 @@ export function ItemPreview({ id, slot, animal, equipped, seed, gender }: { id: 
     return <Avatar animal={animal} equipped={sample} seed={seed} gender={gender} size={116} pet={false} alive={false} />
   }
   if (slot === 'pose') {
-    const pet = petOf(animal, eq)
-    return <Avatar animal={pet.id} equipped={eq} seed={seed} gender={gender} size={128} pet alive={false} />
+    const pet = companionOf(animal, eq)
+    return <Avatar animal={pet?.id ?? animal} equipped={eq} seed={seed} gender={gender} size={128} pet={!!pet} alive={false} />
   }
   const portrait = ['face', 'mouth', 'skin', 'ears', 'fshape', 'cheek', 'eyes', 'eshape', 'brow', 'nose'].includes(slot)
   const size = slot === 'fshape' || slot === 'ears' ? 200 : portrait ? 112 : 116

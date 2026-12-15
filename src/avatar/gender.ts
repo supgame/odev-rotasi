@@ -29,7 +29,7 @@ const RECOMMENDED: Record<Gender, string[]> = {
     'hat_bow_band_', 'hat_flower_crown', 'hat_straw_', 'hat_bunny_', 'hat_party_', 'hat_beret_',
     'glasses_heart_', 'glasses_star_', 'glasses_round_',
     'clothes_overalls', 'clothes_striped_tee', 'clothes_collared_sweater', 'clothes_winter_coat', 'clothes_doctor',
-    'clothes_dress', 'clothes_princess', 'clothes_knit_sweater', 'clothes_raincoat', 'clothes_pajama', 'clothes_chef',
+    'clothes_daisy', 'clothes_dress', 'clothes_princess', 'clothes_knit_sweater', 'clothes_raincoat', 'clothes_pajama', 'clothes_chef',
     'ccolor_pink', 'ccolor_fuchsia', 'ccolor_purple', 'ccolor_mint', 'ccolor_lemon', 'ccolor_sky',
     'held_flower', 'held_book', 'held_kite',
     'eshape_sparkle', 'eshape_upturned', 'eshape_gentle', 'eshape_almond', 'brow_soft', 'cheek_blush', 'cheek_both',
@@ -41,7 +41,7 @@ const RECOMMENDED: Record<Gender, string[]> = {
     'hat_beret_', 'hat_fire', 'hat_viking', 'hat_bike_', 'hat_sailor', 'hat_grad_',
     'glasses_aviator_', 'glasses_sunglasses_', 'glasses_square_', 'glasses_eyepatch',
     'clothes_jersey_', 'pose_goal_', // takım formaları ve gol sevinçleri: yalnız öneri, kız da alabilir
-    'clothes_football', 'clothes_tracksuit', 'clothes_astronaut', 'clothes_knight', 'clothes_superhero', 'clothes_dinosaur',
+    'clothes_rally', 'clothes_cosmos', 'clothes_football', 'clothes_tracksuit', 'clothes_astronaut', 'clothes_knight', 'clothes_superhero', 'clothes_dinosaur',
     'clothes_denim_jacket', 'clothes_plaid_shirt', 'clothes_vest', 'clothes_firefighter', 'clothes_pirate', 'clothes_chef',
     'ccolor_navy', 'ccolor_black', 'ccolor_green', 'ccolor_orange', 'ccolor_sky',
     'held_football', 'held_toycar', 'held_kite',

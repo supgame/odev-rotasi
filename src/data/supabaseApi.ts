@@ -46,6 +46,9 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     submit: (token, assignmentId, answers) => srpc<SubmitResult>('submit_assignment', { p_token: token, p_assignment_id: assignmentId, p_answers: answers }),
     async buy(token, itemId) { await srpc('buy_item', { p_token: token, p_item_id: itemId }) },
     async equip(token, slot, itemId) { await srpc('equip_item', { p_token: token, p_slot: slot, p_item_id: itemId }) },
+    async equipTogether(token, slot, itemId, clear, expected) {
+      await srpc('equip_together', { p_token: token, p_slot: slot, p_item_id: itemId, p_clear: clear, p_expected: expected })
+    },
     async setGender(token, gender) { await srpc('set_my_gender', { p_token: token, p_gender: gender }) },
     async shop() { return must(await pub.from('shop_items').select('id,slot,name,price').order('price')) as ShopItem[] },
 

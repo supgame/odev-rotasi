@@ -4,6 +4,7 @@ import { Avatar, peekMetrics, skinColor, type Look, type Mood } from '../avatar/
 import { Icon } from '../ui/Icon'
 import { Modal } from '../ui/Modal'
 import { topicsFor } from './topics'
+import { markOpened, topicKey } from './homework'
 
 type A = NonNullable<StudentHome['assignment']>
 
@@ -61,6 +62,10 @@ export function Quiz({ assignment, onSubmit, onCancel, animal, equipped, seed, g
   const q = qs[i]
   const t = topicAt(i)
   const from = split ? topics[t].start : 0
+  // Başla, Diğer konu ve Geri aynı yoldan geçer. Görülmeyen konuyu okundu sayma.
+  useEffect(() => {
+    markOpened(seed, topicKey(assignment.id, from))
+  }, [seed, assignment.id, from])
   const to = split ? endOf(t) : qs.length
   const last = i === to - 1
   const blanks = qs.filter((x) => answers[x.id] === undefined).length

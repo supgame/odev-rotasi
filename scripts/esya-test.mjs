@@ -68,7 +68,7 @@ test('Renk çeşitleri aynı grupta kalır', () => {
 
 test('Dükkân: sahip olunan, takılı ve denenen filtreden bağımsız; boş rafta Tümü düğmesi', () => {
   const shop = readFileSync(new URL('../src/student/Shop.tsx', import.meta.url), 'utf8')
-  assert.match(shop, /home\.owned\.includes\(it\.id\) \|\| wornId\(it\.slot\) === it\.id \|\| draft\[it\.slot\] === it\.id/)
+  assert.match(shop, /home\.owned\.includes\(it\.id\) \|\| wornId\(it\.slot\) === it\.id \|\| trial\.look\[it\.slot\] === it\.id/)
   assert.match(shop, /inFilter\(it\.id, filter\) \|\| kept\(it\)/)
   assert.match(shop, /Tümünü göster/)
 })

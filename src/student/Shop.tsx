@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../data/api'
 import { SLOT_NAMES } from '../data/shopItems'
 import { errText, type Equipped, type ShopItem, type Slot, type StudentHome } from '../data/types'
-import { Avatar, ItemPreview, availablePoses, currentId, petOf, poseOf, speciesOf } from '../avatar/Avatar'
+import { Avatar, DEFAULT_PET, ItemPreview, availablePoses, companionOf, currentId, poseOf, speciesOf } from '../avatar/Avatar'
 import { ACTIVE_PETS, ITEMS, petItemId } from '../avatar/catalog'
 import { SHOP_FILTERS, defaultFilter, inFilter, isRecommended, type ShopFilter } from '../avatar/gender'
 import { goalKey, jerseyKey, sportOf } from '../avatar/goal'
 import { Icon, StarCount } from '../ui/Icon'
 import { Confetti } from './Confetti'
+import { NO_TRIAL, canUsePetPose, equipConflicts, hiddenParts, previewOf, rebaseTrial, trialsOf, tryOn, untry, type Trial } from './shopTrial'
 import './shop.css'
 
 const REMOVABLE: Slot[] = ['hat', 'glasses', 'bg', 'pet', 'held']
@@ -25,6 +26,8 @@ const SECTIONS: { name: string; categories: { label: string; slot: Slot }[] }[] 
   ] },
 ]
 const CATALOG = new Map(ITEMS.map((it) => [it.id, it]))
+const UNVERIFIED = 'Sonucu kontrol edemedik. Yenile düğmesi yıldızlarını ve takılı eşyalarını tekrar kontrol eder.'
+const list = (names: string[]) => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' ve ' + names[names.length - 1]
 
 // Renkler ayrı eşya kimliklerini ve sahipliklerini korur, aynı model tek kartta görünür.
 function productGroups(items: ShopItem[]) {
@@ -39,24 +42,41 @@ function productGroups(items: ShopItem[]) {
   return [...groups.entries()]
 }
 
-export function Shop({ home, token, onBack, onChange }: {
-  home: StudentHome; token: string; onBack: () => void; onChange: () => Promise<void>
+interface Fix { item: ShopItem; clear: Slot[] }
+interface Change {
+  validate: (saved: StudentHome) => string | undefined
+  write: (saved: StudentHome) => Promise<void>
+  matches: (saved: StudentHome) => boolean
+  finished?: (saved: StudentHome) => void
+  success: string
+  failed: (saved: StudentHome) => string
+  purchase?: boolean
+}
+
+export function Shop({ home, token, onBack, onChange, onSessionExpired }: {
+  home: StudentHome; token: string; onBack: () => void; onChange: (saved: StudentHome) => void
+  onSessionExpired?: () => void
 }) {
   const [items, setItems] = useState<ShopItem[]>([])
   const [section, setSection] = useState(0)
   const [slot, setSlot] = useState<Slot>('hat')
   const [variants, setVariants] = useState<Record<string, string>>({})
-  const [draft, setDraft] = useState<Equipped>({})
+  const [choices, setTrial] = useState<Trial>(NO_TRIAL)
   // Seçilmediyse profilin grubu; seçim kategoriler arasında korunur.
   const [picked, setPicked] = useState<ShopFilter | null>(null)
   const [msg, setMsg] = useState<{ text: string; ok: boolean; preview?: boolean } | null>(null)
   const [party, setParty] = useState(0)
   const [busy, setBusy] = useState(false)
   const actionLock = useRef(false)
+  const [unverified, setUnverified] = useState<Change | null>(null)
+  const actionsDisabled = busy || !!unverified
   const [purchase, setPurchase] = useState<ShopItem | null>(null)
+  const [fix, setFix] = useState<Fix | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
+  const fixDialog = useRef<HTMLDialogElement>(null)
   const mirrorDialog = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (purchase) dialog.current?.showModal() }, [purchase])
+  useEffect(() => { if (fix) fixDialog.current?.showModal() }, [fix])
   useEffect(() => {
     api.shop().then((catalog) => setItems(catalog.map((item) => ({ ...item, name: CATALOG.get(item.id)?.name ?? item.name }))))
       .catch((e) => setMsg({ text: errText(e), ok: false }))
@@ -67,18 +87,44 @@ export function Shop({ home, token, onBack, onChange }: {
     return () => window.clearTimeout(t)
   }, [party])
 
-  async function act(fn: () => Promise<void>, ok: string, bought = false) {
-    if (actionLock.current) return
+  async function checkChange(change: Change) {
+    let saved: StudentHome
+    try {
+      saved = await api.home(token)
+    } catch (error) {
+      if (String(error).includes('OTURUM_YOK')) onSessionExpired?.()
+      setUnverified(change)
+      return
+    }
+    setUnverified(null)
+    onChange(saved)
+    if (change.matches(saved)) {
+      change.finished?.(saved)
+      if (change.purchase) setParty((n) => n + 1)
+      setMsg({ text: change.success, ok: true })
+    } else {
+      setMsg({ text: change.failed(saved), ok: false })
+    }
+  }
+
+  async function act(change: Change, readOnly = false) {
+    if (actionLock.current || (unverified && !readOnly)) return
     actionLock.current = true
     setBusy(true)
     setMsg(null)
     try {
-      await fn()
-      if (bought) setParty((n) => n + 1)
-      await onChange()
-      setMsg({ text: ok, ok: true })
-    } catch (e) {
-      setMsg({ text: errText(e), ok: false })
+      if (!readOnly) {
+        const before = await api.home(token)
+        onChange(before)
+        const reason = change.validate(before)
+        if (reason) { setMsg({ text: reason, ok: false }); return }
+        // Yanıt ulaşmasa bile kayıt gerçekleşmiş olabilir. Sonucu öğrenci kaydından oku.
+        try { await change.write(before) } catch { /* Aşağıdaki okuma sonucu doğrular. */ }
+      }
+      await checkChange(change)
+    } catch (error) {
+      if (String(error).includes('OTURUM_YOK')) onSessionExpired?.()
+      setMsg({ text: errText(error), ok: false })
     } finally {
       actionLock.current = false
       setBusy(false)
@@ -87,52 +133,58 @@ export function Shop({ home, token, onBack, onChange }: {
 
   const { animal, id: seed, gender } = home.me
   const eq = home.me.equipped
-  const previewEq = { ...eq, ...draft }
-  const basePet = petItemId(speciesOf(animal).id)
+  const trial = rebaseTrial(animal, eq, choices)
+  const previewEq = previewOf(eq, trial)
+  // Öğretmenin atadığı hayvan her zaman öğrencinindir. Varsayılan kedi ise sıradan bir arkadaş gibi takılıp çıkarılır.
+  const assigned = speciesOf(animal)
+  const basePet = assigned.id === DEFAULT_PET ? undefined : petItemId(assigned.id)
   const slotId = (look: Equipped, s: Slot) => {
-    if (s === 'pet') return petItemId(petOf(animal, look).id)
+    if (s === 'pet') { const pet = companionOf(animal, look); return pet ? petItemId(pet.id) : undefined }
     if (s === 'pose') {
       if (goalKey(look.pose)) return look.pose
-      const pose = poseOf(look, petOf(animal, look).id); return 'pose_' + (pose === 'reach' ? 'side' : pose)
+      const pet = companionOf(animal, look)
+      if (!pet) return look.pose
+      const pose = poseOf(look, pet.id); return 'pose_' + (pose === 'reach' ? 'side' : pose)
     }
     return REMOVABLE.includes(s) ? look[s] : currentId(look, s, seed, gender)
   }
   const wornId = (s: Slot) => slotId(eq, s)
   const owned = (it: ShopItem) => it.id === basePet || it.price === 0 || home.owned.includes(it.id)
-  const ownedPetIds = new Set([...ACTIVE_PETS.map(petItemId), 'pet_tiger', 'pet_dragon', 'pet_wolf', 'pet_eagle', ...home.owned, basePet, petItemId(petOf(animal, eq).id)])
-  const previewPet = petOf(animal, previewEq)
-  const poses = availablePoses(previewPet.id, previewEq.held)
-  const handsFull = poseOf(previewEq, previewPet.id) === 'hug'
-  // Forma ya da gol sevinci: hayvan yalnız yanda, eldeki eşya görünmez (kayıtlı poz/eşya silinmez).
+  const wornPet = companionOf(animal, eq)
+  const ownedPetIds = new Set([...ACTIVE_PETS.map(petItemId), 'pet_tiger', 'pet_dragon', 'pet_wolf', 'pet_eagle', ...home.owned,
+    ...(basePet ? [basePet] : []), ...(wornPet ? [petItemId(wornPet.id)] : [])])
+  const previewPet = companionOf(animal, previewEq)
+  // Deneme eldeki eşyayı geçici çıkarsa da poz rafı yerinde kalsın.
+  const poses = previewPet ? [...new Set([...availablePoses(previewPet.id, eq.held), ...availablePoses(previewPet.id, previewEq.held)])] : []
+  const poseProblem = (it: ShopItem, savedAnimal = animal, equipped = eq) => {
+    if (it.slot !== 'pose' || canUsePetPose(savedAnimal, equipped, it.id, previewPet?.id)) return undefined
+    if (companionOf(savedAnimal, equipped)?.id !== previewPet?.id) return 'Önce bu arkadaşını tak.'
+    return 'Bu poz kayıtlı görünümünde kullanılamıyor.'
+  }
+  const jerseyHidesPose = (id: string) => jerseyKey(id) && hiddenParts(animal, { ...eq, clothes: id }).some((h) => h.slot === 'pose')
   const sport = sportOf(previewEq)
   const previewJersey = jerseyKey(previewEq.clothes)
   const wornJersey = jerseyKey(eq.clothes)
   const nameOf = (id?: string) => (id && (items.find((item) => item.id === id)?.name ?? CATALOG.get(id)?.name)) || ''
-  // Formayla yalnız Yanımda çizili: diğer arkadaş pozları kapalı görünür (açıklamasıyla), seçince yanıltmasın.
-  // Takılı forma, aynada normal kıyafet denense de kucak/omuz takmayı engeller.
-  const formBlocked = (it: ShopItem) => it.slot === 'pose' && !!(wornJersey || previewJersey) && !goalKey(it.id) && it.id !== 'pose_side'
-  // Gol pozunda normal kıyafet ve rengi aynada görünmez; formalar görünür.
-  const goalBlocked = (it: ShopItem) => it.slot === 'clothes' && !!sport?.goal && !jerseyKey(it.id)
-  // Sevinci bırakmanın yolu: takılıysa Poz bölümündeki düğme, yalnız deneniyorsa denemeyi geri almak.
-  const leaveGoal = goalKey(eq.pose) ? "Poz'da sevinci bırak" : 'Poz denemesini geri al'
-  const heldHidden = !sport ? '' : sport.goal && sport.jersey
-    ? `Eşyan için iki şey yap: ${leaveGoal}, ${wornJersey ? 'formayı çıkar' : 'forma denemesini geri al'}.`
-    : sport.goal ? `Eşyan için ${leaveGoal}.` : `Eşyan için ${wornJersey ? 'formayı çıkar' : 'forma denemesini geri al'}.`
+  const partName = (look: Equipped, s: Slot) => nameOf(s === 'pet' ? slotId(look, s) : look[s]) || SLOT_NAMES[s]
   const filter = picked ?? defaultFilter(gender)
   // Satın alınan, takılı ve aynada denenen parça her filtrede görünür (bedava olmak tek başına yetmez).
-  const kept = (it: ShopItem) => home.owned.includes(it.id) || wornId(it.slot) === it.id || draft[it.slot] === it.id
+  const kept = (it: ShopItem) => home.owned.includes(it.id) || wornId(it.slot) === it.id || trial.look[it.slot] === it.id
   const available = items.filter((it) => {
     if (it.slot !== slot) return false
-    if (slot === 'pose') return poses.includes(it.id) || !!goalKey(it.id) || (!!previewJersey && it.id === 'pose_side')
+    if (slot === 'pose') return poses.includes(it.id) || !!goalKey(it.id) || (!!previewPet && !!previewJersey && it.id === 'pose_side')
     if (slot === 'pet') return ownedPetIds.has(it.id)
     return true
   })
-  const list = available.filter((it) => inFilter(it.id, filter) || kept(it)).sort((a, b) => Number(isRecommended(b.id, gender)) - Number(isRecommended(a.id, gender)) || a.price - b.price)
+  const shelf = available.filter((it) => inFilter(it.id, filter) || kept(it)).sort((a, b) => Number(isRecommended(b.id, gender)) - Number(isRecommended(a.id, gender)) || a.price - b.price)
   // Formalar boyanmaz: renk seçimi normal kıyafete kalır, forma denenirken gizlenir.
   const colorSlot = slot === 'hair' ? 'hcolor' : slot === 'clothes' && !previewJersey && !sport?.goal ? 'ccolor' : null
   const colors = colorSlot ? items.filter((it) => it.slot === colorSlot) : []
   const chosenColor = colorSlot ? colors.find((it) => it.id === slotId(previewEq, colorSlot)) : undefined
-  const trials = Object.entries(draft) as [Slot, string][]
+  const trials = trialsOf(trial)
+  const cleared = Object.keys(trial.cleared) as Slot[]
+  // Takılı olduğu halde aynada görünmeyen parça (eski kayıt ya da forma sonrası): tek dokunuşla göster.
+  const hidden = hiddenParts(animal, previewEq)
   const inFace = FACE_SLOTS.includes(slot)
 
   function selectSlot(next: Slot) {
@@ -142,55 +194,112 @@ export function Shop({ home, token, onBack, onChange }: {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
 
-  function clearTrial(slot: Slot) {
-    setDraft((previous) => {
-      const next = { ...previous }
-      delete next[slot]
-      return next
+  function tryItem(it: ShopItem) {
+    const onMirror = trial.look[it.slot] === it.id && !(it.slot in trial.cleared)
+    const visible = !(it.slot in trial.look) && slotId(eq, it.slot) === it.id && !hidden.some((h) => h.slot === it.slot)
+    if (onMirror || visible) { setTrial(untry(animal, eq, trial, it.slot)); setMsg(null); return }
+    const next = tryOn(animal, eq, trial, it.slot, it.id)
+    if (!next.choices.some(([part, id]) => part === it.slot && id === it.id)) {
+      setMsg({ text: `${it.name} bu görünümde gösterilemiyor.`, ok: false })
+      return
+    }
+    setTrial(next)
+    const off = (Object.keys(next.cleared) as Slot[]).filter((s) => next.cleared[s] === it.slot && !(s in trial.cleared))
+    setMsg({ text: `${it.name} aynada.${off.length ? ` Görünsün diye ${list(off.map((s) => partName(eq, s)))} geçici çıktı.` : ''}`, ok: true, preview: true })
+  }
+
+  function showHidden(s: Slot) {
+    const id = previewEq[s]
+    if (!id) return
+    tryItem(items.find((it) => it.id === id) ?? { id, slot: s, name: partName(previewEq, s), price: 0 })
+  }
+
+  function purchaseItem(it: ShopItem) {
+    void act({
+      validate: (saved) => saved.owned.includes(it.id) ? `${it.name} zaten sende.`
+        : saved.me.stars < it.price ? 'Bu ürün için yıldızın yetmiyor.'
+          : saved.me.stars !== home.me.stars ? 'Yıldız sayın değişti. Yeni bakiyeni kontrol edip tekrar onayla.' : undefined,
+      write: () => api.buy(token, it.id),
+      matches: (saved) => saved.owned.includes(it.id),
+      success: `${it.name} artık senin! Tak düğmesiyle kullanabilirsin.`,
+      failed: () => `${it.name} alınamadı. Tekrar deneyebilirsin.`,
+      purchase: true,
     })
   }
 
-  function tryItem(it: ShopItem) {
-    const base = { ...previewEq, [it.slot]: eq[it.slot] }
-    if (slotId(base, it.slot) === it.id) clearTrial(it.slot)
-    else setDraft((previous) => ({ ...previous, [it.slot]: it.id }))
-    setMsg({ text: `${it.name} aynada.`, ok: true, preview: true })
+  function finishEquip(saved: StudentHome, slots: Slot[]) {
+    const { animal, equipped } = saved.me
+    setTrial((t) => untry(animal, equipped, t, ...slots))
   }
 
-  function applyItem(it: ShopItem) {
-    void act(async () => {
-      if (!home.owned.includes(it.id) && it.id !== basePet) await api.buy(token, it.id)
-      await api.equip(token, it.slot, it.id === basePet ? null : it.id)
-      clearTrial(it.slot)
-    }, `${it.name} takıldı.`)
+  function applyItem(it: ShopItem, clear: Slot[] = []) {
+    const off = list(clear.map((part) => partName(eq, part)))
+    const id = it.id === basePet ? null : it.id
+    const hiddenPose = jerseyHidesPose(it.id)
+    void act({
+      validate: (saved) => {
+        const { animal, equipped } = saved.me
+        if (it.price > 0 && id && !saved.owned.includes(id)) return 'Önce bu ürünü satın al.'
+        const problem = poseProblem(it, animal, equipped)
+        if (problem) return problem
+        const conflicts = equipConflicts(animal, equipped, it.slot, it.id)
+        if (conflicts.length !== clear.length || conflicts.some((part) => !clear.includes(part) || eq[part] !== equipped[part])) {
+          return 'Takılı eşyaların değişti. Yeniden Tak düğmesine bas.'
+        }
+      },
+      write: async (saved) => {
+        // Ücretsiz ürünün ilk kullanımında sunucunun istediği sahiplik kaydı oluşturulur.
+        if (it.price === 0 && id && !saved.owned.includes(id)) await api.buy(token, id)
+        if (clear.length) await api.equipTogether(token, it.slot, it.id, clear, saved.me.equipped)
+        else await api.equip(token, it.slot, id)
+      },
+      matches: (saved) => saved.me.equipped[it.slot] === (id ?? undefined) && clear.every((part) => !saved.me.equipped[part]),
+      finished: (saved) => finishEquip(saved, [...clear, it.slot]),
+      success: `${clear.length ? `${off} çıktı, ${it.name} takıldı.` : `${it.name} takıldı.`}${hiddenPose ? ' Formayı çıkarınca arkadaşın önceki pozuna döner.' : ''}`,
+      failed: () => `${it.name} takılamadı. Tekrar deneyebilirsin.`,
+    })
+  }
+
+  function equip(it: ShopItem) {
+    if (!owned(it) || poseProblem(it)) return
+    const clear = equipConflicts(animal, eq, it.slot, it.id)
+    if (clear.length) setFix({ item: it, clear })
+    else applyItem(it)
+  }
+
+  function remove(it: ShopItem) {
+    const jersey = !!jerseyKey(it.id), goal = !!goalKey(it.id)
+    void act({
+      validate: (saved) => saved.me.equipped[it.slot] !== it.id ? `${it.name} artık takılı değil.` : undefined,
+      write: () => api.equip(token, it.slot, null),
+      matches: (saved) => !saved.me.equipped[it.slot],
+      finished: (saved) => finishEquip(saved, [it.slot]),
+      success: jersey ? 'Formayı çıkardın.' : goal ? 'Sevinci bıraktın.' : `${it.name} çıktı.`,
+      failed: () => `${it.name} çıkarılamadı. Tekrar deneyebilirsin.`,
+    })
   }
 
   function itemActions(it: ShopItem, showTry = true) {
     const has = owned(it)
     const worn = wornId(it.slot) === it.id
+    const onMirror = trial.look[it.slot] === it.id && !(it.slot in trial.cleared)
     const canBuy = home.me.stars >= it.price
+    const cannotWear = poseProblem(it)
     const jersey = !!jerseyKey(it.id), goal = !!goalKey(it.id)
-    // Forma çıkınca varsayılan kıyafet, sevinç bitince varsayılan poz gelir.
     const removable = (REMOVABLE.includes(it.slot) || jersey || goal) && it.id !== basePet
-    if (formBlocked(it)) return <div className="item-foot">
-      {showTry && !previewJersey && <button className="try-item" aria-pressed={draft[it.slot] === it.id} disabled={busy} onClick={() => tryItem(it)}>Dene</button>}
-      <span className="need">{wornJersey ? 'Önce formayı çıkar.' : 'Önce forma denemesini geri al.'}</span>
-    </div>
-    if (goalBlocked(it)) return <div className="item-foot">
-      <span className="need">Önce {leaveGoal}.</span>
-    </div>
+    const hiddenInMirror = hidden.some((h) => h.slot === it.slot)
     return <div className="item-foot">
-      {showTry && !(worn && !draft[it.slot]) && <button className="try-item" aria-pressed={draft[it.slot] === it.id} disabled={busy} onClick={() => tryItem(it)}>Dene</button>}
-      {worn ? removable ? <button className="btn small ghost" disabled={busy} onClick={() => {
-        void act(async () => {
-          await api.equip(token, it.slot, null)
-          clearTrial(it.slot)
-        }, jersey ? 'Formayı çıkardın.' : goal ? 'Sevinci bıraktın.' : 'Çıkardın.')
-      }}>{jersey ? 'Formayı çıkar' : goal ? 'Sevinci bırak' : 'Çıkar'}</button> : !showTry ? <span className="now">Takılı</span> : null : has ?
-        <button className="btn small blue" disabled={busy} onClick={() => applyItem(it)}>Tak</button> :
-        <button className="btn small gold" disabled={busy || !canBuy} aria-label={`${it.name}, ${it.price} yıldızla satın al`} onClick={() => setPurchase(it)}>
+      {showTry && (!worn || it.slot in trial.look || hiddenInMirror) && <button type="button" className="try-item" aria-pressed={onMirror} disabled={busy}
+        aria-label={onMirror ? `${it.name} aynada, geri al` : `${it.name} ürününü aynada dene`} onClick={() => tryItem(it)}>
+        {onMirror ? <><Icon name="check" size={16} />Aynada</> : 'Dene'}
+      </button>}
+      {worn ? removable ? <button className="btn small ghost" disabled={actionsDisabled} onClick={() => remove(it)}>
+        {jersey ? 'Formayı çıkar' : goal ? 'Sevinci bırak' : 'Çıkar'}</button> : !showTry ? <span className="now">Takılı</span> : null : has ?
+        <button className="btn small blue" disabled={actionsDisabled || !!cannotWear} onClick={() => equip(it)}>Tak</button> :
+        <button className="btn small gold" disabled={actionsDisabled || !canBuy} aria-label={`${it.name}, ${it.price} yıldızla satın al`} onClick={() => setPurchase(it)}>
           <Icon name="star" size={20} />{it.price} · Satın al
         </button>}
+      {has && !worn && cannotWear && <span className="need">{cannotWear}</span>}
       {!has && !canBuy && <span className="need">{it.price - home.me.stars} yıldız daha gerekiyor</span>}
     </div>
   }
@@ -203,33 +312,52 @@ export function Shop({ home, token, onBack, onChange }: {
     </div>
   }
 
+  const hiddenNote = hidden.length > 0 && <div className="mirror-hidden" role="note">
+    {hidden.map((h) => <p key={h.slot}>
+      <span><b>{partName(previewEq, h.slot)}</b> görünmüyor: {list(h.by.map((s) => partName(previewEq, s)))} yüzünden.</span>
+      <button type="button" className="btn small ghost" disabled={busy} onClick={() => showHidden(h.slot)}>Göster</button>
+    </p>)}
+  </div>
+
   return (
     <div className="page shop shop-refresh">
       <dialog ref={dialog} className="panel buy-dialog" aria-labelledby="purchase-title" onCancel={() => setPurchase(null)} onClose={() => setPurchase(null)}>
         {purchase && <>
           <h2 id="purchase-title">{purchase.name} alınsın mı?</h2>
           <p>{purchase.price} yıldız harcayacaksın. Geriye {home.me.stars - purchase.price} yıldızın kalacak.</p>
+          <p className="buy-note">Aldıktan sonra Tak düğmesiyle kullanabilirsin.</p>
           {goalKey(purchase.id) && <p className="buy-note">{wornJersey
             ? `Sevinçte ${nameOf(eq.clothes)} forman görünür.`
-            : previewJersey
-            ? 'Denediğin forma takılı değil. Sevinçte mavi antrenman forması giyersin.'
-            : 'Sevinçte mavi antrenman forması giyersin.'}
-            {' '}Arkadaşın yanında durur.</p>}
-          {jerseyKey(purchase.id) && <p className="buy-note">Formayla arkadaşın yanında durur. Kucak, omuz ve eldeki eşya formayı çıkarınca geri gelir.</p>}
+            : 'Sevinçte mavi antrenman forması giyersin.'} Arkadaşın yanında durur.</p>}
+          {jerseyKey(purchase.id) && <p className="buy-note">Formayı giyince arkadaşın yanında durur. Formayı çıkarınca arkadaşın önceki pozuna döner.</p>}
           <div className="row">
             <button className="btn ghost" autoFocus disabled={busy} onClick={() => dialog.current?.close()}>Vazgeç</button>
-            <button className="btn gold" disabled={busy || owned(purchase) || home.me.stars < purchase.price} onClick={() => {
-              const item = purchase
+            <button className="btn gold" disabled={actionsDisabled || owned(purchase) || home.me.stars < purchase.price} onClick={() => {
               dialog.current?.close()
-              void act(() => api.buy(token, item.id), `${item.name} artık senin! Tak düğmesiyle kullanabilirsin.`, true)
-            }}>Evet, {purchase.price} yıldızla al</button>
+              purchaseItem(purchase)
+            }}>{`Evet, ${purchase.price} yıldızla al`}</button>
+          </div>
+        </>}
+      </dialog>
+      <dialog ref={fixDialog} className="panel buy-dialog" aria-labelledby="fix-title" onCancel={() => setFix(null)} onClose={() => setFix(null)}>
+        {fix && <>
+          <h2 id="fix-title">{fix.item.name} görünsün mü?</h2>
+          <p>{fix.item.name} takılırsa {list(fix.clear.map((s) => partName(eq, s)))} görünümünden çıkar.</p>
+          <p className="buy-note">Çıkardığın parça sende kalır, istediğin zaman geri takarsın.</p>
+          {jerseyHidesPose(fix.item.id) && <p className="buy-note">Arkadaşın formayla yanında durur. Formayı çıkarınca önceki pozuna döner.</p>}
+          <div className="row">
+            <button className="btn ghost" autoFocus disabled={busy} onClick={() => fixDialog.current?.close()}>Vazgeç</button>
+            <button className="btn blue" disabled={actionsDisabled} onClick={() => {
+              const { item, clear } = fix
+              fixDialog.current?.close()
+              applyItem(item, clear)
+            }}>{list(fix.clear.map((s) => partName(eq, s)))} çıksın, tak</button>
           </div>
         </>}
       </dialog>
       <dialog ref={mirrorDialog} className="panel mirror-dialog" aria-label="Büyük ayna">
         <Avatar animal={animal} equipped={previewEq} seed={seed} gender={gender} size={260} pet interactive />
-        {previewEq.held && handsFull && <p className="shop-caption">Ellerin kucaktaki arkadaşını tutuyor. Eşyanı görmek için Yanımda pozunu seç.</p>}
-        {previewEq.held && sport && <p className="shop-caption">{heldHidden}</p>}
+        {hiddenNote}
         <button className="btn ghost" onClick={() => mirrorDialog.current?.close()}>Kapat</button>
       </dialog>
       {party > 0 && <Confetti key={party} n={16} />}
@@ -244,18 +372,28 @@ export function Shop({ home, token, onBack, onChange }: {
           <aside className="panel mirror" aria-label="Kombin aynası">
             <button type="button" className="mirror-open" aria-label="Aynayı büyüt" onClick={() => mirrorDialog.current?.showModal()}>
               <div className="stage"><Avatar animal={animal} equipped={previewEq} seed={seed} gender={gender} size={160} pet /></div>
-              <span className="mirror-zoom"><Icon name="eye" size={18} /> Büyüt</span>
+              <span className="mirror-zoom"><Icon name="eye" size={16} /> Büyüt</span>
             </button>
-            {trials.length > 0 && <div className="shop-trials" role="group" aria-label="Denenen parçalar">
-              {trials.map(([part, id]) => <button type="button" key={part} disabled={busy}
-                aria-label={`${part === 'pet' ? 'Hayvan' : SLOT_NAMES[part]} denemesini geri al`} title={items.find((item) => item.id === id)?.name}
-                onClick={() => { clearTrial(part); setMsg(null) }}>
-                {part === 'pet' ? 'Hayvan' : SLOT_NAMES[part]} <Icon name="x" size={15} />
-              </button>)}
-              {trials.length > 1 && <button type="button" className="reset-look" disabled={busy}
-                onClick={() => { setDraft({}); setMsg(null) }}>Tümünü geri al</button>}
-            </div>}
-            <p role="status" className={'shop-status' + (!msg || msg.preview ? ' visually-hidden' : msg.ok ? '' : ' error')}>{msg?.text}</p>
+            <section className={'shop-trials' + (trials.length ? '' : ' empty')} aria-labelledby="trials-title">
+              <h2 id="trials-title">Denediklerin{trials.length > 0 && <span className="trial-count">{trials.length}</span>}</h2>
+              {trials.length === 0
+                ? <p className="trial-hint">Dene’ye bas, aynada gör.</p>
+                : <ul>
+                  {trials.map(([part, id]) => <li key={part}>
+                    <button type="button" disabled={busy} title={`${SLOT_NAMES[part]}: geri al`}
+                      aria-label={`${nameOf(id) || SLOT_NAMES[part]} denemesini geri al`}
+                      onClick={() => { setTrial(untry(animal, eq, trial, part)); setMsg(null) }}>
+                      <span>{nameOf(id) || SLOT_NAMES[part]}</span><Icon name="x" size={14} />
+                    </button>
+                  </li>)}
+                </ul>}
+              {cleared.length > 0 && <p className="trial-cleared">Geçici çıktı: {list(cleared.map((s) => partName(eq, s)))}</p>}
+              {trials.length > 0 && <button type="button" className="reset-look" disabled={busy}
+                onClick={() => { setTrial(NO_TRIAL); setMsg(null) }}>Hepsini geri al</button>}
+            </section>
+            {hiddenNote}
+            <p role="status" className={'shop-status' + (unverified ? ' error' : !msg || msg.preview ? ' visually-hidden' : msg.ok ? '' : ' error')}>{unverified ? UNVERIFIED : msg?.text}</p>
+            {unverified && <button type="button" className="btn small ghost" disabled={busy} onClick={() => { void act(unverified, true) }}>Yenile</button>}
           </aside>
           <div className="shop-controls">
             <nav className="shop-sections" aria-label="Dükkân bölümleri">
@@ -287,25 +425,22 @@ export function Shop({ home, token, onBack, onChange }: {
             <p className="shop-caption">Seçtiğin ağız korunur. İfadenin kendi ağzını görmek için Ağız bölümünde <b>İfadeye göre</b> seç.</p>}
           {slot === 'face' && (currentId(previewEq, 'brow', seed, gender) !== 'brow_expression' || currentId(previewEq, 'eshape', seed, gender) !== 'eshape_expression') &&
             <p className="shop-caption">Seçtiğin kaş ve göz biçimi ifadeden bağımsız kalır.</p>}
-          {slot === 'pose' && <p className="shop-caption"><b>{previewPet.name} için duruşlar</b>
-            {(wornJersey || previewJersey) && <><br />Kucak ve omuz için {wornJersey ? "Kıyafet'ten formayı çıkar" : 'forma denemesini geri al'}.</>}</p>}
-          {slot === 'clothes' && previewJersey && <p className="shop-caption">Formayla {previewPet.name.toLocaleLowerCase('tr-TR')} yanında durur.
-            {eq.pose && !goalKey(eq.pose) && eq.pose !== 'pose_side' ? ` ${nameOf(eq.pose)} pozun formayı çıkarınca geri gelir.` : ''}
-            {' '}Formalar boyanmaz, renk seçimin normal kıyafette kalır.</p>}
-          {slot === 'clothes' && sport?.goal && <p className="shop-caption">Sevinçte yalnız formalar görünür. Diğerleri için {leaveGoal}.</p>}
-          {slot === 'held' && <p className="shop-caption">{sport
-            ? heldHidden
-            : handsFull
-            ? 'Eşyanı aynada görmek için Yanımda pozunu seç.'
-            : 'Dene, aynayı büyüt ve eşyana dokun.'}</p>}
+          {slot === 'pet' && !wornPet && <p className="shop-caption">Henüz yanında arkadaşın yok. Birini dene, beğenince tak.</p>}
+          {slot === 'pose' && (previewPet
+            ? <p className="shop-caption"><b>{previewPet.name} için duruşlar</b>
+              {previewJersey && <><br />Formayla arkadaşın yanında durur. Kucak ya da omuz denersen forma aynada geçici çıkar.</>}</p>
+            : <p className="shop-caption">Kucak ve omuz için önce <b>Hayvan</b> rafından bir arkadaş seç.</p>)}
+          {slot === 'clothes' && previewJersey && <p className="shop-caption">Formalar boyanmaz, renk seçimin normal kıyafette kalır.</p>}
+          {slot === 'clothes' && sport?.goal && <p className="shop-caption">Sevinçte yalnız formalar görünür. Başka kıyafet denersen sevinç aynada geçici çıkar.</p>}
+          {slot === 'held' && <p className="shop-caption">Dene, aynayı büyüt ve eşyana dokun. Forma, sevinç, kucak ya da omuz eşyayı gizliyorsa aynada geçici çıkar.</p>}
           {!items.length && <p className="center-text loading">Raflar diziliyor…</p>}
-          {!!items.length && !list.length && <div className="shop-empty">
+          {!!items.length && !shelf.length && <div className="shop-empty">
             {available.length ? <>
               <p>Bu filtrede burada bir şey yok.</p>
               <button type="button" className="btn small blue" onClick={() => setPicked('all')}>Tümünü göster</button>
             </> : <p>Bu rafta henüz bir şey yok.</p>}
           </div>}
-          {[list.filter((it) => !goalKey(it.id)), list.filter((it) => goalKey(it.id))].map((part, gi) => part.length > 0 && <div key={gi}>
+          {[shelf.filter((it) => !goalKey(it.id)), shelf.filter((it) => goalKey(it.id))].map((part, gi) => part.length > 0 && <div key={gi}>
           {gi === 1 && <p className="shop-caption"><b>Gol sevinçleri</b><br />{wornJersey
             ? 'Forman sevinçte de görünür.'
             : 'Forman takılı değilse mavi antrenman forması giyersin.'}</p>}
@@ -314,10 +449,11 @@ export function Shop({ home, token, onBack, onChange }: {
               const it = group.find((item) => item.id === variants[key]) ?? group.find((item) => wornId(slot) === item.id) ?? group[0]
               const worn = wornId(slot) === it.id
               const tier = slot === 'held' ? (it.price >= 20 ? ' rare' : ' common') : ''
+              // Kart, ürünü denendiği sahneyle gösterir: forma, sevinç ya da kucak onu saklamaz.
+              const scene = previewOf(eq, tryOn(animal, eq, trial, it.slot, it.id))
               return <article key={key} className={'item' + tier + (worn ? ' worn' : '')}>
                 <div className={'item-thumb slot-' + slot}>
-                  <ItemPreview id={it.id} slot={it.slot} animal={animal} seed={seed} gender={gender}
-                    equipped={formBlocked(it) && previewJersey ? { ...previewEq, clothes: wornJersey ? undefined : eq.clothes } : previewEq} />
+                  <ItemPreview id={it.id} slot={it.slot} animal={animal} seed={seed} gender={gender} equipped={scene} />
                   {worn && <span className="worn-tag"><Icon name="check" size={14} />Takılı</span>}
                   {!worn && group.some((item) => isRecommended(item.id, gender)) && <span className="pick-tag"><Icon name="star" size={12} />Sana önerilen</span>}
                 </div>

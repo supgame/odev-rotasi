@@ -38,13 +38,14 @@ const PALM = { arm: 'low', kidBox: ARM_BOX, lookY: 0.19 } as const
 const SIDE = { kidBox: BODY_BOX } as const
 
 // Yerleşim tablosu: kalibrasyon buradan.
+// Aslan yok: bond/lion.webp yeleli yetişkin aslan, kart, kucak ve Elimde ise aynı yavru. Yavru çizimi gelene kadar
+// aslan her sahnede yavru görselleriyle (kucak, Elimde, forma yanında düz) kalır.
 const BONDS: Readonly<Partial<Record<string, Bond>>> = {
   trex: { ...PALM, gesture: 'ball', x: 0.62, y: 0.48, w: 0.495, touch: [0.648, 0.77], prop: [424, 405], label: 'T-Rex ile top oyna', reply: 'Grr! Pat!' },
   tiger: { ...SIDE, gesture: 'lean', x: 0.418, y: 0.292, w: 0.621, touch: [0.495, 0.734], lookY: 0.19, label: 'Kaplana sarıl', reply: 'Mırr, sarılmak güzel!' },
   dragon: { ...REACH, gesture: 'point', x: 0.649, y: 0.426, w: 0.36, touch: [0.678, 0.702], label: 'Ejderhanın burnuna dokun', reply: 'Puf! Burnum ısındı.' },
   horse: { ...PALM, gesture: 'apple', x: 0.645, y: 0.45, w: 0.57, touch: [0.65, 0.81], prop: [424, 410], label: 'Ata elma ver', reply: 'İhihi! Elma!' },
   unicorn: { ...PALM, gesture: 'flower', x: 0.6, y: 0.43, w: 0.6, touch: [0.668, 0.805], prop: [428, 408], label: 'Tek boynuzluya çiçek koklat', reply: 'Mis gibi!' },
-  lion: { ...SIDE, gesture: 'lean', x: 0.467, y: 0.274, w: 0.75, touch: [0.495, 0.63], lookY: 0.19, label: 'Aslana sokul', reply: 'Hrrr, yanın sıcacık!' },
   wolf: { ...SIDE, gesture: 'lean', x: 0.475, y: 0.338, w: 0.69, touch: [0.504, 0.58], lookY: 0.19, label: 'Kurda sokul', reply: 'Auu, iyi ki varsın!' },
   eagle: { ...SIDE, gesture: 'perch', x: 0.485, y: 0.487, w: 0.16, touch: [0.565, 0.716], lookY: 0.1, label: 'Kartalı omzunda sev', reply: 'Ne güzel manzara!' },
 }
@@ -69,7 +70,6 @@ const BUDDIES: Readonly<Partial<Record<string, Buddy>>> = {
   tiger: { x: 0.601, y: 0.347, w: 0.568, lookY: 0.19 },
   dragon: { x: 0.674, y: 0.351, w: 0.408, lookY: 0.19 },
   eagle: { x: 0.648, y: 0.468, w: 0.166, lookY: 0.1 },
-  lion: { x: 0.63, y: 0.4, w: 0.6, lookY: 0.19 },
   wolf: { x: 0.64, y: 0.42, w: 0.57, lookY: 0.19 },
   horse: { x: 0.64, y: 0.45, w: 0.56, lookY: 0.19 },
   unicorn: { x: 0.65, y: 0.45, w: 0.56, lookY: 0.19 },

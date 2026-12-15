@@ -12,7 +12,50 @@ export interface HeldArt {
   fixed?: string
   page?: string
   pivot?: [number, number]
-  string?: { from: [number, number]; control: [number, number]; to: [number, number] }
+  /** Ele oturtma: [dx, dy] 512'lik tuvalde, ölçek ve derece; dönüş/ölçek pivot çevresinde. */
+  place?: [number, number, number, number]
+  /** Eşyanın ele değdiği yerde ellerin üstüne düşen gölgeler: [cx, cy, rx, ry, opaklık], 512'lik tuvalde. */
+  touch?: [number, number, number, number, number][]
+  /** Düz çizime hacim veren ışık: top küre gibi aydınlanır. */
+  shade?: 'sphere'
+  /** Eşyanın üstünde ayrı oynayan parça (kapak, yaprak, yelken): hep görünür, kendi pivotunda döner. */
+  top?: string
+  topPivot?: [number, number]
+  /** Yalnız dokununca beliren efekt (flaş, konfeti, kalp, su sıçraması). */
+  burst?: string
+  string?: HeldString
+}
+
+/** Uçurtma ipi: makaradan uçurtmanın ortasına giden kübik eğri zinciri, 512'lik tuvalde (0-1).
+ *  `path` = [başlangıç, k1, k2, nokta, k1, k2, nokta, …]; son nokta uçurtmanın dönme noktasıdır. */
+export interface HeldString {
+  path: [number, number][]
+  /** Makaradan çıkan ipin el hizasındaki bölgesi [x, y, w, h], 512 px. */
+  front?: [number, number, number, number]
+  /** Eli aştıktan sonra ipin giysi önünde ve saç arkasında kalan kısmı. */
+  bridge?: [number, number, number, number]
+}
+
+export function heldStringPath(s: HeldString): string {
+  const p = (pt: [number, number]) => `${pt[0] * 512} ${pt[1] * 512}`
+  const [start, ...rest] = s.path
+  const curves: string[] = []
+  for (let i = 0; i + 2 < rest.length; i += 3) curves.push(`C ${p(rest[i])} ${p(rest[i + 1])} ${p(rest[i + 2])}`)
+  return `M ${p(start)} ${curves.join(' ')}`
+}
+
+/** İp üzerindeki noktalar (512 px), testler ipin hangi katmanın arkasında kaldığını buradan ölçer. */
+export function heldStringPoints(s: HeldString, steps = 120): [number, number][] {
+  const out: [number, number][] = []
+  for (let i = 0; i + 3 < s.path.length; i += 3) {
+    const pts = s.path.slice(i, i + 4)
+    for (let n = 0; n <= steps; n++) {
+      const t = n / steps, u = 1 - t
+      const k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]
+      out.push([0, 1].map((d) => pts.reduce((sum, pt, j) => sum + pt[d] * k[j], 0) * 512) as [number, number])
+    }
+  }
+  return out
 }
 
 export interface HeldPose {
@@ -40,6 +83,11 @@ export const HELD_ACTION: Record<HeldKind, string> = {
   kite: 'Uçurtmaya ip ver',
   toycar: 'Arabayı avucunda sür',
   flower: 'Çiçeği uzat',
+  camera: 'Fotoğraf çek',
+  basketball: 'Basketbol topunu avucunda sektir',
+  plant: 'Filizin yapraklarını salla',
+  gift: 'Sürpriz kutuyu aç',
+  boat: 'Yelkenliyi yüzdür',
 }
 
 export function heldKind(id?: string): HeldKind | undefined {
@@ -47,8 +95,16 @@ export function heldKind(id?: string): HeldKind | undefined {
   return id?.startsWith('held_') && key && Object.hasOwn(art, key) ? key as HeldKind : undefined
 }
 
-export function heldArt(kind: HeldKind): HeldArt {
-  return art[kind] as HeldArt
+export function heldArt(kind: HeldKind, hair?: string): HeldArt {
+  const base = art[kind] as HeldArt
+  // Hacimli saçın yanında uçurtmanın sol köşesini aç. Makara elde kalır.
+  if (kind !== 'kite' || (hair !== 'hair_afro' && hair !== 'hair_curly_long') || !base.string || !base.pivot) return base
+  const dx = hair === 'hair_afro' ? 40 : 27
+  const path = base.string.path.slice()
+  const [controlX, controlY] = path[path.length - 2]
+  path[path.length - 2] = [controlX + dx / 512, controlY]
+  path[path.length - 1] = [base.pivot[0] + dx / 512, base.pivot[1]]
+  return { ...base, place: [dx, 0, 0.84, 0], string: { ...base.string, path } }
 }
 
 export function heldPetFrames(id: string): HeldPetFrames | undefined {
@@ -61,19 +117,22 @@ export function heldPetFrames(id: string): HeldPetFrames | undefined {
   }
 }
 
-export function heldPetPlacement(id: string, defaultSrc: string, broad: boolean): HeldPetPlacement {
+export function heldPetPlacement(id: string, defaultSrc: string, broad: boolean, item?: HeldKind): HeldPetPlacement {
+  // Uçurtmanın kuyruğu ve ipi için hayvanın solunda boşluk bırak.
+  const kite = item === 'kite'
+  const center = kite ? 0.858 : 0.81
   const frames = heldPetFrames(id)
   if (!frames) {
-    const width = broad ? 0.34 : 0.33
-    return { src: defaultSrc, left: 0.81 - width / 2, bottom: 0.065, width, flipX: id === 'chick' }
+    const width = kite ? 0.235 : broad ? 0.34 : 0.33
+    return { src: defaultSrc, left: center - width / 2, bottom: 0.065, width, flipX: id === 'chick' }
   }
   const [x, y, width, height] = frames.bounds
-  const visibleWidth = Math.min(0.28, 0.28 * width / height)
+  const visibleWidth = (kite ? 0.20 : 0.28) * Math.min(1, width / height)
   const scale = visibleWidth / width
   const top = 0.93 - (y + height) * scale
   return {
     src: frames.rest,
-    left: 0.81 - (x + width / 2) * scale,
+    left: center - (x + width / 2) * scale,
     bottom: 1 - (top + scale),
     width: scale,
     flipX: false,

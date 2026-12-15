@@ -6,6 +6,7 @@ import M from '../../public/av/manifest.json' with { type: 'json' }
 import eyeRefs from '../../public/av/features/refs.json' with { type: 'json' }
 import type { Equipped, Slot } from '../data/types'
 import { GOAL_POSES, JERSEYS, jerseyCard, sideJersey } from './goal.ts'
+import type { Print } from './prints.ts'
 
 export const RABBIT_CRADLE: Equipped = {
   skin: 'skin_tan', hair: 'hair_side_part', hcolor: 'hcolor_dark_brown', clothes: 'clothes_tshirt', ccolor: 'ccolor_gray',
@@ -245,8 +246,24 @@ export const POSE_ITEMS: CatalogItem[] = I('pose', [
 export const JERSEY_ITEMS: CatalogItem[] = I('clothes', JERSEYS.map(({ key, name, price }): [string, string, number, Raw] =>
   ['jersey_' + key, name, price, { layer: sideJersey(key), tintable: false, jersey: key, cardSvg: jerseyCard(key) }]))
 
+// Poz başına çizilmiş beden, kol ve kumaş maskeleri kalıptan gelir.
+const printedClothes = [
+  { id: 'clothes_rally', template: 'clothes_tracksuit', name: 'Ralli ceketi', print: 'rally', price: 15 },
+  { id: 'clothes_cosmos', template: 'clothes_hoodie', name: 'Gezegen kapüşonlusu', print: 'cosmos', price: 20 },
+  { id: 'clothes_daisy', template: 'clothes_dress', name: 'Papatyalı elbise', print: 'daisy', price: 15 },
+] as const satisfies readonly { id: string; template: string; name: string; print: Print; price: number }[]
+const clothes = fromManifest('clothes')
+const printed = printedClothes.map((item): CatalogItem => {
+  const base = clothes.find((garment) => garment.id === item.template)
+  if (!base) throw new Error(`Kıyafet kalıbı bulunamadı: ${item.template}`)
+  return { id: item.id, slot: 'clothes', name: item.name, price: item.price, raw: { ...base.raw, ...item } }
+})
+
 export const ITEMS: CatalogItem[] = [
-  ...(['skin', 'hair', 'hcolor', 'hat', 'glasses', 'clothes', 'ccolor', 'face'] as ItemSlot[]).flatMap(fromManifest),
+  ...(['skin', 'hair', 'hcolor', 'hat', 'glasses'] as ItemSlot[]).flatMap(fromManifest),
+  ...clothes,
+  ...printed,
+  ...(['ccolor', 'face'] as ItemSlot[]).flatMap(fromManifest),
   ...JERSEY_ITEMS,
   ...FACE_ITEMS,
   ...POSE_ITEMS,
@@ -256,6 +273,11 @@ export const ITEMS: CatalogItem[] = [
     ['toycar', 'Tahta araba', 20],
     ['flower', 'Papatya demeti', 22],
     ['kite', 'Uçurtma', 25],
+    ['camera', 'Fotoğraf makinesi', 25],
+    ['basketball', 'Basketbol topu', 15],
+    ['plant', 'Minik filiz', 18],
+    ['gift', 'Sürpriz kutu', 20],
+    ['boat', 'Yelkenli', 22],
   ]),
   ...I('bg', [
     ['polka', 'Puantiye', 10], ['checker', 'Damalı', 10], ['sky', 'Gökyüzü', 10], ['grass', 'Çimen', 15],

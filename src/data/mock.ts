@@ -2,8 +2,9 @@
 // Kurallar SOZLESME.md ile aynı (puanlama, yıldız, kilit), böylece canlıya geçince davranış değişmez.
 import { SHOP_ITEMS } from './shopItems'
 import { RABBIT_CRADLE } from '../avatar/catalog'
+import { equipConflicts } from '../student/shopTrial'
 import { deleteDemoTaskMedia, expireDemoTaskMedia, readDemoTaskMedia, saveDemoTaskMedia } from './demoTaskMedia'
-import type { Api, Equipped, TeacherTask, Question, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
+import type { Api, Equipped, Slot, TeacherTask, Question, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
 
 interface DB {
   cls: TClass
@@ -19,6 +20,7 @@ interface DB {
 
 const KEY = 'odevrotasi_demo_v1'
 const CATALOG = new Map(SHOP_ITEMS.map((item) => [item.id, item]))
+const CONFLICT_SLOTS = new Set<Slot>(['clothes', 'pose', 'held'])
 const uid = () => Math.random().toString(36).slice(2, 10)
 
 function seed(): DB {
@@ -88,6 +90,11 @@ function bySession(db: DB, token: string) {
   const st = db.students.find((x) => x.id === sid)
   if (!st) throw new Error('OTURUM_YOK')
   return st
+}
+
+function canEquip(db: DB, studentId: string, slot: Slot, itemId: string) {
+  return CATALOG.get(itemId)?.slot === slot &&
+    db.purchases.some((purchase) => purchase.student_id === studentId && purchase.item_id === itemId)
 }
 
 function grade(a: TAssignment, answers: Record<string, number>): SubmitResult {
@@ -253,7 +260,8 @@ export const mockApi: Api = {
           ? { correct: sub.correct, total: sub.total, stars_earned: sub.stars_earned, items: [] }
           : grade(a, sub.answers)
         : null,
-      past: db.submissions.filter((x) => x.student_id === st.id).map((x) => ({
+      // student_home ile aynı sözleşme. Açık ödev my_result içindedir.
+      past: db.submissions.filter((x) => x.student_id === st.id && x.assignment_id !== a?.id).map((x) => ({
         title: db.assignments.find((a2) => a2.id === x.assignment_id)?.title ?? '?',
         correct: x.correct, total: x.total, stars_earned: x.stars_earned, created_at: x.created_at,
       })),
@@ -296,16 +304,35 @@ export const mockApi: Api = {
     const st = bySession(db, token)
     if (!SHOP_ITEMS.some((item) => item.slot === slot)) throw new Error('YUVA_GECERSIZ')
     if (itemId) {
-      const item = CATALOG.get(itemId)
-      if (!item || item.slot !== slot || !db.purchases.some((p) => p.student_id === st.id && p.item_id === itemId)) {
-        throw new Error('ESYA_TAKILAMAZ')
-      }
+      if (!canEquip(db, st.id, slot, itemId)) throw new Error('ESYA_TAKILAMAZ')
       st.equipped = { ...st.equipped, [slot]: itemId }
     } else {
       const { [slot]: _removed, ...equipped } = st.equipped
       st.equipped = equipped
     }
     save(db)
+    return wait(undefined)
+  },
+  async equipTogether(token, slot, itemId, clear, expected) {
+    const db = load()
+    const st = bySession(db, token)
+    if (!CONFLICT_SLOTS.has(slot)) throw new Error('YUVA_GECERSIZ')
+    if (expected === null || typeof expected !== 'object' || Array.isArray(expected) ||
+      Object.keys(expected).length !== Object.keys(st.equipped).length ||
+      Object.entries(expected).some(([part, id]) => !Object.hasOwn(st.equipped, part) || st.equipped[part as Slot] !== id)) {
+      throw new Error('GORUNUM_DEGISTI')
+    }
+    if (!canEquip(db, st.id, slot, itemId)) throw new Error('ESYA_TAKILAMAZ')
+    const conflicts = equipConflicts(st.animal, st.equipped, slot, itemId)
+    if (!Array.isArray(clear) || clear.length === 0 || clear.length !== conflicts.length ||
+      new Set(clear).size !== clear.length ||
+      clear.some((part) => !CONFLICT_SLOTS.has(part) || part === slot || !conflicts.includes(part))) {
+      throw new Error('BIRLIKTE_GECERSIZ')
+    }
+    const equipped = { ...st.equipped, [slot]: itemId }
+    for (const part of clear) delete equipped[part]
+    st.equipped = equipped
+    localStorage.setItem(KEY, JSON.stringify(db))
     return wait(undefined)
   },
   async setGender(token, gender) {
