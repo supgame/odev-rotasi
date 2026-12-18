@@ -11,7 +11,8 @@ import { TeacherActivity } from './Activity'
 import { customReward } from '../student/reward'
 import { TeacherStudentPreview, type PreviewData } from './StudentPreview'
 import { MotionPreview } from '../motion/IntegrationPreview'
-import { createMotionPreviewDrafts, motionPreviewLink } from '../motion/IntegrationWeek'
+import { choiceCount, createMotionPreviewDrafts, isChoiceCorrect, isMotionWorkbook, isOpenQuestion, isWorkbookRecord, motionPreviewLink } from '../motion/IntegrationWeek'
+import { OpenAnswers, WorkbookImport } from './WorkbookImport'
 import './teacher.css'
 
 type Tab = 'odev' | 'bireysel' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif'
@@ -202,13 +203,17 @@ function Assignments() {
     setEdit({ grade, title, opens_at: o.toISOString(), closes_at: c.toISOString(), text: '' })
   }
 
+  const editRecord = (a: TAssignment) => setEdit({ ...a, text: isWorkbookRecord(a.questions) ? '' : questionsToText(a.questions) })
+  const previewLabel = (grade: 3 | 4) => `${grade}. sınıf ${list.some(a => isMotionWorkbook(a, grade)) ? 'defter' : 'sesli ödev'} denemesi`
+
   if (edit) return <AssignmentForm init={edit} onDone={() => { setEdit(null); load() }} />
   return (
     <section>
-      <div className="row motion-preview-actions" aria-label="18–21 Aralık sesli ödev denemeleri">
-        <a className="btn ghost" href={motionPreviewLink(3)}>3. sınıf sesli ödev denemesi</a>
-        <a className="btn ghost" href={motionPreviewLink(4)}>4. sınıf sesli ödev denemesi</a>
+      <div className="row motion-preview-actions" aria-label="18–21 Aralık ödev denemeleri">
+        <a className="btn ghost" href={motionPreviewLink(3)}>{previewLabel(3)}</a>
+        <a className="btn ghost" href={motionPreviewLink(4)}>{previewLabel(4)}</a>
       </div>
+      <WorkbookImport list={list} onSaved={load} />
       <div className="row">
         <button className="btn blue" onClick={() => newOne(3)}>+ 3. sınıf ödevi</button>
         <button className="btn red" onClick={() => newOne(4)}>+ 4. sınıf ödevi</button>
@@ -222,7 +227,7 @@ function Assignments() {
             </div>
             <div className="teacher-assignment-meta">{status(a)}<span>{a.questions.length} soru</span></div>
             <div className="teacher-assignment-actions">
-              <button className="link" onClick={() => setEdit({ ...a, text: questionsToText(a.questions) })}>Düzenle</button>
+              <button className="link" onClick={() => editRecord(a)}>Düzenle</button>
               <button className="link danger" onClick={async () => { if (confirm('Bu ödev ve sonuçları silinsin mi?')) { await api.tDeleteAssignment(a.id); load() } }}>Sil</button>
             </div>
           </article>)}
@@ -237,7 +242,7 @@ function Assignments() {
               <td>{new Date(a.closes_at).toLocaleString('tr-TR')}</td>
               <td>{a.questions.length}</td><td>{status(a)}</td>
               <td className="nowrap">
-                <button className="link" onClick={() => setEdit({ ...a, text: questionsToText(a.questions) })}>Düzenle</button>
+                <button className="link" onClick={() => editRecord(a)}>Düzenle</button>
                 <button className="link danger" onClick={async () => { if (confirm('Bu ödev ve sonuçları silinsin mi?')) { await api.tDeleteAssignment(a.id); load() } }}>Sil</button>
               </td>
             </tr>
@@ -257,8 +262,10 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
   useEffect(() => {
     if (init.id) api.tSubmissions(init.id).then((l) => setSent(l.filter((x) => x.source === 'online').length)).catch(() => {})
   }, [init.id])
-  const locked = !!f.id && sent > 0
-  const parsed = parseQuestions(f.text)
+  // Yüklenmiş defterin soruları metne çevrilip geri ayrıştırılmaz.
+  const workbook = isWorkbookRecord(init.questions ?? [])
+  const locked = workbook || (!!f.id && sent > 0)
+  const parsed = workbook ? { questions: [], errors: [] } : parseQuestions(f.text)
   async function save() {
     if (!locked && (parsed.errors.length || !parsed.questions.length)) { setErr('Soruları düzelt.'); return }
     try {
@@ -272,7 +279,8 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
   return (
     <section className="form">
       <h2>{f.id ? 'Ödevi düzenle' : 'Yeni ödev'} · {f.grade}. sınıf</h2>
-      {locked && (
+      {workbook && <div className="panel lock-note"><p><b>Bu ödev yüklenmiş bir defter, sorular kilitli.</b> Başlığı ve tarihleri değiştirebilirsin.</p></div>}
+      {locked && !workbook && (
         <div className="panel lock-note">
           <p><b>{sent} öğrenci bu ödevi gönderdi, sorular kilitli.</b> Başlığı ve tarihleri değiştirebilirsin. Soruları değiştirirsen eski cevaplar yanlış sayılır.</p>
           <button className="btn blue" onClick={() => setF({ ...f, id: undefined, title: f.title + ' (kopya)' })}>Kopyasını yeni ödev yap</button>
@@ -284,7 +292,7 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
         <label>Kapanış<input type="datetime-local" value={toLocalInput(f.closes_at!)} onChange={(e) => setF({ ...f, closes_at: new Date(e.target.value).toISOString() })} /></label>
       </div>
       <p className="teacher-date-preview">Kapanış tarihi · {new Date(f.closes_at!).toLocaleString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>
-      <div className="two">
+      {workbook ? <p className="hint">{init.questions!.length} soruluk defter değişmeden korunur.</p> : <div className="two">
         <label>Sorular
           <textarea rows={18} value={f.text} readOnly={locked} onChange={(e) => setF({ ...f, text: e.target.value })}
             placeholder={'345 + 128 kaçtır?\n- 463\n* 473\n- 483\n! Birlerden 5+8=13, 3 yaz 1 elde.\n\nMıknatıs tahtayı çeker.\n- Doğru\n* Yanlış'} />
@@ -299,7 +307,7 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
             ))}
           </ol>
         </div>
-      </div>
+      </div>}
       {err && <p className="err">{err}</p>}
       <div className="row">
         <button className="btn purple" onClick={save}>Kaydet</button>
@@ -326,6 +334,9 @@ function Results() {
   const a = list.find((x) => x.id === sel)
   if (!list.length) return <p className="muted">Henüz ödev yok.</p>
   const rows = students.filter((s) => s.grade === a?.grade)
+  const hasOpen = !!a?.questions.some(isOpenQuestion)
+  const choices = a ? choiceCount(a.questions) : 0
+  const totalOf = (sub: TSubmission) => hasOpen ? choices : sub.total
   const done = rows.filter((s) => subs.some((x) => x.student_id === s.id)).length
 
   // soru bazında doğru oranı (yalnız online)
@@ -341,7 +352,7 @@ function Results() {
         <>
           <div className="t-stat">
             <div><b>{done} / {rows.length}</b><span>öğrenci yaptı</span></div>
-            {online.length > 0 && <div><b>%{Math.round((online.reduce((x, y) => x + y.correct, 0) / Math.max(1, online.reduce((x, y) => x + y.total, 0))) * 100)}</b><span>ortalama doğru (online)</span></div>}
+            {online.length > 0 && <div><b>%{Math.round((online.reduce((x, y) => x + y.correct, 0) / Math.max(1, online.reduce((x, y) => x + totalOf(y), 0))) * 100)}</b><span>{hasOpen ? 'seçenekli sorularda ortalama doğru' : 'ortalama doğru (online)'}</span></div>}
           </div>
           <div className="tbl-wrap"><table className="tbl">
             <thead><tr><th>Öğrenci</th><th>Durum</th><th>Doğru</th><th>Yıldız</th><th /></tr></thead>
@@ -352,15 +363,20 @@ function Results() {
                   <tr key={s.id}>
                     <td><span className="t-who">{s.gender ? <Avatar animal={s.animal} seed={s.id} gender={s.gender} size={34} /> : <InitialsBadge name={s.display_name} size={34} />} {s.display_name}</span></td>
                     <td>{sub ? (sub.source === 'kagit' ? <span className="status paper">Kâğıttan</span> : <span className="status open">Online</span>) : <span className="status">Yapmadı</span>}</td>
-                    <td>{sub ? `${sub.correct}/${sub.total}` : ''}</td>
+                    <td>{sub ? `${sub.correct}/${totalOf(sub)}` : ''}</td>
                     <td>{sub ? `+${sub.stars_earned}` : ''}</td>
                     <td className="nowrap">
                       {!sub && (
                         <>
-                          <input className="mini" type="number" min={0} max={a.questions.length} placeholder="doğru" value={paper[s.id] ?? ''} onChange={(e) => setPaper({ ...paper, [s.id]: e.target.value })} />
+                          <input className="mini" type="number" min={0} max={choices} placeholder="doğru" value={paper[s.id] ?? ''} onChange={(e) => setPaper({ ...paper, [s.id]: e.target.value })} />
                           <button className="link" onClick={async () => {
                             setErr('')
-                            try { await api.tAddPaper(a.id, s.id, Number(paper[s.id] || 0)); loadSubs() } catch (e) { setErr(errText(e)) }
+                            const correct = Number(paper[s.id] || 0)
+                            if (!Number.isInteger(correct) || correct < 0 || correct > choices) {
+                              setErr(`Doğru sayısını 0 ile ${choices} arasında yaz.`)
+                              return
+                            }
+                            try { await api.tAddPaper(a.id, s.id, correct); loadSubs() } catch (e) { setErr(errText(e)) }
                           }}>Kâğıttan ekle</button>
                         </>
                       )}
@@ -375,8 +391,8 @@ function Results() {
             <>
               <h3>Soru soru doğru oranı (online)</h3>
               <ol className="qstats">
-                {a.questions.map((q) => {
-                  const ok = online.filter((s) => s.answers[q.id] === q.answer).length
+                {a.questions.filter((q) => !isOpenQuestion(q)).map((q) => {
+                  const ok = online.filter((s) => isChoiceCorrect(q, s.answers[q.id])).length
                   const pct = Math.round((ok / online.length) * 100)
                   return (
                     <li key={q.id} className={pct < 50 ? 'low' : ''}>
@@ -389,6 +405,7 @@ function Results() {
               </ol>
             </>
           )}
+          <OpenAnswers assignment={a} subs={subs} students={students} />
         </>
       )}
     </section>

@@ -8,7 +8,9 @@ export type Gender = 'kiz' | 'erkek'
 
 export interface Question {
   id: string
-  type: 'mc' | 'tf'
+  type: 'mc' | 'tf' | 'open'
+  defterHtml?: string
+  defterSurum?: string
   text: string
   options: string[]
   answer?: number // yalnız öğretmen tarafında
@@ -85,7 +87,7 @@ export interface TSubmission {
   total: number
   stars_earned: number
   source: 'online' | 'kagit'
-  answers: Record<string, number>
+  answers: Record<string, number | string>
   created_at: string
 }
 export interface TClass {
@@ -149,6 +151,9 @@ export interface Api {
   studentLogout(token: string): Promise<void>
   home(token: string): Promise<StudentHome>
   submit(token: string, assignmentId: string, answers: Record<string, number>): Promise<SubmitResult>
+  /** Yalnız açık ve öğrencinin sınıfına ait defter. Sonuç total = tüm soru sayısı, correct ve items yalnız şıklılar. */
+  readWorkbook(token: string, assignmentId: string): Promise<string>
+  submitWorkbook(token: string, assignmentId: string, answers: Record<string, string | number>): Promise<SubmitResult>
   buy(token: string, itemId: string, expectedPrice: number): Promise<void>
   equip(token: string, slot: Slot, itemId: string | null): Promise<void>
   equipTogether(token: string, slot: Slot, itemId: string, clear: Slot[], expected: Equipped): Promise<void>
@@ -186,6 +191,8 @@ export const ERR: Record<string, string> = {
   YETERSIZ_YILDIZ: 'Yıldızın yetmiyor. Biraz daha ödev çöz!',
   ZATEN_GONDERILDI: 'Bu ödevi zaten gönderdin.',
   SET_KAPALI: 'Bu ödevin süresi bitti.',
+  CEVAP_GECERSIZ: 'Boş kalan ya da okunamayan cevap var. Hepsini doldurup yeniden gönder.',
+  DEFTER_YOK: 'Bu defter açılamadı. Öğretmenine haber ver.',
   ARKADAS_HAZIR_DEGIL: 'Arkadaşın ilk girişini yaptığında ona mesaj gönderebilirsin.',
   ARKADAS_YOK: 'Bu arkadaşın artık sınıf listesinde görünmüyor.',
   KOMBIN_GECERSIZ: 'Bu kombindeki bir parça artık kullanılamıyor. Dükkânı yeniden açıp dene.',

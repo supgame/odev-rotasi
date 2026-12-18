@@ -39,3 +39,11 @@ Mevcut 0029 kurulumu için sıralama şöyledir. Uygulama yeni veritabanı işle
 0035 için 0027 ile kurulan `pg_cron` gereklidir. 30 günlük süreyi sorgular uygular. Fiziksel temizlik işlerini `cron.job` içinde kontrol et. `odev-rotasi-expired-messages` her saat 17. dakikada, `odev-rotasi-expired-activity` 23. dakikada çalışır. Mesaj metninin süresi dolsa da daha yeni okuma hareketi kendi 30 gününü tamamlar.
 
 0035 geçişinde bekleyen mesajlardan hâlâ geçerli olanlar, alıcı ilk girişini yaptıysa ve iki taraf da aynı sınıftaysa doğrudan iletilir. Reddedilmiş mesajlar kapalı kalır. Eski oturum, giriş denemesi, alışveriş ve teslimlerden yalnız mevcut satırlarla sınıfı doğrulanabilenler aktarılır. Yerel yükseltme ve sıfırdan kurulum denemesi için proje kökünde `bash scripts/pg-etkinlik-test.sh` çalıştırılır. Uygulama ayrıntıları [veri sözleşmesinde](../docs/SOZLESME.md).
+
+### 18–21 Aralık 2026 ortak ödev defteri
+
+0041 bulunan eski kuruluma `migrations/0042_defter.sql` bir kez uygulanır. Yeni kurulumda bu adım tek seferlik kurulum dosyasına dâhildir. `bash scripts/pg-defter-test.sh` geçici PostgreSQL ile yetki ve teslimi sınar.
+
+`python3 scripts/defter-paketle.py /yerel/paket/dizini` iki özel öğretmen yükleme dosyasını `.check/` altında üretir. Soru metinleri ve cevap anahtarları bu dosyalardadır. Bunları Git veya Pages üzerinden dağıtma. Uygulamadaki `src/workbook/hashes.ts` dosyası yalnız doğrulama özetlerini içerir. Öğretmen paneli, yalnızca açılmamış ve teslim gelmemiş eşleşen eski kayıtları yerinde günceller.
+
+Öğrenci, açık olduğu sürece kendi sınıfının defterini `read_workbook` ile alır. `submit_workbook` aynı ödev için tek teslim kabul eder. Yanıtlarda seçenek numarası sıfırdan başlar. Yazılı ve uygulamalı yanıtlar metindir. `total` tüm soruları, `correct` ve `items` yalnız seçenekli soruları kapsar. Öğretmen açık yanıtları Sonuçlar ekranında okur. Yıldız hesabı teslim için 10 ve otomatik değerlendirilen her doğru için 1 yıldızdır.

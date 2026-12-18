@@ -9,7 +9,8 @@ import { Classmates, type ClassmateChat } from './Classmates'
 import { topicsFor } from './topics'
 import { customReward } from './reward'
 import { openingReader, rememberOpening, RETRY, whenOpen, type Opening } from './assignmentOpening'
-import { achievements, hasUnopened, rating, shortTitle, topicKey } from './homework'
+import { achievements, hasUnopened, rating, shortTitle, topicKey, workbookKey } from './homework'
+import { hasOpenQuestion, workbookShape } from '../data/studentRules'
 import { useStudentPreview } from './previewContext'
 import './HomeScreen.css'
 
@@ -107,10 +108,13 @@ function CommonTasks({ token, home, error, onRetry, onStart, onShowResult, onPra
   const { assignment: a, my_result: r, me } = home
   const preview = useStudentPreview(token)
   const [busy, setBusy] = useState(false)
-  const topics = a ? topicsFor(a) : []
-  const answers = a && !r ? loadDraft(me.id, a, preview?.drafts)?.answers : undefined
-  const keys = a ? topics.map(t => topicKey(a.id, t.start)) : []
-  const fresh = !!a && !r && (preview ? keys.some(key => !preview.opened.has(key)) : hasUnopened(me.id, keys))
+  // Defter tek parça açılır; açık uçlu ama tanınmayan set eski teste düşmez.
+  const book = a ? workbookShape(me.grade, a.questions) : null
+  const broken = !!a && !book && hasOpenQuestion(a.questions)
+  const topics = a && !book && !broken ? topicsFor(a) : []
+  const answers = a && !r && !book && !broken ? loadDraft(me.id, a, preview?.drafts)?.answers : undefined
+  const keys = a ? book ? [workbookKey(a.id)] : topics.map(t => topicKey(a.id, t.start)) : []
+  const fresh = !!a && !r && !broken && (preview ? keys.some(key => !preview.opened.has(key)) : hasUnopened(me.id, keys))
   async function retry() {
     setBusy(true)
     try { await onRetry() } finally { setBusy(false) }
@@ -120,10 +124,17 @@ function CommonTasks({ token, home, error, onRetry, onStart, onShowResult, onPra
       <h2 id="hw-common-title">Ortak ödevlerimiz{fresh && <span className="hw-alert" role="img" aria-label="Açılmamış ödev var">! Yeni</span>}</h2>
       {a && r ? (
         <div className="hw-row hw-complete">
-          <span id="hw-done">{topics.map((t) => t.title).join(' / ')}<small>Tamamladın</small></span>
+          <span id="hw-done">{book || broken ? shortTitle(a.title) : topics.map((t) => t.title).join(' / ')}<small>Tamamladın</small></span>
           <button type="button" className="btn blue" aria-describedby="hw-done" onClick={onShowResult}>Cevaplarıma bak</button>
         </div>
-      ) : a ? <>
+      ) : a && broken ? <p className="hw-problem" role="status">Bu ödev açılamadı. Öğretmenine haber ver.</p>
+      : a && book ? <>
+        <p className="hw-deadline">Son teslim <time dateTime={a.closes_at}>{assignmentDate(a.closes_at, { day: 'numeric', month: 'short' })} · {assignmentClock(a.closes_at)}</time></p>
+        <div className="hw-row">
+          <span id="hw-workbook">{shortTitle(a.title)}<small>{book.choices} seçenekli, {book.open} yazılı soru</small></span>
+          <button type="button" className="btn" aria-describedby="hw-workbook" onClick={() => onStart(0)}>{fresh ? 'Başla' : 'Devam et'}</button>
+        </div>
+      </> : a ? <>
         <p className="hw-deadline">Son teslim <time dateTime={a.closes_at}>{assignmentDate(a.closes_at, { day: 'numeric', month: 'short' })} · {assignmentClock(a.closes_at)}</time></p>
         {topics.map((topic, index) => {
           const end = topics[index + 1]?.start ?? a.questions.length
@@ -181,7 +192,7 @@ function Corner({ home, token }: { home: StudentHome; token: string }) {
   const [all, setAll] = useState(false)
   const reward = customReward(g.reward)
   const pct = Math.min(100, Math.floor((g.current / Math.max(1, g.target)) * 100))
-  const done = achievements(home.past, a?.title, r)
+  const done = achievements(home.past, a?.title, r, a ? workbookShape(me.grade, a.questions)?.choices : undefined)
   const earned = done.reduce((sum, p) => sum + p.stars_earned, 0)
   return (
     <section className="home-corner" aria-labelledby="home-corner-title">

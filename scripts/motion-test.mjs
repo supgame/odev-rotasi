@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { matchMotionWeek, isPlannedMotionWeek, createMotionPreviewDrafts } from '../src/motion/IntegrationWeek.ts'
+import { matchMotionWeek, isPlannedMotionWeek, createMotionPreviewDrafts, isImportableMotionWeek, isMotionWorkbook, isWorkbookRecord, parseWorkbookPackage, scoreWorkbook } from '../src/motion/IntegrationWeek.ts'
 import { parseQuestions } from '../src/teacher/questionText.ts'
 const json = name => JSON.parse(readFileSync('src/motion/'+name+'.json','utf8'))
 const lessons = json('lessons')
@@ -42,8 +42,10 @@ const dir=process.argv[2]
 for(const grade of [3,4])test(grade+'. sınıf • gerçek panel metni ile tarih, sıra ve seçenekler',{skip:!dir},()=>{
   const parsed=parseQuestions(readFileSync(dir+'/'+grade+'-sinif-panel.txt','utf8'))
   assert.deepEqual(parsed.errors,[])
-  const row={grade,questions:parsed.questions,title:'Matematik ve Türkçe 18.12.26–21.12.26 '+(grade===3?'Saat okuma / Büyük harflerin kullanımı':'Alt alta çarpma / Atasözleri'),opens_at:'2026-12-18T12:00:00Z',closes_at:'2026-12-21T06:00:00Z'}
+  const row={grade,questions:parsed.questions,title:'Matematik ve Türkçe 18.12.26–21.12.26 '+(grade===3?'Saat okuma / Büyük harflerin kullanımı':'Alt alta çarpma / Atasözleri'),opens_at:'2026-12-18T14:00:00Z',closes_at:'2026-12-21T06:00:00Z'}
   assert.ok(isPlannedMotionWeek(row,grade))
+  assert.ok(isImportableMotionWeek(row))
+  assert.ok(!isImportableMotionWeek({...row,opens_at:'2026-12-18T12:00:00Z'}))
   assert.equal(matchMotionWeek(row)?.grade,grade)
   assert.equal(matchMotionWeek({...row,closes_at:row.opens_at}),null)
   assert.equal(matchMotionWeek({...row,questions:parsed.questions.slice(1)}),null)
@@ -100,4 +102,27 @@ test('Basamak tanıtımı, tarafsız yer seçimi, çözüm ve elde doğru sırad
     assert.equal(frame.note, '32 × 3')
     assert.equal(frame.factor, undefined)
   }
+})
+
+test('Defter paketi doğrulanır, puan paydası yalnız çoktan seçmeli', () => {
+  const mc = (id, answer) => ({ id, type: 'mc', text: id, options: ['a', 'b'], answer })
+  const first = { ...mc('q1', 1), defterHtml: '<p>x</p>', defterSurum: 'aralik18-v1' }
+  const questions = [first, mc('q2', 0), { id: 'q3', type: 'open', text: 'Yaz', options: [] }]
+  const all = [...questions, ...Array.from({ length: 27 }, (_, i) => mc('m'+i, 0)),
+    ...Array.from({ length: 47 }, (_, i) => ({ ...questions[2], id: 'a'+i }))]
+  const pack = parseWorkbookPackage({ grade: 4, title: 'T', questions: all })
+  assert.equal(pack.questions.length, 77)
+  assert.equal(typeof parseWorkbookPackage({ grade: 4, title: 'T', questions }), 'string')
+  assert.equal(typeof parseWorkbookPackage({ grade: 3, title: 'T', questions: all }), 'string')
+  assert.equal(pack.questions[0], questions[0])
+  assert.equal(typeof parseWorkbookPackage({ grade: 4, title: 'T', questions: [{ ...first, defterSurum: 'x' }, ...all.slice(1)] }), 'string')
+  assert.equal(typeof parseWorkbookPackage({ grade: 5, title: 'T', questions }), 'string')
+  assert.equal(typeof parseWorkbookPackage({ grade: 4, title: 'T', questions: [first, mc('q1', 0)] }), 'string')
+  assert.equal(typeof parseWorkbookPackage({ grade: 4, title: 'T', questions: [first, { ...mc('q2', 5) }] }), 'string')
+  assert.deepEqual(scoreWorkbook(questions, { q1: 1, q2: '1', q3: ' cevap ' }), { correct: 1, total: 2, openGiven: 1, openTotal: 1 })
+  assert.deepEqual(scoreWorkbook(questions, { q1: 0 }), { correct: 0, total: 2, openGiven: 0, openTotal: 1 })
+  assert.ok(isWorkbookRecord(questions) && !isWorkbookRecord([mc('q2', 0)]))
+  const row = { id: 'x', grade: 4, title: 'Matematik ve Türkçe 18.12.26–21.12.26 Alt alta çarpma / Atasözleri', opens_at: '2026-12-18T14:00:00Z', closes_at: '2026-12-21T06:00:00Z', questions }
+  assert.ok(isMotionWorkbook(row, 4) && !isMotionWorkbook(row, 3) && !isImportableMotionWeek(row))
+  assert.ok(!isMotionWorkbook({ ...row, opens_at: '2026-12-18T12:00:00Z' }, 4))
 })

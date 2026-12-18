@@ -6,7 +6,7 @@ import { deleteDemoTaskMedia, expireDemoTaskMedia, readDemoTaskMedia, saveDemoTa
 import { addMessage, conversation, countUnread, liveMessages, markRead, type DemoMessage } from './demoMessages'
 import { APP_ACTIVITY_KINDS, type ActivityEvent } from './activity'
 import { activityPage, expiredMessageEvents, recentEvents, recordActivity } from './demoActivity'
-import { equippedTogether, gradeAssignment, publicAssignment, validateTaskMedia } from './studentRules'
+import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, validateTaskMedia, workbookAnswers, workbookHtml } from './studentRules'
 import type { Api, Equipped, Slot, TeacherTask, Question, StudentHome, Task, TAssignment, TClass, TStudent, TSubmission } from './types'
 
 interface DB {
@@ -144,6 +144,15 @@ function activeFor(db: DB, g: number, now: number) {
     .sort((a, b) => Date.parse(b.opens_at) - Date.parse(a.opens_at))[0]
 }
 
+// read_workbook / submit_workbook ile aynı: kendi sınıfı, açılış-kapanış arası, geçerli defter.
+function openWorkbook(db: DB, st: DB['students'][number], assignmentId: string) {
+  const a = db.assignments.find((x) => x.id === assignmentId)
+  const now = Date.now()
+  if (!a || a.grade !== st.grade || now < Date.parse(a.opens_at) || now > Date.parse(a.closes_at)) throw new Error('SET_KAPALI')
+  if (workbookHtml(a) === null) throw new Error('DEFTER_YOK')
+  return a
+}
+
 function nextFor(db: DB, grade: number, now: number) {
   return db.assignments
     .filter((item) => item.grade === grade && Date.parse(item.opens_at) > now)
@@ -159,7 +168,7 @@ function homeFor(db: DB, st: DB['students'][number], a: TAssignment | undefined,
     my_result: sub && a
       ? sub.source === 'kagit'
         ? { correct: sub.correct, total: sub.total, stars_earned: sub.stars_earned, items: [] }
-        : gradeAssignment(a, sub.answers)
+        : hasOpenQuestion(a.questions) ? gradeWorkbook(a, sub.answers) : gradeAssignment(a, sub.answers as Record<string, number>)
       : null,
     // student_home ile aynı sözleşme. Açık ödev my_result içindedir.
     past: db.submissions.filter((x) => x.student_id === st.id && x.assignment_id !== a?.id).map((x) => ({
@@ -440,8 +449,27 @@ export const mockApi: Api = {
     const now = Date.now()
     if (now < Date.parse(a.opens_at) || now >= Date.parse(a.closes_at)) throw new Error('SET_KAPALI')
     if (db.submissions.some((x) => x.assignment_id === a.id && x.student_id === st.id)) throw new Error('ZATEN_GONDERILDI')
+    // Defter yalnız submitWorkbook ile gönderilir.
+    if (hasOpenQuestion(a.questions)) throw new Error('CEVAP_GECERSIZ')
     const r = gradeAssignment(a, answers)
     db.submissions.push({ assignment_id: a.id, student_id: st.id, answers, correct: r.correct, total: r.total, stars_earned: r.stars_earned, source: 'online', created_at: new Date().toISOString() })
+    recordActivity(db, st, 'submission', a.title)
+    save(db)
+    return wait(r)
+  },
+  async readWorkbook(token, assignmentId) {
+    const db = load()
+    const a = openWorkbook(db, bySession(db, token), assignmentId)
+    return wait(workbookHtml(a)!)
+  },
+  async submitWorkbook(token, assignmentId, answers) {
+    const db = load()
+    const st = bySession(db, token)
+    const a = openWorkbook(db, st, assignmentId)
+    if (db.submissions.some((x) => x.assignment_id === a.id && x.student_id === st.id)) throw new Error('ZATEN_GONDERILDI')
+    const clean = workbookAnswers(a, answers)
+    const r = gradeWorkbook(a, clean)
+    db.submissions.push({ assignment_id: a.id, student_id: st.id, answers: clean, correct: r.correct, total: r.total, stars_earned: r.stars_earned, source: 'online', created_at: new Date().toISOString() })
     recordActivity(db, st, 'submission', a.title)
     save(db)
     return wait(r)

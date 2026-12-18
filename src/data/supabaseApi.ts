@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { uuid } from './requestId.ts'
 import type { ActivityStudent } from './activity'
-import type { Api, Gender, RosterStudent, SentMessage, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
+import type { Api, Gender, PreviewSnapshot, Question, RosterStudent, SentMessage, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
 
 export function makeSupabaseApi(url: string, anonKey: string, classCode: string): Api {
   const sb = createClient(url, anonKey) // öğretmen (oturumlu)
@@ -116,6 +116,8 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
       return home
     },
     submit: (token, assignmentId, answers) => srpc<SubmitResult>('submit_assignment', { p_token: token, p_assignment_id: assignmentId, p_answers: answers }),
+    readWorkbook: (token, assignmentId) => srpc<string>('read_workbook', { p_token: token, p_assignment_id: assignmentId }),
+    submitWorkbook: (token, assignmentId, answers) => srpc<SubmitResult>('submit_workbook', { p_token: token, p_assignment_id: assignmentId, p_answers: answers }),
     async buy(token, itemId, expectedPrice) {
       await srpc('buy_item', { p_token: token, p_item_id: itemId, p_expected_price: expectedPrice })
     },
@@ -153,7 +155,21 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
       const map = new Map<string, number>((bal ?? []).map((b: { student_id: string; stars: number }) => [b.student_id, b.stars]))
       return rows.map((r) => ({ ...r, stars: map.get(r.id) ?? 0 }))
     },
-    tPreview: async studentId => rpc('teacher_student_preview', { p_class_id: await classId(), p_student_id: studentId }),
+    async tPreview(studentId) {
+      const cid = await classId()
+      const snapshot = await rpc<PreviewSnapshot>('teacher_student_preview', { p_class_id: cid, p_student_id: studentId })
+      // RPC defter alanlarını atar. Yalnız defterde, aynı sınıfın aynı kaydının ilk sorusu eşleşirse öğretmen RLS'iyle tamamla.
+      const practice = snapshot?.practice
+      const first = practice?.questions?.[0]
+      if (!practice || !first || !practice.questions.some(q => q.type === 'open')) return snapshot
+      const row = must(await sb.from('assignments').select('first:questions->0').eq('id', practice.id).eq('class_id', cid)
+        .abortSignal(AbortSignal.timeout(10_000)).maybeSingle()) as { first: Question | null } | null
+      const saved = row?.first
+      if (saved && saved.id === first.id && saved.defterSurum === 'aralik18-v1' && typeof saved.defterHtml === 'string') {
+        practice.questions[0] = { ...first, defterHtml: saved.defterHtml, defterSurum: saved.defterSurum }
+      }
+      return snapshot
+    },
     async tAddStudent(s) { must(await sb.from('students').insert({ ...s, animal: 'none', class_id: await classId() })) },
     async tSetGender(id, gender: Gender | null) { must(await sb.from('students').update({ gender }).eq('id', id)) },
     async tDeleteStudent(id) { must(await sb.from('students').delete().eq('id', id)) },

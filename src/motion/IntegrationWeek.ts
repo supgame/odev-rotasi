@@ -1,4 +1,4 @@
-import type { StudentHome, TAssignment } from '../data/types'
+import type { Question, StudentHome, TAssignment } from '../data/types'
 import type { DraftStore } from '../student/previewContext'
 
 type Assignment = NonNullable<StudentHome['assignment']>
@@ -6,7 +6,7 @@ export type MotionGrade = 3 | 4
 type Cue = { text: string; options: readonly string[] }
 type WeekMatch = { grade: MotionGrade; optionOrder: number[][] }
 
-const opensAt = Date.parse('2026-12-18T15:00:00+03:00')
+const opensAt = Date.parse('2026-12-18T17:00:00+03:00')
 const closesAt = Date.parse('2026-12-21T09:00:00+03:00')
 const weeks: Record<MotionGrade, { title: string; questions: Cue[] }> = {
   3: {
@@ -203,6 +203,70 @@ export function matchMotionWeek(assignment: Assignment): WeekMatch | null {
     optionOrder.push(order)
   }
   return { grade, optionOrder }
+}
+
+const workbookVersion = 'aralik18-v1'
+const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
+
+export const isWorkbookRecord = (questions: Question[]) =>
+  questions[0]?.defterSurum === workbookVersion && isText(questions[0].defterHtml)
+
+export const isMotionWorkbook = (assignment: TAssignment, grade: MotionGrade) =>
+  isPlannedMotionWeek(assignment, grade) && isWorkbookRecord(assignment.questions)
+
+/** Defterle değiştirilebilecek, hâlâ eski on soruluk planlı kayıt. */
+export const isImportableMotionWeek = (assignment: TAssignment) =>
+  (assignment.grade === 3 || assignment.grade === 4) && isPlannedMotionWeek(assignment, assignment.grade) &&
+  matchMotionWeek(assignment)?.grade === assignment.grade
+
+function checkQuestion(value: unknown, seen: Set<string>): Question | null {
+  if (!value || typeof value !== 'object') return null
+  const q = value as Record<string, unknown>
+  if (!isText(q.id) || seen.has(q.id) || !isText(q.text)) return null
+  if (!Array.isArray(q.options) || !q.options.every(option => typeof option === 'string')) return null
+  seen.add(q.id)
+  if (q.type === 'open') return q.options.length === 0 && !('answer' in q) ? value as Question : null
+  const answer = q.answer
+  const ok = (q.type === 'mc' || q.type === 'tf') && q.options.length >= 2 &&
+    typeof answer === 'number' && Number.isInteger(answer) && q.options[answer] !== undefined
+  return ok ? value as Question : null
+}
+
+export type WorkbookPackage = { grade: MotionGrade; title: string; questions: Question[] }
+
+export function parseWorkbookPackage(data: unknown): WorkbookPackage | string {
+  const pack = data as { grade?: unknown; title?: unknown; questions?: unknown } | null
+  if (!pack || typeof pack !== 'object' || (pack.grade !== 3 && pack.grade !== 4) || !isText(pack.title) || !Array.isArray(pack.questions) || pack.questions.length === 0)
+    return 'Dosyada sınıf, başlık veya soru listesi eksik.'
+  const seen = new Set<string>()
+  const questions: Question[] = []
+  for (const [index, raw] of pack.questions.entries()) {
+    const question = checkQuestion(raw, seen)
+    if (!question) return `${index + 1}. soru geçersiz.`
+    questions.push(question)
+  }
+  if (questions.length !== (pack.grade === 3 ? 70 : 77) || choiceCount(questions) !== (pack.grade === 3 ? 24 : 29))
+    return 'Bu sınıfın soru sayısı beklenenle uyuşmuyor.'
+  if (!isWorkbookRecord(questions)) return 'İlk soruda defter sürümü veya defter içeriği yok.'
+  return { grade: pack.grade, title: pack.title, questions }
+}
+
+const choiceOf = (value: unknown) =>
+  typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN
+export const isOpenQuestion = (question: Question) => question.type === 'open'
+export const choiceCount = (questions: Question[]) => questions.filter(question => !isOpenQuestion(question)).length
+export const isChoiceCorrect = (question: Question, value: unknown) => !isOpenQuestion(question) && choiceOf(value) === question.answer
+export const openAnswerText = (value: unknown) => typeof value === 'string' ? value.trim() : ''
+
+/** Payda yalnız çoktan seçmeli sorular; açık cevaplar yanlış sayılmaz. */
+export function scoreWorkbook(questions: Question[], answers: Record<string, string | number>) {
+  const open = questions.filter(isOpenQuestion)
+  return {
+    correct: questions.filter(question => isChoiceCorrect(question, answers[question.id])).length,
+    total: choiceCount(questions),
+    openGiven: open.filter(question => openAnswerText(answers[question.id]) !== '').length,
+    openTotal: open.length,
+  }
 }
 
 export const motionPreviewLink = (grade: MotionGrade) => `#/ogretmen/deneme/${grade}`

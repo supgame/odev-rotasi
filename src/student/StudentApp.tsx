@@ -6,7 +6,9 @@ import { Avatar } from '../avatar/Avatar'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { Quiz } from './Quiz'
 import { HomeScreen } from './HomeScreen'
-import { rating } from './homework'
+import { markOpened, rating, workbookKey } from './homework'
+import { hasOpenQuestion, workbookShape } from '../data/studentRules'
+import { Workbook } from '../workbook/Workbook'
 import { homeRequests } from './homeRequests'
 import { rememberOpening, type Opening } from './assignmentOpening'
 import { Shop } from './Shop'
@@ -61,6 +63,9 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
   const [openChatId, setOpenChatId] = useState<string | null>(null)
   const [shopOutfit, setShopOutfit] = useState<Equipped>()
   const [opening, setOpening] = useState<Opening | null>(null)
+  // Defter gönderimi: aynı anda ikinci istek gitmez, başarılı gönderimden sonra aynı oturumda yinelenmez.
+  const workbookSending = useRef<Promise<void> | null>(null)
+  const workbookSent = useRef<string | null>(null)
 
   const openShop = () => {
     setOpenChatId(null)
@@ -149,7 +154,49 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
       await refresh()
     }} />
 
-  if (screen === 'quiz' && home.assignment)
+  const book = home.assignment ? workbookShape(home.me.grade, home.assignment.questions) : null
+  if (screen === 'quiz' && home.assignment && book) {
+    const id = home.assignment.id
+    const submitWorkbook = (answers: Record<string, string | number>) => {
+      if (workbookSending.current) return workbookSending.current
+      const show = (r: SubmitResult) => {
+        workbookSent.current = token + ':' + id
+        if (!requests.current(token)) return
+        setResult(r); setFresh(true)
+        setScreen('result')
+        refresh()
+      }
+      // Daha önce gönderilmişse ya da yanıt yolda kaybolduysa yeni teslim yapmadan kayıtlı sonucu oku.
+      const saved = async () => {
+        try {
+          const current = await studentApi.home(token!)
+          return current.assignment?.id === id && current.me.id === home.me.id ? current.my_result : null
+        } catch { return null }
+      }
+      const sending = (async () => {
+        try {
+          if (workbookSent.current === token + ':' + id) {
+            const r = await saved()
+            if (r) return show(r)
+            throw new Error('ZATEN_GONDERILDI')
+          }
+          let r: SubmitResult
+          try {
+            r = await studentApi.submitWorkbook(token!, id, answers)
+          } catch (e) {
+            const kayitli = await saved()
+            if (!kayitli) throw e
+            r = kayitli
+          }
+          show(r)
+        } finally { workbookSending.current = null }
+      })()
+      workbookSending.current = sending
+      return sending
+    }
+    return <WorkbookScreen key={id} token={token!} home={home} onCancel={() => setScreen('home')} onSubmit={submitWorkbook} />
+  }
+  if (screen === 'quiz' && home.assignment && !hasOpenQuestion(home.assignment.questions))
     return (
       <Quiz token={token!}
         assignment={home.assignment}
@@ -382,6 +429,26 @@ function GenderPick({ home, onPick }: { home: StudentHome; onPick: (g: Gender) =
   )
 }
 
+// ---------- 4b) Defter: tek parça, açılınca ünlem söner ve öğretmene "ödevi açtı" gider ----------
+function WorkbookScreen({ token, home, onCancel, onSubmit }: {
+  token: string; home: StudentHome; onCancel: () => void
+  onSubmit: (answers: Record<string, string | number>) => Promise<void>
+}) {
+  const id = home.assignment!.id
+  const studentId = home.me.id
+  const preview = useStudentPreview(token)
+  const studentApi = preview?.client ?? api
+  useVisit(token, ['homework_open', id])
+  useEffect(() => {
+    const key = workbookKey(id)
+    if (preview) preview.opened.add(key)
+    else markOpened(studentId, key)
+  }, [preview, studentId, id])
+  const loadHtml = useCallback(() => studentApi.readWorkbook(token, id), [studentApi, token, id])
+  return <Workbook grade={home.me.grade} loadHtml={loadHtml} studentId={studentId} assignmentId={id} preview={!!preview}
+    onCancel={onCancel} onSubmit={onSubmit} />
+}
+
 // ---------- 5) Sonuç ----------
 function ResultScreen({ token, result, fresh, home, onHome, onShop }: {
   token: string
@@ -389,12 +456,18 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop }: {
 }) {
   const assignment = home.assignment!
   useVisit(token, ['result', assignment.id])
-  const n = rating(result.correct, result.total)
-  const msg = n === 3 ? 'Hepsi doğru, süpersin!' : n === 2 ? 'Çok iyi gidiyorsun!' : 'Görevi bitirdin, aferin!'
-  const [shown, setShown] = useState(fresh ? 0 : result.stars_earned)
+  // Defterde payda yalnız şıklılar; yazılı cevaplar yanlış sayılmaz, öğretmene gider.
+  const book = workbookShape(home.me.grade, assignment.questions)
+  const total = book ? book.choices : result.total
+  const written = book && result.items.length ? result.total - result.items.length : 0
+  const n = rating(result.correct, total)
+  const msg = n === 3 ? (book ? 'Seçenekli soruların hepsi doğru!' : 'Hepsi doğru, süpersin!') : n === 2 ? 'Çok iyi gidiyorsun!' : 'Görevi bitirdin, aferin!'
+  const preview = useStudentPreview(token)
+  const animateStars = fresh && !book
+  const [shown, setShown] = useState(animateStars ? 0 : result.stars_earned)
   const [shownAnswers, setShownAnswers] = useState(false)
   useEffect(() => {
-    if (!fresh) return
+    if (!animateStars) return
     let v = 0
     const step = Math.max(1, Math.ceil(result.stars_earned / 20))
     let t: number | undefined
@@ -402,7 +475,7 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop }: {
       t = window.setInterval(() => { v = Math.min(result.stars_earned, v + step); setShown(v); if (v >= result.stars_earned) window.clearInterval(t) }, 45)
     }, 1100)
     return () => { window.clearTimeout(start); window.clearInterval(t) }
-  }, [fresh, result.stars_earned])
+  }, [animateStars, result.stars_earned])
   return (
     <div className="page">
       {fresh && <Confetti n={24} />}
@@ -416,7 +489,8 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop }: {
         <div className="big-stars3">
           {[0, 1, 2].map((i) => <Icon key={i} name="star" size={i === 1 ? 65 : 48} className={i < n ? 'on' : 'off'} />)}
         </div>
-        <h1 className="result-score"><b>{result.correct}</b> / {result.total} doğru</h1>
+        <h1 className="result-score"><b>{result.correct}</b> / {total} {book ? 'seçenekli soru doğru' : 'doğru'}</h1>
+        {written > 0 && <p className="muted">{written} yazılı cevabın {preview ? 'yalnızca denemede kaldı.' : 'öğretmenine gitti.'}</p>}
         <p className="result-cheer">{msg}</p>
         <Avatar animal={home.me.animal} equipped={home.me.equipped} seed={home.me.id} gender={home.me.gender} size={120} mood="happy" onPlay={(kind) => report(token, [kind])} />
         <div className="earned"><StarCount n={shown} big plus /></div>

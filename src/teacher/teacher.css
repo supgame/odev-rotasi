@@ -185,3 +185,11 @@ textarea[readonly] { opacity: .7; cursor: not-allowed; }
     height: var(--preview-chat-space);
   }
 }
+
+.workbook-import { margin-block: 1rem; }
+.workbook-import input[type=file] { max-width: 100%; }
+.workbook-import .check { display: flex; gap: .6rem; align-items: center; }
+.workbook-import input[type=checkbox] { width: 1.25rem; height: 1.25rem; flex: none; }
+.open-answers details { margin-block: .75rem; overflow-wrap: anywhere; }
+.open-answers summary { cursor: pointer; padding-block: .5rem; font-weight: 700; }
+.open-answers .open-answer { white-space: pre-wrap; border-left: 3px solid currentColor; padding-inline-start: .75rem; }

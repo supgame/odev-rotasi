@@ -6,21 +6,23 @@ import { Quiz, loadDraft } from '../student/Quiz'
 import type { DraftStore } from '../student/previewContext'
 import { topicsFor } from '../student/topics'
 import { Icon } from '../ui/Icon'
-import { isPlannedMotionWeek, matchMotionWeek, type MotionGrade } from './IntegrationWeek'
+import { Workbook } from '../workbook/Workbook'
+import { isMotionWorkbook, isPlannedMotionWeek, matchMotionWeek, scoreWorkbook, type MotionGrade } from './IntegrationWeek'
 
 const draftOwner = 'teacher-motion-preview'
 
-type FetchState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; assignment: TAssignment }
+type FetchState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; assignment: TAssignment; workbook: boolean }
 
 function findAssignment(assignments: TAssignment[], grade: MotionGrade): FetchState {
   const planned = assignments.filter(assignment => isPlannedMotionWeek(assignment, grade))
   if (planned.length === 0) return { status: 'error', message: `${grade}. sınıf için 18–21 Aralık 2026 tarihli planlı ödev bulunamadı.` }
   if (planned.length > 1) return { status: 'error', message: 'Bu sınıfta aynı tarihlerde birden fazla planlı ödev var.' }
   const assignment = planned[0]
+  if (isMotionWorkbook(assignment, grade)) return { status: 'ready', assignment, workbook: true }
   if (matchMotionWeek(assignment)?.grade !== grade || assignment.questions.some(question =>
     !Number.isInteger(question.answer) || question.options[question.answer!] === undefined || !question.explanation?.trim()
   )) return { status: 'error', message: 'Planlı ödevin başlığı, soruları veya değerlendirme bilgileri sesli denemeyle eşleşmiyor.' }
-  return { status: 'ready', assignment }
+  return { status: 'ready', assignment, workbook: false }
 }
 
 export function MotionPreview({ grade, drafts }: { grade: MotionGrade; drafts: DraftStore }) {
@@ -40,12 +42,13 @@ export function MotionPreview({ grade, drafts }: { grade: MotionGrade; drafts: D
   return <div className="teacher-student-preview">
     <header className="teacher-preview-bar" aria-label="Öğretmen denemesi">
       <div className="teacher-preview-note">
-        <strong>Sesli ödev denemesi · {grade}. sınıf</strong>
+        <strong>{state.status === 'ready' && state.workbook ? 'Defter denemesi' : 'Sesli ödev denemesi'} · {grade}. sınıf</strong>
         <span>18–21 Aralık 2026</span>
       </div>
       <a className="teacher-preview-back" href="#/ogretmen"><Icon name="back" size={18} />Ödevler</a>
     </header>
-    {state.status === 'ready' ? <MotionPreviewSession record={state.assignment} drafts={drafts} />
+    {state.status === 'ready' ? state.workbook ? <WorkbookPreview record={state.assignment} />
+      : <MotionPreviewSession record={state.assignment} drafts={drafts} />
       : <div className="page narrow t">
         <section className="panel">
           {state.status === 'loading' ? <p role="status">Planlı ödev yükleniyor…</p> : <>
@@ -58,6 +61,28 @@ export function MotionPreview({ grade, drafts }: { grade: MotionGrade; drafts: D
         </section>
       </div>}
   </div>
+}
+
+type WorkbookScore = ReturnType<typeof scoreWorkbook>
+
+// Önizleme bellek içidir; yanıtlar kaydedilmez, yazılı cevaplar sonuçta gösterilmez.
+function WorkbookPreview({ record }: { record: TAssignment }) {
+  const [score, setScore] = useState<WorkbookScore | null>(null)
+  const [round, setRound] = useState(0)
+  useEffect(() => { window.scrollTo(0, 0) }, [score])
+
+  if (score) return <div className="page narrow t">
+    <section className="panel motion-preview-result">
+      <h1>Deneme sonucu</h1>
+      <p className="display">{score.correct} / {score.total} çoktan seçmeli doğru</p>
+      <p>{score.openTotal ? `${score.openGiven} / ${score.openTotal} açık cevap verildi.` : 'Açık cevaplı soru yok.'}</p>
+      <button type="button" className="btn purple" onClick={() => { setScore(null); setRound(value => value + 1) }}>Yeniden dene</button>
+    </section>
+  </div>
+
+  return <Workbook key={round} grade={record.grade} loadHtml={() => Promise.resolve(record.questions[0].defterHtml!)}
+    studentId="teacher" assignmentId={record.id} preview={true} onCancel={() => { window.location.hash = '/ogretmen' }}
+    onSubmit={async answers => { setScore(scoreWorkbook(record.questions, answers)) }} />
 }
 
 function MotionPreviewSession({ record, drafts }: { record: TAssignment; drafts: DraftStore }) {

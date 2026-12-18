@@ -1,10 +1,10 @@
 // Öğretmen önizlemesi, açıldığı andaki kopya üzerinde çalışır.
 import { addMessage, conversation, liveMessages, type DemoMessage } from './demoMessages'
-import { equippedTogether, gradeAssignment, publicAssignment, validateTaskMedia } from './studentRules'
+import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, validateTaskMedia, workbookAnswers, workbookHtml } from './studentRules'
 import type { Api, PreviewSnapshot, ShopItem, Slot } from './types'
 
 export type StudentApi = Pick<Api,
-  'home' | 'submit' | 'buy' | 'equip' | 'equipTogether' | 'setGender' | 'shop' |
+  'home' | 'submit' | 'readWorkbook' | 'submitWorkbook' | 'buy' | 'equip' | 'equipTogether' | 'setGender' | 'shop' |
   'studentTasks' | 'submitTask' | 'messageCounts' | 'messages' | 'sendMessage' |
   'readMessages' | 'studentLogout' | 'activity'>
 
@@ -44,6 +44,7 @@ export function makePreviewApi(snapshot: PreviewSnapshot, catalog: ShopItem[], p
       // Takvimi sunucu kopyayı verirken uygular. Açık bir deneme, saat değişse de tamamlanabilir.
       if (!assignment || home.assignment?.id !== assignmentId || assignment.id !== assignmentId) throw new Error('SET_KAPALI')
       if (home.my_result) throw new Error('ZATEN_GONDERILDI')
+      if (hasOpenQuestion(assignment.questions)) throw new Error('CEVAP_GECERSIZ')
       if (!answers || typeof answers !== 'object' || Array.isArray(answers) ||
         Object.keys(answers).length !== assignment.questions.length ||
         assignment.questions.some(question => {
@@ -51,6 +52,25 @@ export function makePreviewApi(snapshot: PreviewSnapshot, catalog: ShopItem[], p
           return !Object.hasOwn(answers, question.id) || !Number.isInteger(given) || given < 0 || given >= question.options.length
         })) throw new Error('CEVAP_GECERSIZ')
       const result = gradeAssignment(assignment, answers)
+      home.my_result = result
+      home.me.stars += result.stars_earned
+      home.goal.current += result.stars_earned
+      return structuredClone(result)
+    },
+    // Defter yalnız kopyadaki kayıttan okunur; gerçek API'ye hiçbir istek gitmez.
+    async readWorkbook(token, assignmentId) {
+      checkToken(token)
+      if (!assignment || home.assignment?.id !== assignmentId || assignment.id !== assignmentId) throw new Error('SET_KAPALI')
+      const html = workbookHtml(assignment)
+      if (html === null) throw new Error('DEFTER_YOK')
+      return html
+    },
+    async submitWorkbook(token, assignmentId, answers) {
+      checkToken(token)
+      if (!assignment || home.assignment?.id !== assignmentId || assignment.id !== assignmentId) throw new Error('SET_KAPALI')
+      if (workbookHtml(assignment) === null) throw new Error('DEFTER_YOK')
+      if (home.my_result) throw new Error('ZATEN_GONDERILDI')
+      const result = gradeWorkbook(assignment, workbookAnswers(assignment, answers))
       home.my_result = result
       home.me.stars += result.stars_earned
       home.goal.current += result.stars_earned
