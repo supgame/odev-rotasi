@@ -2,10 +2,30 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { StudentApp } from './student/StudentApp'
 import { TeacherApp } from './teacher/TeacherApp'
 import { Gallery } from './avatar/Gallery'
+import { Logo, uiImg } from './ui/Icon'
 import { World } from './ui/World'
 import './tema/atlas.css' // yeni görünüş: en sonda yüklenir, eski kuralları ezer
 import './tema/album.css'
 import './tema/kampus.css' // öğrenci girişi: yalnız .kampus sayfaları
+import './maintenance.css'
+
+// Geçici bakım ekranı: true = öğrenci ekranları kapalı, false = geri al.
+const MAINTENANCE = true
+
+function Maintenance() {
+  return (
+    <main className="bakim">
+      <section className="bakim-card">
+        <div className="bakim-brand"><Logo small /></div>
+        <img className="bakim-school" src={uiImg('school')} alt="" aria-hidden draggable={false} />
+        <h1>Site şu anda bakımda</h1>
+        <p>Öğretmeniniz soruları güncelliyor.<br />Bu haftanın ödevi durduruldu.</p>
+        <p className="bakim-star">Kazandığınız yıldızlar sizde kalacak.</p>
+        <p className="bakim-soon">Daha sonra tekrar uğrayın.</p>
+      </section>
+    </main>
+  )
+}
 
 const Denetim = lazy(() => import('./avatar/Denetim').then((m) => ({ default: m.Denetim })))
 
@@ -18,6 +38,7 @@ export default function App() {
     return () => removeEventListener('hashchange', f)
   }, [])
   const teacher = hash.startsWith('#/ogretmen')
+  if (MAINTENANCE && !teacher) return <><World calm /><Maintenance /></>
   return (
     <>
       <World calm={teacher} />

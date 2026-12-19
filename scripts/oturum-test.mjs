@@ -77,6 +77,7 @@ function tabs(t) {
     createTextNode: value => Object.assign(new Node(3, '#text'), { nodeValue: value }),
   })
   const win = Object.assign(new EventTarget(), {
+    location: { hash: '#/ogretmen' },
     document: doc, HTMLIFrameElement: class {}, Image: class {}, Node, scrollTo() {}, setTimeout, clearTimeout, setInterval, clearInterval,
   })
   doc.defaultView = win
