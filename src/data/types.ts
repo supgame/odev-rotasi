@@ -90,6 +90,14 @@ export interface TSubmission {
   answers: Record<string, number | string>
   created_at: string
 }
+/** Soru kimliği → taslak cevap. Şık 0-tabanlı sayı, açık uç bitmiş metin ya da yalnız açık uçta yarım metin. */
+export type DraftAnswers = Record<string, number | string | { partial: string }>
+/** Öğretmenin gördüğü, henüz gönderilmemiş ödev taslağı. */
+export interface TProgress {
+  student_id: string
+  answers: DraftAnswers
+  updated_at: string
+}
 export interface TClass {
   name: string
   code: string
@@ -154,6 +162,8 @@ export interface Api {
   /** Yalnız açık ve öğrencinin sınıfına ait defter. Sonuç total = tüm soru sayısı, correct ve items yalnız şıklılar. */
   readWorkbook(token: string, assignmentId: string): Promise<string>
   submitWorkbook(token: string, assignmentId: string, answers: Record<string, string | number>): Promise<SubmitResult>
+  /** Soru başına birleştirir: yalnız verilen anahtarlar değişir, null o sorunun taslağını siler. Öğrenci taslağı geri okuyamaz. */
+  saveProgress(token: string, assignmentId: string, changes: Record<string, DraftAnswers[string] | null>): Promise<void>
   buy(token: string, itemId: string, expectedPrice: number): Promise<void>
   equip(token: string, slot: Slot, itemId: string | null): Promise<void>
   equipTogether(token: string, slot: Slot, itemId: string, clear: Slot[], expected: Equipped): Promise<void>
@@ -177,6 +187,8 @@ export interface Api {
   tDeleteAssignment(id: string): Promise<void>
   tSubmissions(assignmentId: string): Promise<TSubmission[]>
   tAddPaper(assignmentId: string, studentId: string, correct: number): Promise<void>
+  /** Yalnız öğretmenin kendi sınıfındaki ödev; gönderen öğrencinin taslağı yoktur. */
+  tProgress(assignmentId: string): Promise<TProgress[]>
 }
 
 export const ERR: Record<string, string> = {

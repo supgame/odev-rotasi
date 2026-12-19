@@ -446,6 +446,8 @@ function WorkbookScreen({ token, home, onCancel, onSubmit }: {
   }, [preview, studentId, id])
   const loadHtml = useCallback(() => studentApi.readWorkbook(token, id), [studentApi, token, id])
   return <Workbook grade={home.me.grade} loadHtml={loadHtml} studentId={studentId} assignmentId={id} preview={!!preview}
+    token={preview ? null : token} name={home.me.display_name}
+    avatar={{ animal: home.me.animal, equipped: home.me.equipped, seed: home.me.id, gender: home.me.gender }}
     onCancel={onCancel} onSubmit={onSubmit} />
 }
 

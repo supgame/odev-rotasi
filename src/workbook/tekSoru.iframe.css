@@ -1,0 +1,23 @@
+/* Ödev Rotası tek soru görünümü: hash doğrulandıktan sonra çalışma anında eklenir. */
+html.or-tek, html.or-tek body { min-height: 0 !important; height: auto !important; overflow: hidden; background: #fffdf8; }
+html.or-tek body { display: flow-root; }
+/* Konu anlatımı, notlar, bağlantılar ve örnekler şimdilik gösterilmez; yalnız etkin soru. */
+html.or-tek .defter .kapak,
+html.or-tek .defter .ders > :not(.soru-bolum),
+html.or-tek .defter .soru-bolum > .soru-ust,
+html.or-tek .defter .bitis,
+html.or-tek .defter .ders:not([data-or-aktif]),
+html.or-tek .defter .soru:not([data-or-aktif]) { display: none !important; }
+html.or-tek .defter { max-width: none; padding-inline: clamp(.85rem, 3.5vw, 1.75rem); }
+html.or-tek .defter .ders { padding-top: 0; }
+html.or-tek .defter .soru-bolum { margin-top: 0; }
+html.or-tek .defter .sorular { width: 100%; grid-template-columns: minmax(0, 1fr); border-bottom: 0; }
+html.or-tek .defter .soru[data-or-aktif] {
+  border-top: 0 !important;
+  padding-block: clamp(1.1rem, 3vw, 1.6rem) clamp(1.2rem, 3.5vw, 1.9rem);
+}
+html.or-tek .defter .kur-gosterge { position: static; }
+/* Özet ve oyun aşaması özgün hâliyle; yalnız yapışkan panel kart içinde akışa döner. */
+html.or-tek #odev-gonder { position: static; box-shadow: none; border-radius: 0 0 .9rem .9rem; }
+html.or-tek .defter .ozet { padding-top: 1.4rem; }
+html.or-tek #oyun { padding-bottom: 1.5rem; }

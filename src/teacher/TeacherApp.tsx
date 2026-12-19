@@ -3,7 +3,7 @@ import { Avatar } from '../avatar/Avatar'
 import { InitialsBadge } from '../ui/InitialsBadge'
 import { api } from '../data/api'
 import { resetDemo } from '../data/mock'
-import { errText, type Gender, type TAssignment, type TClass, type TStudent, type TSubmission } from '../data/types'
+import { errText, type Gender, type TAssignment, type TClass, type TStudent } from '../data/types'
 import { parseQuestions, questionsToText } from './questionText'
 import { Icon, Logo } from '../ui/Icon'
 import { IndividualTasks } from './IndividualTasks'
@@ -11,8 +11,9 @@ import { TeacherActivity } from './Activity'
 import { customReward } from '../student/reward'
 import { TeacherStudentPreview, type PreviewData } from './StudentPreview'
 import { MotionPreview } from '../motion/IntegrationPreview'
-import { choiceCount, createMotionPreviewDrafts, isChoiceCorrect, isMotionWorkbook, isOpenQuestion, isWorkbookRecord, motionPreviewLink } from '../motion/IntegrationWeek'
-import { OpenAnswers, WorkbookImport } from './WorkbookImport'
+import { createMotionPreviewDrafts, isMotionWorkbook, isWorkbookRecord, motionPreviewLink } from '../motion/IntegrationWeek'
+import { WorkbookImport } from './WorkbookImport'
+import { ResultsPanel } from './ResultsPanel'
 import './teacher.css'
 
 type Tab = 'odev' | 'bireysel' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif'
@@ -319,97 +320,7 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
 
 // ---------- Sonuçlar ----------
 function Results() {
-  const [list, setList] = useState<TAssignment[]>([])
-  const [sel, setSel] = useState('')
-  const [students, setStudents] = useState<TStudent[]>([])
-  const [subs, setSubs] = useState<TSubmission[]>([])
-  const [paper, setPaper] = useState<Record<string, string>>({})
-  const [err, setErr] = useState('')
-  useEffect(() => {
-    api.tAssignments().then((l) => { setList(l); if (l[0]) setSel(l[0].id) })
-    api.tStudents().then(setStudents)
-  }, [])
-  const loadSubs = useCallback(() => { if (sel) api.tSubmissions(sel).then(setSubs) }, [sel])
-  useEffect(loadSubs, [loadSubs])
-  const a = list.find((x) => x.id === sel)
-  if (!list.length) return <p className="muted">Henüz ödev yok.</p>
-  const rows = students.filter((s) => s.grade === a?.grade)
-  const hasOpen = !!a?.questions.some(isOpenQuestion)
-  const choices = a ? choiceCount(a.questions) : 0
-  const totalOf = (sub: TSubmission) => hasOpen ? choices : sub.total
-  const done = rows.filter((s) => subs.some((x) => x.student_id === s.id)).length
-
-  // soru bazında doğru oranı (yalnız online)
-  const online = subs.filter((s) => s.source === 'online')
-  return (
-    <section>
-      <label>Ödev
-        <select value={sel} onChange={(e) => setSel(e.target.value)}>
-          {list.map((x) => <option key={x.id} value={x.id}>{x.grade}. sınıf · {x.title}</option>)}
-        </select>
-      </label>
-      {a && (
-        <>
-          <div className="t-stat">
-            <div><b>{done} / {rows.length}</b><span>öğrenci yaptı</span></div>
-            {online.length > 0 && <div><b>%{Math.round((online.reduce((x, y) => x + y.correct, 0) / Math.max(1, online.reduce((x, y) => x + totalOf(y), 0))) * 100)}</b><span>{hasOpen ? 'seçenekli sorularda ortalama doğru' : 'ortalama doğru (online)'}</span></div>}
-          </div>
-          <div className="tbl-wrap"><table className="tbl">
-            <thead><tr><th>Öğrenci</th><th>Durum</th><th>Doğru</th><th>Yıldız</th><th /></tr></thead>
-            <tbody>
-              {rows.map((s) => {
-                const sub = subs.find((x) => x.student_id === s.id)
-                return (
-                  <tr key={s.id}>
-                    <td><span className="t-who">{s.gender ? <Avatar animal={s.animal} seed={s.id} gender={s.gender} size={34} /> : <InitialsBadge name={s.display_name} size={34} />} {s.display_name}</span></td>
-                    <td>{sub ? (sub.source === 'kagit' ? <span className="status paper">Kâğıttan</span> : <span className="status open">Online</span>) : <span className="status">Yapmadı</span>}</td>
-                    <td>{sub ? `${sub.correct}/${totalOf(sub)}` : ''}</td>
-                    <td>{sub ? `+${sub.stars_earned}` : ''}</td>
-                    <td className="nowrap">
-                      {!sub && (
-                        <>
-                          <input className="mini" type="number" min={0} max={choices} placeholder="doğru" value={paper[s.id] ?? ''} onChange={(e) => setPaper({ ...paper, [s.id]: e.target.value })} />
-                          <button className="link" onClick={async () => {
-                            setErr('')
-                            const correct = Number(paper[s.id] || 0)
-                            if (!Number.isInteger(correct) || correct < 0 || correct > choices) {
-                              setErr(`Doğru sayısını 0 ile ${choices} arasında yaz.`)
-                              return
-                            }
-                            try { await api.tAddPaper(a.id, s.id, correct); loadSubs() } catch (e) { setErr(errText(e)) }
-                          }}>Kâğıttan ekle</button>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table></div>
-          {err && <p className="err">{err}</p>}
-          {online.length > 0 && (
-            <>
-              <h3>Soru soru doğru oranı (online)</h3>
-              <ol className="qstats">
-                {a.questions.filter((q) => !isOpenQuestion(q)).map((q) => {
-                  const ok = online.filter((s) => isChoiceCorrect(q, s.answers[q.id])).length
-                  const pct = Math.round((ok / online.length) * 100)
-                  return (
-                    <li key={q.id} className={pct < 50 ? 'low' : ''}>
-                      <span>{q.text}{pct < 50 && <b> · tekrar et</b>}</span>
-                      <span className="meter green"><div style={{ width: Math.max(4, pct) + '%' }} /></span>
-                      <b>%{pct}</b>
-                    </li>
-                  )
-                })}
-              </ol>
-            </>
-          )}
-          <OpenAnswers assignment={a} subs={subs} students={students} />
-        </>
-      )}
-    </section>
-  )
+  return <ResultsPanel />
 }
 
 // ---------- Öğrenciler ----------

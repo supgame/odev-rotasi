@@ -1,10 +1,11 @@
 // Öğretmen önizlemesi, açıldığı andaki kopya üzerinde çalışır.
 import { addMessage, conversation, liveMessages, type DemoMessage } from './demoMessages'
+import { progressChanges } from './mock'
 import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, validateTaskMedia, workbookAnswers, workbookHtml } from './studentRules'
 import type { Api, PreviewSnapshot, ShopItem, Slot } from './types'
 
 export type StudentApi = Pick<Api,
-  'home' | 'submit' | 'readWorkbook' | 'submitWorkbook' | 'buy' | 'equip' | 'equipTogether' | 'setGender' | 'shop' |
+  'home' | 'submit' | 'readWorkbook' | 'submitWorkbook' | 'saveProgress' | 'buy' | 'equip' | 'equipTogether' | 'setGender' | 'shop' |
   'studentTasks' | 'submitTask' | 'messageCounts' | 'messages' | 'sendMessage' |
   'readMessages' | 'studentLogout' | 'activity'>
 
@@ -75,6 +76,13 @@ export function makePreviewApi(snapshot: PreviewSnapshot, catalog: ShopItem[], p
       home.me.stars += result.stars_earned
       home.goal.current += result.stars_earned
       return structuredClone(result)
+    },
+    // Deneme taslağı doğrulanır ama hiçbir yere yazılmaz ve gerçek API'ye gitmez.
+    async saveProgress(token, assignmentId, changes) {
+      checkToken(token)
+      if (!assignment || home.assignment?.id !== assignmentId || assignment.id !== assignmentId) throw new Error('SET_KAPALI')
+      if (home.my_result) throw new Error('ZATEN_GONDERILDI')
+      progressChanges(assignment.questions, changes)
     },
     async buy(token, itemId, expectedPrice) {
       checkToken(token)

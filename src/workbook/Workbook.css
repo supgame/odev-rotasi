@@ -1,0 +1,106 @@
+/* Ödev defteri: tek soru görünümü. Sıcak krem zemin, ortada soru kartı, kartın üstünden bakan avatar. */
+.wb {
+  --wb-ink: #23214d; --wb-yesil: #143e44; --wb-krem: #fbf6ea; --wb-kart: #fffdf8; --wb-vurgu: #efae58; --wb-mor: #7a5cff;
+  position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column;
+  background: radial-gradient(120% 70% at 50% 0%, #fff3d6 0%, var(--wb-krem) 55%, #f4ecd8 100%);
+  color: var(--wb-ink); font-family: Nunito, system-ui, sans-serif;
+}
+.wb-bar {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top));
+  background: var(--wb-yesil); color: #fff;
+}
+.wb-onizleme .wb-bar { background: #5a3a8a; }
+.wb-icon {
+  flex: 0 0 auto; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; border: 0;
+  background: #fff; color: var(--wb-yesil); cursor: pointer;
+}
+.wb-icon.koyu { background: #efe6d0; color: var(--wb-ink); width: 36px; height: 36px; }
+.wb-icon:disabled { opacity: .5; cursor: not-allowed; }
+.wb-kim { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.wb-kim strong { font-size: 16px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-kim span { font-size: 12px; font-weight: 700; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-durum { margin-left: auto; text-align: right; font-size: 12.5px; font-weight: 800; max-width: 46%; line-height: 1.2; }
+.wb-durum.uyari { color: #ffe3a3; }
+
+.wb-ilerleme { flex: 0 0 auto; padding: 8px 14px 4px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.wb-ilerleme span { font-size: 12.5px; font-weight: 800; color: #6a5b3c; }
+.wb-cizgi { width: min(100%, 760px); height: 8px; border-radius: 99px; background: #eadfc4; overflow: hidden; }
+.wb-cizgi i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f0b04f, #ee7d5c); transition: width .35s ease; }
+
+.wb-kaydir { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.wb-sahne { width: 100%; max-width: 780px; margin: 0 auto; padding: 0 clamp(10px, 3vw, 24px) 24px; box-sizing: border-box; }
+.wb-peek { position: relative; }
+.wb-peeker { position: absolute; left: 0; right: 0; display: flex; justify-content: center; z-index: 0; pointer-events: none; animation: wbpeek .45s cubic-bezier(.3, 1.6, .6, 1); }
+@keyframes wbpeek { from { transform: translateY(40px); } to { transform: none; } }
+.wb-pati { z-index: 2; }
+.wb-kart {
+  position: relative; z-index: 1; background: var(--wb-kart); border: 3px solid var(--wb-ink); border-radius: 22px;
+  box-shadow: 0 5px 0 rgba(35, 33, 77, .18), 0 14px 30px rgba(120, 90, 30, .12); overflow: hidden;
+}
+.wb-konu { margin: 0; padding: 14px 16px 0; text-align: center; font-size: 13px; font-weight: 800; color: #7b6b49; }
+.wb-konu b { color: var(--wb-ink); }
+.wb-not { margin: 10px 14px 0; padding: 8px 12px; border-radius: 12px; background: #fff0cf; color: #6b4300; font-weight: 800; font-size: 14px; text-align: center; }
+.wb-iframe { display: block; width: 100%; border: 0; background: var(--wb-kart); min-height: 200px; }
+.wb-aciliyor { position: absolute; inset: auto 0 18px; margin: 0; text-align: center; font-weight: 800; color: #8a7a55; pointer-events: none; }
+
+.wb-alt {
+  flex: 0 0 auto; display: flex; gap: 10px; justify-content: center; align-items: stretch; padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom));
+  background: rgba(255, 253, 248, .94); border-top: 2px solid #e6d9b8;
+}
+.wb-btn {
+  font: inherit; font-weight: 900; font-size: 16px; min-height: 48px; padding: 6px 16px; border-radius: 14px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 2.5px solid var(--wb-ink); background: #fff; color: var(--wb-ink); box-shadow: 0 3px 0 rgba(35, 33, 77, .22);
+}
+.wb-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(35, 33, 77, .22); }
+.wb-btn:disabled { opacity: .45; cursor: not-allowed; }
+.wb-btn.ana { background: var(--wb-mor); color: #fff; }
+.wb-btn.orta { flex: 0 1 140px; background: #fff3d6; }
+.wb-alt .wb-btn { flex: 1 1 0; max-width: 220px; }
+.wb-alt .wb-btn.orta { max-width: 150px; }
+.wb-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 18px; }
+.wb-izgara i { width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
+
+.wb-bilgi { padding: 32px 18px; text-align: center; font-size: 18px; font-weight: 700; color: var(--wb-yesil); }
+.wb-satir { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+.wb-ortu { position: absolute; inset: 0; z-index: 5; background: rgba(35, 33, 77, .5); display: flex; align-items: flex-end; justify-content: center; }
+.wb-ortu.merkez { align-items: center; padding: 16px; }
+.wb-sayfa {
+  width: min(100%, 560px); max-height: 82%; overflow-y: auto; background: var(--wb-kart); border-radius: 22px 22px 0 0;
+  padding: 14px 16px max(18px, env(safe-area-inset-bottom)); box-sizing: border-box; border: 3px solid var(--wb-ink); border-bottom: 0;
+}
+.wb-sayfa-ust { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 18px; }
+.wb-grup p { margin: 14px 0 6px; font-size: 14px; font-weight: 800; color: #6a5b3c; }
+.wb-grup p b { color: var(--wb-ink); }
+.wb-numaralar { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; }
+.wb-numaralar button {
+  font: inherit; font-weight: 900; height: 42px; border-radius: 12px; border: 2px solid #d9cba6; background: #fff; color: var(--wb-ink); cursor: pointer;
+}
+.wb-numaralar button.tam { background: #dff3d8; border-color: #7fbf6e; }
+.wb-numaralar button.cur { background: var(--wb-mor); border-color: var(--wb-ink); color: #fff; }
+.wb-hazir { width: min(100%, 420px); background: var(--wb-kart); border: 3px solid var(--wb-ink); border-radius: 22px; padding: 20px 18px 18px; text-align: center; box-shadow: 0 8px 0 rgba(35, 33, 77, .2); }
+.wb-hazir-ust { margin: 0 0 8px; font-size: 22px; font-weight: 900; }
+.wb-hazir ul { list-style: none; margin: 0 0 16px; padding: 0; text-align: left; display: grid; gap: 10px; }
+.wb-hazir li { display: flex; gap: 12px; align-items: flex-start; font-weight: 700; font-size: 16px; line-height: 1.35; }
+.wb-hazir li span { font-size: 22px; line-height: 1.1; }
+
+@media (max-width: 420px) {
+  .wb-kim strong { font-size: 15px; }
+  .wb-durum { font-size: 11.5px; max-width: 40%; }
+  .wb-btn { font-size: 15px; padding-inline: 10px; gap: 6px; }
+  .wb-alt { gap: 6px; padding-inline: 8px; }
+  .wb-alt .wb-btn.orta { flex: 0 0 auto; }
+  .wb-kart { border-radius: 18px; }
+}
+@media (max-width: 340px) {
+  .wb-alt .wb-yazi { display: none; }
+}
+@media (min-width: 900px) {
+  .wb-sahne { padding-bottom: 40px; }
+  .wb-ortu { align-items: center; }
+  .wb-sayfa { border-radius: 22px; border-bottom: 3px solid var(--wb-ink); max-height: 80%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-peeker, .wb-cizgi i { animation: none !important; transition: none !important; }
+}

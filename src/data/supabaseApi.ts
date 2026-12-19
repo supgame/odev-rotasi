@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { uuid } from './requestId.ts'
 import type { ActivityStudent } from './activity'
-import type { Api, Gender, PreviewSnapshot, Question, RosterStudent, SentMessage, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TStudent, TSubmission } from './types'
+import type { Api, Gender, PreviewSnapshot, Question, RosterStudent, SentMessage, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TSubmission } from './types'
 
 export function makeSupabaseApi(url: string, anonKey: string, classCode: string): Api {
   const sb = createClient(url, anonKey) // öğretmen (oturumlu)
@@ -118,6 +118,10 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     submit: (token, assignmentId, answers) => srpc<SubmitResult>('submit_assignment', { p_token: token, p_assignment_id: assignmentId, p_answers: answers }),
     readWorkbook: (token, assignmentId) => srpc<string>('read_workbook', { p_token: token, p_assignment_id: assignmentId }),
     submitWorkbook: (token, assignmentId, answers) => srpc<SubmitResult>('submit_workbook', { p_token: token, p_assignment_id: assignmentId, p_answers: answers }),
+    // 0043: sunucu soru başına birleştirir; yanıt taslağı geri vermez. Yineleme kararı ekrana kalır.
+    async saveProgress(token, assignmentId, changes) {
+      await message('save_homework_progress', { p_token: token, p_assignment_id: assignmentId, p_changes: changes })
+    },
     async buy(token, itemId, expectedPrice) {
       await srpc('buy_item', { p_token: token, p_item_id: itemId, p_expected_price: expectedPrice })
     },
@@ -187,5 +191,6 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
       return must(await sb.from('submissions').select('student_id,correct,total,stars_earned,source,answers,created_at').eq('assignment_id', assignmentId)) as TSubmission[]
     },
     async tAddPaper(assignmentId, studentId, correct) { await rpc('teacher_add_paper', { p_assignment_id: assignmentId, p_student_id: studentId, p_correct: correct }) },
+    tProgress: assignmentId => message<TProgress[]>('teacher_homework_progress', { p_assignment_id: assignmentId }, sb),
   }
 }

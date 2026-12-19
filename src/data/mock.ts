@@ -7,7 +7,7 @@ import { addMessage, conversation, countUnread, liveMessages, markRead, type Dem
 import { APP_ACTIVITY_KINDS, type ActivityEvent } from './activity'
 import { activityPage, expiredMessageEvents, recentEvents, recordActivity } from './demoActivity'
 import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, validateTaskMedia, workbookAnswers, workbookHtml } from './studentRules'
-import type { Api, Equipped, Slot, TeacherTask, Question, StudentHome, Task, TAssignment, TClass, TStudent, TSubmission } from './types'
+import type { Api, DraftAnswers, Equipped, Slot, TeacherTask, Question, StudentHome, Task, TAssignment, TClass, TStudent, TSubmission } from './types'
 
 interface DB {
   cls: TClass
@@ -22,6 +22,7 @@ interface DB {
   messages?: DemoMessage[]
   events?: ActivityEvent[]
   immediateMessages?: boolean
+  drafts?: { assignment_id: string; student_id: string; answers: DraftAnswers; updated_at: string }[]
 }
 
 const KEY = 'odevrotasi_demo_v1'
@@ -280,6 +281,44 @@ function withPeer(db: DB, token: string, peerId: string) {
   return student
 }
 
+// 0043 save_homework_progress ile aynı kontrol. Tek geçersiz anahtar bütün isteği reddeder.
+const DRAFT_LETTER = /[0-9A-Za-zÇĞİÖŞÜçğıöşüÂâÎîÛû]/
+const chars = (text: string) => Array.from(text).length
+export function progressChanges(questions: Pick<Question, 'id' | 'type' | 'options'>[], changes: unknown): { put: DraftAnswers; clear: string[] } {
+  const invalid = new Error('CEVAP_GECERSIZ')
+  if (!changes || typeof changes !== 'object' || Array.isArray(changes)) throw invalid
+  const byId = new Map(questions.map(q => [q.id, q]))
+  const put: [string, DraftAnswers[string]][] = []
+  const clear: string[] = []
+  for (const [id, value] of Object.entries(changes as Record<string, unknown>)) {
+    const q = byId.get(id)
+    if (!q) throw invalid
+    if (value === null) clear.push(id)
+    else if (q.type !== 'open') {
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value >= q.options.length) throw invalid
+      put.push([id, value])
+    } else if (typeof value === 'string') {
+      const text = value.replace(/^\s+|\s+$/g, '')
+      if (!DRAFT_LETTER.test(text) || chars(text) < 1 || chars(text) > 1200) throw invalid
+      put.push([id, text])
+    } else {
+      const partial = value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 1
+        ? (value as { partial?: unknown }).partial : undefined
+      if (typeof partial !== 'string' || chars(partial) < 1 || chars(partial) > 1200) throw invalid
+      put.push([id, { partial }])
+    }
+  }
+  return { put: Object.fromEntries(put), clear }
+}
+
+const sameQuestion = (a: Question, b: Question) =>
+  a.type === b.type && a.text === b.text && JSON.stringify(a.options) === JSON.stringify(b.options)
+
+// Gönderim, silme ya da soru değişikliğinden sonra eski taslak kalmasın.
+function dropDrafts(db: DB, keep: (draft: NonNullable<DB['drafts']>[number]) => boolean) {
+  if (db.drafts) db.drafts = db.drafts.filter(keep)
+}
+
 export function resetDemo() {
   const { tasks } = load()
   const keys = (tasks ?? []).flatMap(task => task.recipients.map(recipient => taskKey(task.id, recipient.student_id)))
@@ -453,6 +492,7 @@ export const mockApi: Api = {
     if (hasOpenQuestion(a.questions)) throw new Error('CEVAP_GECERSIZ')
     const r = gradeAssignment(a, answers)
     db.submissions.push({ assignment_id: a.id, student_id: st.id, answers, correct: r.correct, total: r.total, stars_earned: r.stars_earned, source: 'online', created_at: new Date().toISOString() })
+    dropDrafts(db, d => d.assignment_id !== a.id || d.student_id !== st.id)
     recordActivity(db, st, 'submission', a.title)
     save(db)
     return wait(r)
@@ -470,9 +510,29 @@ export const mockApi: Api = {
     const clean = workbookAnswers(a, answers)
     const r = gradeWorkbook(a, clean)
     db.submissions.push({ assignment_id: a.id, student_id: st.id, answers: clean, correct: r.correct, total: r.total, stars_earned: r.stars_earned, source: 'online', created_at: new Date().toISOString() })
+    dropDrafts(db, d => d.assignment_id !== a.id || d.student_id !== st.id)
     recordActivity(db, st, 'submission', a.title)
     save(db)
     return wait(r)
+  },
+  async saveProgress(token, assignmentId, changes) {
+    const db = load()
+    const st = bySession(db, token)
+    const a = db.assignments.find((x) => x.id === assignmentId)
+    const now = Date.now()
+    if (!a || a.grade !== st.grade || now < Date.parse(a.opens_at) || now > Date.parse(a.closes_at)) throw new Error('SET_KAPALI')
+    if (db.submissions.some((x) => x.assignment_id === a.id && x.student_id === st.id)) throw new Error('ZATEN_GONDERILDI')
+    const { put, clear } = progressChanges(a.questions, changes)
+    db.drafts ??= []
+    const current = db.drafts.find(d => d.assignment_id === a.id && d.student_id === st.id)
+    const old = current?.answers ?? {}
+    if (!Object.keys(put).length && !clear.some(id => Object.hasOwn(old, id))) return wait(undefined)
+    // Soru başına birleştir: başka cihazın kaydettiği diğer sorular korunur.
+    const answers: DraftAnswers = Object.fromEntries([...Object.entries(old).filter(([id]) => !clear.includes(id)), ...Object.entries(put)])
+    dropDrafts(db, d => d !== current)
+    if (Object.keys(answers).length) db.drafts.push({ assignment_id: a.id, student_id: st.id, answers, updated_at: new Date().toISOString() })
+    localStorage.setItem(KEY, JSON.stringify(db)) // kota dolduysa kaydedilmiş gibi görünmesin
+    return wait(undefined)
   },
   async buy(token, itemId, expectedPrice) {
     const db = load()
@@ -608,6 +668,7 @@ export const mockApi: Api = {
     db.submissions = db.submissions.filter((s) => s.student_id !== id)
     db.purchases = db.purchases.filter((p) => p.student_id !== id)
     db.messages = db.messages?.filter((m) => m.sender_id !== id && m.recipient_id !== id)
+    dropDrafts(db, d => d.student_id !== id)
     const keys = []
     for (const task of db.tasks ?? []) {
       if (!task.recipients.some(recipient => recipient.student_id === id)) continue
@@ -638,6 +699,17 @@ export const mockApi: Api = {
   },
   async tSaveAssignment(a) {
     const db = load()
+    const before = a.id ? db.assignments.find((x) => x.id === a.id) : undefined
+    if (before) {
+      // 0043 tetikleyicisiyle aynı: yalnız türü, metni ve şıkları aynı kalan soruların taslağı kalır.
+      const keep = before.grade === a.grade
+        ? new Set(a.questions.filter(q => before.questions.some(o => o.id === q.id && sameQuestion(o, q))).map(q => q.id))
+        : new Set<string>()
+      for (const d of db.drafts ?? []) {
+        if (d.assignment_id === before.id) d.answers = Object.fromEntries(Object.entries(d.answers).filter(([id]) => keep.has(id)))
+      }
+      dropDrafts(db, d => Object.keys(d.answers).length > 0)
+    }
     if (a.id) db.assignments = db.assignments.map((x) => (x.id === a.id ? { ...(a as TAssignment) } : x))
     else db.assignments.push({ ...a, id: uid() })
     save(db)
@@ -646,6 +718,7 @@ export const mockApi: Api = {
     const db = load()
     db.assignments = db.assignments.filter((a) => a.id !== id)
     db.submissions = db.submissions.filter((s) => s.assignment_id !== id)
+    dropDrafts(db, d => d.assignment_id !== id)
     save(db)
   },
   async tSubmissions(assignmentId) {
@@ -659,7 +732,20 @@ export const mockApi: Api = {
     if (db.submissions.some((x) => x.assignment_id === assignmentId && x.student_id === studentId)) throw new Error('ZATEN_GONDERILDI')
     const c = Math.max(0, Math.min(correct, a.questions.length))
     db.submissions.push({ assignment_id: assignmentId, student_id: studentId, answers: {}, correct: c, total: a.questions.length, stars_earned: 10 + c, source: 'kagit', created_at: new Date().toISOString() })
+    dropDrafts(db, d => d.assignment_id !== assignmentId || d.student_id !== studentId)
     recordActivity(db, st, 'submission', a.title + ' (kâğıt)')
     save(db)
+  },
+  async tProgress(assignmentId) {
+    const db = teacherDB(false)
+    const a = db.assignments.find((x) => x.id === assignmentId)
+    if (!a) throw new Error('YETKISIZ')
+    const students = db.students.filter(s => s.grade === a.grade)
+      .sort((l, r) => l.display_name.localeCompare(r.display_name, 'tr') || l.id.localeCompare(r.id))
+    return wait(students.flatMap(s => {
+      const d = db.drafts?.find(x => x.assignment_id === a.id && x.student_id === s.id)
+      return d && !db.submissions.some(x => x.assignment_id === a.id && x.student_id === s.id)
+        ? [{ student_id: s.id, answers: structuredClone(d.answers), updated_at: d.updated_at }] : []
+    }))
   },
 }

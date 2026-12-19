@@ -265,7 +265,7 @@ async function screen(t) {
   const doc = new Node(9, '#document')
   Object.assign(doc, { oninput: null, visibilityState: 'visible', createElement: (tag) => new Element(tag, 'http://www.w3.org/1999/xhtml'),
     createElementNS: (ns, tag) => new Element(tag, ns), createTextNode: (v) => Object.assign(new Node(3, '#text'), { nodeValue: v }) })
-  const win = Object.assign(new EventTarget(), { document: doc, HTMLIFrameElement: class {}, Node, setTimeout, clearTimeout })
+  const win = Object.assign(new EventTarget(), { document: doc, location: { hash: '#/ogretmen' }, HTMLIFrameElement: class {}, Node, setTimeout, clearTimeout })
   doc.defaultView = win
   const set = { window: win, document: doc, IS_REACT_ACT_ENVIRONMENT: true, IntersectionObserver: class {
     constructor(cb) { this.cb = cb; this.targets = [] }

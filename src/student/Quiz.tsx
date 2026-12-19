@@ -5,6 +5,7 @@ import { Icon } from '../ui/Icon'
 import { report, useVisit } from './activity'
 import { Modal } from '../ui/Modal'
 import { topicsFor } from './topics'
+import { useProgress } from './useProgress'
 import { markOpened, topicKey } from './homework'
 import { PREVIEW_TOKEN, useStudentPreview, type DraftStore } from './previewContext'
 import { matchMotionWeek } from '../motion/IntegrationWeek'
@@ -43,6 +44,11 @@ export function clearDraft(studentId: string, assignmentId: string, store?: Draf
   try { (store ?? localStorage).removeItem(draftKey(studentId, assignmentId)) } catch { /* boş */ }
 }
 
+const SYNC_TEXT: Record<string, string> = {
+  saving: 'Kaydediliyor…', saved: 'Kaydedildi',
+  retry: 'Kaydedilemedi, tekrar denenecek', offline: 'İnternet yok, gelince kaydedilecek', error: 'Kaydedilemedi (cevapların bu cihazda duruyor)',
+}
+
 function QuestionStage(props: StageProps) {
   // Cevap değişince aynı sorunun anlatım durumunu sıfırlama.
   const [intro] = useState(props.intro)
@@ -56,6 +62,8 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
   const qs = assignment.questions
   const preview = useStudentPreview(token)
   const drafts = trialDrafts ?? preview?.drafts
+  // Önizleme ve deneme taslağı sunucuya hiç yazılmaz (null).
+  const sync = useProgress(preview || trialDrafts ? null : token, assignment.id, seed)
   const [draft] = useState(() => loadDraft(seed, assignment, drafts))
   const [answers, setAnswers] = useState<Record<string, number>>(draft?.answers ?? {})
   const topics = topicsFor(assignment)
@@ -107,6 +115,10 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
       hasSavedDraft.current = false
     }
   }, [answers, i, seed, assignment.id, drafts])
+
+  // Yerel geri yükleme dahil her cevap değişiminde tam harita; fark yoksa istek çıkmaz.
+  const { update: syncUpdate, flush: syncFlush } = sync
+  useEffect(() => { syncUpdate(answers) }, [answers, syncUpdate])
 
   // Yeni soruda: soruya bak.
   useEffect(() => {
@@ -168,6 +180,7 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
   async function send() {
     if (sending.current) return
     sending.current = true
+    syncFlush()
     setAsk(null); setBusy(true); setErr(''); setMood('happy')
     try { await onSubmit(answers); clearDraft(seed, assignment.id, drafts) } catch (e) { setErr(errText(e)); setBusy(false); sending.current = false }
   }
@@ -175,7 +188,7 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
   return (
     <div className="page narrow q-page">
       <div className="q-hud">
-        <button className="icon-btn" disabled={busy} onClick={onCancel} aria-label="Çık"><Icon name="x" size={24} /></button>
+        <button className="icon-btn" disabled={busy} onClick={() => { syncFlush(); onCancel() }} aria-label="Çık"><Icon name="x" size={24} /></button>
         <div className="q-steps">
           {qs.slice(from, to).map((x, n) => (
             <button key={x.id} className={(from + n === i ? 'cur ' : '') + (answers[x.id] !== undefined ? 'done' : '')} disabled={busy || (frontier >= 0 && from + n > frontier)} onClick={() => setI(from + n)} aria-label={`${n + 1}. soru`} />
@@ -183,6 +196,7 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
         </div>
       </div>
       <p className="q-count display pop">{split ? `${topics[t].title} · ` : ''}Soru {i - from + 1} / {to - from}</p>
+      <p role="status" aria-live="polite" style={{ margin: '0 0 4px', minHeight: 16, fontSize: 12, textAlign: 'center', opacity: 0.65 }}>{SYNC_TEXT[sync.status] ?? ''}</p>
 
       {motion && order && stageOptions ? (
         <fieldset className="motion-quiz-stage" disabled={busy || ask !== null} aria-label="Sesli soru sahnesi">

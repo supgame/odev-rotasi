@@ -47,3 +47,11 @@ Mevcut 0029 kurulumu için sıralama şöyledir. Uygulama yeni veritabanı işle
 `python3 scripts/defter-paketle.py /yerel/paket/dizini` iki özel öğretmen yükleme dosyasını `.check/` altında üretir. Soru metinleri ve cevap anahtarları bu dosyalardadır. Bunları Git veya Pages üzerinden dağıtma. Uygulamadaki `src/workbook/hashes.ts` dosyası yalnız doğrulama özetlerini içerir. Öğretmen paneli, yalnızca açılmamış ve teslim gelmemiş eşleşen eski kayıtları yerinde günceller.
 
 Öğrenci, açık olduğu sürece kendi sınıfının defterini `read_workbook` ile alır. `submit_workbook` aynı ödev için tek teslim kabul eder. Yanıtlarda seçenek numarası sıfırdan başlar. Yazılı ve uygulamalı yanıtlar metindir. `total` tüm soruları, `correct` ve `items` yalnız seçenekli soruları kapsar. Öğretmen açık yanıtları Sonuçlar ekranında okur. Yıldız hesabı teslim için 10 ve otomatik değerlendirilen her doğru için 1 yıldızdır.
+
+### 0043 · Gönderilmemiş yanıtlar
+
+0042 kuruluysa önce `migrations/0043_odev_ilerleme.sql` dosyasını bir kez çalıştır. Yeni kurulumda bu adım `KURULUM_TEK_SEFER.sql` dosyasına dâhildir. İki yolu ve eşzamanlı teslimi yerel PostgreSQL ile sınamak için `bash scripts/pg-ilerleme-test.sh` çalıştır.
+
+Öğretmen **Sonuçlar** sekmesinde ödevi seçip öğrencinin **Cevapları incele** düğmesine basar. Liste sekme görünürken 30 saniyede bir yenilenir. **Yenile** düğmesi son kayıtları hemen getirir. Kısmen doldurulan sorular ayrı gösterilir. Yalnız cevaplanan seçenekli soruların doğru ve yanlış sayıları hesaplanır. Açık yanıtları öğretmen inceler.
+
+Eski yerel taslaklar açık ödev aynı tarayıcıda yeniden açılınca aktarılır. Kaydedilmiş yanıtların öğretmene görünmesi ödevi teslim etmez. Önizleme, gerçek çalışmalara yazmaz. Sunucudaki taslak, öğrenci gönderince veya öğretmen kâğıttan sonuç girince kaldırılır. Süre dolunca öğretmen kaydedilmiş taslağı görebilir. Öğrencinin kaldığı yerden devam etmesi için aynı tarayıcıdaki yerel kayıt kullanılır.
