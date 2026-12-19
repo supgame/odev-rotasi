@@ -10,7 +10,7 @@ import './tema/kampus.css' // öğrenci girişi: yalnız .kampus sayfaları
 import './maintenance.css'
 
 // Geçici bakım ekranı: true = öğrenci ekranları kapalı, false = geri al.
-const MAINTENANCE = true
+const MAINTENANCE = false
 
 function Maintenance() {
   return (

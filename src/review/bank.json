@@ -1,0 +1,339 @@
+{
+  "3": [
+    {
+      "id": "sunu1-3-01",
+      "type": "mc",
+      "text": "Cümlenin başına hangi sözcük gelmeli?",
+      "kind": "fill",
+      "options": [
+        "bahçede",
+        "Bahçede"
+      ],
+      "scene": "□ iki kedi uyuyor."
+    },
+    {
+      "id": "sunu1-3-02",
+      "type": "mc",
+      "text": "Kişi adını doğru yazan kartı boşluğa taşı.",
+      "kind": "move",
+      "options": [
+        "Zeynep",
+        "zeynep"
+      ],
+      "scene": "Bugün □ resim yaptı."
+    },
+    {
+      "id": "sunu1-3-03",
+      "type": "mc",
+      "text": "Hangi cümlede büyük harfler doğru kullanılmış?",
+      "kind": "choice",
+      "options": [
+        "yarın Berk gelecek.",
+        "Yarın berk gelecek.",
+        "Yarın Berk gelecek.",
+        "Yarın Berk Gelecek."
+      ]
+    },
+    {
+      "id": "sunu1-3-04",
+      "type": "mc",
+      "text": "Büyük harf nerede unutulmuş?",
+      "kind": "match",
+      "left": [
+        "dün ece geldi.",
+        "Bugün arda güldü.",
+        "dün kar yağdı."
+      ],
+      "right": [
+        "Yalnız kişi adında",
+        "Yalnız cümle başında",
+        "İkisinde de"
+      ],
+      "options": [
+        "dün ece geldi. → Yalnız kişi adında / Bugün arda güldü. → Yalnız cümle başında / dün kar yağdı. → İkisinde de",
+        "dün ece geldi. → Yalnız kişi adında / Bugün arda güldü. → İkisinde de / dün kar yağdı. → Yalnız cümle başında",
+        "dün ece geldi. → Yalnız cümle başında / Bugün arda güldü. → Yalnız kişi adında / dün kar yağdı. → İkisinde de",
+        "dün ece geldi. → Yalnız cümle başında / Bugün arda güldü. → İkisinde de / dün kar yağdı. → Yalnız kişi adında",
+        "dün ece geldi. → İkisinde de / Bugün arda güldü. → Yalnız kişi adında / dün kar yağdı. → Yalnız cümle başında",
+        "dün ece geldi. → İkisinde de / Bugün arda güldü. → Yalnız cümle başında / dün kar yağdı. → Yalnız kişi adında"
+      ]
+    },
+    {
+      "id": "sunu1-3-05",
+      "type": "mc",
+      "text": "Cümlenin sonuna hangi işaret gelmeli?",
+      "kind": "move",
+      "options": [
+        "?",
+        "."
+      ],
+      "scene": "Top kapının yanında□"
+    },
+    {
+      "id": "sunu1-3-06",
+      "type": "mc",
+      "text": "Cümlenin sonuna hangi işaret gelir?",
+      "kind": "fill",
+      "options": [
+        "?",
+        "."
+      ],
+      "scene": "Kutuda kaç kalem var□"
+    },
+    {
+      "id": "sunu1-3-07",
+      "type": "mc",
+      "text": "Hangi cümlenin sonuna nokta koymalıyız?",
+      "kind": "choice",
+      "options": [
+        "Sütü kim içti",
+        "Sütü kardeşim içti",
+        "Sütü sen mi içtin"
+      ]
+    },
+    {
+      "id": "sunu1-3-08",
+      "type": "mc",
+      "text": "Cümlenin sonuna hangi işaret gelmeli?",
+      "kind": "fill",
+      "options": [
+        ".",
+        "?"
+      ],
+      "scene": "Sen de bisikletle geldin mi□"
+    },
+    {
+      "id": "sunu1-3-09",
+      "type": "mc",
+      "text": "Cümlelerin sonuna sırasıyla hangi işaretler gelmeli?",
+      "kind": "match",
+      "left": [
+        "Kim aldı□ Ben aldım□",
+        "Geldim□ Evde misin□",
+        "Gün bitti□ Ay doğdu□"
+      ],
+      "right": [
+        ". ve .",
+        "? ve .",
+        ". ve ?"
+      ],
+      "options": [
+        "Kim aldı□ Ben aldım□ → . ve . / Geldim□ Evde misin□ → ? ve . / Gün bitti□ Ay doğdu□ → . ve ?",
+        "Kim aldı□ Ben aldım□ → . ve . / Geldim□ Evde misin□ → . ve ? / Gün bitti□ Ay doğdu□ → ? ve .",
+        "Kim aldı□ Ben aldım□ → ? ve . / Geldim□ Evde misin□ → . ve . / Gün bitti□ Ay doğdu□ → . ve ?",
+        "Kim aldı□ Ben aldım□ → ? ve . / Geldim□ Evde misin□ → . ve ? / Gün bitti□ Ay doğdu□ → . ve .",
+        "Kim aldı□ Ben aldım□ → . ve ? / Geldim□ Evde misin□ → . ve . / Gün bitti□ Ay doğdu□ → ? ve .",
+        "Kim aldı□ Ben aldım□ → . ve ? / Geldim□ Evde misin□ → ? ve . / Gün bitti□ Ay doğdu□ → . ve ."
+      ]
+    },
+    {
+      "id": "sunu1-3-10",
+      "type": "mc",
+      "text": "Hangi satırda noktalama işaretleri doğru kullanılmıştır?",
+      "kind": "choice",
+      "options": [
+        "Ben evdeyim. Sen neredesin?",
+        "Ben evdeyim? Sen neredesin.",
+        "Ben evdeyim? Sen neredesin?",
+        "Ben evdeyim. Sen neredesin."
+      ]
+    },
+    {
+      "id": "sunu1-3-11",
+      "type": "mc",
+      "text": "Hangi cevap doğru yazılmıştır?",
+      "kind": "move",
+      "options": [
+        "Kapıya aslı geldi.",
+        "Kapıya Aslı geldi?",
+        "Kapıya Aslı geldi.",
+        "kapıya Aslı geldi."
+      ],
+      "scene": "Kapıya kim geldi? □"
+    },
+    {
+      "id": "sunu1-3-12",
+      "type": "mc",
+      "text": "“bugün mert ne çizdi” cümlesi nasıl yazılmalı?",
+      "kind": "choice",
+      "options": [
+        "Bugün mert ne çizdi?",
+        "Bugün Mert ne çizdi?",
+        "Bugün Mert ne çizdi.",
+        "bugün Mert ne çizdi?"
+      ]
+    }
+  ],
+  "4": [
+    {
+      "id": "sunu1-4-01",
+      "type": "mc",
+      "text": "Aşağıdaki işlemlerden hangisinin sonucu en büyüktür?",
+      "kind": "choice",
+      "options": [
+        "4 × 5 × 6",
+        "3 × 7 × 6",
+        "5 × 6 × 4"
+      ]
+    },
+    {
+      "id": "sunu1-4-02",
+      "type": "mc",
+      "text": "Eşitliğin sağlanması için kutuya hangi işlem yazılmalıdır?",
+      "kind": "fill",
+      "scene": "8 × 4 × 2 = □",
+      "options": [
+        "7 × 8",
+        "9 × 8",
+        "4 × 16",
+        "6 × 10"
+      ]
+    },
+    {
+      "id": "sunu1-4-03",
+      "type": "mc",
+      "text": "Sonuçları eşit olan işlemleri eşleştir.",
+      "kind": "match",
+      "left": [
+        "(4 × 3) × 6",
+        "(8 × 2) × 5",
+        "(6 × 5) × 3"
+      ],
+      "right": [
+        "6 × (5 × 3)",
+        "4 × (3 × 6)",
+        "8 × (2 × 5)"
+      ],
+      "options": [
+        "(4 × 3) × 6 → 6 × (5 × 3) / (8 × 2) × 5 → 4 × (3 × 6) / (6 × 5) × 3 → 8 × (2 × 5)",
+        "(4 × 3) × 6 → 6 × (5 × 3) / (8 × 2) × 5 → 8 × (2 × 5) / (6 × 5) × 3 → 4 × (3 × 6)",
+        "(4 × 3) × 6 → 4 × (3 × 6) / (8 × 2) × 5 → 6 × (5 × 3) / (6 × 5) × 3 → 8 × (2 × 5)",
+        "(4 × 3) × 6 → 4 × (3 × 6) / (8 × 2) × 5 → 8 × (2 × 5) / (6 × 5) × 3 → 6 × (5 × 3)",
+        "(4 × 3) × 6 → 8 × (2 × 5) / (8 × 2) × 5 → 6 × (5 × 3) / (6 × 5) × 3 → 4 × (3 × 6)",
+        "(4 × 3) × 6 → 8 × (2 × 5) / (8 × 2) × 5 → 4 × (3 × 6) / (6 × 5) × 3 → 6 × (5 × 3)"
+      ]
+    },
+    {
+      "id": "sunu1-4-04",
+      "type": "mc",
+      "text": "Ece, 6 × 2 × 5 işleminin sonucunu 60 buldu.\nAli, 5 × 2 × 6 işleminin sonucunu 50 buldu.\nHangisinin cevabı doğrudur?",
+      "kind": "choice",
+      "options": [
+        "Yalnız Ece’nin",
+        "Yalnız Ali’nin",
+        "İkisinin de"
+      ]
+    },
+    {
+      "id": "sunu1-4-05",
+      "type": "mc",
+      "text": "Aşağıdaki işlemde önce hangi iki sayıyı çarpmalıyız?",
+      "kind": "choice",
+      "scene": "3 × (7 × 4)",
+      "options": [
+        "3 × 7",
+        "3 × 4",
+        "7 × 4"
+      ]
+    },
+    {
+      "id": "sunu1-4-06",
+      "type": "mc",
+      "text": "Hangi işlemin sonucu yanlış bulunmuştur?",
+      "kind": "choice",
+      "options": [
+        "(8 × 5) × 3 = 120",
+        "(9 × 5) × 2 = 80",
+        "(4 × 9) × 3 = 108"
+      ]
+    },
+    {
+      "id": "sunu1-4-07",
+      "type": "mc",
+      "text": "Kutunun yerine hangi sayı gelmelidir?",
+      "kind": "fill",
+      "scene": "4 × (6 × 5) = 4 × □",
+      "options": [
+        "24",
+        "20",
+        "30",
+        "35"
+      ]
+    },
+    {
+      "id": "sunu1-4-08",
+      "type": "mc",
+      "text": "Eşitliği tamamlayan sayı hangisidir?",
+      "kind": "move",
+      "scene": "(8 × 3) × 2 = □ × 2",
+      "options": [
+        "24",
+        "16",
+        "18",
+        "32"
+      ]
+    },
+    {
+      "id": "sunu1-4-09",
+      "type": "mc",
+      "text": "Her işlemi sonucuyla eşleştir.",
+      "kind": "match",
+      "left": [
+        "(7 × 3) × 5",
+        "2 × (7 × 7)",
+        "3 × (8 × 4)"
+      ],
+      "right": [
+        "98",
+        "96",
+        "105"
+      ],
+      "options": [
+        "(7 × 3) × 5 → 98 / 2 × (7 × 7) → 96 / 3 × (8 × 4) → 105",
+        "(7 × 3) × 5 → 98 / 2 × (7 × 7) → 105 / 3 × (8 × 4) → 96",
+        "(7 × 3) × 5 → 96 / 2 × (7 × 7) → 98 / 3 × (8 × 4) → 105",
+        "(7 × 3) × 5 → 96 / 2 × (7 × 7) → 105 / 3 × (8 × 4) → 98",
+        "(7 × 3) × 5 → 105 / 2 × (7 × 7) → 98 / 3 × (8 × 4) → 96",
+        "(7 × 3) × 5 → 105 / 2 × (7 × 7) → 96 / 3 × (8 × 4) → 98"
+      ]
+    },
+    {
+      "id": "sunu1-4-10",
+      "type": "mc",
+      "text": "Bir manav, her birinde 6 kg elma bulunan 3 kasa elma aldı. Elmanın kilosu 6 TL olduğuna göre manav toplam kaç lira ödedi?",
+      "kind": "choice",
+      "options": [
+        "96 TL",
+        "108 TL",
+        "114 TL",
+        "126 TL"
+      ]
+    },
+    {
+      "id": "sunu1-4-11",
+      "type": "mc",
+      "text": "İşlemin sonucu kaçtır?",
+      "kind": "fill",
+      "scene": "(7 × 6) × 2 = □",
+      "options": [
+        "72",
+        "86",
+        "84",
+        "96"
+      ]
+    },
+    {
+      "id": "sunu1-4-12",
+      "type": "mc",
+      "text": "Bir mağazaya 4 koli bardak geldi. Her kolide 5 kutu, her kutuda 7 bardak var. Mağazaya toplam kaç bardak geldi?",
+      "kind": "move",
+      "scene": "□ bardak",
+      "options": [
+        "140",
+        "120",
+        "135",
+        "150"
+      ]
+    }
+  ]
+}

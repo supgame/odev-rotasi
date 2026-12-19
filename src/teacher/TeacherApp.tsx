@@ -4,6 +4,9 @@ import { InitialsBadge } from '../ui/InitialsBadge'
 import { api } from '../data/api'
 import { resetDemo } from '../data/mock'
 import { errText, type Gender, type TAssignment, type TClass, type TStudent } from '../data/types'
+import { reviewItems, reviewAssignment } from '../review/ReviewBank'
+import { ReviewPreview } from '../review/ReviewPreview'
+import type { Question } from '../data/types'
 import { parseQuestions, questionsToText } from './questionText'
 import { Icon, Logo } from '../ui/Icon'
 import { IndividualTasks } from './IndividualTasks'
@@ -38,6 +41,9 @@ export function TeacherApp() {
 function SignedInTeacher({ onOut }: { onOut: () => Promise<void> }) {
   const hash = useSyncExternalStore(subscribeToHash, currentHash)
   const [drafts] = useState(createMotionPreviewDrafts)
+  if (hash === '#/ogretmen/tekrar/3' || hash === '#/ogretmen/tekrar/4') {
+    return <ReviewPreview key={hash} grade={hash.endsWith('/3') ? 3 : 4} />
+  }
   const grade = hash === motionPreviewLink(3) ? 3 : hash === motionPreviewLink(4) ? 4 : null
   return grade ? <MotionPreview key={grade} grade={grade} drafts={drafts} /> : <Panel onOut={onOut} />
 }
@@ -210,6 +216,10 @@ function Assignments() {
   if (edit) return <AssignmentForm init={edit} onDone={() => { setEdit(null); load() }} />
   return (
     <section>
+      <div className="row motion-preview-actions" aria-label="19–21 Aralık tekrar denemeleri">
+        <a className="btn blue" href="#/ogretmen/tekrar/3">3. sınıf Türkçe denemesi</a>
+        <a className="btn blue" href="#/ogretmen/tekrar/4">4. sınıf Matematik denemesi</a>
+      </div>
       <div className="row motion-preview-actions" aria-label="18–21 Aralık ödev denemeleri">
         <a className="btn ghost" href={motionPreviewLink(3)}>{previewLabel(3)}</a>
         <a className="btn ghost" href={motionPreviewLink(4)}>{previewLabel(4)}</a>
@@ -255,6 +265,12 @@ function Assignments() {
   )
 }
 
+// Kilitli öğretmen paketinin yanıt ve açıklamalarını da doğrula. Ödev anahtarını istemciye ekleme.
+const REVIEW_DIGEST = {
+  3: '0a2e0ce50cbf6863562a37d0a6e19aab364bcc71dcbd0a4266404108beef30eb',
+  4: 'd506532be8ecbe937d98ce0df8bbca7dae569ec674c358557514d74c8f64d67e',
+}
+
 function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text: string }; onDone: () => void }) {
   const [f, setF] = useState(init)
   const [err, setErr] = useState('')
@@ -265,14 +281,42 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
   }, [init.id])
   // Yüklenmiş defterin soruları metne çevrilip geri ayrıştırılmaz.
   const workbook = isWorkbookRecord(init.questions ?? [])
-  const locked = workbook || (!!f.id && sent > 0)
-  const parsed = workbook ? { questions: [], errors: [] } : parseQuestions(f.text)
+  const [loadingFile, setLoadingFile] = useState(false)
+  const [imported, setImported] = useState<Question[] | null>(null)
+  const review = imported ?? (init.grade && init.questions && reviewItems(init.grade, init.questions) ? init.questions : null)
+  const locked = workbook || !!review || (!!f.id && sent > 0)
+  const parsed = workbook || review ? { questions: [], errors: [] } : parseQuestions(f.text)
+  // Normal soru metnine dönüştürmek eşleştirmeleri ve özgün kimlikleri kaybettirir.
+  async function readReview(file: File) {
+    if (!init.grade || init.id || loadingFile) return
+    const grade = init.grade
+    setLoadingFile(true)
+    setErr('')
+    try {
+      if (file.size > 128 * 1024) throw new Error()
+      const raw: unknown = JSON.parse(await file.text())
+      if (!Array.isArray(raw) || !raw.every(q => q && Array.isArray(q.options)
+        && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length
+        && typeof q.explanation === 'string' && q.explanation.trim())) throw new Error()
+      const bank = reviewItems(grade, raw)
+      if (!bank) throw new Error()
+      const teacherData = JSON.stringify(raw.map(q => [q.id, q.answer, q.explanation]))
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(teacherData))
+      const hex = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('')
+      if (hex !== REVIEW_DIGEST[grade]) throw new Error()
+      setImported(bank.map(({ id, type, text, options }, i) => ({ id, type, text, options,
+        answer: raw[i].answer, explanation: raw[i].explanation })))
+      setF(cur => ({ ...cur, title: cur.title === init.title ? reviewAssignment(grade)?.title ?? cur.title : cur.title }))
+    } catch {
+      setErr(`Bu dosya ${grade}. sınıf tekrarına uymuyor. Öğretmen klasöründeki ${grade}-sorular.json dosyasını seç.`)
+    } finally { setLoadingFile(false) }
+  }
   async function save() {
     if (!locked && (parsed.errors.length || !parsed.questions.length)) { setErr('Soruları düzelt.'); return }
     try {
       await api.tSaveAssignment({
         id: f.id, grade: f.grade as 3 | 4, title: f.title!, opens_at: f.opens_at!, closes_at: f.closes_at!,
-        questions: locked ? init.questions! : parsed.questions,
+        questions: review ?? (locked ? init.questions! : parsed.questions),
       })
       onDone()
     } catch (e) { setErr(errText(e)) }
@@ -281,7 +325,17 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
     <section className="form">
       <h2>{f.id ? 'Ödevi düzenle' : 'Yeni ödev'} · {f.grade}. sınıf</h2>
       {workbook && <div className="panel lock-note"><p><b>Bu ödev yüklenmiş bir defter, sorular kilitli.</b> Başlığı ve tarihleri değiştirebilirsin.</p></div>}
-      {locked && !workbook && (
+      {!init.id && !review && !f.text.trim() && <label>Hazır tekrar dosyası
+        <input type="file" accept=".json,application/json" disabled={loadingFile}
+          onChange={e => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (file) void readReview(file) }} />
+        <span className="hint">{init.grade}-sorular.json seçebilirsin. Dosya seçimi ödevi kaydetmez.</span>
+      </label>}
+      {review && <div className="panel lock-note">
+        <p><b>Sunum tekrarı · {review.length} soru ve oyun</b></p>
+        <p>Eşleştirmeler ve kutular korunur. Başlığı ve tarihleri düzenleyebilirsin.</p>
+        {imported && <button type="button" className="btn ghost" onClick={() => { setImported(null); setF({ ...f, title: init.title }) }}>Dosyayı çıkar</button>}
+      </div>}
+      {locked && !workbook && !review && (
         <div className="panel lock-note">
           <p><b>{sent} öğrenci bu ödevi gönderdi, sorular kilitli.</b> Başlığı ve tarihleri değiştirebilirsin. Soruları değiştirirsen eski cevaplar yanlış sayılır.</p>
           <button className="btn blue" onClick={() => setF({ ...f, id: undefined, title: f.title + ' (kopya)' })}>Kopyasını yeni ödev yap</button>
@@ -293,9 +347,14 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
         <label>Kapanış<input type="datetime-local" value={toLocalInput(f.closes_at!)} onChange={(e) => setF({ ...f, closes_at: new Date(e.target.value).toISOString() })} /></label>
       </div>
       <p className="teacher-date-preview">Kapanış tarihi · {new Date(f.closes_at!).toLocaleString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>
-      {workbook ? <p className="hint">{init.questions!.length} soruluk defter değişmeden korunur.</p> : <div className="two">
+      {review ? <details className="preview-box"><summary>Soruları ve doğru yanıtları gör</summary>
+        <ol className="preview">{reviewItems(init.grade!, review)!.map((q, i) => <li key={q.id}>
+          <b>{q.text}</b> {q.scene && <span className="rv-result-scene">{q.scene}</span>}
+          <p>{q.options[review[i].answer!]}</p>
+        </li>)}</ol>
+      </details> : workbook ? <p className="hint">{init.questions!.length} soruluk defter değişmeden korunur.</p> : <div className="two">
         <label>Sorular
-          <textarea rows={18} value={f.text} readOnly={locked} onChange={(e) => setF({ ...f, text: e.target.value })}
+          <textarea rows={18} value={f.text} readOnly={locked || loadingFile} onChange={(e) => setF({ ...f, text: e.target.value })}
             placeholder={'345 + 128 kaçtır?\n- 463\n* 473\n- 483\n! Birlerden 5+8=13, 3 yaz 1 elde.\n\nMıknatıs tahtayı çeker.\n- Doğru\n* Yanlış'} />
           <span className="hint">Sorular arasında boş satır. Doğru şıkkın başına *, diğerlerine -, açıklamaya ! koy.</span>
         </label>
@@ -311,7 +370,7 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
       </div>}
       {err && <p className="err">{err}</p>}
       <div className="row">
-        <button className="btn purple" onClick={save}>Kaydet</button>
+        <button className="btn purple" disabled={loadingFile} onClick={save}>Kaydet</button>
         <button className="btn ghost" onClick={onDone}>Vazgeç</button>
       </div>
     </section>

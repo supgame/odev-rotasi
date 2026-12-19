@@ -14,6 +14,9 @@ import { rememberOpening, type Opening } from './assignmentOpening'
 import { Shop } from './Shop'
 import { Confetti } from './Confetti'
 import { CARD_COLORS, byName, initials, longestWord } from './SinifIsim'
+import { ReviewHomework } from '../review/ReviewHomework'
+import { ReviewGame } from '../review/Game'
+import { reviewItems } from '../review/ReviewBank'
 import { PREVIEW_TOKEN, StudentPreviewContext, useStudentPreview, type PreviewContext } from './previewContext'
 import './student.css'
 
@@ -30,7 +33,7 @@ const askLater = (id: string, on: boolean) => {
 }
 const mustAsk = (id: string) => { try { return localStorage.getItem(ASK_KEY(id)) === '1' } catch { return false } }
 
-type Screen = 'pick' | 'pin' | 'home' | 'quiz' | 'result' | 'shop'
+type Screen = 'pick' | 'pin' | 'home' | 'quiz' | 'result' | 'game' | 'shop'
 
 export function StudentApp() {
   return <StudentScreens />
@@ -54,6 +57,7 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
   const [chosen, setChosen] = useState<RosterStudent | null>(null)
   const [home, setHome] = useState<StudentHome | null>(null)
   const [result, setResult] = useState<SubmitResult | null>(null)
+  const [reviewHome, setReviewHome] = useState<StudentHome | null>(null)
   const [fresh, setFresh] = useState(false) // sonuç ekranı az önce mi gönderildi (konfeti + sayaç)
   const [err, setErr] = useState('')
   const [startIndex, setStartIndex] = useState(0)
@@ -86,7 +90,7 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
   const clearSession = useCallback(() => {
     activeToken.current = null
     requests.reset(null)
-    setResult(null); setFresh(false)
+    setResult(null); setReviewHome(null); setFresh(false)
     mediaDrafts.clear()
     setChatDrafts(new Map())
     setMessageAttempts(new Map())
@@ -154,6 +158,31 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
       await refresh()
     }} />
 
+  const review = home.assignment ? reviewItems(home.me.grade, home.assignment.questions) : null
+  if (screen === 'quiz' && home.assignment && review) {
+    const assignment = home.assignment
+    return <ReviewHomework key={assignment.id} items={review} assignment={assignment} me={home.me}
+      token={token} drafts={preview?.drafts} onCancel={() => setScreen('home')}
+      onSubmit={async (answers) => {
+        let r: SubmitResult
+        let saved: StudentHome | null = null
+        try {
+          r = await studentApi.submit(token!, assignment.id, answers)
+        } catch (error) {
+          // Yanıt kaybolduysa ya da başka sekmede teslim edildiyse kayıtlı sonucu kullan.
+          try { saved = await studentApi.home(token!) } catch { throw error }
+          if (saved.me.id !== home.me.id || saved.assignment?.id !== assignment.id || !saved.my_result) throw error
+          r = saved.my_result
+        }
+        if (!requests.current(token)) return
+        requests.reset(token)
+        const completed = saved ?? { ...home, my_result: r, me: { ...home.me, stars: home.me.stars + r.stars_earned } }
+        showHome(completed)
+        setReviewHome(completed)
+        setResult(r); setFresh(true); setScreen('game')
+        void refresh()
+      }} />
+  }
   const book = home.assignment ? workbookShape(home.me.grade, home.assignment.questions) : null
   if (screen === 'quiz' && home.assignment && book) {
     const id = home.assignment.id
@@ -215,8 +244,15 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
         }}
       />
     )
-  if (screen === 'result' && result && home.assignment)
-    return <ResultScreen token={token!} result={result} fresh={fresh} home={home} onHome={() => setScreen('home')} onShop={openShop} />
+  if (screen === 'game' && reviewHome?.assignment)
+    return <ReviewGame me={reviewHome.me} assignmentId={reviewHome.assignment.id} token={preview ? null : token}
+      onExit={() => setScreen('result')} />
+  if (screen === 'result' && result && (reviewHome?.assignment || home.assignment)) {
+    const resultHome = reviewHome?.assignment?.id === home.assignment?.id ? home : reviewHome ?? home
+    const replay = reviewItems(resultHome.me.grade, resultHome.assignment?.questions ?? [])
+    return <ResultScreen token={token!} result={result} fresh={fresh} home={resultHome} onHome={() => { setReviewHome(null); setScreen('home') }} onShop={openShop}
+      onGame={replay && resultHome.assignment?.id === home.assignment?.id ? () => { setReviewHome(resultHome); setFresh(false); setScreen('game') } : undefined} />
+  }
   if (screen === 'shop')
     return <Shop home={home} token={token!} initialOutfit={shopOutfit} shareAttempts={messageAttempts} onBack={() => {
       setShopOutfit(undefined)
@@ -237,8 +273,8 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
       mediaDrafts={mediaDrafts}
       chat={{ drafts: chatDrafts, attempts: messageAttempts, openId: openChatId, onOpen: setOpenChatId, onTryOutfit: tryOutfit }}
       lastOpening={opening}
-      onStart={(start) => { setStartIndex(start); setScreen('quiz') }}
-      onShowResult={() => { setResult(home.my_result); setFresh(false); setScreen('result') }}
+      onStart={(start) => { setReviewHome(null); setStartIndex(start); setScreen('quiz') }}
+      onShowResult={() => { setReviewHome(null); setResult(home.my_result); setFresh(false); setScreen('result') }}
       onPractice={onPractice}
       onShop={openShop}
       onLogout={logout}
@@ -452,13 +488,14 @@ function WorkbookScreen({ token, home, onCancel, onSubmit }: {
 }
 
 // ---------- 5) Sonuç ----------
-function ResultScreen({ token, result, fresh, home, onHome, onShop }: {
+function ResultScreen({ token, result, fresh, home, onHome, onShop, onGame }: {
   token: string
-  result: SubmitResult; fresh: boolean; home: StudentHome; onHome: () => void; onShop: () => void
+  result: SubmitResult; fresh: boolean; home: StudentHome; onHome: () => void; onShop: () => void; onGame?: () => void
 }) {
   const assignment = home.assignment!
   useVisit(token, ['result', assignment.id])
   // Defterde payda yalnız şıklılar; yazılı cevaplar yanlış sayılmaz, öğretmene gider.
+  const review = reviewItems(home.me.grade, assignment.questions)
   const book = workbookShape(home.me.grade, assignment.questions)
   const total = book ? book.choices : result.total
   const written = book && result.items.length ? result.total - result.items.length : 0
@@ -498,6 +535,7 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop }: {
         <div className="earned"><StarCount n={shown} big plus /></div>
         <p className="muted">yıldız kazandın</p>
         <div className="row result-actions">
+          {onGame && <button className="btn purple" onClick={onGame}><Icon name="play" size={24} />Oyunu tekrar oyna</button>}
           {result.items.length > 0 && <button className="btn blue" onClick={() => { report(token, ['answers_view', assignment.id]); setShownAnswers(true); document.getElementById('answer-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><Icon name="eye" size={24} />Cevaplarıma bak</button>}
           <button className="btn ghost" onClick={onHome}><Icon name="home" size={24} />Ana sayfa</button>
           <button className="shop-quiet" onClick={onShop}><Icon name="bag" size={22} />Dükkân</button>
@@ -516,6 +554,7 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop }: {
                   <div>
                     <p className="q-no">{i + 1}. soru · {it.ok ? 'doğru' : 'yanlış'}</p>
                     <p className="q-text">{q.text}</p>
+                    {review?.[i].scene && <p className="rv-result-scene">{review[i].scene}</p>}
                     {!it.ok && <p>Senin cevabın: <s>{it.given === null ? 'boş' : q.options[it.given]}</s></p>}
                     {!it.ok && <p>Doğru cevap <strong className="correct-answer">{q.options[it.answer]}</strong></p>}
                     {it.explanation && <p className="explain">{it.explanation}</p>}

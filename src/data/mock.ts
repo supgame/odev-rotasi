@@ -2,6 +2,7 @@
 // Kurallar SOZLESME.md ile aynı (puanlama, yıldız, kilit), böylece canlıya geçince davranış değişmez.
 import { SHOP_ITEMS } from './shopItems'
 import { NEWLY_PRICED } from '../avatar/repriced'
+import { reviewItems } from '../review/ReviewBank'
 import { deleteDemoTaskMedia, expireDemoTaskMedia, readDemoTaskMedia, saveDemoTaskMedia } from './demoTaskMedia'
 import { addMessage, conversation, countUnread, liveMessages, markRead, type DemoMessage } from './demoMessages'
 import { APP_ACTIVITY_KINDS, type ActivityEvent } from './activity'
@@ -23,7 +24,14 @@ interface DB {
   events?: ActivityEvent[]
   immediateMessages?: boolean
   drafts?: { assignment_id: string; student_id: string; answers: DraftAnswers; updated_at: string }[]
+  /** 0044 ile aynı: yalnız tekrar oyununun en iyi puanı (0-6). */
+  reviewScores?: { assignment_id: string; student_id: string; best_score: number }[]
 }
+
+// 0044 ile aynı kurallar: yalnız sunu1 seti, 6 tur, çözüm sunucuda (burada demo veritabanında).
+const REVIEW_KEY = [1, 2, 0, 2, 1, 0]
+// 0044 öncesi demo alımında fiyat alanı yoksa o günkü fiyat düşülür; eski ödeme yeni fiyatla değişmez.
+const PRICE_BEFORE_0044: Readonly<Record<string, number>> = { pet_capybara: 80, pet_kuromi: 80 }
 
 const KEY = 'odevrotasi_demo_v1'
 const teacherSessions = new Set<(teacherId: string | null) => void>()
@@ -123,7 +131,7 @@ function stars(db: DB, sid: string) {
   const st = db.students.find((x) => x.id === sid)!
   const earned = db.submissions.filter((x) => x.student_id === sid).reduce((a, b) => a + b.stars_earned, 0)
   const spent = db.purchases.filter((p) => p.student_id === sid)
-    .reduce((a, p) => a + (p.price_paid ?? (NEWLY_PRICED[p.item_id] ? 0 : CATALOG.get(p.item_id)?.price ?? 0)), 0)
+    .reduce((a, p) => a + (p.price_paid ?? (NEWLY_PRICED[p.item_id] ? 0 : PRICE_BEFORE_0044[p.item_id] ?? CATALOG.get(p.item_id)?.price ?? 0)), 0)
   return earned + st.stars_bonus - spent
 }
 
@@ -490,6 +498,8 @@ export const mockApi: Api = {
     if (db.submissions.some((x) => x.assignment_id === a.id && x.student_id === st.id)) throw new Error('ZATEN_GONDERILDI')
     // Defter yalnız submitWorkbook ile gönderilir.
     if (hasOpenQuestion(a.questions)) throw new Error('CEVAP_GECERSIZ')
+    // Sunu1'in bütün cevapları şık indeksi; defterdeki şık doğrulaması aynı sınırları uygular.
+    if (reviewItems(a.grade, a.questions)) workbookAnswers(a, answers)
     const r = gradeAssignment(a, answers)
     db.submissions.push({ assignment_id: a.id, student_id: st.id, answers, correct: r.correct, total: r.total, stars_earned: r.stars_earned, source: 'online', created_at: new Date().toISOString() })
     dropDrafts(db, d => d.assignment_id !== a.id || d.student_id !== st.id)
@@ -533,6 +543,31 @@ export const mockApi: Api = {
     if (Object.keys(answers).length) db.drafts.push({ assignment_id: a.id, student_id: st.id, answers, updated_at: new Date().toISOString() })
     localStorage.setItem(KEY, JSON.stringify(db)) // kota dolduysa kaydedilmiş gibi görünmesin
     return wait(undefined)
+  },
+  async reviewRound(token, assignmentId, picks) {
+    const db = load()
+    const st = bySession(db, token)
+    const a = db.assignments.find((x) => x.id === assignmentId)
+    const now = Date.now()
+    if (!a || a.grade !== st.grade || now < Date.parse(a.opens_at) || now > Date.parse(a.closes_at)) throw new Error('SET_KAPALI')
+    if (!reviewItems(a.grade, a.questions)) throw new Error('OYUN_YOK')
+    const done = (sid: string) => db.submissions.some((x) => x.assignment_id === a.id && x.student_id === sid)
+    if (!done(st.id)) throw new Error('TESLIM_YOK')
+    if (!Array.isArray(picks) || picks.length !== REVIEW_KEY.length || !Array.from(picks).every(p => p === 0 || p === 1 || p === 2)) throw new Error('CEVAP_GECERSIZ')
+    const score = picks.filter((p, i) => p === REVIEW_KEY[i]).length
+    db.reviewScores ??= []
+    const mine = db.reviewScores.find(r => r.assignment_id === a.id && r.student_id === st.id)
+    if (!mine) db.reviewScores.push({ assignment_id: a.id, student_id: st.id, best_score: score })
+    else if (score > mine.best_score) mine.best_score = score
+    localStorage.setItem(KEY, JSON.stringify(db)) // kaydedilemezse başarı yanıtı verme
+    const rows = db.reviewScores.flatMap(r => {
+      const s = db.students.find(x => x.id === r.student_id)
+      return r.assignment_id === a.id && s && s.grade === a.grade && done(s.id) ? [{ s, score: r.best_score }] : []
+    }).sort((x, y) => y.score - x.score || x.s.display_name.localeCompare(y.s.display_name, 'tr') || x.s.id.localeCompare(y.s.id))
+    return wait(rows.map(({ s, score }) => ({
+      rank: 1 + rows.filter(o => o.score > score).length, score, mine: s.id === st.id,
+      display_name: s.display_name, animal: s.animal, equipped: s.equipped, gender: s.gender ?? null, seed: s.id,
+    })))
   },
   async buy(token, itemId, expectedPrice) {
     const db = load()
@@ -666,6 +701,7 @@ export const mockApi: Api = {
     if (student) recordActivity(db, student, 'teacher_update', 'Hesap silindi')
     db.students = db.students.filter((s) => s.id !== id)
     db.submissions = db.submissions.filter((s) => s.student_id !== id)
+    db.reviewScores = db.reviewScores?.filter(r => r.student_id !== id)
     db.purchases = db.purchases.filter((p) => p.student_id !== id)
     db.messages = db.messages?.filter((m) => m.sender_id !== id && m.recipient_id !== id)
     dropDrafts(db, d => d.student_id !== id)
@@ -718,6 +754,7 @@ export const mockApi: Api = {
     const db = load()
     db.assignments = db.assignments.filter((a) => a.id !== id)
     db.submissions = db.submissions.filter((s) => s.assignment_id !== id)
+    db.reviewScores = db.reviewScores?.filter(r => r.assignment_id !== id)
     dropDrafts(db, d => d.assignment_id !== id)
     save(db)
   },

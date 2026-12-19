@@ -42,6 +42,18 @@ export interface SubmitResult {
   items: ResultItem[]
 }
 
+/** Tekrar oyunu (sunu1) sıralama satırı: yalnız oyun puanı (0-6, en iyi) ve arkadaş profili. */
+export type ReviewRankRow = {
+  rank: number
+  score: number
+  mine: boolean
+  display_name: string
+  animal: string
+  equipped: Equipped
+  gender?: Gender | null
+  seed: string
+}
+
 export interface StudentHome {
   me: { id: string; display_name: string; animal: string; grade: 3 | 4; stars: number; equipped: Equipped; gender?: Gender | null }
   owned: string[]
@@ -164,6 +176,8 @@ export interface Api {
   submitWorkbook(token: string, assignmentId: string, answers: Record<string, string | number>): Promise<SubmitResult>
   /** Soru başına birleştirir: yalnız verilen anahtarlar değişir, null o sorunun taslağını siler. Öğrenci taslağı geri okuyamaz. */
   saveProgress(token: string, assignmentId: string, changes: Record<string, DraftAnswers[string] | null>): Promise<void>
+  /** Teslim edilmiş açık sunu1 ödevinde 6 tur seçimini (orijinal 0/1/2) gönderir; puanı sunucu hesaplar, en iyisini tutar. */
+  reviewRound(token: string, assignmentId: string, picks: number[]): Promise<ReviewRankRow[]>
   buy(token: string, itemId: string, expectedPrice: number): Promise<void>
   equip(token: string, slot: Slot, itemId: string | null): Promise<void>
   equipTogether(token: string, slot: Slot, itemId: string, clear: Slot[], expected: Equipped): Promise<void>
@@ -205,6 +219,8 @@ export const ERR: Record<string, string> = {
   SET_KAPALI: 'Bu ödevin süresi bitti.',
   CEVAP_GECERSIZ: 'Boş kalan ya da okunamayan cevap var. Hepsini doldurup yeniden gönder.',
   DEFTER_YOK: 'Bu defter açılamadı. Öğretmenine haber ver.',
+  TESLIM_YOK: 'Önce ödevi gönder, sonra oyunu oyna.',
+  OYUN_YOK: 'Bu ödevde tekrar oyunu yok.',
   ARKADAS_HAZIR_DEGIL: 'Arkadaşın ilk girişini yaptığında ona mesaj gönderebilirsin.',
   ARKADAS_YOK: 'Bu arkadaşın artık sınıf listesinde görünmüyor.',
   KOMBIN_GECERSIZ: 'Bu kombindeki bir parça artık kullanılamıyor. Dükkânı yeniden açıp dene.',

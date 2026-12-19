@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { uuid } from './requestId.ts'
 import type { ActivityStudent } from './activity'
-import type { Api, Gender, PreviewSnapshot, Question, RosterStudent, SentMessage, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TSubmission } from './types'
+import type { Api, Gender, PreviewSnapshot, Question, ReviewRankRow, RosterStudent, SentMessage, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TSubmission } from './types'
 
 export function makeSupabaseApi(url: string, anonKey: string, classCode: string): Api {
   const sb = createClient(url, anonKey) // öğretmen (oturumlu)
@@ -122,6 +122,8 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     async saveProgress(token, assignmentId, changes) {
       await message('save_homework_progress', { p_token: token, p_assignment_id: assignmentId, p_changes: changes })
     },
+    // 0044: puanı sunucu çözümden hesaplar; yanıt yalnız aynı sınıf ve seviyenin sırası. Otomatik yinelenmez.
+    reviewRound: (token, assignmentId, picks) => message<ReviewRankRow[]>('save_review_round', { p_token: token, p_assignment_id: assignmentId, p_picks: picks }),
     async buy(token, itemId, expectedPrice) {
       await srpc('buy_item', { p_token: token, p_item_id: itemId, p_expected_price: expectedPrice })
     },
