@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react'
 const INK = 'var(--ink)'
 type Name =
   | 'star' | 'lock' | 'bag' | 'home' | 'play' | 'check' | 'x' | 'back' | 'next' | 'chest' | 'chest-open' | 'flag'
-  | 'door' | 'trophy' | 'eye' | 'backspace' | 'clock' | 'sparkle' | 'crown' | 'map' | 'pencil' | 'users' | 'chart' | 'target'
+  | 'door' | 'trophy' | 'eye' | 'backspace' | 'clock' | 'sparkle' | 'crown' | 'map' | 'pencil' | 'users' | 'chart' | 'target' | 'chat'
 
 // Baskı atlası teması: öne çıkan ikonlar ImageGen'le basılmış risograf çizimleri (public/ui). Küçük işlev ikonları SVG kalır.
 const UI = (import.meta.env?.BASE_URL ?? '/') + 'ui/'
@@ -164,6 +164,15 @@ export function Icon({ name, size = 24, style, className }: { name: Name; size?:
           <rect x="6" y="15" width="5" height="12.5" fill="var(--sky-2)" {...s} />
           <rect x="13.5" y="8" width="5" height="19.5" fill="var(--gold)" {...s} />
           <rect x="21" y="18" width="5" height="9.5" fill="var(--pink)" {...s} />
+        </svg>
+      )
+    case 'chat':
+      return (
+        <svg {...p}>
+          <path d="M5 8.5a4 4 0 014-4h14a4 4 0 014 4v9a4 4 0 01-4 4H14l-6.5 5.5V21.5H9a4 4 0 01-4-4z" fill="var(--sky-2)" {...s} />
+          <circle cx="11" cy="13" r="1.5" fill={INK} />
+          <circle cx="16" cy="13" r="1.5" fill={INK} />
+          <circle cx="21" cy="13" r="1.5" fill={INK} />
         </svg>
       )
     case 'target':

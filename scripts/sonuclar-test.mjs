@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildResult, classifyProgressError, countRows, filterRows, rosterLine, judge, makeLatest, summaryText, timeText } from '../src/teacher/resultsProgress.ts'
+import { buildResult, classifyProgressError, countRows, filterRows, rosterLine, judge, makeLatest, matchPairs, positionOf, shownLabel, shownOrder, startMode, summaryText, timeText } from '../src/teacher/resultsProgress.ts'
 
 // Örnek veri: gerçek öğrenci ya da ödev bilgisi değildir.
 const qs = [
@@ -127,4 +127,82 @@ test('açık yanıt süzgeci yalnızca tamamlanmış yazılı yanıtları göste
     assert.equal(countRows(r.rows).open, r.openGiven)
     assert.equal(filterRows(r.rows, 'open').length, 0)
   }
+})
+
+// ---------- Tek soru incelemesi ----------
+test('öğrenci ve anahtar indexi judge’dan tipli gelir, etiketten çıkarılmaz', () => {
+  const tricky = { id: 't', type: 'mc', text: 'Etiket tuzağı', options: ['B) 5', 'A) 7'], answer: 1 }
+  const r = judge(tricky, 0)
+  assert.equal(r.givenIndex, 0)
+  assert.equal(r.correctIndex, 1)
+  assert.equal(r.verdict, 'yanlis')
+  assert.equal(judge(tricky, '1').givenIndex, 1)
+  assert.equal(judge(qs[3], 1).givenIndex, 1)
+  assert.equal(judge(qs[3], 1).correctIndex, null)
+})
+
+test('boş, yarım, açık ve bozuk yanıtta öğrenci indexi yok', () => {
+  for (const raw of [undefined, null, '', { partial: 'ya' }]) {
+    const r = judge(qs[0], raw)
+    assert.equal(r.givenIndex, null)
+    assert.equal(r.broken, false)
+  }
+  assert.equal(judge(qs[2], 'yazı').givenIndex, null)
+  const bad = judge(qs[0], { x: 1 })
+  assert.equal(bad.verdict, 'bos')
+  assert.equal(bad.broken, true)
+  const out = judge(qs[0], 9)
+  assert.equal(out.broken, true)
+  assert.equal(out.givenIndex, null)
+  assert.equal(judge(qs[0], -1).broken, true)
+  assert.equal(judge(qs[0], 1.5).broken, true)
+  assert.equal(judge(qs[2], 42).broken, true)
+})
+
+test('ilk açılış: yanlış varsa yalnız yanlışlar, yoksa tümü', () => {
+  assert.equal(startMode(buildResult(qs, 's', sub({ q1: 1, q2: 1 }), undefined).rows), 'wrong')
+  assert.equal(startMode(buildResult(qs, 's', sub({ q1: 0, q2: 1, q3: 'a' }), undefined).rows), 'all')
+  assert.equal(startMode([]), 'all')
+})
+
+test('taslakta yanlış da süzgece girer', () => {
+  const r = buildResult(qs, 's', undefined, prog({ q2: 0 }))
+  assert.equal(r.status, 'devam')
+  assert.deepEqual(filterRows(r.rows, 'wrong').map((x) => x.id), ['q2'])
+})
+
+test('konum: aynı soru korunur, düşerse en yakına geçer', () => {
+  const rows = ['a', 'b', 'c'].map((id) => ({ id }))
+  assert.equal(positionOf(rows, 'b', 0), 1)
+  assert.equal(positionOf(rows, 'yok', 5), 2)
+  assert.equal(positionOf(rows, 'yok', 1), 1)
+  assert.equal(positionOf(rows, '', 0), 0)
+  assert.equal(positionOf([], 'a', 0), -1)
+})
+
+test('motion sırası öğrencinin gördüğü harfi verir', () => {
+  const options = ['08.00', '08.30', '12.00']
+  const order = shownOrder(3, [1, 0, 2]) // öğrenci önce 08.30'u gördü
+  assert.deepEqual(order, [1, 0, 2])
+  assert.equal(shownLabel(options, 0, order), 'B) 08.00')
+  assert.equal(shownLabel(options, 1, order), 'A) 08.30')
+  assert.equal(shownLabel(options, null, order), '')
+  assert.equal(shownLabel(['Doğru', 'Yanlış'], 1, shownOrder(2), false), 'Yanlış')
+})
+
+test('bozuk motion sırası özgün sıraya düşer', () => {
+  assert.deepEqual(shownOrder(3, [0, 0, 2]), [0, 1, 2])
+  assert.deepEqual(shownOrder(3, [0, 1]), [0, 1, 2])
+  assert.deepEqual(shownOrder(2, undefined), [0, 1])
+})
+
+test('eşleştirme: öğrencinin bağı ve doğru eşleri ayrı okunur', () => {
+  const perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2]]
+  const p = matchPairs(['a', 'b', 'c'], ['x', 'y', 'z'], perms, 1, 0)
+  assert.deepEqual(p.map((x) => x.ok), [true, false, false])
+  assert.deepEqual(p.map((x) => x.given), ['x', 'z', 'y'])
+  assert.deepEqual(p.map((x) => x.correct), ['x', 'y', 'z'])
+  const blank = matchPairs(['a', 'b', 'c'], ['x', 'y', 'z'], perms, null, 2)
+  assert.deepEqual(blank.map((x) => [x.given, x.ok, x.correct]), [[null, null, 'y'], [null, null, 'x'], [null, null, 'z']])
+  assert.deepEqual(matchPairs(['a'], ['x'], perms, 9, null), [{ left: 'a', given: null, correct: null, ok: null }])
 })

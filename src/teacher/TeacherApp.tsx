@@ -11,6 +11,7 @@ import { parseQuestions, questionsToText } from './questionText'
 import { Icon, Logo } from '../ui/Icon'
 import { IndividualTasks } from './IndividualTasks'
 import { TeacherActivity } from './Activity'
+import { TeacherChat } from './TeacherChat'
 import { customReward } from '../student/reward'
 import { TeacherStudentPreview, type PreviewData } from './StudentPreview'
 import { MotionPreview } from '../motion/IntegrationPreview'
@@ -19,7 +20,7 @@ import { WorkbookImport } from './WorkbookImport'
 import { ResultsPanel } from './ResultsPanel'
 import './teacher.css'
 
-type Tab = 'odev' | 'bireysel' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif'
+type Tab = 'odev' | 'bireysel' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif' | 'sohbet'
 
 function subscribeToHash(notify: () => void) {
   window.addEventListener('hashchange', notify)
@@ -155,8 +156,8 @@ function Panel({ onOut }: { onOut: () => Promise<void> }) {
         </span>
       </div>
       <div className="tabs">
-        {([['odev', 'Ödevler', 'pencil'], ['bireysel', 'Bireysel ödevler', 'pencil'], ['hareket', 'Hareketler', 'clock'], ['sonuc', 'Sonuçlar', 'chart'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest']] as const).map(([k, l, ic]) => (
-          <button key={k} className={tab === k ? 'on' : ''} onClick={() => changeTab(k)}><Icon name={ic} size={26} />{l}</button>
+        {([['odev', 'Ödevler', 'pencil'], ['bireysel', 'Bireysel ödevler', 'pencil'], ['hareket', 'Hareketler', 'clock'], ['sonuc', 'Sonuçlar', 'chart'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest'], ['sohbet', 'Sohbet', 'chat']] as const).map(([k, l, ic]) => (
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => changeTab(k)}><Icon name={ic} size={22} />{l}</button>
         ))}
       </div>
       <div className="panel">
@@ -167,6 +168,7 @@ function Panel({ onOut }: { onOut: () => Promise<void> }) {
         {tab === 'ogrenci' && <Students onActivity={id => changeTab('hareket', id)} onPreview={openPreview}
           opening={openingPreview} onCancelPreview={cancelPreviewLoad} previewError={previewError} triedStudent={triedStudent} />}
         {tab === 'sinif' && <ClassGoal />}
+        {tab === 'sohbet' && <TeacherChat />}
       </div>
     </div>
   )

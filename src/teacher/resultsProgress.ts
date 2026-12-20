@@ -17,6 +17,12 @@ export interface ReviewRow {
   givenLabel: string // "B) 473" ya da yazılı yanıt; boşsa ''
   partial: string // yarım yazılmış içerik (sayılmaz)
   correctLabel: string // "C) 483" ya da ''
+  /** Öğrencinin seçtiği şıkkın özgün sırası (0 tabanlı); seçim yoksa ya da geçersizse null. */
+  givenIndex: number | null
+  /** Anahtardaki şıkkın özgün sırası; anahtar yoksa null. */
+  correctIndex: number | null
+  /** Kayıtta bir değer var ama okunamadı (bozuk ya da listede olmayan şık). */
+  broken: boolean
 }
 
 export interface StudentResult {
@@ -54,27 +60,33 @@ function optLabel(q: Question, i: number) {
 }
 
 /** Tek soru için karar. Yalnız tamamlanmış, anahtarı olan ve farklı seçim "yanlış" olur. */
+const isBlank = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
+
 export function judge(q: Question, raw: unknown): ReviewRow {
-  const base = { id: q.id, no: 0, text: q.text, open: q.type === 'open', partial: '', correctLabel: hasKey(q) ? optLabel(q, q.answer as number) : '' }
+  const key = hasKey(q) ? q.answer as number : null
+  const base = {
+    id: q.id, no: 0, text: q.text, open: q.type === 'open', partial: '',
+    correctLabel: key !== null ? optLabel(q, key) : '', correctIndex: key, givenIndex: null, broken: false,
+  }
   if (q.type === 'open') {
     if (isPartial(raw)) {
       const p = raw.partial.trim()
       return { ...base, verdict: p ? 'devam' : 'bos', givenLabel: '', partial: p }
     }
     const t = textOf(raw)
-    return { ...base, verdict: t ? 'inceleme' : 'bos', givenLabel: t }
+    return { ...base, verdict: t ? 'inceleme' : 'bos', givenLabel: t, broken: !t && !isBlank(raw) }
   }
   if (isPartial(raw)) {
     const p = raw.partial.trim()
     return { ...base, verdict: p ? 'devam' : 'bos', givenLabel: '', partial: p }
   }
   const c = asChoice(raw)
-  if (c === null) return { ...base, verdict: 'bos', givenLabel: '' }
+  if (c === null) return { ...base, verdict: 'bos', givenLabel: '', broken: !isBlank(raw) }
   // Seçenek dışı (eski veri) → yazı olarak göster, yanlış sayma
-  if (c >= q.options.length) return { ...base, verdict: 'inceleme', givenLabel: `Seçenek ${c + 1} (listede yok)` }
+  if (c >= q.options.length) return { ...base, verdict: 'inceleme', givenLabel: `Seçenek ${c + 1} (listede yok)`, broken: true }
   const label = optLabel(q, c)
-  if (!hasKey(q)) return { ...base, verdict: 'anahtar-yok', givenLabel: label }
-  return { ...base, verdict: c === q.answer ? 'dogru' : 'yanlis', givenLabel: label }
+  if (key === null) return { ...base, verdict: 'anahtar-yok', givenLabel: label, givenIndex: c }
+  return { ...base, verdict: c === key ? 'dogru' : 'yanlis', givenLabel: label, givenIndex: c }
 }
 
 export function buildResult(questions: Question[], studentId: string, sub: TSubmission | undefined, prog: TProgress | undefined): StudentResult {
@@ -178,6 +190,54 @@ export function countRows(rows: ReviewRow[]): Record<FilterMode, number> {
     open: filterRows(rows, 'open').length,
     empty: filterRows(rows, 'empty').length,
   }
+}
+
+/** İnceleme penceresi ilk açılışta: yanlış varsa yalnız yanlışlar, yoksa tümü. */
+export const startMode = (rows: ReviewRow[]): FilterMode => rows.some((r) => r.verdict === 'yanlis') ? 'wrong' : 'all'
+
+/**
+ * Süzgeçteki konum. Yenilemede ya da süzgeç değişiminde aynı soru duruyorsa ona kalınır;
+ * düştüyse eski konuma en yakın soruya geçilir. Liste boşsa -1.
+ */
+export function positionOf(shown: ReviewRow[], id: string, lastPos: number): number {
+  if (!shown.length) return -1
+  const at = shown.findIndex((r) => r.id === id)
+  return at >= 0 ? at : Math.min(Math.max(0, lastPos), shown.length - 1)
+}
+
+export const VERDICT_MARK: Record<Verdict, string> = {
+  dogru: '✓', yanlis: '✗', bos: '–', devam: '…', inceleme: '✎', 'anahtar-yok': '?',
+}
+
+/**
+ * Öğrencinin gördüğü şık sırası: `order[g]` = g. görünen şıkkın özgün sırası.
+ * Sıra yoksa ya da şıklarla uyuşmuyorsa özgün sıra kullanılır.
+ */
+export function shownOrder(count: number, order?: readonly number[] | null): number[] {
+  const plain = Array.from({ length: count }, (_, k) => k)
+  if (!order || order.length !== count) return plain
+  const ok = [...order].sort((x, y) => x - y).every((v, k) => v === k)
+  return ok ? [...order] : plain
+}
+
+/** Özgün şık için öğrencinin gördüğü harf ve metin: "B) 473". */
+export function shownLabel(options: string[], orig: number | null, order: readonly number[], letters = true): string {
+  if (orig === null || options[orig] === undefined) return ''
+  const at = order.indexOf(orig)
+  return letters && at >= 0 ? `${optionLetter(at)}) ${options[orig]}` : options[orig]
+}
+
+export interface MatchPair { left: string; given: string | null; correct: string | null; ok: boolean | null }
+/** Eşleştirmede her sol kart için öğrencinin bağı ve doğru eşi. `perms[k][i]` = k. seçenekte sol i'nin sağ eşi. */
+export function matchPairs(left: string[], right: string[], perms: readonly (readonly number[])[], given: number | null, key: number | null): MatchPair[] {
+  const g = given !== null ? perms[given] ?? null : null
+  const k = key !== null ? perms[key] ?? null : null
+  return left.map((l, i) => ({
+    left: l,
+    given: g ? right[g[i]] ?? null : null,
+    correct: k ? right[k[i]] ?? null : null,
+    ok: g && k ? g[i] === k[i] : null,
+  }))
 }
 
 /** Sunucu hatasını ayır: geçişin eksik olması "çalışmadı" demek değildir. */

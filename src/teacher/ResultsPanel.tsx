@@ -6,10 +6,11 @@ import { errText, type TAssignment, type TProgress, type TStudent, type TSubmiss
 import { choiceCount, isChoiceCorrect, isOpenQuestion } from '../motion/IntegrationWeek'
 import { OpenAnswers } from './WorkbookImport'
 import {
-  FILTER_ORDER, FILTER_TEXT, PROGRESS_ERR_TEXT, STATUS_TEXT, VERDICT_TEXT, buildResult, classifyProgressError,
-  countRows, filterRows, makeLatest, rosterLine, summaryText, timeText,
-  type FilterMode, type ProgressErr, type StudentResult,
+  PROGRESS_ERR_TEXT, STATUS_TEXT, buildResult, classifyProgressError,
+  makeLatest, rosterLine, summaryText, timeText,
+  type ProgressErr, type StudentResult,
 } from './resultsProgress'
+import { AnswerReviewDialog } from './AnswerReview'
 import './results.css'
 
 const REFRESH_MS = 30000
@@ -21,76 +22,6 @@ interface Loaded {
   prog: TProgress[] | null
   progErr: ProgressErr | null
   loadedAt: number
-}
-
-function ReviewDialog({ student, result, onClose }: { student: TStudent; result: StudentResult; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const closeRef = useRef(onClose)
-  const [mode, setMode] = useState<FilterMode>('all')
-  useEffect(() => { closeRef.current = onClose }, [onClose])
-  useEffect(() => {
-    const d = ref.current
-    if (!d) return
-    const back = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    // Önceki açılışın gecikmiş close olayı yeniden açılan pencereyi kapatmasın.
-    const done = () => { if (!d.open) closeRef.current() }
-    d.addEventListener('close', done)
-    if (!d.open) d.showModal()
-    return () => {
-      d.removeEventListener('close', done)
-      if (d.open) d.close()
-      back?.focus()
-    }
-  }, [])
-
-  const counts = useMemo(() => countRows(result.rows), [result.rows])
-  const shown = filterRows(result.rows, mode)
-  const titleId = `res-title-${student.id}`
-  return (
-    <dialog ref={ref} className="res-dialog" aria-labelledby={titleId}
-      onClick={(e) => { if (e.target === ref.current) ref.current?.close() }}>
-      <div className="res-dlg-in">
-        <header className="res-dlg-head">
-          <h2 id={titleId}>{student.display_name}</h2>
-          <span className="res-dlg-status">{STATUS_TEXT[result.status]}</span>
-          <button type="button" className="btn small res-close" onClick={() => ref.current?.close()}>Kapat</button>
-        </header>
-        <dl className="res-tiles">
-          <div><dt>Yanıtlanan</dt><dd>{result.answered}/{result.total}</dd></div>
-          {result.choiceTotal > 0 && <div><dt>Seçenekli doğru</dt><dd className="ok">{result.correct}</dd></div>}
-          {result.choiceTotal > 0 && <div><dt>Seçenekli yanlış</dt><dd className="no">{result.wrong}</dd></div>}
-          {result.openTotal > 0 && <div><dt>Açık yanıt</dt><dd>{result.openGiven}</dd></div>}
-          {result.stars !== null && <div><dt>Yıldız</dt><dd>+{result.stars}</dd></div>}
-        </dl>
-        <p className="res-sum">{summaryText(result)}</p>
-        {result.keyMissing && <p className="res-note">Bazı soruların doğru cevabı kayıtlı değil. Onlar doğru ya da yanlış sayılmadı.</p>}
-        {result.rows.length > 0 && (
-          <div className="res-filters" role="group" aria-label="Soru süzgeci">
-            {FILTER_ORDER.map((m) => (
-              <button key={m} type="button" className="res-chip" aria-pressed={mode === m} onClick={() => setMode(m)}>
-                {FILTER_TEXT[m]} <b>{counts[m]}</b>
-              </button>
-            ))}
-          </div>
-        )}
-        <div key={mode} className="res-scroll" tabIndex={0} role="region" aria-label="Cevaplar">
-          {result.rows.length === 0 ? <p className="res-empty">Bu kayıtta soru soru ayrıntı yok.</p> : (
-            <ol className="res-q">
-              {shown.map((q) => (
-                <li key={q.id} className={'v-' + q.verdict}>
-                  <p className="res-qtext"><b>{q.no}.</b> {q.text}</p>
-                  <p className="res-given"><span>Verdiği cevap</span> {q.givenLabel || (q.partial ? <>Yarım: <q>{q.partial}</q></> : <i className="muted">Boş</i>)}</p>
-                  {q.correctLabel && <p className="res-key"><span>Doğru cevap</span> {q.correctLabel}</p>}
-                  <span className={'pill ' + q.verdict}>{VERDICT_TEXT[q.verdict]}</span>
-                </li>
-              ))}
-              {!shown.length && <li className="res-empty">Bu süzgeçte soru yok.</li>}
-            </ol>
-          )}
-        </div>
-      </div>
-    </dialog>
-  )
 }
 
 export function ResultsPanel() {
@@ -300,7 +231,7 @@ export function ResultsPanel() {
             })}
           </ul>
           {err && <p role="alert" className="err">{err}</p>}
-          {openStudent && openResult && <ReviewDialog key={openStudent.id} student={openStudent} result={openResult} onClose={() => setOpenId('')} />}
+          {openStudent && openResult && <AnswerReviewDialog key={openStudent.id} student={openStudent} result={openResult} assignment={a} onClose={() => setOpenId('')} />}
           {online.length > 0 && (
             <>
               <h3>Soru soru doğru oranı (online)</h3>
