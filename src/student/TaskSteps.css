@@ -130,3 +130,13 @@
   .task-steps .step-shape-row { gap: .2rem; }
   .task-steps .step-shape-row span { width: 34px; height: 36px; font-size: 32px; }
 }
+
+.task-steps .count-along { padding-inline: .25rem; gap: .4rem; }
+.task-steps .count-along .step-shape-row { gap: clamp(2px, 1vw, 10px); }
+.task-steps .count-along button {
+  display: grid; place-items: center; padding: 0; border: 0; border-radius: 13px;
+  width: clamp(44px, 12vw, 58px); height: clamp(46px, 12vw, 58px); cursor: pointer;
+  background: transparent; color: #17405a; font: 36px/1 system-ui, sans-serif; touch-action: manipulation;
+}
+.task-steps .count-along button[aria-pressed=true] { background: #daf3e7; color: #08776e; box-shadow: inset 0 0 0 2px #128275; }
+.task-steps .count-along button:focus-visible { outline: 3px solid #df8900; }

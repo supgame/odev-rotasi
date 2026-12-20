@@ -202,3 +202,20 @@ test('tek ses adımında kayda doğrudan başlanır ve hayalî soru yoktur', () 
   assert.doesNotMatch(read, /Metne dön|soruya bak|şekillere bak/)
   assert.doesNotMatch(view(audioQuestion, 2), /step-back/)
 })
+
+test('şekli adıyla sorar, iki sıra tek toplamdır ve cevap gösterilmez', () => {
+  const sample = { kind: 'audio', instruction: 'Şekilleri tek tek say. Sonunda kaç tane bulduğunu söyle.\n\n★ ★\n\n□ □\n□ □\n\n△ △' }
+  const first = view(sample, 1)
+  assert.match(first, /Her yıldıza bir kez dokun/)
+  assert.match(first, /Kaç yıldız var/)
+  assert.match(first, /Önce “Kaydı başlat”/)
+  assert.equal(first.match(/aria-pressed="false"/g)?.length, 2)
+  const rec = { recorder: recorder('recording') }
+  const middle = view(sample, 2, rec)
+  assert.match(middle, /Alt sırada kaldığın sayıdan devam et/)
+  assert.match(middle, /İki sırada toplam kaç kare var/)
+  assert.match(middle, /Üçgenlere geç/)
+  assert.doesNotMatch(middle, /Önce “Kaydı başlat”|[4D]ört kare|4 kare/)
+  assert.match(view(sample, 3, rec), /Kaç üçgen var/)
+  assert.match(view({ ...sample, instruction: 'Sadece içi dolu olanları say.\n\n★ ☆' }, 1), /Sadece içi dolu olanları say/)
+})

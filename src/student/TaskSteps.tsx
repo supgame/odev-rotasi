@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { report } from './activity'
 import type { Task } from '../data/types'
 import { MAX_SECONDS, clock, type useTaskRecorder } from './TaskRecorder'
@@ -63,6 +63,7 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
 
   const shortReading = current.kind === 'read' && current.lines.length === 1 && current.lines[0].length < 38 && /sesli oku[.!]?$/u.test(current.lines[0])
   const displayTitle = current.kind === 'question' ? (current.options ? 'Seç ve söyle' : 'Cevabını sesli söyle') : shortReading ? current.lines[0].replace(/[.!]$/, '') : current.title
+  const shape = shapeGuide(current)
   const counting = steps.some(s => s.kind === 'count')
   const art: 'prepare' | 'listen' | 'done' | null = submitted || closed ? (submitted ? 'done' : null)
     : current.kind === 'prep' ? (counting ? 'listen' : 'prepare')
@@ -78,7 +79,10 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
       ? primary('Sıradaki ödev', onNext, false, 'next')
       : primary('Listeye dön', onBack, false, 'next')
   } else {
-    body = <StepBody step={current} hideTitleEcho={displayTitle} />
+    body = shape && current.shapes
+      ? <CountAlong key={step + '-' + recording} rows={current.shapes} shape={shape} recording={recording}
+          start={!!current.record && !media && !recorder.busy && recorder.supported && !recorder.error} />
+      : <StepBody step={current} hideTitleEcho={displayTitle} />
     actions = stepActions()
   }
 
@@ -102,7 +106,8 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
     const lastContent = next?.kind === 'send'
     if (recording) {
       if (lastContent) return <>{primary('Kaydı bitir', recorder.stop, false, 'check')}{back}</>
-      const label = next.kind === 'question' ? 'Okudum, soruya geç'
+      const label = shape && next.kind === 'count' ? shapeGuide(next)?.next ?? 'Sonraki şekle geç'
+        : next.kind === 'question' ? 'Okudum, soruya geç'
         : next.kind === 'count' ? (current.kind === 'count' ? 'Saydım, sıradakine geç' : 'Okudum, saymaya geç') : 'İleri'
       return <>{primary(label, () => go(step + 1), false, 'next')}
         <button type="button" className="btn ghost step-link" onClick={recorder.stop}>Kaydı bitir</button>{back}</>
@@ -116,7 +121,7 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
     </>
     if (!media && lastContent) {
       if (current.record) return back
-      const label = steps[recordAt].kind === 'count' ? 'İlk gruba dön' : 'Metne dön'
+      const label = steps[recordAt].kind === 'count' ? shapeGuide(steps[recordAt])?.back ?? 'İlk gruba dön' : 'Metne dön'
       return <>{primary(label, () => go(recordAt), false, 'back')}{step - 1 !== recordAt && back}</>
     }
     if (current.record && media) return <>{primary('İleri', () => go(step + 1), false, 'next')}
@@ -180,10 +185,10 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
     {body}
     {sendBody}
     {looking && <p className="step-cue">Şu an sesin kaydedilmiyor. {steps[recordAt].kind === 'count'
-      ? 'Kaydı ilk grupta başlat.'
+      ? shapeGuide(steps[recordAt])?.restart ?? 'Kaydı ilk grupta başlat.'
       : 'Metne dönüp kaydı başlat. Önce oku, sonra cevabını söyle.'}</p>}
     {!submitted && !closed && audio && !recorder.supported && current.record && !media && <p className="step-cue">Ses kaydı için bir büyüğünden yardım iste.</p>}
-    {needStart && !recorder.error && <p className="step-cue">{current.kind === 'count' ? 'Önce kaydı başlat, sonra say.' : current.text ? 'Önce kaydı başlat, sonra oku.' : 'Önce kaydı başlat.'}</p>}
+    {needStart && !shape && !recorder.error && <p className="step-cue">{current.kind === 'count' ? 'Önce kaydı başlat, sonra say.' : current.text ? 'Önce kaydı başlat, sonra oku.' : 'Önce kaydı başlat.'}</p>}
     {error && !submitted && <p className="err step-err" role="alert">{error}</p>}
     <div className="step-actions">{actions}</div>
   </article>
@@ -219,5 +224,41 @@ function StepBody({ step, hideTitleEcho }: { step: TaskStep; hideTitleEcho: stri
         {row.map((shape, i) => <span key={i}>{shape}</span>)}
       </div>)}
     </div>}
+  </div>
+}
+
+const guides = [
+  { match: /^[★☆⭐]$/u, name: 'yıldız', touch: 'yıldıza', next: 'Yıldızlara geç', back: 'Yıldızlara dön', restart: 'Kaydı yıldızlarda başlat.' },
+  { match: /^[■□]$/u, name: 'kare', touch: 'kareye', next: 'Karelere geç', back: 'Karelere dön', restart: 'Kaydı karelerde başlat.' },
+  { match: /^[▲△]$/u, name: 'üçgen', touch: 'üçgene', next: 'Üçgenlere geç', back: 'Üçgenlere dön', restart: 'Kaydı üçgenlerde başlat.' },
+]
+
+// Özel bir sayma kuralı varsa öğretmenin kendi yönergesini koru.
+function shapeGuide(step: TaskStep) {
+  if (!step.shapes || !step.lines.length || !step.lines.every(line =>
+    /^(?:her şekli bir kez göstererek sesli say|her grubun sonunda kaç tane olduğunu söyle|şekilleri tek tek say|sonunda kaç tane bulduğunu söyle)[.!]?$/u.test(line.toLocaleLowerCase('tr'))
+  )) return
+  const cells = step.shapes.flat()
+  return guides.find(g => cells.length && cells.every(c => g.match.test(c)))
+}
+
+function CountAlong({ rows, shape, recording, start }: {
+  rows: string[][]; shape: typeof guides[number]; recording: boolean; start: boolean
+}) {
+  const [marked, setMarked] = useState<Record<string, boolean>>({})
+  return <div className="step-body">
+    {start && <p className="step-cue">Önce “Kaydı başlat” düğmesine bas.</p>}
+    <p className="step-line">Her {shape.touch} bir kez dokun. Dokunurken sesli say.</p>
+    {rows.length > 1 && <p className="step-line">Üst sıradan başla. Alt sırada kaldığın sayıdan devam et.</p>}
+    <div className="step-shapes count-along">
+      {rows.map((row, r) => <div key={r} className="step-shape-row">
+        {row.map((symbol, i) => {
+          const id = r + '-' + i
+          return <button type="button" key={id} aria-label={shape.name} aria-pressed={!!marked[id]}
+            onClick={() => setMarked(m => ({ ...m, [id]: !m[id] }))}>{symbol}</button>
+        })}
+      </div>)}
+    </div>
+    <p className="step-line">{rows.length === 2 ? 'İki sırada toplam kaç' : 'Kaç'} {shape.name} var? {recording ? 'Cevabını sesli söyle.' : 'Sayınca cevabını söyle.'}</p>
   </div>
 }
