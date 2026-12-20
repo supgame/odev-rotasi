@@ -7,7 +7,8 @@ import { deleteDemoTaskMedia, expireDemoTaskMedia, readDemoTaskMedia, saveDemoTa
 import { addMessage, conversation, countUnread, liveMessages, markRead, type DemoMessage } from './demoMessages'
 import { APP_ACTIVITY_KINDS, type ActivityEvent } from './activity'
 import { activityPage, expiredMessageEvents, recentEvents, recordActivity } from './demoActivity'
-import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, validateTaskMedia, workbookAnswers, workbookHtml } from './studentRules'
+import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, workbookAnswers, workbookHtml } from './studentRules'
+import { validateTaskMedia, validateTaskSubmission } from './taskMedia'
 import type { Api, DraftAnswers, Equipped, Slot, TeacherTask, Question, StudentHome, Task, TAssignment, TClass, TStudent, TSubmission } from './types'
 
 interface DB {
@@ -403,10 +404,14 @@ export const mockApi: Api = {
     if (task) await deleteDemoTaskMedia(task.recipients.map(r => taskKey(id, r.student_id))).catch(() => undefined)
   },
   async tTaskMedia(id, sid) {
-    const recipient = teacherDB().tasks?.find(t => t.id === id)?.recipients.find(r => r.student_id === sid)
-    if (!recipient?.expires_at || Date.parse(recipient.expires_at) <= Date.now()) throw new Error('MEDYA_YOK')
+    const task = teacherDB().tasks?.find(t => t.id === id)
+    const recipient = task?.recipients.find(r => r.student_id === sid)
+    if (!task || !recipient?.submitted_at || !(Date.parse(recipient.expires_at ?? '') > Date.now())) throw new Error('MEDYA_YOK')
     const media = await readDemoTaskMedia(taskKey(id, sid))
-    if (!media) throw new Error('MEDYA_YOK')
+    const current = teacherDB().tasks?.find(t => t.id === id)?.recipients.find(r => r.student_id === sid)
+    if (!media || current?.submitted_at !== recipient.submitted_at || current.expires_at !== recipient.expires_at ||
+        !(Date.parse(current.expires_at ?? '') > Date.now())) throw new Error('MEDYA_YOK')
+    validateTaskMedia(task.kind, media)
     return media
   },
   async studentTasks(token) {
@@ -417,11 +422,11 @@ export const mockApi: Api = {
   },
   async submitTask(token, id, media) {
     const { task, recipient } = taskForSubmit(load(), token, id)
-    validateTaskMedia(task.kind, media)
+    validateTaskSubmission(task, media)
     const key = taskKey(id, recipient.student_id)
     const expiresAt = Date.now() + 7 * 86400e3
     try {
-      await saveDemoTaskMedia(key, { expiresAt, media })
+      await saveDemoTaskMedia(key, { expiresAt, media: Array.isArray(media) ? [...media] : media })
     } catch (e) {
       if (e instanceof DOMException && e.name === 'ConstraintError') throw new Error('ZATEN_GONDERILDI')
       throw new Error('Dosya bu tarayıcıya kaydedilemedi. Depolama alanını kontrol et.')

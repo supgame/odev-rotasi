@@ -1,5 +1,6 @@
 // Bireysel ödev dosyaları demo sırasında tarayıcının IndexedDB deposunda kalır.
-type MediaRecord = { expiresAt: number; media: string }
+import type { TaskMedia } from './types'
+type MediaRecord = { expiresAt: number; media: TaskMedia }
 
 function withMediaStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {

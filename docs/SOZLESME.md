@@ -56,6 +56,14 @@ Supabase Auth (e-posta + şifre). RLS: öğretmen yalnız `classes.teacher_id = 
 - `teacher_reset_pin(p_student_id)` her oturumu ve başarısız giriş sayacını kapatır. Süresi dolmamış bir yazışma varsa sistem eski şifreden farklı dört rakam belirler. Öğretmen yeni şifreyi öğrenciye özel olarak iletir. Yazışma yoksa öğrenci şifresini bir sonraki girişte kendisi seçer.
 - `teacher_student_preview(p_class_id, p_student_id)` oturum açmış sınıf sahibine, seçilen öğrenci o sınıftaysa `{ home, tasks, practice }` döndürür. `home` öğrenci ekranıyla aynı takvimi ve cevap anahtarı çıkarılmış soruları kullanır. Geçmişte yalnız seçilen sınıftaki teslimler görünür. `tasks` seçilen öğrenciye atanmış, süresi dolmamış bireysel ödevlerdir. `practice` açık ortak ödevi, açık ödev yoksa en yakın planlı ortak ödevi cevap anahtarıyla verir. İkisi de yoksa `null` döner. Bu okuma öğrenci oturumu açmaz, PIN veya oturum anahtarı döndürmez, mesaj veya medya yüklemez ve hiçbir öğrenci kaydını değiştirmez.
 
+## Bireysel ödevlerde ses kayıtları (0045)
+
+- Her okuma, soru ve sayma grubu için ayrı kayıt alınır. Aynı gruptaki şekil satırları tek cevaptır. Kayıt sırasında adım değiştirilmez. Çocuk dinlediği adımı yeniden kaydedebilir. Gönderilmemiş kayıtlar yalnızca oturum belleğinde tutulur.
+- Yeni sesli görevlerde `teacher_create_audio_task` beklenen kayıt sayısını saklar. Sunucu teslimin sonunda öğrenciye ait kayıtları sayar. Eksik veya fazla kayıt varsa bütün teslimi geri alır. Daha önce atanmış görevlerin sayısı geriye dönük belirlenmez.
+- Her kaydın süresi en fazla 60 saniye, boyutu en fazla 1 MiB'dir. Tek ses veya JPEG için `submit_task` kullanılır. Birden fazla ses için `submit_task_clips(p_token, p_task_id, p_clips text[])` içerik sırasındaki 2–16 kaydı tek işlemde teslim eder. Hazırlık ve gönderim için ses istenmez. Bir kayıt geçersizse teslim gerçekleşmez.
+- `teacher_task_clips(p_task_id, p_student_id)` yalnız sınıfın öğretmenine sıralı dosyaları verir. Eski tek sesli teslimler ortak kayıt olarak açılır. Çoklu teslimde yalnız o adıma ait kayıt açılır. Soru ve ses sayısı uyuşmuyorsa başka bir yanıt gösterilmez.
+- İlk dosya `individual_task_media` tablosunda kalır. Ek sesler `individual_task_clips` tablosunda bu dosyaya bağlıdır. Teslimden 168 saat sonra tüm dosyalara erişim kapanır. Mevcut temizlik görevi ilk dosyayı silince ek sesler de silinir. Teslim tarihi korunur.
+
 ## Sınıf ekranı ve takvim
 
 - `student_home_with_schedule(p_token)` öğrenci ekranını ve kendi sınıf düzeyindeki bir sonraki açılışı aynı anda okur. Açık ödev varken normal `student_home` yanıtı döner. Açık ödev yoksa `next_opens_at` zaman damgası veya null olur. Sadece standart iki konulu başlıkta `next_topics` gelir. Planlı sorular ve cevaplar açılmaz.

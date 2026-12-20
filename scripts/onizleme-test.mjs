@@ -225,13 +225,18 @@ test('Önizleme kopyaları ağ, web depolama ve gerçek öğrenci kimliği olmad
 
 test('Görev teslimi yalnız zamanı kaydeder, deneme sohbeti ve bekleme yeni kopyaya taşınmaz', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
+  const task = { id: 'assigned-pair', title: 'Öykü', instruction: 'Oku. Kim geldi?\n\nAli geldi.', kind: 'audio', closes_at: at(1), submitted_at: null }
   const snapshot = { home: openHome, tasks: [task], practice: assignment }
   const first = makePreviewApi(snapshot, catalog)
   const second = makePreviewApi(snapshot, catalog)
   const media = 'data:audio/webm;base64,YQ=='
   await assert.rejects(first.submitTask(PREVIEW, task.id, 'invalid'), { message: 'MEDYA_GECERSIZ' })
   await assert.rejects(first.submitTask(PREVIEW, 'another-task', media), { message: 'SET_KAPALI' })
-  await first.submitTask(PREVIEW, task.id, media)
+  await assert.rejects(first.submitTask(PREVIEW, task.id, [media, 'broken']), { message: 'MEDYA_GECERSIZ' })
+  await assert.rejects(first.submitTask(PREVIEW, task.id, media), { message: 'MEDYA_GECERSIZ' })
+  await assert.rejects(first.submitTask(PREVIEW, task.id, [media, media, media]), { message: 'MEDYA_GECERSIZ' })
+  assert.deepEqual(await first.studentTasks(PREVIEW), [task])
+  await first.submitTask(PREVIEW, task.id, [media, 'data:audio/ogg;base64,Yg=='])
   await assert.rejects(first.submitTask(PREVIEW, task.id, media), { message: 'ZATEN_GONDERILDI' })
   const [submitted] = await first.studentTasks(PREVIEW)
   assert.ok(Number.isFinite(Date.parse(submitted.submitted_at)))

@@ -6,6 +6,8 @@ import { createServer } from 'vite'
 
 const TOKEN = 'odevrotasi_token'
 const DEMO = 'odevrotasi_demo_v1'
+const reviewAudio = 'data:audio/webm;base64,YQ=='
+const reviewPhoto = 'data:image/jpeg;base64,/9j/2Q=='
 const store = new Map()
 const storage = {
   getItem: key => store.get(key) ?? null,
@@ -61,7 +63,7 @@ class Element extends Node {
   showModal() { this.open = true }
   close() { this.open = false }
   scrollTo() {}
-  pause() {}
+  pause() { this.pauseCount = (this.pauseCount ?? 0) + 1 }
   querySelector(tag) {
     for (const child of this.childNodes) {
       if (child.tagName === tag.toUpperCase()) return child
@@ -454,7 +456,7 @@ test('Sonuçlar aynı teslim saatini birleştirir, yalnız açılan adımın dos
   t.mock.method(api, 'tTasks', async () => tasks)
   const subs = t.mock.method(api, 'tSubmissions', async () => [])
   const audio = Promise.withResolvers()
-  const media = t.mock.method(api, 'tTaskMedia', async id => id === 'a' ? audio.promise : 'photo.webp')
+  const media = t.mock.method(api, 'tTaskMedia', async id => id === 'a' ? audio.promise : reviewPhoto)
   const browser = tabs(t)
   window.location.hash = '#/ogretmen/sonuclar'
   const tab = await browser.open(TeacherApp)
@@ -465,7 +467,7 @@ test('Sonuçlar aynı teslim saatini birleştirir, yalnız açılan adımın dos
   await tab.click('Cevapları incele')
   assert.match(tab.find('dialog').textContent, /Sesli oku/)
   await tab.click('Sonraki soru')
-  await act(async () => { audio.resolve('stale.wav') })
+  await act(async () => { audio.resolve(reviewAudio) })
   assert.match(tab.find('dialog').textContent, /Resim yap/)
   assert.equal(tab.find('dialog').querySelector('audio'), undefined)
   assert.ok(tab.find('dialog').querySelector('img'))
@@ -567,7 +569,7 @@ test('Aynı gruba eklenen görev saniyeli teslim saatini korur ve sayacı hemen 
   assert.match(tab.text(), /0 \/ 2Dosya teslim edildi/)
 })
 
-async function openReview(t, work) {
+async function openReview(t, work, resolveMedia) {
   store.clear()
   await api.teacherLogin('', '')
   const date = days => new Date(Date.now() + days * 86400e3).toISOString()
@@ -580,7 +582,7 @@ async function openReview(t, work) {
   t.mock.method(api, 'tAssignments', async () => [])
   t.mock.method(api, 'tStudents', async () => [{ id: 'p', display_name: 'Örnek', grade: 3, gender: null }])
   t.mock.method(api, 'tTasks', async () => structuredClone(tasks))
-  const media = t.mock.method(api, 'tTaskMedia', async id => id + '.test')
+  const media = t.mock.method(api, 'tTaskMedia', resolveMedia ?? (async id => tasks.find(task => task.id === id).kind === 'audio' ? reviewAudio : reviewPhoto))
   const browser = tabs(t)
   window.location.hash = '#/ogretmen/sonuclar'
   const tab = await browser.open(TeacherApp)
@@ -601,6 +603,7 @@ test('İncelemede metin, soru ve yazma ayrı açılır, aynı kaydı tekrar iste
   assert.match(dialog(), /Cevabını sesli söyle.*Kuş nereye kondu\?.*Verdiği cevap/s)
   assert.doesNotMatch(dialog(), /Dala kondu|uçmak|Dinle ve gönder/)
   assert.equal(tab.find('audio'), player)
+  assert.equal(player.pauseCount ?? 0, 0)
   await tab.click('Önceki soru')
   assert.equal(tab.find('audio'), player)
   await tab.click('Soru 3')
@@ -640,7 +643,7 @@ test('Seçenekler doğru adımda açılır, zamanı dolmuş veya gönderilmemiş
   assert.match(dialog(), /Birlikte evi boyadık/)
   assert.doesNotMatch(dialog(), /İlk söz|Diğer söz|ağaç çiz/)
   await tab.click('Sonraki soru')
-  assert.match(dialog(), /Seç ve söyle.*İlk söz.*Diğer söz/s)
+  assert.match(dialog(), /Cevabını sesli söyle.*İlk söz.*Diğer söz/s)
   assert.match(dialog(), /erişilemiyor|süresi doldu/)
   await tab.click('Sonraki soru')
   assert.match(dialog(), /ağaç çiz/)
@@ -665,4 +668,68 @@ test('Bir görev henüz teslim edilmemişse ilk soruyu atlamaz, değişen cevab�
   assert.match(dialog(), /Rüzgâr esiyor/)
   assert.ok(tab.find('audio'))
   assert.equal(tab.find('dialog').querySelector('img'), undefined)
+})
+
+const distinctClips = [reviewAudio, 'data:audio/ogg;base64,Yg==', 'data:audio/mp4;base64,Yw==']
+const clipWork = { kind: 'audio', instruction: 'Şekilleri tek tek say. Sonunda kaç tane bulduğunu söyle.\n\n★ ★\n\n■ ■ ■\n\n▲ ▲ ▲' }
+
+test('Çoklu teslimde her soru aynı sıradaki klibi oynatır, önceki klip durdurulur', async t => {
+  const { tab, media, dialog } = await openReview(t, [clipWork], async () => distinctClips)
+  const first = tab.find('audio')
+  assert.equal(first.getAttribute('src'), distinctClips[0])
+  assert.match(dialog(), /Yıldızları say/)
+  assert.doesNotMatch(dialog(), /tek kayıt/)
+  await tab.click('Sonraki soru')
+  assert.ok(first.pauseCount >= 1)
+  const second = tab.find('audio')
+  assert.notEqual(second, first)
+  assert.equal(second.getAttribute('src'), distinctClips[1])
+  assert.match(dialog(), /Kareleri say/)
+  await tab.click('Soru 3')
+  assert.ok(second.pauseCount >= 1)
+  const third = tab.find('audio')
+  assert.equal(third.getAttribute('src'), distinctClips[2])
+  await tab.click('Önceki soru')
+  assert.ok(third.pauseCount >= 1)
+  assert.equal(tab.find('audio').getAttribute('src'), distinctClips[1])
+  assert.equal(media.mock.callCount(), 1)
+  const final = tab.find('audio')
+  await tab.click('Kapat')
+  assert.ok(final.pauseCount >= 1)
+})
+
+test('Klip adedi eksik veya bir klip bozuksa başka soruya ait medya açılmaz; yeniden denenebilir', async t => {
+  let response = distinctClips.slice(1)
+  const { tab, dialog, media } = await openReview(t, [clipWork], async () => response)
+  assert.equal(tab.find('audio'), undefined)
+  assert.match(dialog(), /Cevap dosyası açılamadı/)
+  await tab.click('Soru 3')
+  assert.equal(tab.find('audio'), undefined)
+  response = [distinctClips[0], reviewPhoto, distinctClips[2]]
+  await tab.click('Tekrar dene')
+  assert.equal(tab.find('audio'), undefined)
+  assert.match(dialog(), /Cevap dosyası açılamadı/)
+  response = distinctClips
+  await tab.click('Tekrar dene')
+  assert.equal(tab.find('audio').getAttribute('src'), distinctClips[2])
+  assert.equal(media.mock.callCount(), 3)
+})
+
+
+test('Okuma ve soru ayrı kliplenir, teslim değişince önceki ses durur ve yeniden istek yapılmaz', async t => {
+  const { tab, media, tasks, dialog } = await openReview(t, [{
+    kind: 'audio', instruction: 'İki cümleyi sesli oku. Sonra “Kuş nereye kondu?” sorusunu cevapla.\n\nKuş uçtu. Dala kondu.',
+  }], async () => distinctClips.slice(0, 2))
+  assert.match(dialog(), /Kuş uçtu/)
+  assert.equal(tab.find('audio').getAttribute('src'), distinctClips[0])
+  await tab.click('Sonraki soru')
+  assert.match(dialog(), /Kuş nereye kondu/)
+  const player = tab.find('audio')
+  assert.equal(player.getAttribute('src'), distinctClips[1])
+  tasks[0].recipients[0].expires_at = new Date(Date.now() - 1000).toISOString()
+  await tab.click('Yenile')
+  assert.ok(player.pauseCount >= 1)
+  assert.equal(tab.find('audio'), undefined)
+  assert.match(dialog(), /süresi doldu/)
+  assert.equal(media.mock.callCount(), 1)
 })

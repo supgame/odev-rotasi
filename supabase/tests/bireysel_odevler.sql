@@ -66,7 +66,11 @@ begin
   if public.teacher_tasks(v_class) <> '[]'::jsonb then raise exception 'Geçersiz atama ödev bıraktı'; end if;
 
   perform public.teacher_create_task(v_class, array[v_student, v_second_student], ' Harfler ', 'A ve E yaz.', 'photo', now() + interval '1 day');
-  perform public.teacher_create_task(v_class, array[v_student], 'Okuma', 'Aşağıdaki metni oku.', 'audio', now() + interval '1 day');
+  if to_regprocedure('public.teacher_create_audio_task(uuid,uuid[],text,text,timestamptz,integer)') is null then
+    perform public.teacher_create_task(v_class, array[v_student], 'Okuma', 'Aşağıdaki metni oku.', 'audio', now() + interval '1 day');
+  else
+    perform public.teacher_create_audio_task(v_class, array[v_student], 'Okuma', 'Aşağıdaki metni oku.', now() + interval '1 day', 1);
+  end if;
   v_tasks := public.teacher_tasks(v_class);
   select (item->>'id')::uuid into strict v_photo_task from jsonb_array_elements(v_tasks) item where item->>'title' = 'Harfler'
     and jsonb_array_length(item->'recipients') = 2 and item->'recipients'->0->'submitted_at' = 'null'::jsonb;

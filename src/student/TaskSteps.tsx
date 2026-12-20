@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { report } from './activity'
 import type { Task } from '../data/types'
 import { MAX_SECONDS, clock, type useTaskRecorder } from './TaskRecorder'
-import { stepDisplayTitle, type TaskStep } from './taskSequence'
+import { MAX_TASK_RECORDINGS, stepDisplayTitle, type TaskStep } from './taskSequence'
 import { useStudentPreview } from './previewContext'
 import { TaskArt } from './TaskArt'
 import './TaskSteps.css'
@@ -10,13 +10,16 @@ import './TaskSteps.css'
 type Recorder = ReturnType<typeof useTaskRecorder>
 
 /** Ödevin tek adımı: o anda yapılacak tek iş, gerekiyorsa metni ve büyük ileri düğmesi. */
-export function TaskStepView({ token, task, steps, step: rawStep, setStep, media, busy, decoding, closed, error, recorder, locked, onBack, onNext, onPhoto, onClear, onSubmit }: {
+export function TaskStepView({ token, task, steps, step: rawStep, setStep, media, clips, onRecord, onClearClip, busy, decoding, closed, error, recorder, locked, onBack, onNext, onPhoto, onClear, onSubmit }: {
   token: string
   task: Task
   steps: TaskStep[]
   step: number
   setStep: (step: number) => void
   media: string
+  clips: string[]
+  onRecord: () => void
+  onClearClip: () => void
   busy: boolean
   decoding: boolean
   closed: boolean
@@ -35,12 +38,15 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
   const step = Math.min(Math.max(rawStep, 0), steps.length - 1)
   const current = steps[step]
   const last = steps.length - 1
-  const recordAt = Math.max(0, steps.findIndex(s => s.record))
+  const recordSteps = steps.flatMap((item, index) => item.record ? [index] : [])
+  const recordIndex = recordSteps.indexOf(step)
+  const clip = recordIndex < 0 ? '' : clips[recordIndex] ?? ''
+  const missing = recordSteps.find((_, index) => !clips[index])
+  const tooMany = recordSteps.length > MAX_TASK_RECORDINGS
   const submitted = !!task.submitted_at
   const recording = recorder.state === 'recording'
   const audio = task.kind === 'audio'
-  const looking = !submitted && !closed && !media && !recorder.busy && !current.record
-    && (current.kind === 'question' || current.kind === 'count')
+  const returnToText = current.kind === 'question' && steps[step - 1]?.kind === 'read' && !!steps[step - 1].text
 
   // Yeni adımda sayfa adımın başına gelir, ekran okuyucu yeni başlığı okur.
   const first = useRef(true)
@@ -52,7 +58,6 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
   }, [step, submitted, closed])
 
   const go = (to: number) => setStep(Math.min(Math.max(to, 0), last))
-  const startRecording = () => { go(recordAt); void recorder.start() }
 
   const status = recorder.state !== 'idle' && <div className="step-rec" role="status" aria-live="polite">
     <span className="step-rec-dot" aria-hidden="true" />
@@ -62,7 +67,6 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
   </div>
 
   const displayTitle = stepDisplayTitle(current)
-  const shape = shapeGuide(current)
   const counting = steps.some(s => s.kind === 'count')
   const art: 'prepare' | 'listen' | 'done' | null = submitted || closed ? (submitted ? 'done' : null)
     : current.kind === 'prep' ? (counting ? 'listen' : 'prepare')
@@ -77,9 +81,12 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
     actions = onNext && submitted
       ? primary('Sıradaki ödev', onNext, false, 'next')
       : primary('Listeye dön', onBack, false, 'next')
+  } else if (tooMany) {
+    body = <p className="step-line" role="alert">Bu ödevde çok fazla ses kaydı var. Öğretmeninden ödevi bölmesini iste. Bir ödevde en fazla {MAX_TASK_RECORDINGS} ses kaydı olabilir.</p>
+    actions = primary('Listeye dön', onBack, false, 'back')
   } else {
     body = <StepContent key={step + '-' + recording} step={current} recording={recording}
-      start={!!current.record && !media && !recorder.busy && recorder.supported && !recorder.error} />
+      start={!!current.record && !clip && !recorder.busy && recorder.supported && !recorder.error} />
     actions = stepActions()
   }
 
@@ -88,42 +95,28 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
   }
 
   function stepActions() {
-    const locking = busy || decoding || recorder.state === 'starting' || recorder.state === 'finishing'
-    // Kayıt sürerken hazırlığa dönülmez; yalnız önceki içerik adımına geri gidilir.
-    const canBack = step > 0 && !(recording && steps[step - 1].kind === 'prep')
-    const back = canBack && <button type="button" className="btn ghost step-link step-back" disabled={locking} onClick={() => go(step - 1)}><Icon name="back" />Geri</button>
+    const canBack = step > 0 && !recorder.busy && !returnToText
+    const back = canBack && <button type="button" className="btn ghost step-link step-back" disabled={locked} onClick={() => go(step - 1)}><Icon name="back" />Geri</button>
     if (current.kind === 'prep') return primary('Hazırım', () => go(1), false, 'next')
     if (current.kind === 'think') return <>{primary('Okudum, yazmaya geç', () => go(step + 1), false, 'next')}{back}</>
     if (current.kind === 'write') return <>{primary(current.title === 'Yap' ? 'Yaptım' : 'Yazdım', () => go(step + 1), false, 'check')}{back}</>
     if (current.kind === 'check') return <>{primary('Kontrol ettim', () => go(step + 1), false, 'check')}{back}</>
     if (current.kind === 'photo') return <>{photoActions()}{back}</>
     if (current.kind === 'send') return <>{sendActions()}{back}</>
-    // Ses adımları: okuma, sayma, soru
-    const next = steps[step + 1]
-    const lastContent = next?.kind === 'send'
-    if (recording) {
-      if (lastContent) return <>{primary('Kaydı bitir', recorder.stop, false, 'check')}{back}</>
-      const label = shape && next.kind === 'count' ? shapeGuide(next)?.next ?? 'Sonraki şekle geç'
-        : next.kind === 'question' ? 'Okudum, soruya geç'
-        : next.kind === 'count' ? (current.kind === 'count' ? 'Saydım, sıradakine geç' : 'Okudum, saymaya geç') : 'İleri'
-      return <>{primary(label, () => go(step + 1), false, 'next')}
-        <button type="button" className="btn ghost step-link" onClick={recorder.stop}>Kaydı bitir</button>{back}</>
-    }
-    if (recorder.busy) return <>{primary(recorder.state === 'starting' ? 'Mikrofon açılıyor…' : 'Kaydın hazırlanıyor…', () => {}, true)}{back}</>
-    const peekLabel = next.kind === 'question' ? 'Önce soruya bak' : 'Sonraki şekillere bak'
-    if (current.record && !media && recorder.supported) return <>
-      {primary('Kaydı başlat', startRecording, false, 'mic')}
-      {!lastContent && <button type="button" className="btn ghost step-link step-look" onClick={() => go(step + 1)}>{peekLabel}</button>}
+    if (recording) return primary('Kaydı bitir', recorder.stop, false, 'check')
+    if (recorder.busy) return primary(recorder.state === 'starting' ? 'Mikrofon açılıyor…' : 'Kaydın hazırlanıyor…', () => {}, true)
+    if (!clip) return <>
+      {recorder.supported
+        ? primary('Kaydı başlat', onRecord, false, 'mic')
+        : primary('Sonraki adıma bak', () => go(step + 1), false, 'next')}
+      {recorder.supported && recorder.error && <button type="button" className="btn ghost step-link" onClick={() => go(step + 1)}>Sonraki adıma bak</button>}
       {back}
     </>
-    if (!media && lastContent) {
-      if (current.record) return back
-      const label = steps[recordAt].kind === 'count' ? shapeGuide(steps[recordAt])?.back ?? 'İlk gruba dön' : 'Metne dön'
-      return <>{primary(label, () => go(recordAt), false, 'back')}{step - 1 !== recordAt && back}</>
-    }
-    if (current.record && media) return <>{primary('İleri', () => go(step + 1), false, 'next')}
-      {recorder.supported && <button type="button" className="btn ghost step-link step-look" onClick={startRecording}>Baştan kaydet</button>}{back}</>
-    return <>{primary(media ? 'İleri' : peekLabel, () => go(step + 1), false, 'next')}{back}</>
+    const next = steps[step + 1]
+    const label = next?.kind === 'send' ? 'Kayıtlarımı gör' : next?.kind === 'question' ? 'Soruya geç' : 'Sonraki adıma geç'
+    return <>{primary(label, () => go(step + 1), false, 'next')}
+      {recorder.supported && <button type="button" className="btn ghost step-link" onClick={onRecord}>Yeniden kaydet</button>}
+      <button type="button" className="btn ghost step-link" onClick={onClearClip}>Kaydı sil</button>{back}</>
   }
 
   function photoActions() {
@@ -141,35 +134,39 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
   }
 
   function sendActions() {
-    if (media && !recorder.busy) return <>
-      <button type="button" className="btn big step-primary" disabled={busy} onClick={onSubmit}><Icon name="send" />{busy ? 'Gönderiliyor…' : 'Öğretmenime gönder'}</button>
-      {recorder.supported && <button type="button" className="btn ghost step-link" disabled={busy} onClick={startRecording}>Yeniden kaydet</button>}
-      <button type="button" className="btn ghost step-link" disabled={busy} onClick={onClear}>Kaydı sil</button>
-    </>
     if (recorder.busy) return null
-    return recorder.supported ? primary('Kaydı başlat', startRecording, false, 'mic') : null
+    if (missing !== undefined) return primary('Eksik kayda dön', () => go(missing), false, 'back')
+    return primary(busy ? 'Gönderiliyor…' : preview ? 'Denemeyi bitir' : 'Öğretmenime gönder', onSubmit, busy, 'send')
   }
 
-  const sendBody = !submitted && !closed && (current.kind === 'send' || current.kind === 'photo') && <>
-    {current.kind === 'send' && (media && !recorder.busy
-      ? <><p className="step-line">Kaydını dinle. Beğendiysen öğretmenine gönder.</p><audio controls preload="metadata" src={media} aria-label="Ses kaydın" /></>
-      : !recorder.busy && <p className="step-line">{recorder.supported ? 'Henüz ses kaydın yok. Kaydı başlatıp ödevini sesli yap.' : 'Bu cihazda ses kaydı açılmıyor. Bir büyüğüne haber ver.'}</p>)}
+  const sendBody = !submitted && !closed && !tooMany && (current.kind === 'send' || current.kind === 'photo') && <>
+    {current.kind === 'send' && <div className="step-clip-list">
+      <p className="step-line">{missing !== undefined ? 'Henüz tamamlanmamış kaydın var.'
+        : preview ? 'Kayıtlarını dinle. Hazırsan denemeyi bitir.' : 'Kayıtlarını dinle. Hazırsan öğretmenine gönder.'}</p>
+      {recordSteps.map((index, i) => <section key={index} className="step-clip">
+        <h4>{i + 1}. {clipTitle(steps[index])}</h4>
+        {clips[i] && <ClipPlayer src={clips[i]} label={`${i + 1}. ${clipTitle(steps[index])} kaydın`} />}
+        <button type="button" className="btn ghost step-link" disabled={locked} aria-label={`${i + 1}. kaydı ${clips[i] ? 'değiştir' : 'tamamla'}`} onClick={() => go(index)}>{clips[i] ? 'Kaydı değiştir' : 'Kaydı tamamla'}</button>
+      </section>)}
+    </div>}
     {current.kind === 'photo' && decoding && <p className="step-line" role="status">Fotoğraf hazırlanıyor…</p>}
     {current.kind === 'photo' && media && <img className="step-photo" src={media} alt="Ödev fotoğrafının ön izlemesi" />}
-    <p className="task-note">{preview ? 'Dosyan ve gönderimin bu denemede kalır.' : `Gönderdiğin ${audio ? 'ses kaydı' : 'fotoğraf'} 7 gün sonra silinir.`}</p>
+    <p className="task-note">{preview ? 'Dosyan ve gönderimin bu denemede kalır.' : `Gönderdiğin ${audio ? 'ses kayıtları' : 'fotoğraf'} 7 gün sonra silinir.`}</p>
   </>
 
-  // Kayıt başlamadan, kaydın önce başlatılması gerektiği anlaşılsın.
-  const needStart = !submitted && !closed && !!current.record && !media && !recorder.busy && recorder.supported && !recording
+  const needStart = !submitted && !closed && !tooMany && !!current.record && !clip && !recorder.busy && recorder.supported
   const title = submitted ? 'Bitti!' : closed ? 'Süre bitti'
-    : current.kind === 'prep' ? 'Hazır mısın?'
-    : looking && current.kind === 'question' ? 'Soruya göz at' : displayTitle
+    : tooMany ? 'Ödev çok uzun' : current.kind === 'prep' ? 'Hazır mısın?'
+    : current.kind === 'send' && preview ? 'Dinle ve denemeyi bitir' : displayTitle
   const lockBack = locked || recorder.busy || recording
 
-  return <article ref={top} className="individual-task task-steps" onPlayCapture={() => report(token, ['task_play', task.id])}>
+  return <article ref={top} className="individual-task task-steps" onPlayCapture={event => {
+    top.current?.querySelectorAll('audio').forEach(player => { if (player !== event.target) player.pause() })
+    report(token, ['task_play', task.id])
+  }}>
     <div className="step-top">
-      {(!submitted && !closed || onNext) && <button type="button" className="btn ghost step-link hw-back" disabled={lockBack} onClick={onBack}><Icon name="back" />Listeye dön</button>}
-      {!submitted && !closed && <span className="step-count" role="img" aria-label={`Adım ${step + 1} / ${steps.length}`}>
+      {!tooMany && !recorder.busy && (!submitted && !closed || onNext) && <button type="button" className="btn ghost step-link hw-back" disabled={lockBack} onClick={onBack}><Icon name="back" />Listeye dön</button>}
+      {!submitted && !closed && !tooMany && <span className="step-count" role="img" aria-label={`Adım ${step + 1} / ${steps.length}`}>
         <span className="step-bar" aria-hidden="true"><i style={{ width: `${((step + 1) / steps.length) * 100}%` }} /></span>
         <b aria-hidden="true">{step + 1}/{steps.length}</b>
       </span>}
@@ -177,18 +174,37 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
     </div>
     {status}
     {recorder.error && <p className="err step-err" role="alert">{recorder.error}</p>}
-    {art && <TaskArt kind={art} className="step-art" />}
+    {art && !tooMany && <TaskArt kind={art} className="step-art" />}
+    {returnToText && !submitted && !closed && !tooMany && !recorder.busy &&
+      <button type="button" className="btn ghost step-link step-back step-to-text" disabled={locked} onClick={() => go(step - 1)}><Icon name="back" />Metne dön</button>}
     <h3 ref={heading} tabIndex={-1} className="step-title">{title}</h3>
     {body}
     {sendBody}
-    {looking && <p className="step-cue">Şu an sesin kaydedilmiyor. {steps[recordAt].kind === 'count'
-      ? shapeGuide(steps[recordAt])?.restart ?? 'Kaydı ilk grupta başlat.'
-      : 'Metne dönüp kaydı başlat. Önce oku, sonra cevabını söyle.'}</p>}
-    {!submitted && !closed && audio && !recorder.supported && current.record && !media && <p className="step-cue">Ses kaydı için bir büyüğünden yardım iste.</p>}
-    {needStart && !shape && !recorder.error && <p className="step-cue">{current.kind === 'count' ? 'Önce kaydı başlat, sonra say.' : current.text ? 'Önce kaydı başlat, sonra oku.' : 'Önce kaydı başlat.'}</p>}
+    {!submitted && !closed && !tooMany && current.record && clip && !recorder.busy && <div className="step-clip" key={step}>
+      <p className="step-line">Kaydın hazır. Dinleyebilirsin.</p>
+      <ClipPlayer src={clip} label={`${displayTitle} kaydın`} />
+    </div>}
+    {!submitted && !closed && !tooMany && audio && !recorder.supported && current.record && !clip && <p className="step-cue">Ses kaydı için bir büyüğünden yardım iste.</p>}
+    {needStart && !shapeGuide(current) && !recorder.error && <p className="step-cue">{current.kind === 'count' ? 'Önce kaydı başlat, sonra say.'
+      : current.options ? 'Önce kaydı başlat.'
+      : current.kind === 'question' ? 'Önce kaydı başlat, sonra cevabını söyle.'
+      : current.text ? 'Önce kaydı başlat, sonra oku.' : 'Önce kaydı başlat.'}</p>}
     {error && !submitted && <p className="err step-err" role="alert">{error}</p>}
     <div className="step-actions">{actions}</div>
   </article>
+}
+
+function clipTitle(step: TaskStep) {
+  return step.kind === 'question' ? step.question ?? step.lines[0] ?? stepDisplayTitle(step) : stepDisplayTitle(step)
+}
+
+function ClipPlayer({ src, label }: { src: string; label: string }) {
+  const player = useRef<HTMLAudioElement>(null)
+  useLayoutEffect(() => {
+    const audio = player.current
+    return () => audio?.pause()
+  }, [src])
+  return <audio ref={player} controls preload="metadata" src={src} aria-label={label} />
 }
 
 type IconName = 'next' | 'back' | 'check' | 'mic' | 'send' | 'camera'
@@ -205,7 +221,7 @@ function Icon({ name }: { name: IconName }) {
 }
 
 const norm = (s: string) => s.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-const ASK_ECHO = /^(?:sonra |şimdi )?(?:aynı kayıtta )?bu soruyu (?:cevapla|yanıtla)[.!]?$/u
+const ASK_ECHO = /^(?:sonra |şimdi )?bu soruyu (?:cevapla|yanıtla)[.!]?$/u
 
 /** Öğrencinin gördüğü içerik gövdesi. readOnly: şekiller işaretlenemez, kayıt sırasındaki yönerge gösterilir. */
 export function StepContent({ step, recording = false, start = false, readOnly = false }: {
@@ -221,10 +237,11 @@ function StepBody({ step, hideTitleEcho }: { step: TaskStep; hideTitleEcho: stri
   // Başlıkla aynı olan ya da görünen soruyu yeniden söyleyen yönerge gösterilmez; metin ve soru olduğu gibi kalır.
   const lines = step.lines.filter(l => norm(l) !== norm(hideTitleEcho) && !(step.question && ASK_ECHO.test(l.trim().toLocaleLowerCase('tr'))))
   return <div className="step-body">
-    {lines.map((line, i) => <p key={i} className="step-line">{line}</p>)}
+    {!step.options && lines.map((line, i) => <p key={i} className="step-line">{line}</p>)}
     {step.text && <div className="individual-reading step-reading">{step.text}</div>}
     {step.question && <p className="step-question">{step.question}</p>}
     {step.options && <ul className="step-options">{step.options.map((o, i) => <li key={i}>{o}</li>)}</ul>}
+    {step.options && lines.map((line, i) => <p key={i} className="step-line">{line}</p>)}
     {step.material && <div className="step-material">{step.material}</div>}
     {step.shapes && <div className="step-shapes" role="img" aria-label="Sayılacak şekiller">
       {step.shapes.map((row, r) => <div key={r} className="step-shape-row">
@@ -235,9 +252,9 @@ function StepBody({ step, hideTitleEcho }: { step: TaskStep; hideTitleEcho: stri
 }
 
 const guides = [
-  { match: /^[★☆⭐]$/u, name: 'yıldız', touch: 'yıldıza', next: 'Yıldızlara geç', back: 'Yıldızlara dön', restart: 'Kaydı yıldızlarda başlat.' },
-  { match: /^[■□]$/u, name: 'kare', touch: 'kareye', next: 'Karelere geç', back: 'Karelere dön', restart: 'Kaydı karelerde başlat.' },
-  { match: /^[▲△]$/u, name: 'üçgen', touch: 'üçgene', next: 'Üçgenlere geç', back: 'Üçgenlere dön', restart: 'Kaydı üçgenlerde başlat.' },
+  { match: /^[★☆⭐]$/u, name: 'yıldız', touch: 'yıldıza' },
+  { match: /^[■□]$/u, name: 'kare', touch: 'kareye' },
+  { match: /^[▲△]$/u, name: 'üçgen', touch: 'üçgene' },
 ]
 
 // Özel bir sayma kuralı varsa öğretmenin kendi yönergesini koru.

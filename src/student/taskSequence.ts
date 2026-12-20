@@ -19,10 +19,11 @@ export interface TaskStep {
 /** Öğrenci ve öğretmen ekranında aynı adım başlığını kullan. */
 export function stepDisplayTitle(step: TaskStep) {
   const short = step.kind === 'read' && step.lines.length === 1 && step.lines[0].length < 38 && /sesli oku[.!]?$/u.test(step.lines[0])
-  return step.kind === 'question' ? (step.options ? 'Seç ve söyle' : 'Cevabını sesli söyle') : short ? step.lines[0].replace(/[.!]$/, '') : step.title
+  return step.kind === 'question' ? 'Cevabını sesli söyle' : short ? step.lines[0].replace(/[.!]$/, '') : step.title
 }
 
 type Kind = 'audio' | 'photo'
+export const MAX_TASK_RECORDINGS = 16
 
 export function splitInstruction(text: string): { directions: string; reading: string } {
   const clean = text.replace(/\r\n?/g, '\n').replace(/^(?:[^\S\n]*\n)+/, '').trimEnd()
@@ -37,9 +38,20 @@ export function paragraphs(reading: string): string[] {
 }
 
 export function sentences(directions: string): string[] {
-  return directions.split('\n')
-    .flatMap(line => line.trim().split(/(?<=[.!?…])\s+(?=[\p{Lu}“"'‘«(])/u))
-    .map(s => s.trim()).filter(Boolean)
+  return directions.split('\n').flatMap(line => {
+    const result: string[] = []
+    let start = 0
+    // Tırnak içindeki soru işareti, dışarıdaki "sorusunu cevapla" cümlesini bölmemeli.
+    for (const match of line.matchAll(/“[^”]*”|«[^»]*»|"[^"]*"|(?<=\?)\s+(?=[\p{L}“"'‘«(]|\d{1,2}\.\s)|(?<=[.!?…][”"»])\s+(?=[\p{Lu}“"'‘«(]|\d{1,2}\.\s)|(?<=[.!…])\s+(?=[\p{Lu}“"'‘«(]|\d{1,2}\.\s)/gu)) {
+      if (!/^\s/u.test(match[0])) continue
+      // "1. Kim geldi?" gibi soru numaraları tek başına cümle oluşturmaz.
+      if (/(?:^|\s)\d{1,2}\.$/u.test(line.slice(start, match.index))) continue
+      result.push(line.slice(start, match.index))
+      start = match.index + match[0].length
+    }
+    result.push(line.slice(start))
+    return result
+  }).map(s => s.trim()).filter(Boolean)
 }
 
 const low = (s: string) => s.toLocaleLowerCase('tr')
@@ -54,8 +66,11 @@ const CHECK = re(`${W}yazdığın|${W}yazını${E}|kontrol et`)
 const PHOTO = re('fotoğraf')
 const WRITE = re(`${W}yaz${E}|${W}yazın${E}|cümle kur|tamamla|boşluk bırak|oturt|${W}çiz${E}`)
 const COUNT = re(`${W}say${E}|kaç tane|${W}sayarak${E}`)
-const ANSWER = re(`aynı kayıtta|cevapla|yanıtla|${W}söyle${E}|anlat${E}`)
-const QUOTED_QUESTION = /[“"«]([^”"»]*\?)\s*[”"»]/u
+const ANSWER = re(`cevapla|yanıtla|${W}söyle${E}|anlat${E}|açıkla${E}|seç${E}`)
+const QUOTED_QUESTION = /[“"«]([^”"»]*\?)\s*[”"»]/gu
+const DEPENDENT_ANSWER = /(?:cevabını|yanıtını|nedenini|sebebini|seçimini|seçtiğin|bu soruyu|bu sözü|bunu|ayrıntı|gerekçeni|neden.*açıkla)/u
+const ORDINALS = ['birinci', 'ikinci', 'üçüncü', 'dördüncü', 'beşinci', 'altıncı', 'yedinci', 'sekizinci',
+  'dokuzuncu', 'onuncu', 'on birinci', 'on ikinci', 'on üçüncü', 'on dördüncü', 'on beşinci', 'on altıncı']
 const OPEN_QUOTE = /^[“"«‘']/u
 const CLOSE_QUOTE = /[”"»’']$/u
 
@@ -109,48 +124,98 @@ export function buildTaskSteps(task: { kind: Kind; instruction: string }): TaskS
   if (audio) steps.push(prepStep)
 
   if (audio) {
-    const act: string[] = [] // okuma / iş cümleleri
-    const ask: string[] = [] // soru adımı cümleleri
+    const act: string[] = []
+    const questions: TaskStep[] = []
     const count: string[] = []
-    let question: string | undefined
+    const groupCounts: string[][] = shapes.map(() => [])
+    let activeCount: number | undefined
+    const addCount = (line: string) => (activeCount === undefined ? count : groupCounts[activeCount]).push(line)
     let order: string[] = []
-    let orderLine = ''
-    let asking = false
-    for (const s of rest) {
-      if (has(s, RECORD_START)) continue // "Kaydı başlat ve ... anlat." gibi ek yönerge atlanmaz
-      const quoted = QUOTED_QUESTION.exec(s)
-      if (quoted && !question) {
-        question = quoted[1].trim()
-        const left = s.replace(quoted[0], '').replace(/\s+/g, ' ').trim()
-        ask.push(has(left, /^(?:sonra |şimdi )?(?:aynı kayıtta )?(?:bu )?sorusunu (?:cevapla|yanıtla)\.?$/)
-          ? (has(left, /aynı kayıtta/) ? 'Aynı kayıtta bu soruyu cevapla.' : 'Bu soruyu cevapla.')
-          : s)
-        asking = true
-      } else if (shapes.length && has(s, COUNT)) {
+    let currentQuestion: TaskStep | undefined
+    const addQuestion = (line: string, question?: string) => {
+      currentQuestion = { kind: 'question', title: 'Soruyu cevapla', lines: line ? [line] : [], question, record: true }
+      questions.push(currentQuestion)
+    }
+    for (const original of rest) {
+      if (has(original, RECORD_START)) continue
+      // Kayıt düğmesi her adımda var. Yalnız geçiş sözü çıkarılır, ek istek korunur.
+      const s = cap(original.replace(/(?:^|\s)aynı kayıtta\s+/giu, ' ').trim()
+        .replace(/^(?:ses )?kayd(?:ı|ını) (?:başlat|aç) ve\s+/iu, ''))
+      const quoted = [...s.matchAll(QUOTED_QUESTION)]
+      if (quoted.length) {
+        const intro = s.slice(0, quoted[0].index).trim()
+        // Birden çok soruya ortak, yalnızca cevaplama isteği olan giriş başlıkta zaten var.
+        const sharedIntro = quoted.length > 1 && has(intro, /^(?:şu |bu )?(?:iki |üç |dört |\d+ )?(?:soruyu|soruları) (?:cevapla|yanıtla)[:.]?$/u)
+        quoted.forEach((match, index) => {
+          const end = match.index + match[0].length
+          const next = quoted[index + 1]
+          const suffix = s.slice(end, next?.index).trim()
+          // İki tırnak arasındaki açıklamayı önceki soruyla tut. Yalnız bağlacı çıkar.
+          const trailingQuestion = !next && /^(?:ve|ile)\s+(.+\?)$/iu.exec(suffix)
+          const own = trailingQuestion ? '' : next ? suffix.replace(/(?:^|[,;\s]+)(?:ve|ile|veya)\s*$/iu, '').trim() : suffix
+          const left = [index === 0 && !sharedIntro ? intro : '', own].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim()
+            .replace(/^(?:sonra |şimdi )?(?:bu )?sorusunu /iu, 'Bu soruyu ')
+            .replace(/^(?:sonra |şimdi )?sorusunda /iu, 'Bu soruda ')
+            .replace(/^(?:şu |bu )?(?:iki |üç |dört |\d+ )?soruyu (?:cevapla|yanıtla)[:.]?$/iu, 'Bu soruyu cevapla.')
+          const items = sentences(match[1])
+          items.forEach((item, itemIndex) => addQuestion(itemIndex === items.length - 1 ? left : '', item))
+          if (trailingQuestion) addQuestion('', cap(trailingQuestion[1]))
+        })
+      } else if (shapes.length && has(s, /^(?:üst sıradan başla|alt sırada kaldığın sayıdan devam et)[.!]?$/u)) {
+        count.push(s)
+      } else if (shapes.length && (has(s, COUNT) || has(s, /kaç tane|kaç şekil/) || shapes.some(p => {
+        const name = SHAPE_NAMES.find(([pattern]) => pattern.test(p))?.[1]
+        const singular = name && low(name).replace(/(?:ları|leri)$/u, '')
+        return singular && has(s, re(`kaç ${singular}${E}`))
+      }))) {
         const names = orderNames(s)
-        if (names.length === shapes.length && !orderLine) { order = names; orderLine = s } else count.push(s)
-      } else if (isQuestion(s) || asking || (ask.length === 0 && act.length > 0 && has(s, ANSWER))) {
-        ask.push(s)
-        asking = true
+        if (names.length === shapes.length && !order.length) { order = names; activeCount = undefined }
+        else {
+          const named = shapes.flatMap((p, index) => {
+            const name = SHAPE_NAMES.find(([pattern]) => pattern.test(p))?.[1]
+            const singular = name && low(name).replace(/(?:ları|leri)$/u, '')
+            return name && (low(s).includes(low(name)) || (singular && has(s, re(`kaç ${singular}${E}`)))) ? [index] : []
+          })
+          if (named.length === 1) activeCount = named[0]
+          else if (has(s, /her grup|her şekil|şekilleri/)) activeCount = undefined
+          addCount(s)
+        }
+      } else if (isQuestion(s)) {
+        addQuestion('', s)
+      } else if (shapes.length && (count.length || order.length || activeCount !== undefined) && !currentQuestion) {
+        addCount(s)
+      } else if (currentQuestion) {
+        if (has(s, ANSWER) && !has(s, DEPENDENT_ANSWER) && !has(original, /aynı kayıtta/)) addQuestion(s)
+        else currentQuestion.lines.push(s)
+      } else if (act.length && has(s, ANSWER)) {
+        addQuestion(s)
       } else act.push(s)
     }
-    if (shapes.length) {
-      if (texts.length || act.length) steps.push({ kind: 'read', title: 'Sesli oku', lines: act, text: texts.join('\n\n') || undefined, record: true })
-      shapes.forEach((p, n) => {
-        const name = order[n] ?? SHAPE_NAMES.find(([r]) => r.test(p))?.[1] ?? 'Şekilleri'
-        steps.push({
-          kind: 'count', title: `${cap(name)} say`, lines: count,
-          shapes: shapeRows(p), record: n === 0 && !(texts.length || act.length),
-        })
-      })
-    } else {
+    if (options.length) {
+      if (!questions.length) addQuestion('')
+      const choice = questions.find(q => has([q.question, ...q.lines].join(' '), /hangi|seç/)) ?? questions[0]
+      choice.options = options.flatMap(p => p.split('\n').map(l => l.trim()))
+    }
+    // Bağlamdan ibaret yönergeyle boş bir okuma kaydı oluşturma.
+    if (questions.length && !texts.length && act.length && !act.some(s => has(s, re(`${W}oku${E}|ezber|sesli say|anlat|söyle`)))) {
+      questions[0].lines.unshift(...act)
+      act.length = 0
+    }
+    // Her metin için ayrı, sıralı okuma isteği varsa ve metin sayısı aynen eşleşirse böl.
+    const separateReadings = texts.length > 1 && act.length === texts.length && act.every((line, index) =>
+      ORDINALS[index] && has(line, re(`^${ORDINALS[index]} (?:metni|paragrafı) (?:sesli )?oku[.!]?$`)))
+    if (separateReadings) {
+      texts.forEach((text, index) => steps.push({
+        kind: 'read', title: act[index].replace(/[.!]$/, ''), lines: [act[index]], text, record: true,
+      }))
+    } else if (texts.length || act.length || (!shapes.length && !questions.length)) {
       steps.push({ kind: 'read', title: texts.length ? 'Sesli oku' : 'Kaydet', lines: act, text: texts.join('\n\n') || undefined, record: true })
     }
-    if (ask.length || question || options.length) {
-      steps.push({ kind: 'question', title: options.length ? 'Seç ve söyle' : 'Soruyu cevapla', lines: ask, question, options: options.length ? options.flatMap(p => p.split('\n').map(l => l.trim())) : undefined })
-    }
-    // Sıra cümlesi ad olarak kullanılmadıysa ilk sayma adımında kalsın.
-    if (shapes.length && !order.length && orderLine) steps.find(s => s.kind === 'count')?.lines.unshift(orderLine)
+    shapes.forEach((p, n) => {
+      const name = order[n] ?? SHAPE_NAMES.find(([r]) => r.test(p))?.[1] ?? 'Şekilleri'
+      steps.push({ kind: 'count', title: `${cap(name)} say`, lines: [...count, ...groupCounts[n]], shapes: shapeRows(p), record: true })
+    })
+    steps.push(...questions)
     steps.push({ kind: 'send', title: 'Dinle ve gönder', lines: [] })
     return steps
   }

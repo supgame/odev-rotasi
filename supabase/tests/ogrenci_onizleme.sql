@@ -73,12 +73,21 @@ begin
   insert into public.purchases (student_id, item_id, price_paid)
   values (v_student, 'clothes_jersey_vlahovic', 35);
 
-  insert into odev_private.individual_tasks (id, class_id, title, instruction, kind, closes_at)
-  values (v_waiting_task, v_class, 'Açık görev', 'Fotoğraf çek.', 'photo', v_opens_at),
-         (v_submitted_task, v_class, 'Teslim edilen görev', 'Metni oku.', 'audio', v_opens_at),
-         (v_expired_task, v_class, 'Kapanan görev', 'Fotoğraf çek.', 'photo', now() - interval '1 day'),
-         (v_foreign_task, v_other_class, 'Diğer sınıfın görevi', 'Fotoğraf çek.', 'photo', v_opens_at),
-         (v_other_task, v_class, 'Diğer öğrencinin görevi', 'Metni oku.', 'audio', v_opens_at);
+  if to_regprocedure('public.teacher_create_audio_task(uuid,uuid[],text,text,timestamptz,integer)') is null then
+    insert into odev_private.individual_tasks (id, class_id, title, instruction, kind, closes_at)
+    values (v_waiting_task, v_class, 'Açık görev', 'Fotoğraf çek.', 'photo', v_opens_at),
+           (v_submitted_task, v_class, 'Teslim edilen görev', 'Metni oku.', 'audio', v_opens_at),
+           (v_expired_task, v_class, 'Kapanan görev', 'Fotoğraf çek.', 'photo', now() - interval '1 day'),
+           (v_foreign_task, v_other_class, 'Diğer sınıfın görevi', 'Fotoğraf çek.', 'photo', v_opens_at),
+           (v_other_task, v_class, 'Diğer öğrencinin görevi', 'Metni oku.', 'audio', v_opens_at);
+  else
+    insert into odev_private.individual_tasks (id, class_id, title, instruction, kind, closes_at, expected_clips)
+    values (v_waiting_task, v_class, 'Açık görev', 'Fotoğraf çek.', 'photo', v_opens_at, null),
+           (v_submitted_task, v_class, 'Teslim edilen görev', 'Metni oku.', 'audio', v_opens_at, 1),
+           (v_expired_task, v_class, 'Kapanan görev', 'Fotoğraf çek.', 'photo', now() - interval '1 day', null),
+           (v_foreign_task, v_other_class, 'Diğer sınıfın görevi', 'Fotoğraf çek.', 'photo', v_opens_at, null),
+           (v_other_task, v_class, 'Diğer öğrencinin görevi', 'Metni oku.', 'audio', v_opens_at, 1);
+  end if;
   insert into odev_private.individual_task_recipients (task_id, student_id, submitted_at)
   values (v_waiting_task, v_student, null), (v_submitted_task, v_student, now()),
          (v_expired_task, v_student, null), (v_foreign_task, v_student, null),

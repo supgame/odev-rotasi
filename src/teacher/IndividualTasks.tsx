@@ -3,6 +3,8 @@ import { Avatar } from '../avatar/Avatar'
 import { InitialsBadge } from '../ui/InitialsBadge'
 import type { api } from '../data/api'
 import type { TeacherTask, TStudent } from '../data/types'
+import { MAX_TASK_RECORDINGS } from '../student/taskSequence'
+import { recordingCount } from '../data/taskMedia'
 
 const defaults = {
   audio: { label: '🎙️ Okuma · ses kaydı', title: 'Okuma ödevi', instruction: 'Metni sesli oku ve kaydını gönder.' },
@@ -37,6 +39,10 @@ export function IndividualTaskForm({ students, due, dateInput, saving, onCreate 
     if (saving) return
     if (!selected.length) { setErr('Ödev vereceğin öğrencileri seç.'); return }
     if (!title.trim() || !instruction.trim()) { setErr('Başlık ve yönergeyi doldur.'); return }
+    if (kind === 'audio' && recordingCount({ kind, instruction }) > MAX_TASK_RECORDINGS) {
+      setErr(`Bir ödevde en fazla ${MAX_TASK_RECORDINGS} sesli adım olabilir. Yönergeyi birkaç göreve böl.`)
+      return
+    }
     // The input shows minutes. Keep the exact group timestamp when it hasn't been edited.
     const deadline = originalDue && dateInput(new Date(originalDue).toISOString()) === closes
       ? new Date(originalDue) : new Date(closes)
@@ -53,7 +59,7 @@ export function IndividualTaskForm({ students, due, dateInput, saving, onCreate 
 
   return (
     <section className="individual-tasks">
-      <p className="hint">Yalnızca seçtiğin öğrenciler görür. Ses kaydı en fazla 60 saniye olabilir. Dosyalar teslimden 7 gün sonra silinir.</p>
+      <p className="hint">Yalnızca seçtiğin öğrenciler görür. Her sesli adımda en fazla 60 saniyelik ayrı bir kayıt alınır. Çocuk bütün adımları tamamlayıp tek seferde gönderir. Dosyalar teslimden 7 gün sonra silinir.</p>
       <form className="form individual-task-form" onSubmit={e => void create(e)}>
         <div className="individual-shortcuts">
           {(['audio', 'photo'] as const).map(option => (
@@ -65,7 +71,7 @@ export function IndividualTaskForm({ students, due, dateInput, saving, onCreate 
         </div>
         <label>Ödev başlığı<input required maxLength={120} disabled={saving} value={title} onChange={e => setTitle(e.target.value)} /></label>
         <label>Çocuğa verilecek yönerge<textarea required rows={3} maxLength={4000} disabled={saving} value={instruction} aria-describedby="task-reading-hint" onChange={e => setInstruction(e.target.value)} /></label>
-        <p className="hint" id="task-reading-hint">Okuma metninden önce bir satır boş bırak.</p>
+        <p className="hint" id="task-reading-hint">Okuma metninden önce bir satır boş bırak. {kind === 'audio' && `Okuma, soru ve şekil grupları için ayrı ses kaydı alınır (en fazla ${MAX_TASK_RECORDINGS} adım).`}</p>
         <label>Teslim zamanı<input required type="datetime-local" disabled={saving} value={closes} onChange={e => setCloses(e.target.value)} /></label>
         <p className="hint">Teslim tarihi ve saati aynı olan görevler sonuçlarda birlikte görünür.</p>
         <fieldset className="individual-student-select" disabled={saving}>

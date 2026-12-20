@@ -150,6 +150,9 @@ export type MessageInput = { id: string } & (
   | { text: string; note?: never; outfit?: never }
   | { outfit: Equipped; note?: never; text?: never }
 )
+/** Bir teslim: eski tek dosya veya içerik adımlarının sıralı ses klipleri. */
+export type TaskMedia = string | string[]
+
 export interface Api {
   /** Arkadaş id → okunmamış mesaj sayısı. */
   messageCounts(token: string): Promise<Record<string, number>>
@@ -160,10 +163,10 @@ export interface Api {
   tActivity(filter: ActivityFilter): Promise<ActivityEvent[]>
   tActivityStudents(): Promise<ActivityStudent[]>
   studentTasks(token: string): Promise<Task[]>
-  submitTask(token: string, taskId: string, media: string): Promise<void>
+  submitTask(token: string, taskId: string, media: TaskMedia): Promise<void>
   tTasks(): Promise<TeacherTask[]>
   tCreateTask(input: Omit<TaskDetails, 'id'> & { student_ids: string[] }): Promise<void>
-  tTaskMedia(taskId: string, studentId: string): Promise<string>
+  tTaskMedia(taskId: string, studentId: string): Promise<TaskMedia>
   tDeleteTask(taskId: string): Promise<void>
   mode: 'demo' | 'canli'
   roster(classCode: string): Promise<{ className: string; students: RosterStudent[] }>

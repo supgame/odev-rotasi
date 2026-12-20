@@ -3,7 +3,7 @@ import { report } from './activity'
 import { errText, type Task } from '../data/types'
 import { useTaskRecorder } from './TaskRecorder'
 import { TaskStepView } from './TaskSteps'
-import { buildTaskSteps, nextInSeries, splitInstruction, visibleTasks } from './taskSequence'
+import { buildTaskSteps, MAX_TASK_RECORDINGS, nextInSeries, splitInstruction, visibleTasks } from './taskSequence'
 import { hasUnopened, markOpened, taskKey } from './homework'
 import { useStudentApi, useStudentPreview } from './previewContext'
 
@@ -66,7 +66,7 @@ export function IndividualTasks({ token, studentId, drafts, onSessionExpired, on
     }
   }, [api, token, drafts, onSessionExpired, reload, preview])
 
-  async function submit(id: string, media: string) {
+  async function submit(id: string, media: string | string[]) {
     try {
       await api.submitTask(token, id, media)
     } catch (e) {
@@ -116,24 +116,66 @@ function IndividualTask({ token, task, drafts, view, onOpen, onNext, onBack, onS
   token: string
   task: Task; drafts: Map<string, string>; view: 'row' | 'detail' | 'none'
   onOpen: () => void; onNext?: () => void; onBack: () => void
-  onSubmit: (id: string, media: string) => Promise<void>; onLock: (locked: boolean) => void
+  onSubmit: (id: string, media: string | string[]) => Promise<void>; onLock: (locked: boolean) => void
 }) {
   const steps = useMemo(() => buildTaskSteps(task), [task])
-  const [media, setMedia] = useState(() => drafts.get(task.id) ?? '')
-  // Bekleyen taslak varsa çocuk doğrudan gönderme adımına döner; geri gidip bakabilir.
-  const [step, setStep] = useState(() => drafts.get(task.id) ? steps.length - 1 : 0)
+  const recordSteps = steps.flatMap((item, index) => item.record ? [index] : [])
+  const tooMany = recordSteps.length > MAX_TASK_RECORDINGS
+  const [media, setMedia] = useState(() => task.kind === 'photo' ? drafts.get(task.id) ?? '' : '')
+  const [clips, setClips] = useState<string[]>(() => {
+    const draft = drafts.get(task.id)
+    if (!draft || task.kind !== 'audio') return []
+    if (draft.startsWith('data:audio/')) return [draft]
+    try {
+      const values: unknown = JSON.parse(draft)
+      return Array.isArray(values) && values.every(value => typeof value === 'string') ? values : []
+    } catch { return [] }
+  })
+  // Taslak tamamlanmışsa dinleme ekranına, eksikse ilk eksik kayda dön.
+  const [step, setStep] = useState(() => {
+    if (media) return steps.length - 1
+    if (!clips.some(Boolean)) return 0
+    return recordSteps.find((_, index) => !clips[index]) ?? steps.length - 1
+  })
   const [busy, setBusy] = useState(false)
   const [closed, setClosed] = useState(false)
   const [error, setError] = useState('')
   const [decoding, setDecoding] = useState(false)
+  const recordIndex = recordSteps.indexOf(step)
+  const recordingIndex = useRef(-1)
   const recorder = useTaskRecorder({
-    onAudio: value => { if (value) report(token, ['task_record', task.id]); setMedia(value ?? ''); if (value) setError('') },
-    onDone: () => setStep(steps.length - 1), // kayıt bitince dinle-gönder ekranı
+    onAudio: value => {
+      const index = recordingIndex.current
+      if (index < 0) return
+      report(token, ['task_record', task.id])
+      setClips(previous => recordSteps.map((_, i) => i === index ? value : previous[i] ?? ''))
+      setError('')
+    },
   })
+  function startRecording() {
+    if (recordIndex < 0 || recorder.busy || busy || tooMany) return
+    recordingIndex.current = recordIndex
+    void recorder.start()
+  }
+  function clearClip() {
+    if (recordIndex < 0 || recorder.busy || busy) return
+    setClips(previous => recordSteps.map((_, i) => i === recordIndex ? '' : previous[i] ?? ''))
+    recorder.clearError()
+    setError('')
+  }
+  function changeStep(next: number) {
+    if (recorder.busy || busy || decoding) return
+    recorder.clearError()
+    setError('')
+    setStep(next)
+  }
   const locked = recorder.busy || decoding || busy
   useEffect(() => {
-    if (media) drafts.set(task.id, media); else drafts.delete(task.id)
-  }, [drafts, task.id, media])
+    const draft = task.kind === 'audio'
+      ? clips.some(Boolean) ? JSON.stringify(clips) : ''
+      : media
+    if (draft) drafts.set(task.id, draft); else drafts.delete(task.id)
+  }, [drafts, task.id, task.kind, media, clips])
   useEffect(() => {
     if (!locked) return
     onLock(true)
@@ -176,19 +218,26 @@ function IndividualTask({ token, task, drafts, view, onOpen, onNext, onBack, onS
     } catch { setError('Fotoğraf açılmadı. Bir daha dene.') }
     finally { if (objectUrl) URL.revokeObjectURL(objectUrl); setDecoding(false) }
   }
+  const submitting = useRef(false)
   async function submit() {
-    if (!media || recorder.busy || busy || decoding) return
+    if (recorder.busy || submitting.current || decoding || tooMany) return
+    const complete = recordSteps.length > 0 && recordSteps.every((_, index) => !!clips[index])
+    if (task.kind === 'audio' ? !complete : !media) return
+    const payload = task.kind === 'photo' ? media : recordSteps.length === 1 ? clips[0] : recordSteps.map((_, index) => clips[index])
+    submitting.current = true
     setBusy(true)
     setError('')
     try {
-      await onSubmit(task.id, media)
+      await onSubmit(task.id, payload)
       setMedia('')
+      setClips([])
     } catch (e) {
       if (e instanceof Error && e.message === 'SET_KAPALI') {
         setMedia('')
+        setClips([])
         setClosed(true)
       } else setError(errText(e))
-    } finally { setBusy(false) }
+    } finally { submitting.current = false; setBusy(false) }
   }
 
   const titleId = 'hw-task-' + task.id
@@ -197,8 +246,8 @@ function IndividualTask({ token, task, drafts, view, onOpen, onNext, onBack, onS
     <span id={titleId}>{task.title}</span>
     <button type="button" className="btn" aria-describedby={titleId} onClick={onOpen}>Başla</button>
   </div>
-  return <TaskStepView token={token} task={task} steps={steps} step={step} setStep={setStep}
-    media={media} busy={busy} decoding={decoding} closed={closed} error={error} recorder={recorder}
+  return <TaskStepView token={token} task={task} steps={steps} step={step} setStep={changeStep}
+    media={media} clips={clips} onRecord={startRecording} onClearClip={clearClip} busy={busy} decoding={decoding} closed={closed} error={error} recorder={recorder}
     locked={locked} onBack={onBack} onNext={onNext} onPhoto={file => void choosePhoto(file)}
     onClear={() => { setMedia(''); setError('') }} onSubmit={() => void submit()} />
 }

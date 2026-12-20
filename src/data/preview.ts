@@ -1,7 +1,8 @@
 // Öğretmen önizlemesi, açıldığı andaki kopya üzerinde çalışır.
 import { addMessage, conversation, liveMessages, type DemoMessage } from './demoMessages'
 import { progressChanges } from './mock'
-import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, validateTaskMedia, workbookAnswers, workbookHtml } from './studentRules'
+import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, workbookAnswers, workbookHtml } from './studentRules'
+import { validateTaskSubmission } from './taskMedia'
 import type { Api, PreviewSnapshot, ShopItem, Slot } from './types'
 
 export type StudentApi = Pick<Api,
@@ -123,7 +124,7 @@ export function makePreviewApi(snapshot: PreviewSnapshot, catalog: ShopItem[], p
       const task = tasks.find(candidate => candidate.id === taskId)
       if (!task) throw new Error('SET_KAPALI')
       if (task.submitted_at) throw new Error('ZATEN_GONDERILDI')
-      validateTaskMedia(task.kind, media)
+      validateTaskSubmission(task, media)
       task.submitted_at = new Date().toISOString()
     },
     async messageCounts(token) {

@@ -1,6 +1,7 @@
 // Canlı mod: SOZLESME.md'deki RPC'ler ve öğretmen için RLS'li tablolar.
 import { createClient } from '@supabase/supabase-js'
 import { uuid } from './requestId.ts'
+import { recordingCount, taskMediaFromClips, validateTaskPayload } from './taskMedia.ts'
 import type { ActivityStudent } from './activity'
 import type { Api, Gender, PreviewSnapshot, Question, ReviewRankRow, RosterStudent, SentMessage, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TSubmission } from './types'
 
@@ -81,13 +82,25 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
         .order('grade').order('display_name').abortSignal(AbortSignal.timeout(10_000))) as ActivityStudent[]
     },
     studentTasks: token => srpc('student_tasks', { p_token: token }),
-    submitTask: (token, id, media) => srpc('submit_task', { p_token: token, p_task_id: id, p_media: media }),
+    async submitTask(token, id, media) {
+      validateTaskPayload(media)
+      const args = { p_token: token, p_task_id: id }
+      if (Array.isArray(media)) await srpc('submit_task_clips', { ...args, p_clips: media })
+      else await srpc('submit_task', { ...args, p_media: media })
+    },
     tTasks: async () => rpc('teacher_tasks', { p_class_id: await classId() }),
-    tCreateTask: async task => rpc('teacher_create_task', {
-      p_class_id: await classId(), p_student_ids: task.student_ids, p_title: task.title,
-      p_instruction: task.instruction, p_kind: task.kind, p_closes_at: task.closes_at,
-    }),
-    tTaskMedia: (id, studentId) => rpc('teacher_task_media', { p_task_id: id, p_student_id: studentId }),
+    async tCreateTask(task) {
+      const args = {
+        p_class_id: await classId(), p_student_ids: task.student_ids, p_title: task.title,
+        p_instruction: task.instruction, p_closes_at: task.closes_at,
+      }
+      if (task.kind === 'audio') await rpc('teacher_create_audio_task', { ...args, p_expected_clips: recordingCount(task) })
+      else await rpc('teacher_create_task', { ...args, p_kind: task.kind })
+    },
+    async tTaskMedia(id, studentId) {
+      const clips = await rpc('teacher_task_clips', { p_task_id: id, p_student_id: studentId })
+      return taskMediaFromClips(clips)
+    },
     tDeleteTask: id => rpc('teacher_delete_task', { p_task_id: id }),
     async roster(code) {
       const r = await srpc<{ class: { name: string }; students: RosterStudent[] }>('roster', { p_class_code: code })

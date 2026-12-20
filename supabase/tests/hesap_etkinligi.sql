@@ -39,9 +39,17 @@ insert into public.assignments (id, class_id, grade, title, opens_at, closes_at,
   ('40000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000002', 3, 'Başka sınıfın başlığı',
     now() - interval '2 hours', now() + interval '2 days',
     '[{"id":"q","type":"tf","text":"Soru","options":["Doğru","Yanlış"],"answer":0}]');
-insert into odev_private.individual_tasks (id, class_id, title, instruction, kind, closes_at)
-values ('50000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
-  'Okuma kaydı', 'Sesli oku.', 'audio', now() + interval '1 day');
+do $$ begin
+  if to_regprocedure('public.teacher_create_audio_task(uuid,uuid[],text,text,timestamptz,integer)') is null then
+    insert into odev_private.individual_tasks (id, class_id, title, instruction, kind, closes_at)
+    values ('50000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
+      'Okuma kaydı', 'Sesli oku.', 'audio', now() + interval '1 day');
+  else
+    insert into odev_private.individual_tasks (id, class_id, title, instruction, kind, closes_at, expected_clips)
+    values ('50000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
+      'Okuma kaydı', 'Sesli oku.', 'audio', now() + interval '1 day', 1);
+  end if;
+end $$;
 insert into odev_private.individual_task_recipients (task_id, student_id)
 values ('50000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001');
 

@@ -1,5 +1,6 @@
 import { equipConflicts } from '../student/shopTrial'
-import type { Equipped, Question, Slot, StudentHome, SubmitResult, TAssignment, Task } from './types'
+import type { Equipped, Question, Slot, StudentHome, SubmitResult, TAssignment } from './types'
+export { validateTaskMedia } from './taskMedia'
 
 export function publicAssignment(assignment: TAssignment): NonNullable<StudentHome['assignment']> {
   const { id, title, closes_at } = assignment
@@ -73,19 +74,6 @@ export function gradeWorkbook(a: TAssignment, answers: Record<string, string | n
   })
   const correct = items.filter((i) => i.ok).length
   return { correct, total: a.questions.length, stars_earned: 10 + correct, items }
-}
-
-export function validateTaskMedia(kind: Task['kind'], media: string) {
-  const invalid = new Error('MEDYA_GECERSIZ')
-  if (media.length > 1398359) throw invalid
-  const pattern = kind === 'photo' ? /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/
-    : /^data:audio\/(?:webm|ogg|mp4|wav|mpeg|aac)(?:;codecs=[A-Za-z0-9.,_-]+)?;base64,([A-Za-z0-9+/]+={0,2})$/
-  const encoded = pattern.exec(media)?.[1]
-  if (!encoded || encoded.length % 4) throw invalid
-  let bytes: string
-  try { bytes = atob(encoded) } catch { throw invalid }
-  if (!bytes.length || bytes.length > 1048576 ||
-      (kind === 'photo' && (!bytes.startsWith('\xff\xd8') || !bytes.endsWith('\xff\xd9')))) throw invalid
 }
 
 const CONFLICT_SLOTS = new Set<Slot>(['clothes', 'pose', 'held'])

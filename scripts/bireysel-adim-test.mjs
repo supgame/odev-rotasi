@@ -31,7 +31,7 @@ test('sesli okuma: hazırlık, yalnız metin + kayıt, yalnız gerçek soru, din
   assert.equal(steps[1].text, 'Ali topu attı.\nTop çite takıldı.')
   assert.doesNotMatch(allText([steps[1]]), /Topu kim/)
   assert.equal(steps[2].question, 'Topu kim attı?')
-  assert.deepEqual(steps[2].lines, ['Aynı kayıtta bu soruyu cevapla.'])
+  assert.deepEqual(steps[2].lines, ['Bu soruyu cevapla.'])
   assert.equal(steps[2].text, undefined)
   assert.doesNotMatch(allText(steps), /Kaydı başlat/) // düğme olur, metin olarak tekrar etmez
 })
@@ -42,14 +42,16 @@ test('seçmeli soru: öykü okuma adımında, iki söz ve neden soru adımında'
   assert.equal(steps[1].text, 'Bahçede fidan diktik. Her gün suladık.')
   assert.deepEqual(steps[1].lines, ['Öyküyü sesli oku.'])
   assert.deepEqual(steps[2].options, ['“Birinci söz.”', '“İkinci söz.”'])
-  assert.deepEqual(steps[2].lines, ['İki sözden hangisi bu olaya uyuyor?', 'Aynı kayıtta seçimini açıkla.'])
+  assert.equal(steps[2].question, 'İki sözden hangisi bu olaya uyuyor?')
+  assert.deepEqual(steps[2].lines, ['Seçimini açıkla.'])
+  assert.equal(steps[2].record, true)
 })
 
-test('sayma: her adımda tek grup, sırayla, adet ipucu yok, kayıt ilk grupta başlar', () => {
+test('sayma: her adımda tek grup, sırayla, adet ipucu yok, her grup ayrı kayıt', () => {
   const steps = buildTaskSteps(counting)
   assert.deepEqual(steps.map(s => s.kind), ['prep', 'count', 'count', 'count', 'send'])
   assert.deepEqual(steps.slice(1, 4).map(s => s.title), ['Kalpleri say', 'Kareleri say', 'Üçgenleri say'])
-  assert.deepEqual(steps.slice(1, 4).map(s => !!s.record), [true, false, false])
+  assert.deepEqual(steps.slice(1, 4).map(s => !!s.record), [true, true, true])
   assert.deepEqual(steps[2].shapes, [['■', '■', '■'], ['■', '■', '■']]) // iki sıra, tek grup
   assert.deepEqual(steps[3].shapes, [['▲'], ['▲']])
   for (const step of steps.slice(1, 4)) {
@@ -89,12 +91,12 @@ test('serbest ve eski görevlerde hiçbir cümle ve paragraf kaybolmaz', () => {
     const steps = buildTaskSteps(task)
     assert.equal(steps[0].kind, 'prep')
     assert.equal(steps.at(-1).kind, task.kind === 'audio' ? 'send' : 'photo')
-    assert.equal(steps.filter(s => s.record).length, task.kind === 'audio' ? 1 : 0)
+    assert.equal(steps.filter(s => s.record).length, task.kind === 'audio' ? steps.length - 2 : 0)
     const shown = squash(allText(steps))
     const { directions, reading } = splitInstruction(task.instruction)
     for (const s of sentences(directions)) {
       if (/^Kaydı başlat/.test(s) || /“[^”]*\?”/.test(s) || /^Önce .*sonra/.test(s)) continue
-      assert.ok(shown.includes(squash(s)), `kayıp cümle: ${s}`)
+      assert.ok(shown.toLocaleLowerCase('tr').includes(squash(s.replace(/aynı kayıtta\s*/giu, '')).toLocaleLowerCase('tr')), `kayıp cümle: ${s}`)
     }
     for (const p of paragraphs(reading)) for (const line of p.split('\n')) assert.ok(shown.includes(squash(line)), `kayıp satır: ${line}`)
   }
@@ -122,7 +124,7 @@ const recorder = (state = 'idle', extra = {}) => ({ supported: true, state, seco
 const noop = () => {}
 const view = (task, step, props = {}) => renderToStaticMarkup(h(TaskStepView, {
   token: 't', task: { id: 'x', title: '1. Deneme', closes_at: '2026-12-18T14:00:00Z', submitted_at: null, ...task },
-  steps: buildTaskSteps(task), step, setStep: noop, media: '', busy: false, decoding: false, closed: false, error: '',
+  steps: buildTaskSteps(task), step, setStep: noop, media: '', clips: [], onRecord: noop, onClearClip: noop, busy: false, decoding: false, closed: false, error: '',
   recorder: recorder(), locked: false, onBack: noop, onPhoto: noop, onClear: noop, onSubmit: noop, ...props,
 }))
 
@@ -134,12 +136,12 @@ test('ekranda yalnız o adımın işi ve tek büyük birincil düğme var', () =
   const read = view(audioQuestion, 1)
   assert.match(read, /Ali topu attı/)
   assert.match(read, /Kaydı başlat/)
-  assert.match(read, /Önce soruya bak/)
+  assert.doesNotMatch(read, /Önce soruya bak/)
   assert.doesNotMatch(read, /Topu kim|MB|1024/)
   const recording = view(audioQuestion, 1, { recorder: recorder('recording') })
   assert.match(recording, /Kayıt alınıyor/)
   assert.match(recording, /Kaydı bitir/)
-  assert.match(recording, /Okudum, soruya geç/)
+  assert.doesNotMatch(recording, /soruya geç|step-back|Listeye dön/)
   const asking = view(audioQuestion, 2, { recorder: recorder('recording') })
   assert.match(asking, /Cevabını sesli söyle/)
   assert.match(asking, /Topu kim attı\?/)
@@ -150,17 +152,25 @@ test('ekranda yalnız o adımın işi ve tek büyük birincil düğme var', () =
   for (const html of [prep, read, recording, asking]) assert.equal(html.match(/step-primary/g)?.length, 1)
 })
 
-test('gerçek ses yoksa gönder düğmesi yok; ses varsa dinle, sil, yeniden kaydet, gönder', () => {
+const firstClip = 'data:audio/webm;base64,YQ=='
+const secondClip = 'data:audio/webm;base64,Yg=='
+test('tamamlanmamış ödev gönderilemez; tüm kayıtlar ayrı dinlenir ve değiştirilir', () => {
   const empty = view(audioQuestion, 3)
   assert.doesNotMatch(empty, /Öğretmenime gönder|<audio/)
-  assert.match(empty, /Henüz ses kaydın yok/)
-  const ready = view(audioQuestion, 3, { media: 'data:audio/webm;base64,YQ==' })
-  assert.match(ready, /<audio controls=""/)
+  assert.match(empty, /Henüz tamamlanmamış kaydın var/)
+  const partial = view(audioQuestion, 3, { clips: [firstClip] })
+  assert.match(partial, /Eksik kayda dön/)
+  assert.doesNotMatch(partial, /Öğretmenime gönder/)
+  assert.equal(partial.match(/<audio controls=""/g)?.length, 1)
+  const ready = view(audioQuestion, 3, { clips: [firstClip, secondClip] })
+  assert.equal(ready.match(/<audio controls=""/g)?.length, 2)
+  assert.match(ready, /1\. İki cümleyi sesli oku/)
+  assert.match(ready, /2\. Topu kim attı\?/)
   assert.doesNotMatch(ready, /autoplay/i)
   assert.match(ready, /Öğretmenime gönder/)
-  assert.match(ready, /Kaydı sil/)
-  assert.match(ready, /Yeniden kaydet/)
-  const busy = view(audioQuestion, 3, { media: 'data:audio/webm;base64,YQ==', recorder: recorder('recording') })
+  assert.equal(ready.match(/Kaydı değiştir/g)?.length, 2)
+  assert.deepEqual(ready.match(/step-primary/g)?.length, 1)
+  const busy = view(audioQuestion, 3, { clips: [firstClip, secondClip], recorder: recorder('recording') })
   assert.doesNotMatch(busy, /Öğretmenime gönder/)
 })
 
@@ -179,28 +189,49 @@ test('fotoğraf adımı yalnız çek/galeri; ön izlemede gönder; sonra sırada
   assert.doesNotMatch(doneLast, /Sıradaki ödev/)
 })
 
-test('kayıtsız ön bakış ve sesli cevap yönlendirmesi', () => {
+test('önce okuma kaydını bitir, sonra soru için yeni kaydı başlat', () => {
   const read = view(audioQuestion, 1)
-  assert.match(read, /Önce soruya bak/)
-  assert.doesNotMatch(read, /Topu kim/)
-  const question = view(audioQuestion, 2)
-  assert.match(question, /Soruya göz at/)
-  assert.doesNotMatch(question, /Cevabını sesli söyle/)
-  assert.match(question, /Metne dönüp kaydı başlat/)
-  assert.match(question, /Şu an sesin kaydedilmiyor/)
+  assert.doesNotMatch(read, /Önce soruya bak|Topu kim/)
+  const recorded = view(audioQuestion, 1, { clips: [firstClip] })
+  assert.match(recorded, /Kaydın hazır/)
+  assert.match(recorded, /Soruya geç/)
+  assert.match(recorded, /Yeniden kaydet/)
+  assert.match(recorded, /Kaydı sil/)
+  assert.match(recorded, /<audio/)
+  const question = view(audioQuestion, 2, { clips: [firstClip] })
+  assert.match(question, /Cevabını sesli söyle/)
+  assert.match(question, /Kaydı başlat/)
   assert.match(question, /Metne dön/)
-  assert.doesNotMatch(question, />İleri</)
-  assert.match(view(audioChoice, 2, { recorder: recorder('recording') }), /Seç ve söyle/)
-  assert.match(view(counting, 1), /Sonraki şekillere bak/)
-  assert.match(view(counting, 3), /İlk gruba dön/)
-  assert.match(view(audioQuestion, 1, { recorder: recorder('idle', { supported: false }) }), /bir büyüğünden yardım iste/)
+  assert.match(view(audioChoice, 2), /Önce kaydı başlat\./)
+  assert.doesNotMatch(question, /<audio/)
+  const recordedQuestion = view(audioQuestion, 2, { clips: [firstClip, secondClip] })
+  assert.match(recordedQuestion, /Kayıtlarımı gör/)
+  assert.match(recordedQuestion, /Yg==/)
+  assert.doesNotMatch(recordedQuestion, /YQ==/)
+  assert.match(view(audioChoice, 2, { recorder: recorder('recording') }), /Cevabını sesli söyle/)
+  assert.match(view(counting, 3, { clips: [firstClip, secondClip] }), /Kaydı başlat/)
+  const unsupported = view(audioQuestion, 1, { recorder: recorder('idle', { supported: false }) })
+  assert.match(unsupported, /bir büyüğünden yardım iste/)
+  assert.match(unsupported, /Sonraki adıma bak/)
+  assert.doesNotMatch(unsupported, /Öğretmenime gönder/)
+})
+
+test('izin hatasında eski adım kaydı korunur, tekrar başlatılabilir', () => {
+  const html = view(audioQuestion, 1, { clips: [firstClip], recorder: recorder('idle', { error: 'Mikrofon açılmadı.' }) })
+  assert.match(html, /Mikrofon açılmadı/)
+  assert.match(html, /<audio/)
+  assert.match(html, /Yeniden kaydet/)
+  const denied = view(audioQuestion, 1, { recorder: recorder('idle', { error: 'Mikrofon açılmadı.' }) })
+  assert.match(denied, /Sonraki adıma bak/)
+  const replacing = view(audioQuestion, 1, { clips: [firstClip], recorder: recorder('starting') })
+  assert.doesNotMatch(replacing, /<audio|Yeniden kaydet|Soruya geç|step-back/)
 })
 
 test('tek ses adımında kayda doğrudan başlanır ve hayalî soru yoktur', () => {
   const read = view({ kind: 'audio', instruction: 'En sevdiğin rengi söyle.' }, 1)
   assert.match(read, /Kaydı başlat/)
   assert.doesNotMatch(read, /Metne dön|soruya bak|şekillere bak/)
-  assert.doesNotMatch(view(audioQuestion, 2), /step-back/)
+  assert.match(view(audioQuestion, 2), /step-back/)
 })
 
 test('şekli adıyla sorar, iki sıra tek toplamdır ve cevap gösterilmez', () => {
@@ -214,8 +245,140 @@ test('şekli adıyla sorar, iki sıra tek toplamdır ve cevap gösterilmez', () 
   const middle = view(sample, 2, rec)
   assert.match(middle, /Alt sırada kaldığın sayıdan devam et/)
   assert.match(middle, /İki sırada toplam kaç kare var/)
-  assert.match(middle, /Üçgenlere geç/)
+  assert.match(middle, /Kaydı bitir/)
+  assert.doesNotMatch(middle, /Üçgenlere geç|step-back/)
   assert.doesNotMatch(middle, /Önce “Kaydı başlat”|[4D]ört kare|4 kare/)
   assert.match(view(sample, 3, rec), /Kaç üçgen var/)
   assert.match(view({ ...sample, instruction: 'Sadece içi dolu olanları say.\n\n★ ☆' }, 1), /Sadece içi dolu olanları say/)
+})
+
+test('yalnız sorular varsa okuma adımı yok, açıklamalar ilgili soruda kalır', () => {
+  const task = { kind: 'audio', instruction: 'Dün ne yaptın? Aynı kayıtta ayrıntı ver. Neden böyle yaptın? Nedenini açıkla.' }
+  const steps = buildTaskSteps(task)
+  assert.deepEqual(steps.map(s => s.kind), ['prep', 'question', 'question', 'send'])
+  assert.deepEqual(steps.slice(1, 3).map(s => [s.question, s.lines, s.record]), [
+    ['Dün ne yaptın?', ['Ayrıntı ver.'], true],
+    ['Neden böyle yaptın?', ['Nedenini açıkla.'], true],
+  ])
+})
+
+test('16 kayıt sınırı aşılırsa içerik sessizce kırpılmaz, öğrenciye açıklanır', () => {
+  const task = { kind: 'audio', instruction: Array.from({ length: 17 }, (_, i) => `Soru ${i + 1}?`).join(' ') }
+  assert.equal(buildTaskSteps(task).filter(s => s.record).length, 17)
+  const html = view(task, 0)
+  assert.match(html, /en fazla 16 ses kaydı/)
+  assert.doesNotMatch(html, /Hazırım|Kaydı başlat|Öğretmenime gönder/)
+})
+
+test('tırnak içindeki iki soru ve sonundaki açıklama ayrı kayıt olur', () => {
+  const task = { kind: 'audio', instruction: 'Öyküyü oku. Sonra aynı kayıtta “Kim geldi? neden geldi?” sorusunu cevapla. Sebebini de açıkla.\n\nBir konuk geldi.' }
+  const questions = buildTaskSteps(task).filter(s => s.kind === 'question')
+  assert.deepEqual(questions.map(s => s.question), ['Kim geldi?', 'neden geldi?'])
+  assert.ok(questions[1].lines.includes('Sebebini de açıkla.'))
+  assert.ok(questions.every(s => s.record))
+})
+
+test('art arda yazılmış tırnaklı sorular da ayrılır', () => {
+  const task = { kind: 'audio', instruction: '“Kim geldi?” “Neden geldi?”' }
+  const steps = buildTaskSteps(task)
+  assert.deepEqual(steps.map(s => s.kind), ['prep', 'question', 'question', 'send'])
+  assert.deepEqual(steps.slice(1, 3).map(s => s.question), ['Kim geldi?', 'Neden geldi?'])
+})
+
+test('bağlaçlı iki tırnaklı soru ayrı kaydedilir, boş okuma adımı eklenmez', () => {
+  const task = { kind: 'audio', instruction: 'Şu iki soruyu cevapla: “Kim geldi?” ve “Nereye gitti?”' }
+  const steps = buildTaskSteps(task)
+  assert.deepEqual(steps.map(s => s.kind), ['prep', 'question', 'question', 'send'])
+  assert.deepEqual(steps.slice(1, 3).map(s => s.question), ['Kim geldi?', 'Nereye gitti?'])
+  assert.doesNotMatch(allText(steps), /cevapla: ve/)
+})
+
+test('ardışık bağımsız ses istekleri ayrılır, seçimin nedeni kendi adımında kalır', () => {
+  const direct = buildTaskSteps({ kind: 'audio', instruction: 'Sonra adını söyle. Sonra en sevdiğin dersi anlat.' })
+  assert.deepEqual(direct.filter(s => s.record).map(s => s.lines), [
+    ['Sonra adını söyle.'], ['Sonra en sevdiğin dersi anlat.']
+  ])
+  const task = { kind: 'audio', instruction: 'Öyküyü oku. Sonra adını söyle. Sonra en sevdiğin dersi anlat.\n\nİlk paragraf.\n\nİkinci paragraf.' }
+  const steps = buildTaskSteps(task)
+  assert.deepEqual(steps.filter(s => s.record).map(s => s.lines), [
+    ['Öyküyü oku.'], ['Sonra adını söyle.'], ['Sonra en sevdiğin dersi anlat.']
+  ])
+  assert.equal(steps[1].text, 'İlk paragraf.\n\nİkinci paragraf.')
+  const choice = buildTaskSteps({ kind: 'audio', instruction: 'Öyküyü oku. Hangi söz uygun? Seçtiğin sözü ve nedenini söyle.\n\nBir öykü.\n\n“Bir.”\n“İki.”' })
+  assert.deepEqual(choice.map(s => s.kind), ['prep', 'read', 'question', 'send'])
+  assert.deepEqual(choice[2].lines, ['Seçtiğin sözü ve nedenini söyle.'])
+  assert.deepEqual(choice[2].options, ['“Bir.”', '“İki.”'])
+})
+
+test('adıyla istenen sayma gruplarının yönergeleri kendi kayıtlarında kalır', () => {
+  const task = { kind: 'audio', instruction: 'Yıldızları say. Kaç tane var? Kareleri say. Kaç tane var?\n\n★ ★\n\n■ ■ ■' }
+  const steps = buildTaskSteps(task)
+  assert.deepEqual(steps.map(s => s.kind), ['prep', 'count', 'count', 'send'])
+  assert.deepEqual(steps[1].lines, ['Yıldızları say.', 'Kaç tane var?'])
+  assert.deepEqual(steps[2].lines, ['Kareleri say.', 'Kaç tane var?'])
+  assert.doesNotMatch(view(task, 1), /Kareleri say/)
+  assert.doesNotMatch(view(task, 2), /Yıldızları say/)
+})
+
+test('eşleşen sıralı okuma istekleri ayrı metin kaydı olur, öykü paragrafları birleşik kalır', () => {
+  const task = { kind: 'audio', instruction: 'Birinci metni oku. İkinci metni oku.\n\nAli geldi.\n\nAyşe gitti.' }
+  const steps = buildTaskSteps(task)
+  assert.deepEqual(steps.map(s => s.kind), ['prep', 'read', 'read', 'send'])
+  assert.deepEqual(steps.slice(1, 3).map(s => [s.lines, s.text, s.record]), [
+    [['Birinci metni oku.'], 'Ali geldi.', true],
+    [['İkinci metni oku.'], 'Ayşe gitti.', true],
+  ])
+  const story = buildTaskSteps({ ...task, instruction: 'Öyküyü oku.\n\nAli geldi.\n\nAyşe gitti.' })
+  assert.equal(story.filter(s => s.record).length, 1)
+  assert.equal(story[1].text, 'Ali geldi.\n\nAyşe gitti.')
+  const mismatch = buildTaskSteps({ ...task, instruction: task.instruction + '\n\nSon paragraf.' })
+  assert.equal(mismatch.filter(s => s.record).length, 1)
+  assert.match(mismatch[1].text, /Son paragraf/)
+})
+
+test('tekil şekil adıyla sorulan adetler kendi sayma kaydında kalır', () => {
+  const task = { kind: 'audio', instruction: 'Yıldızları say. Kaç yıldız var? Kareleri say. Kaç kare var?\n\n★ ★\n\n■ ■ ■' }
+  const steps = buildTaskSteps(task)
+  assert.deepEqual(steps.map(s => s.kind), ['prep', 'count', 'count', 'send'])
+  assert.deepEqual(steps[1].lines, ['Yıldızları say.', 'Kaç yıldız var?'])
+  assert.deepEqual(steps[2].lines, ['Kareleri say.', 'Kaç kare var?'])
+})
+
+test('tırnaklı iki soru arasındaki özel istek ilk soruda kalır', () => {
+  const task = { kind: 'audio', instruction: 'Şu soruları cevapla: “Kim geldi?” sorusunda kişiyi söyle ve “Nereye gitti?” sorusunda yeri açıkla.' }
+  const steps = buildTaskSteps(task)
+  assert.deepEqual(steps.map(s => s.kind), ['prep', 'question', 'question', 'send'])
+  assert.deepEqual(steps.slice(1, 3).map(s => [s.question, s.lines]), [
+    ['Kim geldi?', ['Bu soruda kişiyi söyle']],
+    ['Nereye gitti?', ['Bu soruda yeri açıkla.']],
+  ])
+})
+
+test('numaralı soruların numarası kayıt adımı olmaz', () => {
+  const task = { kind: 'audio', instruction: 'Öyküyü oku. 1. Kim geldi? 2. Ne getirdi?\n\nEce geldi. Kek getirdi.' }
+  const steps = buildTaskSteps(task)
+  assert.deepEqual(steps.map(s => s.kind), ['prep', 'read', 'question', 'question', 'send'])
+  assert.deepEqual(steps.slice(2, 4).map(s => s.question), ['1. Kim geldi?', '2. Ne getirdi?'])
+  assert.deepEqual(steps[1].lines, ['Öyküyü oku.'])
+})
+
+test('genel sıra yönergeleri ve açık adet soruları fazladan kayıt üretmez', () => {
+  const task = { kind: 'audio', instruction: 'Say. Kaç yıldız var? Kaç kare var?\n\n★ ★\n\n■ ■' }
+  const steps = buildTaskSteps(task)
+  assert.deepEqual(steps.map(s => s.kind), ['prep', 'count', 'count', 'send'])
+  assert.deepEqual(steps[1].lines, ['Say.', 'Kaç yıldız var?'])
+  assert.deepEqual(steps[2].lines, ['Say.', 'Kaç kare var?'])
+  const rows = buildTaskSteps({ ...task, instruction: 'Üst sıradan başla. Alt sırada kaldığın sayıdan devam et. Yıldızları say. Kareleri say.\n\n★ ★\n★ ★\n\n■ ■\n■ ■' })
+  assert.deepEqual(rows.map(s => s.kind), ['prep', 'count', 'count', 'send'])
+  assert.deepEqual(rows[1].lines, ['Üst sıradan başla.', 'Alt sırada kaldığın sayıdan devam et.', 'Yıldızları say.'])
+  assert.deepEqual(rows[2].lines, ['Üst sıradan başla.', 'Alt sırada kaldığın sayıdan devam et.', 'Kareleri say.'])
+  assert.equal(rows[1].shapes.length, 2)
+  assert.equal(rows[2].shapes.length, 2)
+})
+
+test('tırnaklı soruyu izleyen tırnaksız soru ayrıca kaydedilir', () => {
+  const task = { kind: 'audio', instruction: 'Metni oku. “Kim geldi?” ve neden geldi?\n\nEce geldi.' }
+  const steps = buildTaskSteps(task)
+  assert.deepEqual(steps.map(s => s.kind), ['prep', 'read', 'question', 'question', 'send'])
+  assert.deepEqual(steps.slice(2, 4).map(s => s.question), ['Kim geldi?', 'Neden geldi?'])
 })

@@ -13,13 +13,11 @@ function stop(recorder: MediaRecorder | null) {
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 /**
- * Tek ses kaydı birden çok adım boyunca sürer; kayıt bileşenden bağımsız bu kancada yaşar.
- * Gönderilmemiş kayıt yalnız bellekte durur. Yeni kayıt başlarken eski ses hemen silinir,
- * eski kaydın geç gelen sonucu yeni kaydın yerine geçemez.
+ * Her adım kendi kaydını alır. Önceki kayıt ancak yeni kayıt başarıyla hazırlanırsa değişir.
+ * Geç gelen sonuçlar yeni bir kayıt girişimini etkileyemez.
  */
-export function useTaskRecorder({ onAudio, onDone }: {
-  onAudio: (audio?: string) => void
-  onDone: () => void // kayıt gerçekten başlamışsa, bitince (sesli ya da sessiz) bir kez
+export function useTaskRecorder({ onAudio }: {
+  onAudio: (audio: string) => void
 }) {
   const [state, setState] = useState<RecorderState>('idle')
   const [seconds, setSeconds] = useState(0)
@@ -28,8 +26,9 @@ export function useTaskRecorder({ onAudio, onDone }: {
   const alive = useRef(true)
   const deadline = useRef(0)
   const generation = useRef(0)
-  const handlers = useRef({ onAudio, onDone })
-  useEffect(() => { handlers.current = { onAudio, onDone } })
+  const inFlight = useRef(false)
+  const handler = useRef(onAudio)
+  useEffect(() => { handler.current = onAudio })
   const mimeType = typeof MediaRecorder !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function'
     ? RECORDING_TYPES.find(type => MediaRecorder.isTypeSupported(type))
     : undefined
@@ -66,16 +65,15 @@ export function useTaskRecorder({ onAudio, onDone }: {
   }, [state])
 
   const start = useCallback(async () => {
-    if (!mimeType || rec.current) return
+    if (!mimeType || inFlight.current) return
+    inFlight.current = true
     const mine = ++generation.current
     const current = () => alive.current && generation.current === mine
-    handlers.current.onAudio(undefined) // eski ses yeni kayıt sanılıp gönderilmesin
     setError(''); setSeconds(0); setState('starting')
-    let started = false
     const finish = (message = '') => {
       rec.current = null
+      inFlight.current = false
       setState('idle'); setError(message)
-      if (started) handlers.current.onDone()
     }
     let stream: MediaStream | undefined
     try {
@@ -108,14 +106,13 @@ export function useTaskRecorder({ onAudio, onDone }: {
         const blob = new Blob(chunks, { type: (r.mimeType || mimeType).split(';')[0] })
         if (!blob.size) return finish('Sesin gelmedi. Bir daha dene.')
         const reader = new FileReader()
-        reader.onload = () => { if (current()) { handlers.current.onAudio(String(reader.result)); finish() } }
+        reader.onload = () => { if (current()) { handler.current(String(reader.result)); finish() } }
         reader.onerror = () => { if (current()) finish('Kayıt açılamadı. Bir daha dene.') }
         reader.readAsDataURL(blob)
       }
       rec.current = r
       deadline.current = performance.now() + MAX_SECONDS * 1000
       r.start(250)
-      started = true
       setState('recording')
     } catch {
       stream?.getTracks().forEach(t => t.stop())
@@ -129,5 +126,7 @@ export function useTaskRecorder({ onAudio, onDone }: {
     stop(rec.current)
   }, [state])
 
-  return { supported: !!mimeType, state, seconds, error, start, stop: finishRecording, busy: state !== 'idle' }
+  const clearError = useCallback(() => setError(''), [])
+
+  return { clearError, supported: !!mimeType, state, seconds, error, start, stop: finishRecording, busy: state !== 'idle' }
 }

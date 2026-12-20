@@ -14,7 +14,7 @@
 .task-steps .step-count b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .task-steps .step-task-title { flex: 1 1 100%; order: 3; min-width: 0; margin: 0; color: #4d6a6a; font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
 @media (min-width: 560px) {
-  .task-steps .step-task-title { flex: 1 1 0; order: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-steps .step-task-title { flex: 1 1 12rem; order: 0; text-align: center; }
   .task-steps .step-count { order: 1; margin-inline-start: 0; }
 }
 
@@ -30,6 +30,7 @@
 .task-steps .btn.step-link:disabled { opacity: .45; filter: none; background: transparent; }
 .task-steps .hw-back { padding-inline-start: .15rem; margin-inline-start: -.15rem; font-weight: 600; }
 .task-steps .step-link .step-icon { width: 20px; height: 20px; }
+.task-steps .step-to-text { justify-self: start; margin-block: -.5rem; }
 
 /* Ana düğme: tek, dolu, koyu turkuaz */
 .task-steps .btn.step-primary {
@@ -67,9 +68,8 @@
   margin: 0; padding: 1.1rem 1.15rem; border: 0; border-radius: 20px; background: #e6f4ef; color: #0b4d47;
   font-size: clamp(1.375rem, 5.8vw, 1.625rem); font-weight: 700; line-height: 1.5;
 }
-.task-steps .step-options { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.task-steps .step-options { display: grid; gap: .5rem; margin: 0; padding: .85rem 1.15rem .85rem 2.5rem; border-radius: 20px; list-style: disc; }
 .task-steps .step-options li {
-  padding: .9rem 1.1rem; border: 0; border-radius: 16px; background: #fff7e2;
   font-size: clamp(1.375rem, 5.8vw, 1.625rem); font-weight: 500; line-height: 1.5;
 }
 .task-steps .step-material {
@@ -117,7 +117,7 @@
 
 /* Defter yüzeyi ve odak düzeni */
 .task-steps .step-reading, .home-campus .task-steps .step-reading,
-.task-steps .step-material, .task-steps .step-shapes, .task-steps .step-options li {
+.task-steps .step-material, .task-steps .step-shapes, .task-steps .step-options {
   background: #fff; border: 1px solid #eadfcb; box-shadow: 0 2px 3px #76552b12;
 }
 .task-steps .step-actions .step-primary { flex: 0 0 100%; }
@@ -136,7 +136,18 @@
 .task-steps .count-along button {
   display: grid; place-items: center; padding: 0; border: 0; border-radius: 13px;
   width: clamp(44px, 12vw, 58px); height: clamp(46px, 12vw, 58px); cursor: pointer;
-  background: transparent; color: #17405a; font: 36px/1 system-ui, sans-serif; touch-action: manipulation;
+  background: #f1f8f5; box-shadow: inset 0 0 0 1px #a4c9bb; color: #17405a; font: 36px/1 system-ui, sans-serif; touch-action: manipulation;
 }
 .task-steps .count-along button[aria-pressed=true] { background: #daf3e7; color: #08776e; box-shadow: inset 0 0 0 2px #128275; }
 .task-steps .count-along button:focus-visible { outline: 3px solid #df8900; }
+
+.task-steps .step-clip-list, .task-steps .step-clip {
+  display: grid; gap: .65rem; min-width: 0;
+}
+.task-steps .step-clip {
+  background: #fff; border: 1px solid #eadfcb; border-radius: 16px; padding: .75rem;
+}
+.task-steps .step-clip h4 {
+  margin: 0; color: var(--ts-teal); font-size: 1.05rem; overflow-wrap: anywhere;
+}
+.task-steps .step-clip .step-link { justify-self: center; }

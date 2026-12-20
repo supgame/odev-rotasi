@@ -55,3 +55,11 @@ Mevcut 0029 kurulumu için sıralama şöyledir. Uygulama yeni veritabanı işle
 Öğretmen **Sonuçlar** sekmesinde ödevi seçip öğrencinin **Cevapları incele** düğmesine basar. Liste sekme görünürken 30 saniyede bir yenilenir. **Yenile** düğmesi son kayıtları hemen getirir. Kısmen doldurulan sorular ayrı gösterilir. Yalnız cevaplanan seçenekli soruların doğru ve yanlış sayıları hesaplanır. Açık yanıtları öğretmen inceler.
 
 Eski yerel taslaklar açık ödev aynı tarayıcıda yeniden açılınca aktarılır. Kaydedilmiş yanıtların öğretmene görünmesi ödevi teslim etmez. Önizleme, gerçek çalışmalara yazmaz. Sunucudaki taslak, öğrenci gönderince veya öğretmen kâğıttan sonuç girince kaldırılır. Süre dolunca öğretmen kaydedilmiş taslağı görebilir. Öğrencinin kaldığı yerden devam etmesi için aynı tarayıcıdaki yerel kayıt kullanılır.
+
+### 0045 · Bireysel ödevde adım sesleri
+
+0044 kuruluysa `migrations/0045_adim_sesleri.sql` dosyasını bir kez uygula. Yeni kurulumda bu adım `KURULUM_TEK_SEFER.sql` dosyasına dâhildir.
+
+`teacher_create_audio_task` yeni sesli görevin kayıt sayısını (1–16) saklar. Öğrenci, eski tekil RPC ile gönderse de yalnızca beklenen sayıda kayıtla teslim tamamlanır. Yeni sesli görevler bu RPC ile açılır. Eski sesli atamalar ve teslimler korunur. Fotoğraf görevi mevcut `teacher_create_task` ile açılır.
+
+`submit_task_clips` sıralı 2–16 ses kaydını tek teslimde kabul eder. Her kayıt en çok 1 MiB'dir ve 0027 ile aynı ses biçimlerini kullanır. İlk kayıt mevcut medya tablosundadır. Ek kayıtlar ona bağlıdır ve mevcut 168 saatlik temizlikle birlikte silinir. Öğretmen sınıfına ait kayıtları `teacher_task_clips` ile sıra numarasına göre alır. Eski tek ses ve fotoğraf da bu sorguda tek elemanlı dizi olarak döner. Yerel yükseltme, tek kurulum, yetkiler ve eşzamanlı teslimi denemek için `bash scripts/pg-adim-ses-test.sh` çalıştırılır.

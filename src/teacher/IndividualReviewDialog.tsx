@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { api } from '../data/api'
-import type { TeacherTask } from '../data/types'
+import type { TaskMedia, TeacherTask } from '../data/types'
+import { validateTaskMedia } from '../data/taskMedia'
 import type { Item } from './individualSummary'
 import { buildTaskSteps, stepDisplayTitle, type TaskStep } from '../student/taskSequence'
 import { StepContent } from '../student/TaskSteps'
@@ -16,7 +17,7 @@ function itemKey(item: Item) {
 
 // A receipt change invalidates the mounted player, including an in-flight request.
 function receiptKey(item: Item) {
-  return JSON.stringify([itemKey(item), item.task.kind, item.recipient.submitted_at, item.recipient.expires_at])
+  return JSON.stringify([itemKey(item), item.task.kind, item.task.instruction, item.recipient.submitted_at, item.recipient.expires_at])
 }
 
 function select(items: Item[], index: number, request: boolean): Selection {
@@ -28,6 +29,7 @@ function select(items: Item[], index: number, request: boolean): Selection {
 // Öğrencinin gördüğü içerik ekranları; hazırlık, gönder, fotoğraf çek ve kontrol ekranları ile boş okuma atlanır.
 function contentScreens(task: TeacherTask): TaskStep[] {
   const steps = buildTaskSteps(task)
+  if (task.kind === 'audio') return steps.filter(step => step.record)
   const screens = steps
     .filter(step => ['read', 'question', 'count', 'think', 'write'].includes(step.kind))
     .filter(step => step.kind !== 'read' || step.lines.length > 0 || Boolean(step.text))
@@ -36,17 +38,25 @@ function contentScreens(task: TeacherTask): TaskStep[] {
   return other.length ? other : [{ kind: 'read', title: 'Ödev', lines: [], text: task.instruction.trim() }]
 }
 
-function ReceiptMedia({ item, studentName, autoLoad, shared }: { item: Item; studentName: string; autoLoad: boolean; shared: string }) {
+function ReceiptMedia({ item, studentName, autoLoad, shared, screenIndex, screenCount }: {
+  item: Item; studentName: string; autoLoad: boolean; shared: string; screenIndex: number; screenCount: number
+}) {
   const { task, recipient } = item
   const expires = Date.parse(recipient.expires_at ?? '')
   const [now, setNow] = useState(Date.now)
   const [attempt, setAttempt] = useState(autoLoad ? 1 : 0)
-  const [url, setUrl] = useState('')
+  const [media, setMedia] = useState<TaskMedia>('')
+  const [badClips, setBadClips] = useState<number[]>([])
   const [failed, setFailed] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const audio = useRef<HTMLAudioElement>(null)
   const submitted = Boolean(recipient.submitted_at)
   const available = submitted && expires > now
+  const multiple = Array.isArray(media)
+  const aligned = !multiple || media.length === screenCount
+  const url = multiple ? (aligned ? media[screenIndex] : '') : media
+  const playerKey = multiple ? screenIndex : 'shared'
+  const clipFailed = multiple && badClips.includes(screenIndex)
 
   // Recheck on expiry and on returning to the page (background timers can be throttled).
   useEffect(() => {
@@ -58,7 +68,7 @@ function ReceiptMedia({ item, studentName, autoLoad, shared }: { item: Item; stu
       setNow(time)
       if (submitted && !(expires > time)) {
         audio.current?.pause()
-        setUrl('')
+        setMedia('')
         setExpanded(false)
       }
       if (boundary > time) timer = window.setTimeout(refresh, Math.min(boundary - time, 2_147_483_647))
@@ -83,30 +93,38 @@ function ReceiptMedia({ item, studentName, autoLoad, shared }: { item: Item; stu
         const result = await api.tTaskMedia(task.id, recipient.student_id)
         if (!active || Date.now() >= expires) return
         if (!result) setFailed(true)
-        else setUrl(result)
+        else {
+          validateTaskMedia(task.kind, result)
+          setMedia(result)
+        }
       } catch {
         if (active && Date.now() < expires) setFailed(true)
       }
     })
     return () => { active = false }
-  }, [attempt, available, expires, task.id, recipient.student_id])
+  }, [attempt, available, expires, task.id, task.kind, recipient.student_id])
 
   // Removing an audio element alone can leave a detached player audible.
   useLayoutEffect(() => {
     const player = audio.current
     return () => { player?.pause() }
-  }, [available, url])
+  }, [available, url, playerKey])
 
   function failMedia() {
     audio.current?.pause()
-    setUrl('')
-    setExpanded(false)
-    setFailed(true)
+    if (multiple) setBadClips(previous => [...previous, screenIndex])
+    else {
+      setMedia('')
+      setExpanded(false)
+      setFailed(true)
+    }
   }
 
   function retry() {
     if (!submitted || Date.now() >= expires) return
-    setUrl('')
+    audio.current?.pause()
+    setMedia('')
+    setBadClips([])
     setExpanded(false)
     setFailed(false)
     setAttempt(value => value + 1)
@@ -115,14 +133,14 @@ function ReceiptMedia({ item, studentName, autoLoad, shared }: { item: Item; stu
   return <section className={'ir-answer' + (expanded && available && url ? ' ir-expanded' : '')} aria-label="Verdiği cevap">
     <div className="ir-answer-head">
       <h4>Verdiği cevap</h4>
-      {shared && available && <span className="ir-shared">{shared}</span>}
+      {shared && available && media && !multiple && <span className="ir-shared">{shared}</span>}
     </div>
     {!available ? <p className="res-note" role="status">{submitted ? 'Dosyanın saklama süresi doldu.' : 'Öğrenci henüz cevap göndermedi.'}</p>
-      : failed ? <div className="ir-load-state" role="status">
+      : failed || !aligned || clipFailed ? <div className="ir-load-state" role="status">
         <p className="res-note">Cevap dosyası açılamadı.</p>
         <button type="button" className="btn small ghost" onClick={retry}>Tekrar dene</button>
       </div> : url ? task.kind === 'audio'
-        ? <audio ref={audio} controls preload="metadata" src={url} aria-label={`${studentName} ses kaydı`} onError={failMedia} />
+        ? <audio key={playerKey} ref={audio} controls preload="metadata" src={url} aria-label={`${studentName} ses kaydı`} onError={failMedia} />
         : <div className="ir-photo">
           <button type="button" className="btn small ghost" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
             {expanded ? 'Fotoğrafı küçült' : 'Fotoğrafı büyüt'}
@@ -232,6 +250,7 @@ export function IndividualReviewDialog({ studentName, items, initialIndex, onClo
             <StepContent key={current} step={screen} recording readOnly />
           </div>
           <ReceiptMedia key={receipt} item={item} studentName={studentName} autoLoad={selection.requested === receipt}
+            screenIndex={n} screenCount={screens.length}
             shared={screens.length > 1 ? `${first}–${last}. sorular için tek ${item.task.kind === 'audio' ? 'kayıt' : 'fotoğraf'}` : ''} />
         </article> : <p className="res-empty">Bu öğrencinin ödevi bulunamadı.</p>}
       </div>
