@@ -1,12 +1,13 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { api } from '../data/api'
 import type { TeacherTask } from '../data/types'
-import { paragraphs, splitInstruction } from '../student/taskSequence'
+import type { Item } from './individualSummary'
+import { buildTaskSteps, stepDisplayTitle, type TaskStep } from '../student/taskSequence'
+import { StepContent } from '../student/TaskSteps'
 import { Icon } from '../ui/Icon'
 import './results.css'
 import './individualReview.css'
 
-type Item = { task: TeacherTask; recipient: TeacherTask['recipients'][number] }
 type Selection = { key: string; pos: number; requested: string | null }
 
 function itemKey(item: Item) {
@@ -24,32 +25,20 @@ function select(items: Item[], index: number, request: boolean): Selection {
   return { key: item ? itemKey(item) : '', pos, requested: item && request ? receiptKey(item) : null }
 }
 
-function formatDate(iso: string) {
-  const date = new Date(iso)
-  return Number.isFinite(+date) ? date.toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }) : 'Belirtilmemiş'
+// Öğrencinin gördüğü içerik ekranları; hazırlık, gönder, fotoğraf çek ve kontrol ekranları ile boş okuma atlanır.
+function contentScreens(task: TeacherTask): TaskStep[] {
+  const steps = buildTaskSteps(task)
+  const screens = steps
+    .filter(step => ['read', 'question', 'count', 'think', 'write'].includes(step.kind))
+    .filter(step => step.kind !== 'read' || step.lines.length > 0 || Boolean(step.text))
+  if (screens.length) return screens
+  const other = steps.filter(step => step.kind === 'check' || step.kind === 'photo')
+  return other.length ? other : [{ kind: 'read', title: 'Ödev', lines: [], text: task.instruction.trim() }]
 }
 
-function AssignedWork({ instruction }: { instruction: string }) {
-  const { directions, reading } = splitInstruction(instruction)
-  return <section className="ir-panel ir-work" aria-label="Öğrenciye verilen çalışma">
-    <h4>Yönerge</h4>
-    <p className="ir-directions">{directions || 'Yönerge yok.'}</p>
-    {reading && <>
-      <h4>Metin ve çalışma</h4>
-      <div className="ir-material">
-        {paragraphs(reading).map((part, index) => {
-          const shapes = !/[\p{L}\p{N}]/u.test(part) && /\S/.test(part)
-          return <p key={index} className={shapes ? 'ir-shapes' : undefined}>{part}</p>
-        })}
-      </div>
-    </>}
-  </section>
-}
-
-function ReceiptMedia({ item, studentName, autoLoad }: { item: Item; studentName: string; autoLoad: boolean }) {
+function ReceiptMedia({ item, studentName, autoLoad, shared }: { item: Item; studentName: string; autoLoad: boolean; shared: string }) {
   const { task, recipient } = item
   const expires = Date.parse(recipient.expires_at ?? '')
-  const deadline = Date.parse(task.closes_at)
   const [now, setNow] = useState(Date.now)
   const [attempt, setAttempt] = useState(autoLoad ? 1 : 0)
   const [url, setUrl] = useState('')
@@ -61,7 +50,7 @@ function ReceiptMedia({ item, studentName, autoLoad }: { item: Item; studentName
 
   // Recheck on expiry and on returning to the page (background timers can be throttled).
   useEffect(() => {
-    const boundary = submitted ? expires : deadline
+    const boundary = submitted ? expires : 0
     let timer: number | undefined
     function refresh() {
       window.clearTimeout(timer)
@@ -82,7 +71,7 @@ function ReceiptMedia({ item, studentName, autoLoad }: { item: Item; studentName
       document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('focus', refresh)
     }
-  }, [submitted, expires, deadline])
+  }, [submitted, expires])
 
   useLayoutEffect(() => {
     if (!available || !attempt) return
@@ -108,7 +97,6 @@ function ReceiptMedia({ item, studentName, autoLoad }: { item: Item; studentName
     return () => { player?.pause() }
   }, [available, url])
 
-
   function failMedia() {
     audio.current?.pause()
     setUrl('')
@@ -124,20 +112,14 @@ function ReceiptMedia({ item, studentName, autoLoad }: { item: Item; studentName
     setAttempt(value => value + 1)
   }
 
-  const status = submitted ? available ? 'Gönderdi' : 'Saklama süresi doldu' : deadline > now ? 'Bekliyor' : 'Gönderilmedi'
-  return <section className={'ir-panel ir-media' + (expanded && available && url ? ' ir-expanded' : '')} aria-label="Öğrencinin teslimi">
-    <header className="ir-panel-head">
-      <h4>{task.kind === 'audio' ? 'Ses kaydı' : 'Fotoğraf'}</h4>
-      <span className={'ir-status' + (available ? ' ir-received' : '')}>{status}</span>
-    </header>
-    <dl className="ir-dates">
-      <div><dt>Son teslim</dt><dd>{formatDate(task.closes_at)}</dd></div>
-      {recipient.submitted_at && <div><dt>Gönderdiği zaman</dt><dd>{formatDate(recipient.submitted_at)}</dd></div>}
-      {recipient.submitted_at && recipient.expires_at && <div><dt>Saklama bitişi</dt><dd>{formatDate(recipient.expires_at)}</dd></div>}
-    </dl>
-    {!available ? <p className="res-note" role="status">{submitted ? 'Teslim dosyasına artık erişilemiyor.' : 'Henüz bir teslim yok.'}</p>
+  return <section className={'ir-answer' + (expanded && available && url ? ' ir-expanded' : '')} aria-label="Verdiği cevap">
+    <div className="ir-answer-head">
+      <h4>Verdiği cevap</h4>
+      {shared && available && <span className="ir-shared">{shared}</span>}
+    </div>
+    {!available ? <p className="res-note" role="status">{submitted ? 'Dosyanın saklama süresi doldu.' : 'Öğrenci henüz cevap göndermedi.'}</p>
       : failed ? <div className="ir-load-state" role="status">
-        <p className="res-note">Teslim dosyası açılamadı.</p>
+        <p className="res-note">Cevap dosyası açılamadı.</p>
         <button type="button" className="btn small ghost" onClick={retry}>Tekrar dene</button>
       </div> : url ? task.kind === 'audio'
         ? <audio ref={audio} controls preload="metadata" src={url} aria-label={`${studentName} ses kaydı`} onError={failMedia} />
@@ -147,7 +129,7 @@ function ReceiptMedia({ item, studentName, autoLoad }: { item: Item; studentName
           </button>
           <img src={url} alt={`${studentName} ödev fotoğrafı`} onError={failMedia} />
         </div>
-        : attempt ? <p className="res-note" role="status">Teslim açılıyor…</p>
+        : attempt ? <p className="res-note" role="status">Açılıyor…</p>
           : <button type="button" className="btn small" onClick={retry}>Teslimi aç</button>}
   </section>
 }
@@ -167,10 +149,11 @@ export function IndividualReviewDialog({ studentName, items, initialIndex, onClo
   const receipt = item ? receiptKey(item) : ''
   const dialog = useRef<HTMLDialogElement>(null)
   const body = useRef<HTMLDivElement>(null)
+  const jump = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const closeRef = useRef(onClose)
   const titleId = useId()
-  const taskTitleId = useId()
+  const [local, setLocal] = useState({ key: selection.key, n: 0 })
 
   useLayoutEffect(() => { closeRef.current = onClose }, [onClose])
   useLayoutEffect(() => {
@@ -195,39 +178,69 @@ export function IndividualReviewDialog({ studentName, items, initialIndex, onClo
     closeRef.current()
   }
 
+  const groups = currentItems.map(i => contentScreens(i.task))
+  const starts = [0]
+  for (const group of groups) starts.push(starts[starts.length - 1] + group.length)
+  const total = starts[groups.length]
+  const screens = pos >= 0 ? groups[pos] : []
+  const n = Math.min(local.key === selection.key ? local.n : 0, Math.max(0, screens.length - 1))
+  const current = pos >= 0 ? starts[pos] + n : -1
+  const screen = screens[n]
+  const first = starts[pos] + 1
+  const last = starts[pos] + screens.length
+
+  useEffect(() => {
+    const active = jump.current?.querySelector<HTMLElement>('[aria-current="true"]')
+    if (active) active.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+  }, [current])
+
   function go(index: number) {
-    if (index < 0 || index >= currentItems.length || index === pos) return
-    dialog.current?.querySelector('audio')?.pause()
-    setSelection(select(currentItems, index, true))
+    if (index < 0 || index >= total || index === current) return
+    const target = starts.findIndex(start => start > index) - 1
+    if (target !== pos) {
+      dialog.current?.querySelector('audio')?.pause()
+      setSelection(select(currentItems, target, true))
+    }
+    setLocal({ key: itemKey(currentItems[target]), n: index - starts[target] })
     body.current?.scrollTo({ top: 0 })
   }
 
-  return <dialog ref={dialog} className="res-dialog ir-dialog" aria-labelledby={titleId}
+  function onKey(e: KeyboardEvent<HTMLDialogElement>) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target instanceof HTMLAudioElement) return
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault()
+      go(current + (e.key === 'ArrowRight' ? 1 : -1))
+    }
+  }
+
+  return <dialog ref={dialog} className="res-dialog ir-dialog" aria-labelledby={titleId} onKeyDown={onKey}
     onCancel={e => { e.preventDefault(); close() }}
     onClick={e => { if (e.target === dialog.current) close() }}>
     <div className="res-dlg-in">
       <header className="res-dlg-head">
-        <h2 id={titleId}>{studentName}</h2>
-        <span className="res-dlg-status">Bireysel ödevler</span>
+        <h2 id={titleId}>{item ? `${studentName} · ${item.task.title}` : studentName}</h2>
         <button ref={closeButton} type="button" className="btn small res-close" onClick={close}>Kapat</button>
       </header>
+      {total > 1 && <div ref={jump} className="res-jump ir-jump" role="group" aria-label="Hızlı soru geçişi">
+        {Array.from({ length: total }, (_, i) => <button key={i} type="button" className="res-jump-btn"
+          aria-label={`Soru ${i + 1}`} aria-current={i === current ? 'true' : undefined} onClick={() => go(i)}>{i + 1}</button>)}
+      </div>}
       <div ref={body} className="res-dlg-body" role="region" aria-label="Ödev ve teslim" tabIndex={0}>
-        {item ? <article className="res-qcard ir-card" aria-labelledby={taskTitleId}>
-          <header className="ir-task-head">
-            <h3 id={taskTitleId}>{item.task.title}</h3>
-          </header>
-          <div className="ir-columns">
-            <AssignedWork instruction={item.task.instruction} />
-            <ReceiptMedia key={receipt} item={item} studentName={studentName} autoLoad={selection.requested === receipt} />
+        {item && screen ? <article className="res-qcard ir-card" aria-labelledby={titleId}>
+          <div className="task-steps ir-step">
+            <h3 className="step-title">{stepDisplayTitle(screen)}</h3>
+            <StepContent key={current} step={screen} recording readOnly />
           </div>
+          <ReceiptMedia key={receipt} item={item} studentName={studentName} autoLoad={selection.requested === receipt}
+            shared={screens.length > 1 ? `${first}–${last}. sorular için tek ${item.task.kind === 'audio' ? 'kayıt' : 'fotoğraf'}` : ''} />
         </article> : <p className="res-empty">Bu öğrencinin ödevi bulunamadı.</p>}
       </div>
-      {currentItems.length > 1 && <nav className="res-nav" aria-label="Bireysel ödevler arası geçiş">
-        <button type="button" className="btn small ghost" aria-label="Önceki ödev" disabled={pos <= 0} onClick={() => go(pos - 1)}>
+      {total > 1 && <nav className="res-nav" aria-label="Sorular arası geçiş">
+        <button type="button" className="btn small ghost" aria-label="Önceki soru" disabled={current <= 0} onClick={() => go(current - 1)}>
           <Icon name="back" size={20} /><span className="res-nav-txt">Önceki</span>
         </button>
-        <p className="res-pos" aria-live="polite"><b>Ödev {pos + 1} / {currentItems.length}</b></p>
-        <button type="button" className="btn small" aria-label="Sonraki ödev" disabled={pos >= currentItems.length - 1} onClick={() => go(pos + 1)}>
+        <p className="res-pos" aria-live="polite"><b>Soru {current + 1} / {total}</b></p>
+        <button type="button" className="btn small" aria-label="Sonraki soru" disabled={current >= total - 1} onClick={() => go(current + 1)}>
           <span className="res-nav-txt">Sonraki</span><Icon name="next" size={20} />
         </button>
       </nav>}

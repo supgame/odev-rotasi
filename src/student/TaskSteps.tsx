@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { report } from './activity'
 import type { Task } from '../data/types'
 import { MAX_SECONDS, clock, type useTaskRecorder } from './TaskRecorder'
-import type { TaskStep } from './taskSequence'
+import { stepDisplayTitle, type TaskStep } from './taskSequence'
 import { useStudentPreview } from './previewContext'
 import { TaskArt } from './TaskArt'
 import './TaskSteps.css'
@@ -61,8 +61,7 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
       : <>Kayıt alınıyor <b>{clock(recorder.seconds)}</b><small> / {clock(MAX_SECONDS)}</small></>}</span>
   </div>
 
-  const shortReading = current.kind === 'read' && current.lines.length === 1 && current.lines[0].length < 38 && /sesli oku[.!]?$/u.test(current.lines[0])
-  const displayTitle = current.kind === 'question' ? (current.options ? 'Seç ve söyle' : 'Cevabını sesli söyle') : shortReading ? current.lines[0].replace(/[.!]$/, '') : current.title
+  const displayTitle = stepDisplayTitle(current)
   const shape = shapeGuide(current)
   const counting = steps.some(s => s.kind === 'count')
   const art: 'prepare' | 'listen' | 'done' | null = submitted || closed ? (submitted ? 'done' : null)
@@ -79,10 +78,8 @@ export function TaskStepView({ token, task, steps, step: rawStep, setStep, media
       ? primary('Sıradaki ödev', onNext, false, 'next')
       : primary('Listeye dön', onBack, false, 'next')
   } else {
-    body = shape && current.shapes
-      ? <CountAlong key={step + '-' + recording} rows={current.shapes} shape={shape} recording={recording}
-          start={!!current.record && !media && !recorder.busy && recorder.supported && !recorder.error} />
-      : <StepBody step={current} hideTitleEcho={displayTitle} />
+    body = <StepContent key={step + '-' + recording} step={current} recording={recording}
+      start={!!current.record && !media && !recorder.busy && recorder.supported && !recorder.error} />
     actions = stepActions()
   }
 
@@ -210,6 +207,16 @@ function Icon({ name }: { name: IconName }) {
 const norm = (s: string) => s.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 const ASK_ECHO = /^(?:sonra |şimdi )?(?:aynı kayıtta )?bu soruyu (?:cevapla|yanıtla)[.!]?$/u
 
+/** Öğrencinin gördüğü içerik gövdesi. readOnly: şekiller işaretlenemez, kayıt sırasındaki yönerge gösterilir. */
+export function StepContent({ step, recording = false, start = false, readOnly = false }: {
+  step: TaskStep; recording?: boolean; start?: boolean; readOnly?: boolean
+}) {
+  const shape = shapeGuide(step)
+  return shape && step.shapes
+    ? <CountAlong rows={step.shapes} shape={shape} recording={recording} start={start} readOnly={readOnly} />
+    : <StepBody step={step} hideTitleEcho={stepDisplayTitle(step)} />
+}
+
 function StepBody({ step, hideTitleEcho }: { step: TaskStep; hideTitleEcho: string }) {
   // Başlıkla aynı olan ya da görünen soruyu yeniden söyleyen yönerge gösterilmez; metin ve soru olduğu gibi kalır.
   const lines = step.lines.filter(l => norm(l) !== norm(hideTitleEcho) && !(step.question && ASK_ECHO.test(l.trim().toLocaleLowerCase('tr'))))
@@ -242,8 +249,8 @@ function shapeGuide(step: TaskStep) {
   return guides.find(g => cells.length && cells.every(c => g.match.test(c)))
 }
 
-function CountAlong({ rows, shape, recording, start }: {
-  rows: string[][]; shape: typeof guides[number]; recording: boolean; start: boolean
+function CountAlong({ rows, shape, recording, start, readOnly = false }: {
+  rows: string[][]; shape: typeof guides[number]; recording: boolean; start: boolean; readOnly?: boolean
 }) {
   const [marked, setMarked] = useState<Record<string, boolean>>({})
   return <div className="step-body">
@@ -254,6 +261,7 @@ function CountAlong({ rows, shape, recording, start }: {
       {rows.map((row, r) => <div key={r} className="step-shape-row">
         {row.map((symbol, i) => {
           const id = r + '-' + i
+          if (readOnly) return <span key={id}>{symbol}</span>
           return <button type="button" key={id} aria-label={shape.name} aria-pressed={!!marked[id]}
             onClick={() => setMarked(m => ({ ...m, [id]: !m[id] }))}>{symbol}</button>
         })}

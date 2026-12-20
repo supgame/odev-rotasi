@@ -46,7 +46,7 @@ export function IndividualResults({ tasks, students, now }: { tasks: TeacherTask
   if (review && openIndex < 0) setReview(null)
 
   function inspect(row: PupilResult, item?: Item) {
-    const first = item ?? row.items.find(entry => entry.recipient.submitted_at) ?? row.items[0]
+    const first = item ?? row.items[0]
     setReview({ studentId: row.id, taskId: first.task.id })
   }
 

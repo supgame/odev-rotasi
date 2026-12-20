@@ -16,6 +16,12 @@ export interface TaskStep {
   record?: boolean // ses kaydı bu adımda başlatılır
 }
 
+/** Öğrenci ve öğretmen ekranında aynı adım başlığını kullan. */
+export function stepDisplayTitle(step: TaskStep) {
+  const short = step.kind === 'read' && step.lines.length === 1 && step.lines[0].length < 38 && /sesli oku[.!]?$/u.test(step.lines[0])
+  return step.kind === 'question' ? (step.options ? 'Seç ve söyle' : 'Cevabını sesli söyle') : short ? step.lines[0].replace(/[.!]$/, '') : step.title
+}
+
 type Kind = 'audio' | 'photo'
 
 export function splitInstruction(text: string): { directions: string; reading: string } {

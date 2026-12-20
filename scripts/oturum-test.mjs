@@ -464,7 +464,7 @@ test('Sonuçlar aynı teslim saatini birleştirir, yalnız açılan adımın dos
   assert.equal(media.mock.callCount(), 0)
   await tab.click('Cevapları incele')
   assert.match(tab.find('dialog').textContent, /Sesli oku/)
-  await tab.click('Sonraki ödev')
+  await tab.click('Sonraki soru')
   await act(async () => { audio.resolve('stale.wav') })
   assert.match(tab.find('dialog').textContent, /Resim yap/)
   assert.equal(tab.find('dialog').querySelector('audio'), undefined)
@@ -565,4 +565,104 @@ test('Aynı gruba eklenen görev saniyeli teslim saatini korur ve sayacı hemen 
   assert.equal(tasks[1].closes_at, closes_at)
   assert.equal(tab.find('select').options.length, 1)
   assert.match(tab.text(), /0 \/ 2Dosya teslim edildi/)
+})
+
+async function openReview(t, work) {
+  store.clear()
+  await api.teacherLogin('', '')
+  const date = days => new Date(Date.now() + days * 86400e3).toISOString()
+  const closes_at = date(2)
+  const tasks = work.map(({ kind, instruction, state }, index) => ({
+    id: 'work' + index, title: (index + 1) + '. Deneme', kind, instruction, closes_at,
+    recipients: [{ student_id: 'p', submitted_at: state === 'waiting' ? null : date(-1),
+      expires_at: state === 'waiting' ? null : date(state === 'expired' ? -1 : 4) }],
+  }))
+  t.mock.method(api, 'tAssignments', async () => [])
+  t.mock.method(api, 'tStudents', async () => [{ id: 'p', display_name: 'Örnek', grade: 3, gender: null }])
+  t.mock.method(api, 'tTasks', async () => structuredClone(tasks))
+  const media = t.mock.method(api, 'tTaskMedia', async id => id + '.test')
+  const browser = tabs(t)
+  window.location.hash = '#/ogretmen/sonuclar'
+  const tab = await browser.open(TeacherApp)
+  await tab.click('Cevapları incele')
+  return { tab, media, tasks, dialog: () => tab.find('dialog').textContent }
+}
+
+test('İncelemede metin, soru ve yazma ayrı açılır, aynı kaydı tekrar istemez', async t => {
+  const { tab, media, dialog } = await openReview(t, [
+    { kind: 'audio', instruction: 'Sessiz bir yere geç. Kaydı başlat. İki cümleyi sesli oku. Sonra aynı kayıtta “Kuş nereye kondu?” sorusunu cevapla.\n\nKuş uçtu.\nDala kondu.' },
+    { kind: 'photo', instruction: 'Bir cümle kur. Defterine yaz. Yazdığını oku. Fotoğrafını çek.\n\nkuş   •   dal   •   uçmak' },
+  ])
+  assert.match(dialog(), /İki cümleyi sesli oku.*Kuş uçtu\.\s*Dala kondu\..*Verdiği cevap/s)
+  assert.doesNotMatch(dialog(), /Kuş nereye|uçmak|Sessiz bir|Kaydı başlat|Gönderdiği zaman|Son teslim|Saklama bitişi|Yönerge|Metin ve çalışma/)
+  const player = tab.find('audio')
+  assert.ok(player)
+  await tab.click('Sonraki soru')
+  assert.match(dialog(), /Cevabını sesli söyle.*Kuş nereye kondu\?.*Verdiği cevap/s)
+  assert.doesNotMatch(dialog(), /Dala kondu|uçmak|Dinle ve gönder/)
+  assert.equal(tab.find('audio'), player)
+  await tab.click('Önceki soru')
+  assert.equal(tab.find('audio'), player)
+  await tab.click('Soru 3')
+  assert.match(dialog(), /Defterine yaz.*kuş\s*•\s*dal\s*•\s*uçmak.*Verdiği cevap/s)
+  assert.doesNotMatch(dialog(), /kontrol et|Fotoğrafını çek|Kuş nereye|Dala kondu/)
+  assert.ok(tab.find('dialog').querySelector('img'))
+  assert.equal(tab.find('audio'), undefined)
+  assert.equal(tab.hasButton('Soru 4'), false)
+  assert.deepEqual(media.mock.calls.map(c => c.arguments), [['work0', 'p'], ['work1', 'p']])
+})
+
+test('Tek kayıtlı saymada yalnız geçerli şekil grubu, çocukla aynı yönerge ve tek oynatıcı görünür', async t => {
+  const { tab, media, dialog } = await openReview(t, [{
+    kind: 'audio', instruction: 'Şekilleri tek tek say. Sonunda kaç tane bulduğunu söyle.\n\n★ ★\n\n■ ■ ■\n■ ■ ■\n\n▲ ▲ ▲',
+  }])
+  assert.match(dialog(), /Yıldızları say.*Her yıldıza bir kez dokun.*Kaç yıldız var\?/s)
+  assert.doesNotMatch(dialog(), /■|▲|Kareleri say|Kaydı başlat/)
+  const player = tab.find('audio')
+  assert.ok(player)
+  await tab.click('Soru 2')
+  assert.match(dialog(), /Kareleri say.*Alt sırada kaldığın sayıdan devam et.*İki sırada toplam kaç kare var\?/s)
+  assert.equal(dialog().match(/■/gu).length, 6)
+  assert.doesNotMatch(dialog(), /★|▲/)
+  assert.equal(tab.hasButton('kare'), false)
+  await tab.click('Sonraki soru')
+  assert.match(dialog(), /Üçgenleri say.*Kaç üçgen var\?/s)
+  assert.doesNotMatch(dialog(), /★|■/)
+  assert.equal(tab.find('audio'), player)
+  assert.equal(media.mock.callCount(), 1)
+})
+
+test('Seçenekler doğru adımda açılır, zamanı dolmuş veya gönderilmemiş cevap için medya istenmez', async t => {
+  const { tab, media, dialog } = await openReview(t, [
+    { kind: 'audio', state: 'expired', instruction: 'Öyküyü sesli oku. Hangi sözü seçtin? Nedenini anlat.\n\nBirlikte evi boyadık.\n\n“İlk söz.”\n“Diğer söz.”' },
+    { kind: 'photo', state: 'waiting', instruction: 'Bir ağaç çiz. Fotoğrafını çek.' },
+  ])
+  assert.match(dialog(), /Birlikte evi boyadık/)
+  assert.doesNotMatch(dialog(), /İlk söz|Diğer söz|ağaç çiz/)
+  await tab.click('Sonraki soru')
+  assert.match(dialog(), /Seç ve söyle.*İlk söz.*Diğer söz/s)
+  assert.match(dialog(), /erişilemiyor|süresi doldu/)
+  await tab.click('Sonraki soru')
+  assert.match(dialog(), /ağaç çiz/)
+  assert.match(dialog(), /teslim yok|gönderilmedi|göndermedi|cevap yok/i)
+  assert.equal(media.mock.callCount(), 0)
+})
+
+test('Bir görev henüz teslim edilmemişse ilk soruyu atlamaz, değişen cevabı kendiliğinden açmaz', async t => {
+  const { tab, tasks, media, dialog } = await openReview(t, [
+    { kind: 'photo', state: 'waiting', instruction: 'Bir daire çiz. Fotoğrafını çek.' },
+    { kind: 'audio', instruction: 'Cümleyi sesli oku.\n\nRüzgâr esiyor.' },
+  ])
+  assert.match(dialog(), /Bir daire çiz/)
+  assert.equal(media.mock.callCount(), 0)
+  tasks[0].recipients[0] = structuredClone(tasks[1].recipients[0])
+  await tab.click('Yenile')
+  assert.match(dialog(), /Teslimi aç/)
+  assert.equal(media.mock.callCount(), 0)
+  await tab.click('Teslimi aç')
+  assert.deepEqual(media.mock.calls.map(c => c.arguments), [['work0', 'p']])
+  await tab.click('Sonraki soru')
+  assert.match(dialog(), /Rüzgâr esiyor/)
+  assert.ok(tab.find('audio'))
+  assert.equal(tab.find('dialog').querySelector('img'), undefined)
 })
