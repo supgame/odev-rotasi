@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar } from '../avatar/Avatar'
 import { InitialsBadge } from '../ui/InitialsBadge'
 import { api } from '../data/api'
-import { errText, type TAssignment, type TProgress, type TStudent, type TSubmission } from '../data/types'
+import { errText, type TAssignment, type TProgress, type TStudent, type TSubmission, type TeacherTask } from '../data/types'
 import { choiceCount, isChoiceCorrect, isOpenQuestion } from '../motion/IntegrationWeek'
 import { OpenAnswers } from './WorkbookImport'
 import {
@@ -11,6 +11,8 @@ import {
   type ProgressErr, type StudentResult,
 } from './resultsProgress'
 import { AnswerReviewDialog } from './AnswerReview'
+import { resultChoices } from './resultChoices'
+import { IndividualResults } from './IndividualResults'
 import './results.css'
 
 const REFRESH_MS = 30000
@@ -24,33 +26,111 @@ interface Loaded {
   loadedAt: number
 }
 
-export function ResultsPanel() {
-  const [list, setList] = useState<TAssignment[]>([])
-  const [listErr, setListErr] = useState('')
-  const [sel, setSel] = useState('')
-  const [students, setStudents] = useState<TStudent[]>([])
+export function ResultsPanel({ initialDeadline }: { initialDeadline?: number } = {}) {
+  const [list, setList] = useState<TAssignment[] | null>(null)
+  const [tasks, setTasks] = useState<TeacherTask[] | null>(null)
+  const [students, setStudents] = useState<TStudent[] | null>(null)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [sel, setSel] = useState(() => initialDeadline === undefined ? '' : 'individual:' + initialDeadline)
+  const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+  const [tasksUpdatedAt, setTasksUpdatedAt] = useState<number | null>(null)
+  const request = useRef(0)
+  const manualPending = useRef(false)
+  const refresh = useCallback(async () => {
+    const ticket = ++request.current
+    manualPending.current = true
+    setBusy(true)
+    const current = () => ticket === request.current
+    const fetchSource = async <T,>(source: string, fetch: () => Promise<T>, save: (value: T) => void) => {
+      try {
+        const value = await fetch()
+        if (!current()) return
+        save(value)
+        setErrors(prev => ({ ...prev, [source]: '' }))
+      } catch (e) {
+        if (current()) setErrors(prev => ({ ...prev, [source]: errText(e) }))
+      }
+    }
+    await Promise.all([
+      fetchSource('assignments', () => api.tAssignments(), setList),
+      fetchSource('tasks', () => api.tTasks(), value => { setTasks(value); setTasksUpdatedAt(Date.now()) }),
+      fetchSource('students', () => api.tStudents(), setStudents),
+    ])
+    if (!current()) return
+    setNow(Date.now())
+    manualPending.current = false
+    setBusy(false)
+  }, [])
+  useEffect(() => {
+    void refresh()
+    const counter = request
+    return () => { ++counter.current }
+  }, [refresh])
+  const choices = useMemo(() => resultChoices(list ?? [], tasks ?? []), [list, tasks])
+  const resolving = (list === null && !errors.assignments) || (tasks === null && !errors.tasks)
+  const awaitingInitial = (!sel && resolving) || (sel.startsWith('individual:') && tasks === null && !errors.tasks)
+  const selected = choices.find(c => c.key === sel) ?? (awaitingInitial ? undefined : choices[0])
+  const selectedKey = selected?.key ?? ''
+  useEffect(() => {
+    const ready = (list !== null || !!errors.assignments) && (tasks !== null || !!errors.tasks)
+    if (ready && selectedKey && selectedKey !== sel) setSel(selectedKey)
+  }, [list, tasks, errors.assignments, errors.tasks, selectedKey, sel])
+  const individual = !!selected?.tasks
+  useEffect(() => {
+    const tick = async () => {
+      if (document.visibilityState !== 'visible' || manualPending.current) return
+      if (!individual) { setNow(Date.now()); return }
+      const ticket = ++request.current
+      try {
+        const value = await api.tTasks()
+        if (ticket !== request.current) return
+        setTasks(value)
+        setTasksUpdatedAt(Date.now())
+        setErrors(prev => ({ ...prev, tasks: '' }))
+        setNow(Date.now())
+      } catch (e) {
+        if (ticket === request.current) setErrors(prev => ({ ...prev, tasks: errText(e) }))
+      }
+    }
+    const timer = window.setInterval(() => void tick(), REFRESH_MS)
+    const visible = () => { void tick() }
+    document.addEventListener('visibilitychange', visible)
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', visible) }
+  }, [individual])
+  return <section className="results">
+    <label>Ödev
+      <span className={selected ? 'res-picker' : undefined}>
+        {selected && <span className="res-selection" aria-hidden="true">{selected.label}</span>}
+        <select value={selectedKey} onChange={e => setSel(e.target.value)} disabled={!choices.length || awaitingInitial}>
+          {(!choices.length || awaitingInitial) && <option value="">{busy || resolving ? 'Yükleniyor…' : 'Ödev yok'}</option>}
+          {choices.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
+        </select>
+      </span>
+    </label>
+    <div className="res-bar"><button type="button" className="btn small" disabled={busy} onClick={() => void refresh()}>{busy ? 'Yenileniyor…' : 'Yenile'}</button>
+      {individual && tasksUpdatedAt !== null && <span className="hint" role="status">Son güncelleme: {new Date(tasksUpdatedAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>}
+    </div>
+    {Object.entries(errors).map(([source, error]) => error && <p key={source} role="alert" className="err">{source === 'assignments' ? 'Ortak ödevler' : source === 'tasks' ? 'Bireysel ödevler' : 'Öğrenciler'} okunamadı: {error}</p>)}
+    {!busy && list && tasks && !choices.length && <p className="muted">Henüz ödev yok.</p>}
+    {selected && students && (selected.assignment
+      ? <CommonResults key={selected.key} a={selected.assignment} students={students} now={now} />
+      : selected.tasks && <IndividualResults key={selected.key} tasks={selected.tasks} students={students} now={now} />)}
+  </section>
+}
+
+function CommonResults({ a, students, now }: { a: TAssignment; students: TStudent[]; now: number }) {
+  const sel = a.id
   const [data, setData] = useState<Loaded | null>(null)
-  const [refreshing, setRefreshing] = useState(false)
   const [paper, setPaper] = useState<Record<string, string>>({})
   const [paperFor, setPaperFor] = useState('')
   const [paperAsk, setPaperAsk] = useState('')
   const [paperBusy, setPaperBusy] = useState(false)
   const [err, setErr] = useState('')
   const [openId, setOpenId] = useState('')
-  const [now, setNow] = useState(() => Date.now())
   const latest = useRef(makeLatest())
-  const selRef = useRef('')
-
-  useEffect(() => {
-    api.tAssignments().then((l) => { setList(l); if (l[0]) { selRef.current = l[0].id; setSel(l[0].id) } }).catch((e) => setListErr(errText(e)))
-    api.tStudents().then(setStudents).catch((e) => setListErr(errText(e)))
-  }, [])
-
-  function pick(id: string) {
-    selRef.current = id
-    setSel(id); setPaper({}); setPaperFor(''); setPaperAsk(''); setPaperBusy(false); setErr(''); setOpenId('')
-  }
-
+  const mounted = useRef(true)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   const run = useCallback(async (id: string) => {
     if (!id) return
     const mine = latest.current.next()
@@ -65,36 +145,20 @@ export function ResultsPanel() {
       progErr: p.status === 'fulfilled' ? null : classifyProgressError(p.reason),
       loadedAt: t,
     }))
-    setNow(t)
-    setRefreshing(false)
   }, [])
-  const load = useCallback((id: string, quiet: boolean) => {
-    if (!quiet) setRefreshing(true)
-    return run(id)
-  }, [run])
 
-  // Ödev değişince yenisini getir. Eski ödevin verisi `data.id` farkıyla zaten kullanılmaz.
+  // Üst panelin yenilemesi seçili ödevin sonuçlarını da getirir.
   useEffect(() => {
     void run(sel)
     const l = latest.current
     return () => { l.next() }
-  }, [sel, run])
+  }, [sel, run, now])
 
-  // Sekme görünürken kendiliğinden yenile.
-  useEffect(() => {
-    if (!sel) return
-    const tick = () => { if (document.visibilityState === 'visible') void load(sel, true) }
-    const t = window.setInterval(tick, REFRESH_MS)
-    document.addEventListener('visibilitychange', tick)
-    return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', tick) }
-  }, [sel, load])
-
-  const a = list.find((x) => x.id === sel)
   const cur = data && data.id === sel ? data : null
   const subs = cur?.subs ?? null
   const prog = cur?.prog ?? null
   const progErr = cur?.progErr ?? null
-  const rows = useMemo(() => students.filter((s) => s.grade === a?.grade), [students, a?.grade])
+  const rows = useMemo(() => students.filter((s) => s.grade === a.grade), [students, a.grade])
   const results = useMemo(() => {
     const m = new Map<string, StudentResult>()
     if (!a || !subs) return m
@@ -103,9 +167,6 @@ export function ResultsPanel() {
     }
     return m
   }, [a, rows, subs, prog])
-
-  if (listErr && !list.length) return <p role="alert" className="err">{listErr}</p>
-  if (!list.length) return <p className="muted">Henüz ödev yok.</p>
 
   const hasOpen = !!a?.questions.some(isOpenQuestion)
   const choices = a ? choiceCount(a.questions) : 0
@@ -116,7 +177,7 @@ export function ResultsPanel() {
   const closed = !!a && Date.parse(a.closes_at) < now
   const progressUnknown = progErr !== null
   const subsReady = !!cur && !cur.subsErr && !!subs // kâğıt eklemek için teslimler okunmuş olmalı
-  const loading = refreshing || !cur
+  const loading = !cur
   const openStudent = openId ? rows.find((s) => s.id === openId) : undefined
   const openResult = openId ? results.get(openId) : undefined
 
@@ -136,12 +197,12 @@ export function ResultsPanel() {
     setPaperBusy(true)
     try {
       await api.tAddPaper(id, s.id, correct)
-      if (selRef.current !== id) return // ödev değişti, bu sonuç artık ilgisiz
-      setPaperAsk(''); setPaperFor(''); void load(id, true)
+      if (!mounted.current) return // ödev değişti, bu sonuç artık ilgisiz
+      setPaperAsk(''); setPaperFor(''); void run(id)
     } catch (e) {
-      if (selRef.current === id) setErr(errText(e))
+      if (mounted.current) setErr(errText(e))
     } finally {
-      if (selRef.current === id) setPaperBusy(false)
+      if (mounted.current) setPaperBusy(false)
     }
   }
 
@@ -153,12 +214,7 @@ export function ResultsPanel() {
   }
 
   return (
-    <section className="results">
-      <label>Ödev
-        <select value={sel} onChange={(e) => pick(e.target.value)}>
-          {list.map((x) => <option key={x.id} value={x.id}>{x.grade}. sınıf · {x.title}</option>)}
-        </select>
-      </label>
+    <>
       {a && (
         <>
           <div className="t-stat">
@@ -168,9 +224,6 @@ export function ResultsPanel() {
           </div>
 
           <div className="res-bar">
-            <button type="button" className="btn small" disabled={loading} onClick={() => void load(a.id, false)}>
-              {loading ? 'Yenileniyor…' : 'Yenile'}
-            </button>
             <span className="hint" role="status" aria-live="polite">
               {loading ? 'Sonuçlar getiriliyor…' : `Son güncelleme: ${new Date(cur.loadedAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}. Sekme açıkken kendiliğinden yenilenir.`}
             </span>
@@ -253,6 +306,6 @@ export function ResultsPanel() {
           {subs && <OpenAnswers assignment={a} subs={subs} students={students} />}
         </>
       )}
-    </section>
+    </>
   )
 }

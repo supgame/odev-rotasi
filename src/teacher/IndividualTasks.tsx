@@ -9,7 +9,8 @@ const defaults = {
   photo: { label: '📷 Harf yazma · fotoğraf', title: 'Harf yazma ödevi', instruction: 'Verilen harfi defterine yaz, fotoğrafını yükle.' },
 }
 
-export function IndividualTasks({ formatDate, dateInput }: {
+export function IndividualTasks({ formatDate, dateInput, onResults }: {
+  onResults: (deadline: string) => void
   formatDate: (iso: string) => string
   dateInput: (iso: string) => string
 }) {
@@ -186,6 +187,9 @@ export function IndividualTasks({ formatDate, dateInput }: {
                   <div>
                     <h3>{task.title}</h3>
                     <p>{task.kind === 'audio' ? '🎙️ Ses kaydı' : '📷 Fotoğraf'} · Son teslim {formatDate(task.closes_at)}</p>
+                    <button type="button" className="link" disabled={saving || !!deleting} onClick={() => onResults(task.closes_at)}>
+                      Sonuçlarda incele
+                    </button>
                     <p>{task.instruction}</p>
                   </div>
                   <button className="link danger" disabled={saving || !!deleting || !!loadingMedia} onClick={() => void remove(task)}>

@@ -46,7 +46,8 @@ function SignedInTeacher({ onOut }: { onOut: () => Promise<void> }) {
     return <ReviewPreview key={hash} grade={hash.endsWith('/3') ? 3 : 4} />
   }
   const grade = hash === motionPreviewLink(3) ? 3 : hash === motionPreviewLink(4) ? 4 : null
-  return grade ? <MotionPreview key={grade} grade={grade} drafts={drafts} /> : <Panel onOut={onOut} />
+  const resultsLink = hash === '#/ogretmen/sonuclar'
+  return grade ? <MotionPreview key={grade} grade={grade} drafts={drafts} /> : <Panel key={resultsLink ? 'results' : 'panel'} onOut={onOut} initialTab={resultsLink ? 'sonuc' : 'odev'} />
 }
 
 function TeacherLogin() {
@@ -76,8 +77,9 @@ function TeacherLogin() {
   )
 }
 
-function Panel({ onOut }: { onOut: () => Promise<void> }) {
-  const [tab, setTab] = useState<Tab>('odev')
+function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: Tab }) {
+  const [tab, setTab] = useState<Tab>(initialTab)
+  const [resultDeadline, setResultDeadline] = useState<number>()
   const [activityStudent, setActivityStudent] = useState('')
   const [exit, setExit] = useState<'idle' | 'waiting' | 'error'>('idle')
   const [preview, setPreview] = useState<PreviewData | null>(null)
@@ -93,7 +95,8 @@ function Panel({ onOut }: { onOut: () => Promise<void> }) {
     setPreviewError('')
   }
 
-  function changeTab(next: Tab, student = '') {
+  function changeTab(next: Tab, student = '', deadline?: number) {
+    setResultDeadline(deadline)
     if (next !== tab) {
       cancelPreviewLoad()
       setTriedStudent('')
@@ -162,9 +165,10 @@ function Panel({ onOut }: { onOut: () => Promise<void> }) {
       </div>
       <div className="panel">
         {tab === 'odev' && <Assignments />}
-        {tab === 'bireysel' && <IndividualTasks formatDate={shortDate} dateInput={toLocalInput} />}
+        {tab === 'bireysel' && <IndividualTasks formatDate={shortDate} dateInput={toLocalInput}
+          onResults={date => { changeTab('sonuc', '', Date.parse(date)); window.scrollTo(0, 0) }} />}
         {tab === 'hareket' && <TeacherActivity key={activityStudent} initialStudentId={activityStudent} />}
-        {tab === 'sonuc' && <Results />}
+        {tab === 'sonuc' && <ResultsPanel initialDeadline={resultDeadline} />}
         {tab === 'ogrenci' && <Students onActivity={id => changeTab('hareket', id)} onPreview={openPreview}
           opening={openingPreview} onCancelPreview={cancelPreviewLoad} previewError={previewError} triedStudent={triedStudent} />}
         {tab === 'sinif' && <ClassGoal />}
@@ -377,11 +381,6 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
       </div>
     </section>
   )
-}
-
-// ---------- Sonuçlar ----------
-function Results() {
-  return <ResultsPanel />
 }
 
 // ---------- Öğrenciler ----------

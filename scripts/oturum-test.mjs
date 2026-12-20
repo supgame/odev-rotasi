@@ -57,6 +57,18 @@ class Element extends Node {
     super(1, tag.toUpperCase())
     Object.assign(this, { tagName: this.nodeName, namespaceURI: ns, attrs: new Map(), style: { setProperty() {} } })
   }
+  focus() {}
+  showModal() { this.open = true }
+  close() { this.open = false }
+  scrollTo() {}
+  pause() {}
+  querySelector(tag) {
+    for (const child of this.childNodes) {
+      if (child.tagName === tag.toUpperCase()) return child
+      const found = child.querySelector?.(tag)
+      if (found) return found
+    }
+  }
   get options() { return this.childNodes.filter(node => node.tagName === 'OPTION') }
   setAttribute(name, value) { this.attrs.set(name, String(value)) }
   getAttribute(name) { return this.attrs.get(name) ?? null }
@@ -81,7 +93,7 @@ function tabs(t) {
     document: doc, HTMLIFrameElement: class {}, Image: class {}, Node, scrollTo() {}, setTimeout, clearTimeout, setInterval, clearInterval,
   })
   doc.defaultView = win
-  const global = { document: doc, window: win, Image: win.Image, IS_REACT_ACT_ENVIRONMENT: true }
+  const global = { document: doc, window: win, HTMLElement: Element, Image: win.Image, IS_REACT_ACT_ENVIRONMENT: true }
   const previous = Object.fromEntries(Object.keys(global).map(key => [key, globalThis[key]]))
   Object.assign(globalThis, global)
   const roots = []
@@ -97,6 +109,7 @@ function tabs(t) {
       await act(async () => root.render(h(Component)))
       return {
         text: () => host.textContent,
+        find: tag => host.querySelector(tag),
         async click(text) {
           const target = button(host, text)
           assert.ok(target, 'Düğme bulunamadı: ' + text)
@@ -416,4 +429,64 @@ test('canlı API öğretmen oturumu açıkken öğrenci çıkışını anon olar
   unsubscribe()
   await live.teacherLogin('ogretmen@example.test', 'x')
   assert.equal(authEvents.length, count)
+})
+
+test('Sonuçlar aynı teslim saatini birleştirir, yalnız açılan adımın dosyasını ister ve geç yanıtı atar', async (t) => {
+  store.clear()
+  await api.teacherLogin('', '')
+  const date = days => new Date(Date.now() + days * 86400e3).toISOString()
+  const closes_at = date(2)
+  const sent = { student_id: 'p', submitted_at: date(-1), expires_at: date(5) }
+  const tasks = [
+    { id: 'b', title: '2. Çiz', kind: 'photo', instruction: 'Resim yap.', closes_at, recipients: [sent] },
+    { id: 'a', title: '1. Oku', kind: 'audio', instruction: 'Sesli oku.', closes_at, recipients: [sent] },
+  ]
+  const group = [{ id: 'g', title: 'Ortak', grade: 4, opens_at: date(-1), closes_at: date(1), questions: [] }]
+  t.mock.method(api, 'tAssignments', async () => group)
+  t.mock.method(api, 'tStudents', async () => [{ id: 'p', display_name: 'Örnek', grade: 4, gender: null }])
+  t.mock.method(api, 'tTasks', async () => tasks)
+  const subs = t.mock.method(api, 'tSubmissions', async () => [])
+  const audio = Promise.withResolvers()
+  const media = t.mock.method(api, 'tTaskMedia', async id => id === 'a' ? audio.promise : 'photo.webp')
+  const browser = tabs(t)
+  window.location.hash = '#/ogretmen/sonuclar'
+  const tab = await browser.open(TeacherApp)
+  assert.equal(tab.find('select').options.length, 2)
+  assert.match(tab.text(), /2 \/ 2Dosya teslim edildi/)
+  assert.equal(subs.mock.callCount(), 0)
+  assert.equal(media.mock.callCount(), 0)
+  await tab.click('Cevapları incele')
+  assert.match(tab.find('dialog').textContent, /Sesli oku/)
+  await tab.click('Sonraki ödev')
+  await act(async () => { audio.resolve('stale.wav') })
+  assert.match(tab.find('dialog').textContent, /Resim yap/)
+  assert.equal(tab.find('dialog').querySelector('audio'), undefined)
+  assert.ok(tab.find('dialog').querySelector('img'))
+  assert.deepEqual(media.mock.calls.map(call => call.arguments), [['a', 'p'], ['b', 'p']])
+  await tab.click('Kapat')
+  assert.equal(tab.find('dialog'), undefined)
+  group[0].closes_at = date(3)
+  await tab.click('Bireysel ödevler')
+  await tab.click('Sonuçlarda incele')
+  assert.match(tab.text(), /2 \/ 2Dosya teslim edildi/)
+  assert.equal(subs.mock.callCount(), 0)
+  assert.equal(media.mock.callCount(), 2)
+})
+
+test('Bireysel görevler okunamazsa ortak ödevin sonuçları kullanılabilir', async (t) => {
+  store.clear()
+  await api.teacherLogin('', '')
+  t.mock.method(api, 'tAssignments', async () => [
+    { id: 'g', title: 'Ortak', grade: 4, closes_at: new Date().toISOString(), questions: [] },
+  ])
+  t.mock.method(api, 'tStudents', async () => [{ id: 'p', display_name: 'Örnek', grade: 4, gender: null }])
+  t.mock.method(api, 'tTasks', async () => { throw Error('TEST') })
+  const subs = t.mock.method(api, 'tSubmissions', async () => [])
+  t.mock.method(api, 'tProgress', async () => [])
+  const browser = tabs(t)
+  window.location.hash = '#/ogretmen/sonuclar'
+  const tab = await browser.open(TeacherApp)
+  assert.match(tab.text(), /Bireysel ödevler okunamadı/)
+  assert.match(tab.text(), /0 \/ 1öğrenci teslim etti/)
+  assert.deepEqual(subs.mock.calls.map(call => call.arguments), [['g']])
 })
