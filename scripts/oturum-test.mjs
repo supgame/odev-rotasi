@@ -335,6 +335,8 @@ test('bireysel ödev yönergesini denemede açmak öğrenciye ait yeni işaretin
   read.mock.mockImplementation(async () => ({ home: previewHome, tasks: [task], practice: null }))
   await tab.click('Dene (Örnek)')
   await tab.click('Başla')
+  assert.doesNotMatch(tab.text(), /Bir çiçek çiz\./)
+  await tab.click('Hazırım')
   assert.match(tab.text(), /Bir çiçek çiz\./)
   await tab.click('Listeye dön')
   assert.doesNotMatch(tab.text(), /! Yeni/)

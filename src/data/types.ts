@@ -206,7 +206,7 @@ export interface Api {
 }
 
 export const ERR: Record<string, string> = {
-  MEDYA_GECERSIZ: 'Bu dosya kullanılamadı. En fazla 1 MB boyutunda yeni bir fotoğraf veya ses kaydı dene.',
+  MEDYA_GECERSIZ: 'Bu dosya olmadı. Yeni bir fotoğraf çek ya da sesini yeniden kaydet.',
   MEDYA_YOK: 'Kayıt bulunamadı veya 7 günlük süresi doldu.',
   GOREV_GECERSIZ: 'Öğrenci seçimini, başlığı, yönergeyi ve son teslim tarihini kontrol et.',
   YETKISIZ: 'Bu işlem için öğretmen girişi yapmalısın.',

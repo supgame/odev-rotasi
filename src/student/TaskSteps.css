@@ -1,0 +1,132 @@
+/* Bireysel ödev adımları: her ekranda tek iş, ferah ve sakin (320 px'e kadar). Çerçeve ve gölge yok, tek koyu ana düğme. */
+.task-steps {
+  --ts-teal: var(--kampus-teal, #08776e);
+  --ts-ink: var(--ink, #102d46);
+  --ts-bar: var(--teacher-preview-height, 0px);
+  display: grid; gap: 1rem; min-width: 0; scroll-margin-top: calc(12px + var(--ts-bar));
+}
+
+/* Üst sıra: ince geri düğmesi, küçük ilerleme; görev adı sığmazsa alta iner */
+.task-steps .step-top { display: flex; align-items: center; flex-wrap: wrap; gap: .1rem .75rem; }
+.task-steps .step-count { display: inline-flex; align-items: center; gap: .5rem; margin-inline-start: auto; color: #4d6a6a; font-size: .85rem; }
+.task-steps .step-bar { width: 56px; height: 5px; border-radius: 99px; background: #dcebe4; overflow: hidden; }
+.task-steps .step-bar i { display: block; height: 100%; border-radius: 99px; background: #1f9e94; transition: width .25s; }
+.task-steps .step-count b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.task-steps .step-task-title { flex: 1 1 100%; order: 3; min-width: 0; margin: 0; color: #4d6a6a; font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
+@media (min-width: 560px) {
+  .task-steps .step-task-title { flex: 1 1 0; order: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-steps .step-count { order: 1; margin-inline-start: 0; }
+}
+
+/* İnce metin düğmeleri (ikincil) — .btn'in kalın çerçevesi ve gölgesi sıfırlanır */
+.home-campus .task-steps .btn { border: 0; box-shadow: none; text-shadow: none; top: 0; transform: none; font-family: inherit; }
+.task-steps .btn:hover { filter: none; }
+.home-campus .task-steps .btn:active { transform: none; box-shadow: none; }
+.task-steps .btn.step-link {
+  min-height: 44px; padding: .4rem .6rem; border-radius: 12px; background: transparent; color: #0b5f58;
+  font-size: 1rem; font-weight: 700; gap: .25rem; cursor: pointer;
+}
+.task-steps .btn.step-link:hover { background: #e8f3ee; }
+.task-steps .btn.step-link:disabled { opacity: .45; filter: none; background: transparent; }
+.task-steps .hw-back { padding-inline-start: .15rem; margin-inline-start: -.15rem; font-weight: 600; }
+.task-steps .step-link .step-icon { width: 20px; height: 20px; }
+
+/* Ana düğme: tek, dolu, koyu turkuaz */
+.task-steps .btn.step-primary {
+  width: 100%; min-height: 56px; padding: .75rem 1.25rem; border-radius: 16px;
+  background: #0b6b63; color: #fff; font-size: 1.15rem; font-weight: 800; gap: .55rem; cursor: pointer;
+}
+.task-steps .btn.step-primary:hover { background: #095c55; }
+.task-steps .btn.step-primary:disabled { filter: none; opacity: .5; }
+.task-steps .btn.step-primary:focus-visible, .task-steps .btn.step-link:focus-visible { outline: 3px solid #f4b82e; outline-offset: 2px; }
+
+/* Kayıt durumu: ince, sakin; öğretmen önizleme şeridinin altında yapışır */
+.task-steps .step-rec {
+  position: sticky; top: calc(8px + var(--ts-bar)); z-index: 6; justify-self: start;
+  display: inline-flex; align-items: center; gap: .6rem; max-width: 100%;
+  padding: .45rem .9rem; border-radius: 99px; background: #fdebe8; color: #7a1f1a; font-size: 1rem;
+}
+.task-steps .step-rec-dot { flex: none; width: 10px; height: 10px; border-radius: 99px; background: #d23c3c; animation: step-rec-blink 1.2s ease-in-out infinite; }
+@keyframes step-rec-blink { 50% { opacity: .3; } }
+.task-steps .step-rec-text { font-weight: 600; }
+.task-steps .step-rec-text b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.task-steps .step-rec-text small { font-weight: 500; opacity: .75; }
+
+.task-steps .step-art { display: block; width: min(150px, 46%); height: auto; margin: .25rem auto 0; }
+.task-steps .step-title { margin: 0; color: var(--ts-teal); font-size: clamp(1.5rem, 6.4vw, 1.9rem); line-height: 1.2; letter-spacing: -.02em; text-align: center; outline: none; }
+.home-campus .task-steps h3.step-title { margin: 0; }
+.task-steps .step-art + .step-title { margin-top: -.1rem; }
+
+.task-steps .step-body { display: grid; gap: .9rem; }
+.task-steps .step-line { margin: 0; font-size: 1.125rem; font-weight: 400; line-height: 1.55; color: #28444e; text-align: center; overflow-wrap: break-word; }
+.task-steps .step-reading, .home-campus .task-steps .step-reading {
+  margin: 0; padding: 1.1rem 1.15rem; border: 0; border-radius: 20px; background: #fff7e2;
+  font-size: clamp(1.375rem, 5.8vw, 1.625rem); font-weight: 500; line-height: 1.7; overflow-wrap: break-word;
+}
+.task-steps .step-question {
+  margin: 0; padding: 1.1rem 1.15rem; border: 0; border-radius: 20px; background: #e6f4ef; color: #0b4d47;
+  font-size: clamp(1.375rem, 5.8vw, 1.625rem); font-weight: 700; line-height: 1.5;
+}
+.task-steps .step-options { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.task-steps .step-options li {
+  padding: .9rem 1.1rem; border: 0; border-radius: 16px; background: #fff7e2;
+  font-size: clamp(1.375rem, 5.8vw, 1.625rem); font-weight: 500; line-height: 1.5;
+}
+.task-steps .step-material {
+  padding: 1.1rem 1.15rem; border: 0; border-radius: 20px; background: #fff7e2;
+  font-size: clamp(1.375rem, 5.8vw, 1.625rem); font-weight: 500; line-height: 1.7; white-space: pre-wrap; overflow-wrap: break-word;
+}
+/* Şekiller: dar telefonda da sığar, kaymaz */
+.task-steps .step-shapes { display: grid; gap: 1rem; justify-items: center; padding: 1.1rem .5rem; border: 0; border-radius: 20px; background: #fff7e2; }
+.task-steps .step-shape-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem clamp(.35rem, 2.5vw, .9rem); max-width: 100%; }
+.task-steps .step-shape-row span { display: grid; place-items: center; width: 40px; height: 40px; color: #17405a; font-size: 32px; line-height: 1; user-select: none; }
+
+.task-steps .step-cue { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: 0; color: #0b5f58; font-size: 1.05rem; font-weight: 600; text-align: center; }
+.task-steps .step-cue .step-icon { width: 20px; height: 20px; }
+
+.task-steps .step-done { display: grid; justify-items: center; padding: 0 .5rem; text-align: center; }
+.task-steps .step-done p { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.5; }
+
+.task-steps audio { width: 100%; }
+.task-steps .step-photo { display: block; max-width: 100%; max-height: 45vh; margin: 0 auto; border-radius: 16px; object-fit: contain; }
+.task-steps .step-err { margin: 0; font-size: 1.05rem; font-weight: 600; text-align: center; }
+.home-campus .task-steps .task-note { margin: 0; text-align: center; }
+
+/* Eylemler: ana düğme üstte, ikincil metin düğmeleri altında ortalı */
+.task-steps .step-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .15rem .5rem; width: min(100%, 400px); margin: .25rem auto 0; }
+.task-steps .task-upload { display: inline-flex; flex-direction: row; cursor: pointer; margin: 0; }
+.task-steps .task-upload input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* Ödev ayrıntısı açıkken ana sayfa kalabalığı gizlenir; masaüstünde Köşem avatarı durur */
+.home-campus .home-grid:has(.task-steps) { grid-template-areas: 'tasks'; }
+.home-campus .home-grid:has(.task-steps) > :not(.home-tasks):not(.home-corner), .home-campus .home-grid:has(.task-steps) .home-hello, .home-campus .home-grid:has(.task-steps) .home-corner { display: none; }
+.home-campus .hw-detail:has(.task-steps) { padding: .5rem 0 1.25rem; border: 0; background: transparent; box-shadow: none; }
+@media (min-width: 820px) {
+  .home-campus .home-grid:has(.task-steps):has(.home-corner) { grid-template-areas: 'corner tasks'; grid-template-rows: auto; }
+  .home-campus .home-grid:has(.task-steps) .home-corner { display: block; }
+  .home-campus .home-grid:has(.task-steps) .home-corner > :not(.corner-stage) { display: none; }
+}
+
+@media (max-width: 359.98px) {
+  .task-steps .btn.step-primary { padding-inline: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .task-steps .step-rec-dot { animation: none; }
+  .task-steps .step-bar i { transition: none; }
+}
+
+/* Defter yüzeyi ve odak düzeni */
+.task-steps .step-reading, .home-campus .task-steps .step-reading,
+.task-steps .step-material, .task-steps .step-shapes, .task-steps .step-options li {
+  background: #fff; border: 1px solid #eadfcb; box-shadow: 0 2px 3px #76552b12;
+}
+.task-steps .step-actions .step-primary { flex: 0 0 100%; }
+@media (max-width: 480px) and (max-height: 760px) {
+  .task-steps { gap: .65rem; }
+  .task-steps .step-body { gap: .6rem; }
+  .task-steps .step-shapes { gap: .5rem; padding-block: .65rem; }
+}
+@media (max-width: 359.98px) {
+  .task-steps .step-shape-row { gap: .2rem; }
+  .task-steps .step-shape-row span { width: 34px; height: 36px; font-size: 32px; }
+}
