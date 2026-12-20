@@ -13,6 +13,7 @@ import {
 import { AnswerReviewDialog } from './AnswerReview'
 import { resultChoices } from './resultChoices'
 import { IndividualResults } from './IndividualResults'
+import { IndividualTaskForm, ManageTasks } from './IndividualTasks'
 import './results.css'
 
 const REFRESH_MS = 30000
@@ -26,18 +27,23 @@ interface Loaded {
   loadedAt: number
 }
 
-export function ResultsPanel({ initialDeadline }: { initialDeadline?: number } = {}) {
+export function ResultsPanel({ dateInput }: { dateInput: (iso: string) => string }) {
   const [list, setList] = useState<TAssignment[] | null>(null)
   const [tasks, setTasks] = useState<TeacherTask[] | null>(null)
   const [students, setStudents] = useState<TStudent[] | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [sel, setSel] = useState(() => initialDeadline === undefined ? '' : 'individual:' + initialDeadline)
+  const [sel, setSel] = useState('')
+  const [editor, setEditor] = useState<'new' | 'manage' | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const [tasksUpdatedAt, setTasksUpdatedAt] = useState<number | null>(null)
+  const panel = useRef<HTMLElement>(null)
   const request = useRef(0)
   const manualPending = useRef(false)
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (deadline?: number) => {
     const ticket = ++request.current
     manualPending.current = true
     setBusy(true)
@@ -54,7 +60,13 @@ export function ResultsPanel({ initialDeadline }: { initialDeadline?: number } =
     }
     await Promise.all([
       fetchSource('assignments', () => api.tAssignments(), setList),
-      fetchSource('tasks', () => api.tTasks(), value => { setTasks(value); setTasksUpdatedAt(Date.now()) }),
+      fetchSource('tasks', () => api.tTasks(), value => {
+        setTasks([...value])
+        setTasksUpdatedAt(Date.now())
+        if (deadline !== undefined && value.some(task => Date.parse(task.closes_at) === deadline)) {
+          setSel('individual:' + deadline)
+        }
+      }),
       fetchSource('students', () => api.tStudents(), setStudents),
     ])
     if (!current()) return
@@ -69,12 +81,15 @@ export function ResultsPanel({ initialDeadline }: { initialDeadline?: number } =
   }, [refresh])
   const choices = useMemo(() => resultChoices(list ?? [], tasks ?? []), [list, tasks])
   const resolving = (list === null && !errors.assignments) || (tasks === null && !errors.tasks)
-  const awaitingInitial = (!sel && resolving) || (sel.startsWith('individual:') && tasks === null && !errors.tasks)
+  const awaitingInitial = !sel && resolving
   const selected = choices.find(c => c.key === sel) ?? (awaitingInitial ? undefined : choices[0])
   const selectedKey = selected?.key ?? ''
   useEffect(() => {
     const ready = (list !== null || !!errors.assignments) && (tasks !== null || !!errors.tasks)
-    if (ready && selectedKey && selectedKey !== sel) setSel(selectedKey)
+    if (ready && selectedKey !== sel) {
+      setSel(selectedKey)
+      setEditor(current => current === 'manage' ? null : current)
+    }
   }, [list, tasks, errors.assignments, errors.tasks, selectedKey, sel])
   const individual = !!selected?.tasks
   useEffect(() => {
@@ -85,7 +100,7 @@ export function ResultsPanel({ initialDeadline }: { initialDeadline?: number } =
       try {
         const value = await api.tTasks()
         if (ticket !== request.current) return
-        setTasks(value)
+        setTasks([...value])
         setTasksUpdatedAt(Date.now())
         setErrors(prev => ({ ...prev, tasks: '' }))
         setNow(Date.now())
@@ -98,19 +113,71 @@ export function ResultsPanel({ initialDeadline }: { initialDeadline?: number } =
     document.addEventListener('visibilitychange', visible)
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', visible) }
   }, [individual])
-  return <section className="results">
+
+  function showEditor(next: typeof editor) {
+    setEditor(next)
+    setNotice('')
+    setActionError('')
+  }
+
+  async function changeTask(input: Parameters<typeof api.tCreateTask>[0] | string) {
+    if (busy || saving) return
+    setSaving(true)
+    setNotice('')
+    setActionError('')
+    // Discard any poll that started before the teacher's change.
+    ++request.current
+    manualPending.current = true
+    try {
+      if (typeof input === 'string') {
+        await api.tDeleteTask(input)
+        setTasks(current => current?.filter(task => task.id !== input) ?? null)
+        setNotice('Görev silindi.')
+      } else {
+        await api.tCreateTask(input)
+        setNotice(`Ödev ${input.student_ids.length} öğrenciye verildi.`)
+      }
+      setEditor(null)
+      panel.current?.scrollIntoView?.({ block: 'start' })
+      await refresh(typeof input === 'string' ? undefined : Date.parse(input.closes_at))
+    } catch (e) {
+      setActionError(errText(e))
+    } finally {
+      manualPending.current = false
+      setSaving(false)
+    }
+  }
+
+  return <section ref={panel} className="results">
     <label>Ödev
       <span className={selected ? 'res-picker' : undefined}>
         {selected && <span className="res-selection" aria-hidden="true">{selected.label}</span>}
-        <select value={selectedKey} onChange={e => setSel(e.target.value)} disabled={!choices.length || awaitingInitial}>
+        <select value={selectedKey} onChange={e => { showEditor(null); setSel(e.target.value) }}
+          disabled={!choices.length || awaitingInitial || saving || editor === 'new'}>
           {(!choices.length || awaitingInitial) && <option value="">{busy || resolving ? 'Yükleniyor…' : 'Ödev yok'}</option>}
           {choices.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
         </select>
       </span>
     </label>
-    <div className="res-bar"><button type="button" className="btn small" disabled={busy} onClick={() => void refresh()}>{busy ? 'Yenileniyor…' : 'Yenile'}</button>
+    <div className="res-bar res-tools">
+      <button type="button" className="btn small" disabled={!students || busy || saving} aria-expanded={editor === 'new'}
+        onClick={() => showEditor(editor === 'new' ? null : 'new')}>
+        {editor === 'new' ? 'Formu kapat' : 'Bireysel ödev ver'}
+      </button>
+      {individual && editor !== 'new' && <button type="button" className="btn small ghost" disabled={!students || saving}
+        aria-expanded={editor === 'manage'} onClick={() => showEditor(editor === 'manage' ? null : 'manage')}>
+        {editor === 'manage' ? 'Yönetimi kapat' : 'Görevleri yönet'}
+      </button>}
+      <button type="button" className="link" disabled={busy || saving} onClick={() => void refresh()}>{busy ? 'Yenileniyor…' : 'Yenile'}</button>
       {individual && tasksUpdatedAt !== null && <span className="hint" role="status">Son güncelleme: {new Date(tasksUpdatedAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>}
     </div>
+    {students && editor === 'new' && <IndividualTaskForm students={students} saving={saving || busy}
+      due={selected?.tasks ? selected.due : undefined} dateInput={dateInput}
+      onCreate={changeTask} />}
+    {students && editor === 'manage' && selected?.tasks && <ManageTasks tasks={selected.tasks} students={students}
+      disabled={saving || busy} onDelete={id => void changeTask(id)} />}
+    {notice && <p role="status" className="res-note">{notice}</p>}
+    {actionError && <p role="alert" className="err">{actionError}</p>}
     {Object.entries(errors).map(([source, error]) => error && <p key={source} role="alert" className="err">{source === 'assignments' ? 'Ortak ödevler' : source === 'tasks' ? 'Bireysel ödevler' : 'Öğrenciler'} okunamadı: {error}</p>)}
     {!busy && list && tasks && !choices.length && <p className="muted">Henüz ödev yok.</p>}
     {selected && students && (selected.assignment

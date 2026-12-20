@@ -34,7 +34,12 @@ textarea[readonly] { opacity: .7; cursor: not-allowed; }
 .t .mini-select { width: auto; min-width: 7.5rem; padding: .3rem .5rem; font-size: .9rem; }
 
 .t .individual-tasks { display: grid; gap: .75rem; }
-.t .individual-tasks > h2 { margin: .4rem 0 0; }
+.res-tools { margin: .7rem 0 .9rem; }
+.res-tools > button { min-height: 44px; }
+.res-tools .hint { margin-left: auto; }
+.t .individual-tasks { margin-bottom: 1rem; }
+.individual-task-form > label input, .individual-task-form textarea { min-width: 0; width: 100%; }
+.individual-task-form .hint { margin: -.5rem 0 0; }
 .individual-task-form { display: grid; gap: .85rem; grid-template-columns: minmax(0, 1fr); padding: 1rem; background: var(--paper-2); border: 2px solid var(--ink); border-radius: 16px; }
 .individual-task-form > label { margin: 0; }
 .individual-shortcuts { display: flex; gap: .6rem; flex-wrap: wrap; }
@@ -46,36 +51,32 @@ textarea[readonly] { opacity: .7; cursor: not-allowed; }
 .individual-student input { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
 .individual-student span { display: grid; line-height: 1.2; }
 .individual-student small { color: var(--ink-2); }
-.individual-task-list { display: grid; gap: .8rem; }
-.individual-task-card { padding: .8rem; border: 2px solid var(--ink); border-radius: 14px; background: #fff; }
-.individual-task-heading { display: flex; justify-content: space-between; gap: .6rem; }
-.individual-task-heading h3, .individual-task-heading p { margin: 0 0 .35rem; overflow-wrap: anywhere; }
-.individual-task-heading p { white-space: pre-wrap; color: var(--ink-2); }
-.individual-recipient-list { display: grid; gap: .4rem; margin-top: .5rem; }
-.individual-recipient { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .5rem; border-radius: 9px; background: var(--paper-2); }
-.individual-recipient > b { min-width: 120px; }
-.individual-media { flex: 1 0 100%; padding: .3rem; }
-.individual-media audio { width: min(100%, 450px); }
-.individual-media img { display: block; max-width: min(100%, 640px); max-height: 75vh; object-fit: contain; border-radius: 8px; }
+.individual-task-list { display: grid; gap: .45rem; list-style: none; margin: 0 0 1rem; padding: 0; }
+.individual-task-heading {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem;
+  background: var(--paper-2); padding: .65rem .8rem; border-radius: 10px;
+}
+.individual-task-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.individual-task-heading p { margin: .15rem 0; color: var(--ink-2); white-space: pre-wrap; font-size: .9rem; }
+.individual-task-heading summary { color: var(--teal); font-weight: 800; cursor: pointer; }
+.individual-task-heading button { min-width: 44px; min-height: 44px; }
 @media (max-width: 680px) {
   .individual-task-form { padding: .7rem; }
   .individual-shortcuts > button { flex: 1 1 100%; }
   .individual-student-grid { grid-template-columns: 1fr; }
-  .individual-task-heading { align-items: flex-start; }
-  .individual-recipient { align-items: flex-start; }
+  .res-tools { gap: .4rem; }
+  .res-tools > .btn { flex: 1 1 auto; }
+  .res-tools > .hint { margin-left: 0; }
 }
 
 .t .individual-tasks, .individual-task-list { grid-template-columns: minmax(0, 1fr); }
 .individual-task-form textarea { font: inherit; }
 .individual-task-form > button { justify-self: start; }
-.individual-task-heading > div, .individual-media { min-width: 0; }
-.individual-recipient b, .individual-student span { overflow-wrap: anywhere; }
+.individual-student span { overflow-wrap: anywhere; }
 @media (max-width: 480px) {
   .t .panel:has(.individual-tasks) { padding: .8rem; }
   .individual-select-actions { gap: .3rem; flex-wrap: wrap; }
 }
-.individual-media button { min-height: 44px; }
-.individual-media img.expanded { max-height: none; max-width: 100%; width: 100%; }
 
 .teacher-student-name { display: flex; align-items: center; gap: .5rem; }
 .teacher-student-name > .t-who { min-width: 0; word-break: normal; overflow-wrap: normal; }

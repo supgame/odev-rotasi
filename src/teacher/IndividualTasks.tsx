@@ -1,58 +1,29 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Avatar } from '../avatar/Avatar'
 import { InitialsBadge } from '../ui/InitialsBadge'
-import { api } from '../data/api'
-import { errText, type TeacherTask, type TStudent } from '../data/types'
+import type { api } from '../data/api'
+import type { TeacherTask, TStudent } from '../data/types'
 
 const defaults = {
   audio: { label: '🎙️ Okuma · ses kaydı', title: 'Okuma ödevi', instruction: 'Metni sesli oku ve kaydını gönder.' },
   photo: { label: '📷 Harf yazma · fotoğraf', title: 'Harf yazma ödevi', instruction: 'Verilen harfi defterine yaz, fotoğrafını yükle.' },
 }
 
-export function IndividualTasks({ formatDate, dateInput, onResults }: {
-  onResults: (deadline: string) => void
-  formatDate: (iso: string) => string
+export function IndividualTaskForm({ students, due, dateInput, saving, onCreate }: {
+  students: TStudent[]
+  due?: number
   dateInput: (iso: string) => string
+  saving: boolean
+  onCreate: (input: Parameters<typeof api.tCreateTask>[0]) => Promise<void>
 }) {
-  const [students, setStudents] = useState<TStudent[] | null>(null)
-  const [tasks, setTasks] = useState<TeacherTask[] | null>(null)
-  const [selected, setSelected] = useState<string[]>([])
+  const [checkedIds, setSelected] = useState<string[]>([])
+  const selected = checkedIds.filter(id => students.some(student => student.id === id))
   const [kind, setKind] = useState<TeacherTask['kind']>('audio')
   const [title, setTitle] = useState(defaults.audio.title)
   const [instruction, setInstruction] = useState(defaults.audio.instruction)
-  const [closes, setCloses] = useState(() => dateInput(new Date(Date.now() + 7 * 86400e3).toISOString()))
+  const [originalDue] = useState(() => due && due > Date.now() ? due : undefined)
+  const [closes, setCloses] = useState(() => dateInput(new Date(originalDue ?? Date.now() + 7 * 86400e3).toISOString()))
   const [err, setErr] = useState('')
-  const [listError, setListError] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [media, setMedia] = useState<{ key: string; url: string; expires: number } | null>(null)
-  const [notice, setNotice] = useState('')
-  const [loadingMedia, setLoadingMedia] = useState('')
-  const [deleting, setDeleting] = useState('')
-  const loadVersion = useRef(0)
-
-  const load = useCallback(async () => {
-    const version = ++loadVersion.current
-    try {
-      const [students, tasks] = await Promise.all([api.tStudents(), api.tTasks()])
-      if (loadVersion.current !== version) return
-      setStudents(students)
-      setTasks(tasks)
-      setSelected(current => current.filter(id => students.some(student => student.id === id)))
-      setListError('')
-    } catch (e) {
-      if (loadVersion.current === version) setListError(errText(e))
-    }
-  }, [])
-  useEffect(() => {
-    let active = true
-    queueMicrotask(() => { if (active) void load() })
-    return () => { active = false }
-  }, [load])
-  useEffect(() => {
-    if (!media) return
-    const timeout = window.setTimeout(() => setMedia(null), Math.max(0, media.expires - Date.now()))
-    return () => window.clearTimeout(timeout)
-  }, [media])
 
   function chooseKind(next: TeacherTask['kind']) {
     if (kind === next) return
@@ -66,69 +37,23 @@ export function IndividualTasks({ formatDate, dateInput, onResults }: {
     if (saving) return
     if (!selected.length) { setErr('Ödev vereceğin öğrencileri seç.'); return }
     if (!title.trim() || !instruction.trim()) { setErr('Başlık ve yönergeyi doldur.'); return }
-    const deadline = new Date(closes)
+    // The input shows minutes. Keep the exact group timestamp when it hasn't been edited.
+    const deadline = originalDue && dateInput(new Date(originalDue).toISOString()) === closes
+      ? new Date(originalDue) : new Date(closes)
     if (!Number.isFinite(deadline.getTime()) || deadline <= new Date()) {
       setErr('Kapanış zamanı gelecekte olmalı.')
       return
     }
-    setSaving(true)
     setErr('')
-    setNotice('')
-    try {
-      await api.tCreateTask({
-        title: title.trim(), instruction: instruction.trim(), kind,
-        closes_at: deadline.toISOString(), student_ids: selected,
-      })
-      setNotice(`Ödev ${selected.length} öğrenciye verildi.`)
-      setSelected([])
-      await load()
-    } catch (e) {
-      setErr(errText(e))
-    } finally {
-      setSaving(false)
-    }
+    await onCreate({
+      title: title.trim(), instruction: instruction.trim(), kind,
+      closes_at: deadline.toISOString(), student_ids: selected,
+    })
   }
 
-  async function showMedia(taskId: string, studentId: string, expires: number) {
-    const key = `${taskId}:${studentId}`
-    if (loadingMedia || deleting) return
-    if (media?.key === key) { setMedia(null); return }
-    setMedia(null)
-    setLoadingMedia(key)
-    setListError('')
-    try {
-      const url = await api.tTaskMedia(taskId, studentId)
-      if (Date.now() < expires) setMedia({ key, url, expires })
-      else setListError(errText(new Error('MEDYA_YOK')))
-    } catch (e) {
-      setListError(errText(e))
-    } finally {
-      setLoadingMedia('')
-    }
-  }
-
-  async function remove(task: TeacherTask) {
-    if (deleting || loadingMedia || !confirm(`“${task.title}” bireysel ödevi ve teslimleri silinsin mi?`)) return
-    ++loadVersion.current
-    setDeleting(task.id)
-    setListError('')
-    setNotice('')
-    try {
-      await api.tDeleteTask(task.id)
-      setTasks(current => current?.filter(item => item.id !== task.id) ?? null)
-      setMedia(null)
-    } catch (e) {
-      setListError(errText(e))
-    } finally {
-      setDeleting('')
-    }
-  }
-
-  const names = new Map(students?.map(student => [student.id, student.display_name]))
   return (
     <section className="individual-tasks">
-      <h2>Bireysel ödev ver</h2>
-      <p className="hint">Ödevi yalnızca seçtiğin öğrenciler görür. Her öğrenci bir fotoğraf veya en fazla 60 saniyelik bir ses kaydı gönderebilir. Dosyalar teslimden 7 gün sonra silinir.</p>
+      <p className="hint">Yalnızca seçtiğin öğrenciler görür. Ses kaydı en fazla 60 saniye olabilir. Dosyalar teslimden 7 gün sonra silinir.</p>
       <form className="form individual-task-form" onSubmit={e => void create(e)}>
         <div className="individual-shortcuts">
           {(['audio', 'photo'] as const).map(option => (
@@ -142,10 +67,10 @@ export function IndividualTasks({ formatDate, dateInput, onResults }: {
         <label>Çocuğa verilecek yönerge<textarea required rows={3} maxLength={4000} disabled={saving} value={instruction} aria-describedby="task-reading-hint" onChange={e => setInstruction(e.target.value)} /></label>
         <p className="hint" id="task-reading-hint">Okuma metninden önce bir satır boş bırak.</p>
         <label>Teslim zamanı<input required type="datetime-local" disabled={saving} value={closes} onChange={e => setCloses(e.target.value)} /></label>
+        <p className="hint">Teslim tarihi ve saati aynı olan görevler sonuçlarda birlikte görünür.</p>
         <fieldset className="individual-student-select" disabled={saving}>
           <legend>Öğrencileri seç</legend>
-          {!students ? <span className="muted">{listError ? 'Öğrenci listesi yüklenemedi.' : 'Öğrenciler yükleniyor…'}</span>
-            : !students.length ? <span className="muted">Önce Öğrenciler bölümünden öğrenci ekle.</span> : (
+          {!students.length ? <span className="muted">Önce Öğrenciler bölümünden öğrenci ekle.</span> : (
               <>
                 <div className="individual-select-actions">
                   <button type="button" className="link" onClick={() => setSelected(students.map(student => student.id))}>Tümünü seç</button>
@@ -168,80 +93,40 @@ export function IndividualTasks({ formatDate, dateInput, onResults }: {
             )}
         </fieldset>
         {err && <p role="alert" className="err">{err}</p>}
-        <button className="btn purple" disabled={saving || !!deleting || !selected.length}>
+        <button className="btn purple" disabled={saving || !selected.length}>
           {saving ? 'Gönderiliyor…' : selected.length ? `Ödevi ${selected.length} öğrenciye ver` : 'Öğrenci seç'}
         </button>
       </form>
-      {notice && <p role="status">{notice}</p>}
-      <div className="individual-task-heading">
-        <h2>Verdiğim ödevler</h2>
-        <button className="link" disabled={saving || !!deleting || !!loadingMedia} onClick={() => { setMedia(null); void load() }}>Yenile</button>
-      </div>
-      {listError && <p role="alert" className="err">{listError}</p>}
-      {!tasks ? !listError && <p className="muted">Ödevler yükleniyor…</p>
-        : !tasks.length ? <p className="muted">Henüz bireysel ödev yok.</p> : (
-          <div className="individual-task-list">
-            {tasks.map(task => (
-              <article className="individual-task-card" key={task.id}>
-                <div className="individual-task-heading">
-                  <div>
-                    <h3>{task.title}</h3>
-                    <p>{task.kind === 'audio' ? '🎙️ Ses kaydı' : '📷 Fotoğraf'} · Son teslim {formatDate(task.closes_at)}</p>
-                    <button type="button" className="link" disabled={saving || !!deleting} onClick={() => onResults(task.closes_at)}>
-                      Sonuçlarda incele
-                    </button>
-                    <p>{task.instruction}</p>
-                  </div>
-                  <button className="link danger" disabled={saving || !!deleting || !!loadingMedia} onClick={() => void remove(task)}>
-                    {deleting === task.id ? 'Siliniyor…' : 'Sil'}
-                  </button>
-                </div>
-                <div className="individual-recipient-list">
-                  {task.recipients.map(recipient => {
-                    const key = `${task.id}:${recipient.student_id}`
-                    const name = names.get(recipient.student_id) ?? 'Öğrenci'
-                    const expires = Date.parse(recipient.expires_at ?? '')
-                    return (
-                      <div className="individual-recipient" key={recipient.student_id}>
-                        <b>{name}</b>
-                        {recipient.submitted_at ? (
-                          <>
-                            <span className="status open">Gönderdi · {formatDate(recipient.submitted_at)}</span>
-                            {expires > Date.now() ? (
-                              <button className="link" disabled={!!loadingMedia || !!deleting}
-                                onClick={() => void showMedia(task.id, recipient.student_id, expires)}>
-                                {loadingMedia === key ? 'Açılıyor…' : media?.key === key ? 'Teslimi kapat' : 'Teslimi incele'}
-                              </button>
-                            ) : <span className="muted">Teslim saklama süresi doldu</span>}
-                          </>
-                        ) : <span className="status">{Date.parse(task.closes_at) > Date.now() ? 'Bekliyor' : 'Gönderilmedi'}</span>}
-                        {media?.key === key && (
-                          <div className="individual-media">
-                            {task.kind === 'audio'
-                              ? <audio controls src={media.url} aria-label={`${name} ses kaydı`} />
-                              : <TaskPhoto url={media.url} name={name} />}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
     </section>
   )
 }
 
-function TaskPhoto({ url, name }: { url: string; name: string }) {
-  const [expanded, setExpanded] = useState(false)
+export function ManageTasks({ tasks, students, disabled, onDelete }: {
+  tasks: TeacherTask[]
+  students: TStudent[]
+  disabled: boolean
+  onDelete: (id: string) => void
+}) {
+  const names = new Map(students.map(student => [student.id, student.display_name]))
   return (
-    <>
-      <button type="button" className="link" onClick={() => setExpanded(value => !value)}>
-        {expanded ? 'Fotoğrafı küçült' : 'Fotoğrafı büyüt'}
-      </button>
-      <img src={url} alt={`${name} ödev fotoğrafı`} className={expanded ? 'expanded' : undefined} />
-    </>
+    <ul className="individual-task-list" aria-label="Seçili ödevin görevleri">
+      {[...tasks].sort((a, b) => a.title.localeCompare(b.title, 'tr-TR', { numeric: true })).map(task => {
+        const recipients = task.recipients.map(r => names.get(r.student_id) ?? 'Öğrenci').join(', ')
+        const remove = () => {
+          if (confirm(`“${task.title}” görevi ve bu göreve ait tüm teslimler silinsin mi?\nÖğrenciler: ${recipients}`)) onDelete(task.id)
+        }
+        return (
+          <li className="individual-task-heading" key={task.id}>
+            <div>
+              <b>{task.title}</b>
+              <p>{task.kind === 'audio' ? 'Ses kaydı' : 'Fotoğraf'} · {recipients}</p>
+              <details><summary>Yönerge</summary><p>{task.instruction}</p></details>
+            </div>
+            <button type="button" className="link danger" aria-label={task.title + ' görevini sil'}
+              disabled={disabled} onClick={remove}>Sil</button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

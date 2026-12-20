@@ -110,6 +110,13 @@ function tabs(t) {
       return {
         text: () => host.textContent,
         find: tag => host.querySelector(tag),
+        hasButton: text => Boolean(button(host, text)),
+        async submit() {
+          const target = host.querySelector('form')
+          assert.ok(target)
+          const event = Object.defineProperty(new Event('submit', { cancelable: true }), 'target', { value: target })
+          await act(async () => { host.dispatchEvent(event) })
+        },
         async click(text) {
           const target = button(host, text)
           assert.ok(target, 'Düğme bulunamadı: ' + text)
@@ -465,9 +472,15 @@ test('Sonuçlar aynı teslim saatini birleştirir, yalnız açılan adımın dos
   assert.deepEqual(media.mock.calls.map(call => call.arguments), [['a', 'p'], ['b', 'p']])
   await tab.click('Kapat')
   assert.equal(tab.find('dialog'), undefined)
-  group[0].closes_at = date(3)
-  await tab.click('Bireysel ödevler')
-  await tab.click('Sonuçlarda incele')
+  assert.equal(tab.hasButton('Bireysel ödevler'), false)
+  await tab.click('Görevleri yönet')
+  assert.equal(tab.hasButton('1. Oku görevini sil'), true)
+  assert.equal(tab.hasButton('2. Çiz görevini sil'), true)
+  await tab.click('Yönetimi kapat')
+  assert.equal(tab.hasButton('1. Oku görevini sil'), false)
+  await tab.click('Bireysel ödev ver')
+  assert.match(tab.text(), /Öğrencileri seç/)
+  await tab.click('Formu kapat')
   assert.match(tab.text(), /2 \/ 2Dosya teslim edildi/)
   assert.equal(subs.mock.callCount(), 0)
   assert.equal(media.mock.callCount(), 2)
@@ -489,4 +502,67 @@ test('Bireysel görevler okunamazsa ortak ödevin sonuçları kullanılabilir', 
   assert.match(tab.text(), /Bireysel ödevler okunamadı/)
   assert.match(tab.text(), /0 \/ 1öğrenci teslim etti/)
   assert.deepEqual(subs.mock.calls.map(call => call.arguments), [['g']])
+})
+
+test('Sonuçlar içinde ilk bireysel görev verilebilir ve aynı seçimde yönetilebilir', async (t) => {
+  store.clear()
+  await api.teacherLogin('', '')
+  const tasks = []
+  t.mock.method(api, 'tAssignments', async () => [])
+  t.mock.method(api, 'tStudents', async () => [{ id: 'p', display_name: 'Örnek', grade: 4, gender: null }])
+  t.mock.method(api, 'tTasks', async () => tasks)
+  const create = t.mock.method(api, 'tCreateTask', async input => {
+    tasks.push({ ...input, id: 'task', recipients: input.student_ids.map(student_id => ({ student_id })) })
+  })
+  const remove = t.mock.method(api, 'tDeleteTask', async id => {
+    assert.equal(id, 'task')
+    tasks.pop()
+  })
+  const tab = await tabs(t).open(TeacherApp)
+  assert.equal(tab.hasButton('Bireysel ödevler'), false)
+  await tab.click('Sonuçlar')
+  assert.match(tab.text(), /Henüz ödev yok/)
+  await tab.click('Bireysel ödev ver')
+  await tab.click('Tümünü seç')
+  await tab.submit()
+  assert.equal(create.mock.callCount(), 1)
+  assert.deepEqual(create.mock.calls[0].arguments[0].student_ids, ['p'])
+  assert.equal(tab.find('form'), undefined)
+  assert.match(tab.text(), /0 \/ 1Dosya teslim edildi/)
+  assert.equal(tab.find('select').options.length, 1)
+  await tab.click('Görevleri yönet')
+  const original = globalThis.confirm
+  t.after(() => {
+    if (original === undefined) delete globalThis.confirm
+    else globalThis.confirm = original
+  })
+  globalThis.confirm = () => false
+  await tab.click('Okuma ödevi görevini sil')
+  assert.equal(remove.mock.callCount(), 0)
+  globalThis.confirm = () => true
+  await tab.click('Okuma ödevi görevini sil')
+  assert.equal(remove.mock.callCount(), 1)
+  assert.match(tab.text(), /Henüz ödev yok/)
+  assert.equal(tab.hasButton('Görevleri yönet'), false)
+})
+
+test('Aynı gruba eklenen görev saniyeli teslim saatini korur ve sayacı hemen yeniler', async (t) => {
+  store.clear()
+  await api.teacherLogin('', '')
+  const closes_at = new Date(Math.floor(Date.now() / 60000) * 60000 + 86400000 + 12345).toISOString()
+  const recipients = [{ student_id: 'p' }]
+  const tasks = [{ id: 'first', title: '1. Yaz', instruction: 'Yaz.', closes_at, recipients, kind: 'photo' }]
+  t.mock.method(api, 'tAssignments', async () => [])
+  t.mock.method(api, 'tStudents', async () => [{ id: 'p', display_name: 'Örnek', grade: 4, gender: null }])
+  t.mock.method(api, 'tTasks', async () => tasks)
+  t.mock.method(api, 'tCreateTask', async input => { tasks.push({ ...input, id: 'second', recipients }) })
+  const browser = tabs(t)
+  window.location.hash = '#/ogretmen/sonuclar'
+  const tab = await browser.open(TeacherApp)
+  await tab.click('Bireysel ödev ver')
+  await tab.click('Tümünü seç')
+  await tab.submit()
+  assert.equal(tasks[1].closes_at, closes_at)
+  assert.equal(tab.find('select').options.length, 1)
+  assert.match(tab.text(), /0 \/ 2Dosya teslim edildi/)
 })

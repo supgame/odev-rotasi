@@ -9,7 +9,6 @@ import { ReviewPreview } from '../review/ReviewPreview'
 import type { Question } from '../data/types'
 import { parseQuestions, questionsToText } from './questionText'
 import { Icon, Logo } from '../ui/Icon'
-import { IndividualTasks } from './IndividualTasks'
 import { TeacherActivity } from './Activity'
 import { TeacherChat } from './TeacherChat'
 import { customReward } from '../student/reward'
@@ -20,7 +19,7 @@ import { WorkbookImport } from './WorkbookImport'
 import { ResultsPanel } from './ResultsPanel'
 import './teacher.css'
 
-type Tab = 'odev' | 'bireysel' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif' | 'sohbet'
+type Tab = 'odev' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif' | 'sohbet'
 
 function subscribeToHash(notify: () => void) {
   window.addEventListener('hashchange', notify)
@@ -79,7 +78,6 @@ function TeacherLogin() {
 
 function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab)
-  const [resultDeadline, setResultDeadline] = useState<number>()
   const [activityStudent, setActivityStudent] = useState('')
   const [exit, setExit] = useState<'idle' | 'waiting' | 'error'>('idle')
   const [preview, setPreview] = useState<PreviewData | null>(null)
@@ -95,8 +93,7 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
     setPreviewError('')
   }
 
-  function changeTab(next: Tab, student = '', deadline?: number) {
-    setResultDeadline(deadline)
+  function changeTab(next: Tab, student = '') {
     if (next !== tab) {
       cancelPreviewLoad()
       setTriedStudent('')
@@ -159,16 +156,14 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
         </span>
       </div>
       <div className="tabs">
-        {([['odev', 'Ödevler', 'pencil'], ['bireysel', 'Bireysel ödevler', 'pencil'], ['hareket', 'Hareketler', 'clock'], ['sonuc', 'Sonuçlar', 'chart'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest'], ['sohbet', 'Sohbet', 'chat']] as const).map(([k, l, ic]) => (
+        {([['odev', 'Ödevler', 'pencil'], ['sonuc', 'Sonuçlar', 'chart'], ['hareket', 'Hareketler', 'clock'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest'], ['sohbet', 'Sohbet', 'chat']] as const).map(([k, l, ic]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => changeTab(k)}><Icon name={ic} size={22} />{l}</button>
         ))}
       </div>
       <div className="panel">
         {tab === 'odev' && <Assignments />}
-        {tab === 'bireysel' && <IndividualTasks formatDate={shortDate} dateInput={toLocalInput}
-          onResults={date => { changeTab('sonuc', '', Date.parse(date)); window.scrollTo(0, 0) }} />}
         {tab === 'hareket' && <TeacherActivity key={activityStudent} initialStudentId={activityStudent} />}
-        {tab === 'sonuc' && <ResultsPanel initialDeadline={resultDeadline} />}
+        {tab === 'sonuc' && <ResultsPanel dateInput={toLocalInput} />}
         {tab === 'ogrenci' && <Students onActivity={id => changeTab('hareket', id)} onPreview={openPreview}
           opening={openingPreview} onCancelPreview={cancelPreviewLoad} previewError={previewError} triedStudent={triedStudent} />}
         {tab === 'sinif' && <ClassGoal />}
