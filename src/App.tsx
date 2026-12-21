@@ -19,6 +19,7 @@ function Maintenance() {
         <div className="bakim-brand"><Logo small /></div>
         <img className="bakim-school" src={uiImg('school')} alt="" aria-hidden draggable={false} />
         <h1>Site şu anda bakımda</h1>
+        <p><strong>Hesaplar çalınmıştır. Yazılan mesajlar kimseye ait değildir.</strong></p>
         <p>Öğrenci girişi ve mesajlaşma geçici olarak kapalı.</p>
         <p className="bakim-star">Kazandığınız yıldızlar sizde kalacak.</p>
         <p className="bakim-soon">Daha sonra tekrar uğrayın.</p>
