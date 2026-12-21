@@ -1,6 +1,6 @@
 # Ödev Rotası
 
-Birleştirilmiş 3-4. sınıf için hafta sonu tekrar ödevi. Tek sabit link (WhatsApp grubuna sabitlenir), cuma öğretmen seti yükler, çocuk adını seçip 4 haneli şifresiyle girer, çözer, yıldız kazanır, yıldızla avatarına eşya alır. Puanlar çocuklar arasında görünmez; avatarlar ve sınıfın ortak yıldız hedefi görünür.
+Birleştirilmiş 3-4. sınıf için hafta sonu tekrar ödevi. Tek sabit link (WhatsApp grubuna sabitlenir), cuma öğretmen seti yükler, çocuk adını seçip öğretmenin verdiği 5 haneli şifresiyle girer, çözer, yıldız kazanır, yıldızla avatarına eşya alır. Puanlar çocuklar arasında görünmez; avatarlar ve sınıfın ortak yıldız hedefi görünür. Sınıf içi sohbet yoktur (0046); öğrenciler birbirinin profilini görür.
 
 - Öğrenci: `/`  · Öğretmen paneli: `/#/ogretmen`
 - `npm run dev` → Supabase ayarı yoksa DEMO modu (veri yalnız o tarayıcıda).

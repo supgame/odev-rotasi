@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { uuid } from './requestId.ts'
 import { recordingCount, taskMediaFromClips, validateTaskPayload } from './taskMedia.ts'
 import type { ActivityStudent } from './activity'
-import type { Api, Gender, PreviewSnapshot, Question, ReviewRankRow, RosterStudent, SentMessage, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TSubmission } from './types'
+import type { Api, Gender, PreviewSnapshot, Question, ReviewRankRow, RosterStudent, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TSubmission } from './types'
 
 export function makeSupabaseApi(url: string, anonKey: string, classCode: string): Api {
   const sb = createClient(url, anonKey) // öğretmen (oturumlu)
@@ -16,8 +16,8 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     return data as T
   }
   const srpc = <T,>(fn: string, args: Record<string, unknown>) => rpc<T>(fn, args, pub)
-  // Mesaj isteği askıda kalırsa ekran beklemesin; gönderim aynı kimlikle güvenle yinelenir.
-  async function message<T>(fn: string, args: Record<string, unknown>, client = pub): Promise<T> {
+  // İstek askıda kalırsa ekran beklemesin.
+  async function timed<T>(fn: string, args: Record<string, unknown>, client = pub): Promise<T> {
     const { data, error } = await client.rpc(fn, args).abortSignal(AbortSignal.timeout(10_000))
     if (error) throw new Error(error.message)
     return data as T
@@ -53,27 +53,10 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
 
   return {
     mode: 'canli',
-    messageCounts: token => message('student_message_counts', { p_token: token }),
-    messages: (token, peerId) => message('student_messages_with_wait', { p_token: token, p_peer_id: peerId }),
-    async sendMessage(token, peerId, { id, note, text, outfit }) {
-      const target = { p_token: token, p_peer_id: peerId, p_client_id: id }
-      if (outfit !== undefined) {
-        if (note !== undefined || text !== undefined) throw new Error('MESAJ_GECERSIZ')
-        return message('student_send_outfit', { ...target, p_outfit: outfit })
-      }
-      // Eski metin RPC'si aynı kimlik ve birebir özetle çağrıldığında ilk kartı döndürebilir.
-      // Bir kartı düz metnin başarı yanıtı olarak kabul etme.
-      const sent = await message<SentMessage>('student_send_message', {
-        ...target, p_note: note ?? null, p_text: text ?? null,
-      })
-      if (sent?.outfit) throw new Error('MESAJ_GECERSIZ')
-      return sent
-    },
-    readMessages: (token, peerId, ids) => message('student_read_messages', { p_token: token, p_peer_id: peerId, p_ids: ids }),
     async activity(token, kind, detail, peerId) {
       await deliver('student_activity', { p_event_id: uuid(), p_token: token, p_kind: kind, p_detail: detail ?? null, p_peer_id: peerId ?? null })
     },
-    tActivity: async filter => message('teacher_activity', {
+    tActivity: async filter => timed('teacher_activity', {
       p_class_id: await classId(), p_student_id: filter.studentId ?? null, p_peer_id: filter.peerId ?? null,
       p_category: filter.category ?? null, p_from: filter.from ?? null, p_until: filter.until ?? null, p_before: filter.before ?? null,
     }, sb),
@@ -133,10 +116,10 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     submitWorkbook: (token, assignmentId, answers) => srpc<SubmitResult>('submit_workbook', { p_token: token, p_assignment_id: assignmentId, p_answers: answers }),
     // 0043: sunucu soru başına birleştirir; yanıt taslağı geri vermez. Yineleme kararı ekrana kalır.
     async saveProgress(token, assignmentId, changes) {
-      await message('save_homework_progress', { p_token: token, p_assignment_id: assignmentId, p_changes: changes })
+      await timed('save_homework_progress', { p_token: token, p_assignment_id: assignmentId, p_changes: changes })
     },
     // 0044: puanı sunucu çözümden hesaplar; yanıt yalnız aynı sınıf ve seviyenin sırası. Otomatik yinelenmez.
-    reviewRound: (token, assignmentId, picks) => message<ReviewRankRow[]>('save_review_round', { p_token: token, p_assignment_id: assignmentId, p_picks: picks }),
+    reviewRound: (token, assignmentId, picks) => timed<ReviewRankRow[]>('save_review_round', { p_token: token, p_assignment_id: assignmentId, p_picks: picks }),
     async buy(token, itemId, expectedPrice) {
       await srpc('buy_item', { p_token: token, p_item_id: itemId, p_expected_price: expectedPrice })
     },
@@ -206,6 +189,6 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
       return must(await sb.from('submissions').select('student_id,correct,total,stars_earned,source,answers,created_at').eq('assignment_id', assignmentId)) as TSubmission[]
     },
     async tAddPaper(assignmentId, studentId, correct) { await rpc('teacher_add_paper', { p_assignment_id: assignmentId, p_student_id: studentId, p_correct: correct }) },
-    tProgress: assignmentId => message<TProgress[]>('teacher_homework_progress', { p_assignment_id: assignmentId }, sb),
+    tProgress: assignmentId => timed<TProgress[]>('teacher_homework_progress', { p_assignment_id: assignmentId }, sb),
   }
 }

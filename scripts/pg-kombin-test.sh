@@ -65,7 +65,9 @@ outfit_migration=supabase/migrations/0041_kombin.sql
 { up_to_0039; cat "$outfit_migration" "$test_sql"; } | sql yukseltilen
 echo '0039 → 0041 geçti'
 
-{ auth_schema; cat supabase/KURULUM_TEK_SEFER.sql "$test_sql"; } | sql yeni_kurulum
+# Bu test sınıf sohbeti RPC'lerini doğrudan çağırır; 0046 onları kaldırdığı için kurulum 0046 öncesinde (tarihli sınır) kesilir.
+# 0046'nın kendi sınaması: supabase/tests/sohbetsiz_bes_hane.sql.
+{ auth_schema; sed '/^-- 0046:/,$d' supabase/KURULUM_TEK_SEFER.sql; cat "$test_sql"; } | sql yeni_kurulum
 echo 'Tek seferde kurulum geçti'
 
 if [[ -r $wait_migration ]]; then

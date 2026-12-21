@@ -26,10 +26,6 @@
 .activity-origin { color: var(--ink-2); font-size: .74rem; }
 .activity-action, .activity-detail { font-size: .9rem; color: var(--ink-2); }
 .activity-detail { margin: .15rem 0 0; overflow-wrap: anywhere; }
-.activity-message { font-size: .95rem; color: var(--ink); }
-.activity-message blockquote { margin: .35rem 0; padding: .45rem .6rem; border-inline-start: 3px solid #af8de1; border-radius: 0 8px 8px 0; background: #f7f1ff; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
-.activity-message small { display: block; margin: .25rem 0 0; color: var(--ink-2); }
-.activity-message summary { margin-top: .25rem; cursor: pointer; color: #53328a; font-weight: 700; }
 .activity-feedback { margin: 0; padding: 1rem; border: 1px dashed #d8d1bd; border-radius: 10px; color: var(--ink-2); }
 .activity-feedback p { margin: 0 0 .4rem; }
 .activity-more { justify-self: center; min-height: 44px; }

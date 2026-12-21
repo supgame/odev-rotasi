@@ -5,16 +5,17 @@ Tek sabit link (WhatsApp grubuna sabitlenir). Cuma öğretmen seti yükler, link
 
 ## İlkeler
 - Gerçek isim, fotoğraf, veli telefonu tutulmaz. Öğrenci `display_name` (ör. "Kaplan Ali" ya da sadece "Ali K.") ve kendi avatarıyla görünür.
-- Öğrencinin şifresi 4 haneli PIN. Öğretmen panelinde görünür (kullanıcı kararı), sıfırlanabilir. Bu yüzden düz metin tutulur; şifre yalnız bu uygulamaya ait.
+- Öğrencinin şifresini sistem verir: 5 haneli PIN, sınıf içinde benzersiz. Öğrenci şifre seçmez. Öğretmen panelinde görünür (kullanıcı kararı), sıfırlanabilir. Bu yüzden düz metin tutulur; şifre yalnız bu uygulamaya ait.
+- Sınıf içi sohbet ve kombin gönderme yoktur (0046). Öğrenciler yalnız birbirinin profilini görür.
 - Puanlama sunucuda. Cevap anahtarı öğrenciye giden veride YOK.
 - Öğrenciler birbirinin puanını/yıldızını GÖRMEZ. Birbirinin avatarını ve taktığı aksesuarı görür. Sınıfın ortak yıldız hedefi görünür.
 - Yıldız: set tamamlama = 10, her doğru = +1. Bir set için yıldız yalnız ilk gönderimde verilir. Kâğıttan çözen öğrenciye öğretmen elle aynı yıldızı ekleyebilir.
 
 ## Tablolar
 - `classes(id uuid, name text, code text unique, teacher_id uuid -> auth.users, goal_target int default 300, goal_reward text)`
-- `students(id uuid, class_id, display_name text, animal text, grade int check 3|4, pin text null, stars_bonus int default 0, equipped jsonb default '{}', gender text null check 'kiz'|'erkek', created_at)`
-  - `gender` (0015) yalnız dükkândaki öneri sırasını etkiler. Her öğrenci aynı yüz, ten, saç ve mavi tişörtle başlar. Başlangıç saçı takılı bir ürün sayılmaz. Saçını değiştiren öğrenci ilk modeli yeniden seçmek için 5 yıldız öder. Eşya kilitlemez, değişince alımlar ve takılılar korunur. Öğrenci ilk girişte (PIN'i yeni seçtiyse) iki kartla seçer; öğretmen ekleme sırasında ya da listeden değiştirir.
-  - `pin` null ise öğrenci ilk girişte kendi PIN'ini koyar.
+- `students(id uuid, class_id, display_name text, animal text, grade int check 3|4, pin text not null, stars_bonus int default 0, equipped jsonb default '{}', gender text null check 'kiz'|'erkek', created_at)`
+  - `gender` (0015) yalnız dükkândaki öneri sırasını etkiler. Her öğrenci aynı yüz, ten, saç ve mavi tişörtle başlar. Başlangıç saçı takılı bir ürün sayılmaz. Saçını değiştiren öğrenci ilk modeli yeniden seçmek için 5 yıldız öder. Eşya kilitlemez, değişince alımlar ve takılılar korunur. Öğretmen ekleme sırasında ya da listeden değiştirir.
+  - `pin` (0046): `[1-9][0-9]{4}`, aynı sınıfta benzersiz. Hesap eklenirken ve sınıf değişince sistem üretir, gönderilen değer yok sayılır. Hepsi aynı rakam ve ardışık sayılar (12345, 98765) verilmez.
   - `equipped`: `{ "<yuva>": "<eşya id>" }`, yuvalar: skin, hair, hcolor, hat, glasses, clothes, ccolor, face, pet, bg. Boş yuva başlangıç görünümünü alır. Öğrenci hayvansız başlar. Eski `animal` alanı sahiplik veya seçim sağlamaz. Satın alma yalnızca envantere ekler. Öğrenci Tak ile `equipped.pet` seçer, Çıkar ile o yuvayı boşaltır. Aynada deneme geçicidir. Yanımda temel duruştur. Kucak ve omuz ayrıca seçilir.
 - `assignments(id uuid, class_id, grade int, title text, opens_at timestamptz, closes_at timestamptz, questions jsonb, created_at)`
   - `questions`: `[{ "id": "q1", "type": "mc" | "tf", "text": "...", "options": ["..",".."], "answer": 0, "explanation": "..." }]`
@@ -32,7 +33,7 @@ Hepsi `jsonb` döner. Hata: `raise exception` ile kısa Türkçe mesaj kodu (`PI
 
 1. `roster(p_class_code text)` → `{ class: {name}, students: [{id, display_name, animal, grade, equipped, has_pin, gender}] }`
 2. `student_login(p_class_code text, p_student_id uuid, p_pin text)` → `{ token }`
-   - pin null ise p_pin'i (4 hane) kaydeder ve girer.
+   - Yalnız atanmış 5 haneli şifre kabul edilir. Şifre kaydetme yolu yoktur. 10 dakikada 5 yanlıştan sonra kilit.
 3. `student_home(p_token text)` → 
    ```
    { me: {id, display_name, animal, grade, stars, equipped, gender},
@@ -53,8 +54,8 @@ Hepsi `jsonb` döner. Hata: `raise exception` ile kısa Türkçe mesaj kodu (`PI
 ## Öğretmen
 Supabase Auth (e-posta + şifre). RLS: öğretmen yalnız `classes.teacher_id = auth.uid()` olan sınıfın satırlarını görür/yazar.
 - students CRUD (pin ve gender dahil görür/değiştirir), assignments CRUD, submissions okuma, kâğıt için `teacher_add_paper(p_assignment_id, p_student_id, p_correct int)` RPC (source='kagit', yıldız = 10 + correct).
-- `teacher_reset_pin(p_student_id)` her oturumu ve başarısız giriş sayacını kapatır. Süresi dolmamış bir yazışma varsa sistem eski şifreden farklı dört rakam belirler. Öğretmen yeni şifreyi öğrenciye özel olarak iletir. Yazışma yoksa öğrenci şifresini bir sonraki girişte kendisi seçer.
-- `teacher_student_preview(p_class_id, p_student_id)` oturum açmış sınıf sahibine, seçilen öğrenci o sınıftaysa `{ home, tasks, practice }` döndürür. `home` öğrenci ekranıyla aynı takvimi ve cevap anahtarı çıkarılmış soruları kullanır. Geçmişte yalnız seçilen sınıftaki teslimler görünür. `tasks` seçilen öğrenciye atanmış, süresi dolmamış bireysel ödevlerdir. `practice` açık ortak ödevi, açık ödev yoksa en yakın planlı ortak ödevi cevap anahtarıyla verir. İkisi de yoksa `null` döner. Bu okuma öğrenci oturumu açmaz, PIN veya oturum anahtarı döndürmez, mesaj veya medya yüklemez ve hiçbir öğrenci kaydını değiştirmez.
+- `teacher_reset_pin(p_student_id)` sistemin ürettiği yeni 5 haneli şifreyi atar (eskisinden ve sınıftakilerden farklı), öğrencinin bütün oturumlarını ve başarısız giriş sayacını kapatır. Öğretmen yeni şifreyi öğrenciye özel olarak iletir. Yeni kayıtta da şifre sistemden gelir.
+- `teacher_student_preview(p_class_id, p_student_id)` oturum açmış sınıf sahibine, seçilen öğrenci o sınıftaysa `{ home, tasks, practice }` döndürür. `home` öğrenci ekranıyla aynı takvimi ve cevap anahtarı çıkarılmış soruları kullanır. Geçmişte yalnız seçilen sınıftaki teslimler görünür. `tasks` seçilen öğrenciye atanmış, süresi dolmamış bireysel ödevlerdir. `practice` açık ortak ödevi, açık ödev yoksa en yakın planlı ortak ödevi cevap anahtarıyla verir. İkisi de yoksa `null` döner. Bu okuma öğrenci oturumu açmaz, oturum anahtarı döndürmez, medya yüklemez ve hiçbir öğrenci kaydını değiştirmez.
 
 ## Bireysel ödevlerde ses kayıtları (0045)
 
@@ -70,28 +71,27 @@ Supabase Auth (e-posta + şifre). RLS: öğretmen yalnız `classes.teacher_id = 
 - `student_logout(p_token)` yalnız verilen oturumu iptal eder. Başka sekmede oturum değişirse eski öğrenciye ait ekran ve taslak belleği kapanır.
 - `equip_together` gerçek çakışmalar için kullanılır. Gol sevinci ile kıyafet ve şapka birlikte kalır. Elde nesne ve iki el kullanan poz aynı anda takılmaz. Satın alınmış ürünler korunur.
 
-## Sınıf içi mesajlar
+## Arkadaş profilleri
 
-- `student_send_outfit(p_token, p_peer_id, p_client_id, p_outfit)` dükkân aynasındaki görünümü bir sohbet kartı olarak iletir. `p_outfit` katalogdaki yuva adlarını o yuvanın ürün kimliğiyle eşleyen, boş olmayan bir JSON nesnesidir. Bilinmeyen veya yanlış yuvadaki ürün `KOMBIN_GECERSIZ` hatası verir.
-- Kartlar aynı sohbetin alıcı, süre, okundu, tekrar ve gönderim sınırlarını kullanır. Yalnız kartta `outfit` gelir. `text` alanı öğretmen ve eski istemciler için gönderim anındaki ürün adlarını içerir. Öğretmenin öğrenci denemesinde tüm kartlar o geçici kopyada kalır.
-- Göndermek ve denemek için ürün sahipliği aranmaz. Kart, arkadaşın sonradan yaptığı değişikliklerden etkilenmez. Deneme alıcının yüzünü ve tenini korur. Satın alma ve kalıcı takma ayrı işlemlerdir.
-
-- `student_message_counts(p_token)`, `student_messages(p_token, p_peer_id)` ve `student_read_messages(p_token, p_peer_id, p_ids)` yalnız oturum sahibinin kendi sınıfı içindeki konuşmaları işler. Konuşma en çok 50 kayıt döndürür. Okunmamışlar önce seçilir, mesajlar zaman sırasıyla gösterilir.
-- `student_send_message(p_token, p_peer_id, p_client_id, p_note, p_text)` hazır not veya serbest metin alır. İki tür de öğretmen müdahalesi olmadan hemen iletilir. Alıcının aynı sınıfta olması ve ilk girişini yapmış olması gerekir. Paragraflar korunur. İstek başına en çok 65.536 UTF-8 baytı kabul edilir. Büyük mesaj kesilmeden reddedilir.
-- 0040 ile dakika ve gün başına mesaj kotası ve aynı hazır notun tekrarına ilişkin sınır kalkar. Her sohbette ilk mesaj hemen gider. Aynı kişinin art arda iletilen mesajlarından sonra bekleme 2, 4, 6 saniye şeklinde artar ve 20 saniyede kalır. Yanıt gelince ya da son mesajdan itibaren 60 saniye geçince seri sıfırlanır. Başka bir sohbetin süresi etkilenmez.
-- `student_messages_with_wait(p_token, p_peer_id)` eski konuşma listesini `messages`, kalan milisaniyeyi `wait_ms` alanında verir. Hem sorgu hem gönderim yanıtı, süreyle birlikte beklemeyi başlatan mesajın `wait_message_id` değerini döndürür. Bekleme yoksa bu değer `null` olur. Okunmamış mesajlar listeyi doldurabileceğinden sayaç kimliği son görünen satırdan alınmaz. Aynı gönderim kimliğiyle aynı isteğin tekrarı yeni mesaj veya ek bekleme yaratmaz. Süre dolmadan farklı bir gönderim denenirse sunucu `MESAJ_BEKLE:<kalan milisaniye>` hatası döndürür.
-- Öğrenci mesajını yazmaya devam eder. Kalan saniye görünürken gönderme düğmesi, Enter ile gönderim ve hazır not gönderimi bekler. Süre bitince gönderim yeniden açılır. Taslak kendiliğinden gönderilmez.
-- Ekranda mesajın altındaki tarih görünürken, konuşma açık ve sekme öndeyken okundu bilgisi güncellenir. Böylece ekranı aşan paragraf, sonuna gelindiğinde okundu olabilir. Öğretmenin hareket geçmişine bakması öğrencinin rozetini değiştirmez.
+- Sınıf içi sohbet ve kombin gönderme kaldırıldı (0046). Mesaj ve kombin RPC'leri silindi: `student_message_counts`, `student_messages`, `student_messages_with_wait`, `student_read_messages`, `student_send_message`, `student_send_outfit`. Öğrenci ekranında yazışma, bekleme sayacı, okunmamış rozeti ve kombin kartı yoktur.
+- Öğrenci sınıf arkadaşının profilini açar: ad, avatar, takılı eşyalar. Yıldız ve puan görünmez. Profil açma `student_activity` ile `profile` olayı olarak kaydedilir. Arkadaş aynı sınıfta değilse `ARKADAS_YOK`.
+- Öğretmenin öğrenci önizlemesi de aynı profilleri gösterir; kayıt yazmaz.
 
 ## Hesap hareketleri
 
-- `teacher_activity(p_class_id, p_student_id, p_peer_id, p_category, p_from, p_until, p_before)` yalnızca oturum açmış sınıf sahibi öğretmene açıktır. Zaman aralığı başlangıcı dahil, bitişi hariçtir. Hesap seçilince gönderen veya alıcı olduğu satırlar, ikinci hesap da seçilince aralarındaki işlemler gelir. Sayfalar yeni tarihten eskiye 50 satır döner. Devam etmek için son satırın `cursor` değeri kullanılır. Bu değer zaman ve kayıt kimliğini içerir. Sınırdaki satır silinse bile devam sayfası açılır. `correspondence` mesajları tek satırda okuma bilgisiyle, `failures` hatalı ve kilitli denemeleri getirir. Yalnız diğer taraf seçilirse tek kişilik işlemler listelenmez.
-- Giriş, ilk şifre belirleme, hatalı veya kilitli giriş, oturum kapatma, şifre sıfırlama, mesaj gönderme ve okuma, satın alma, görünüm değiştirme ve teslim gibi olaylar veritabanındaki işlemlerle ilişkilidir. Giriş satırı hedef hesabı ve sonucu gösterir. Yanlış denemeyi kimin yaptığı bilinemez. Denenen rakamlar, parolalar ve oturum anahtarları günlüğe yazılmaz.
-- `student_activity(p_token, p_kind, p_detail, p_peer_id, p_event_id)` yalnız belirlenen ekran olaylarını alır. Hesap oturumdan belirlenir. Bu olaylar profili ve konuşmayı açma, soru görüntüleme, seçenek seçme, ses veya fotoğraf hazırlama, dükkân ve avatar etkileşimleri gibi hareketleri kapsar. Uygulama bildirimi sunucudaki satın alma, teslim veya girişin kanıtı olarak kullanılmaz. Ham tuşlar, yazışma taslakları ve medya kaydedilmez. Geçici bağlantı sorunlarında aynı olay kimliğiyle en fazla beş kez yeniden denenir. Olay sunucuya ulaştığı anda tarihlenir. Uzun kesintide, sayfa kapanırsa veya oturum iptal olursa liste eksik kalabilir.
-- Mesajlar ve hareketler ayrı ayrı 30 gün görünür. Eski bir mesajın içeriği silindiğinde daha yakın tarihli okuma hareketinde yalnız taraflar ve zaman kalır. Öğrenci hesabı silinirse etkin konuşmalar iki taraftan ve öğretmen ekranından silinir. Diğer hareketler kendi süreleri dolunca kaldırılır. Daha önce silinen olaylar ve sunucuya hiç ulaşmamış denemeler sonradan oluşturulmaz. 0035 geçişinde yalnız süresi dolmamış, iki tarafı hâlâ aynı sınıfta ve alıcısı şifre oluşturmuş bekleyen yazılar iletilir. Reddedilmiş yazılar alıcıya açılmaz. Onay kuyruğu ve karar işlevleri kaldırılır.
+- `teacher_activity(p_class_id, p_student_id, p_peer_id, p_category, p_from, p_until, p_before)` yalnızca oturum açmış sınıf sahibi öğretmene açıktır. Zaman aralığı başlangıcı dahil, bitişi hariçtir. Hesap seçilince gönderen veya alıcı olduğu satırlar, ikinci hesap da seçilince aralarındaki işlemler gelir. Sayfalar yeni tarihten eskiye 50 satır döner. Devam etmek için son satırın `cursor` değeri kullanılır. Bu değer zaman ve kayıt kimliğini içerir. Sınırdaki satır silinse bile devam sayfası açılır. `failures` hatalı ve kilitli denemeleri getirir. `correspondence` boş döner. Sohbet olayları (`message_sent`, `message_read`, `conversation`) hiçbir kategoride gelmez; profil ziyaretleri `messages` kategorisinde kalır. Yalnız diğer taraf seçilirse tek kişilik işlemler listelenmez.
+- Giriş, ilk şifre belirleme, hatalı veya kilitli giriş, oturum kapatma, şifre sıfırlama, profil açma, satın alma, görünüm değiştirme ve teslim gibi olaylar veritabanındaki işlemlerle ilişkilidir. Giriş satırı hedef hesabı ve sonucu gösterir. Yanlış denemeyi kimin yaptığı bilinemez. Denenen rakamlar, parolalar ve oturum anahtarları günlüğe yazılmaz.
+- `student_activity(p_token, p_kind, p_detail, p_peer_id, p_event_id)` yalnız belirlenen ekran olaylarını alır. Hesap oturumdan belirlenir. Bu olaylar arkadaş profilini açma, soru görüntüleme, seçenek seçme, ses veya fotoğraf hazırlama, dükkân ve avatar etkileşimleri gibi hareketleri kapsar. Uygulama bildirimi sunucudaki satın alma, teslim veya girişin kanıtı olarak kullanılmaz. Ham tuşlar ve medya kaydedilmez. `conversation` türü `ETKINLIK_GECERSIZ` verir. Geçici bağlantı sorunlarında aynı olay kimliğiyle en fazla beş kez yeniden denenir. Olay sunucuya ulaştığı anda tarihlenir. Uzun kesintide, sayfa kapanırsa veya oturum iptal olursa liste eksik kalabilir.
+- Hareketler 30 gün görünür, eski kayıtlar temizlik işiyle silinir (işler 0046'da aynen çalışır).
+- 0046 eski mesaj satırlarını silmez, yalnız erişim yollarını kaldırır. Satırlar hiçbir ekranda görünmez; 30 günlük temizlik onları da kaldırır.
 
 ## Gönderilmemiş ödev yanıtları
 
 - `save_homework_progress(p_token, p_assignment_id, p_changes)` yalnız açık ödevde geçerli öğrenci oturumunu kabul eder. Soru kimliği başına seçenek indeksi, açık yanıt metni veya tamamlanmamış bir açık yanıt için `{"partial":"…"}` gönderilir. JSON `null` yalnızca ilgili yanıtı kaldırır. Fonksiyon öğrenciye kayıt veya anahtar döndürmez.
 - `teacher_homework_progress(p_assignment_id)` yalnız ödevin sahibi olan öğretmene aynı sınıf ve seviyedeki öğrencilerin `student_id`, `answers`, `updated_at` alanlarını döndürür. Taslaklar `odev_private.homework_drafts` içinde tutulur. Öğrenci ekranındaki geri yükleme cihazdan yapılır.
 - Yıldızlar ve sınıf özeti yalnız teslimlerden hesaplanır. Teslim sırasında taslak silinir. Sonradan gelen taslak kaydı teslimin üzerine yazamaz. Önizlemede iki çağrı da yapılmaz.
+
+## Eski sürümler (geçersiz, yalnız geçmiş)
+
+- 0031–0041: sınıf mesajları, öğretmen onayı (0031–0034), onaysız iletim (0035), bekleme süresi (0040) ve kombin kartları (0041). 0046 ile kalktı.
+- 0035–0045: 4 haneli veya boş PIN, ilk girişte öğrencinin kendi şifresini seçmesi. 0046 ile 5 haneli, sistemin verdiği şifre geldi. Şifresi boş ya da 4 haneli olan hesaplara yeni şifre atandı ve oturumları kapandı; geçerli 5 haneli şifresi olanlar değişmedi.

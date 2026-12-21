@@ -125,7 +125,7 @@ textarea[readonly] { opacity: .7; cursor: not-allowed; }
   padding-top: var(--teacher-preview-height);
 }
 .teacher-preview-bar {
-  /* Sohbet, sayfa kaydırmasını kilitlediğinde de şerit ekranda kalır. */
+  /* Açık bir pencere sayfa kaydırmasını kilitlediğinde de şerit ekranda kalır. */
   position: fixed;
   inset: 0 0 auto;
   z-index: 45;
@@ -170,9 +170,8 @@ textarea[readonly] { opacity: .7; cursor: not-allowed; }
 
 /* Yerleşik diyaloglar açıldığında da deneme şeridini üstte açık bırak. */
 .teacher-student-preview .mate-dialog {
-  --preview-chat-space: calc(var(--mate-view-height, 100dvh) - var(--teacher-preview-height));
-  inset-block-start: calc(var(--mate-view-top, 0px) + var(--teacher-preview-height) + max(16px, (var(--preview-chat-space) - 690px) / 2));
-  height: min(690px, calc(var(--preview-chat-space) - 32px));
+  inset-block-start: var(--teacher-preview-height);
+  max-height: calc(100dvh - var(--teacher-preview-height) - 32px);
 }
 .teacher-student-preview .shop-refresh :is(.buy-dialog, .mirror-dialog) {
   inset-block-start: var(--teacher-preview-height);
@@ -185,8 +184,8 @@ textarea[readonly] { opacity: .7; cursor: not-allowed; }
 @media (max-width: 560px) {
   .teacher-preview-note strong { font-size: .9rem; }
   .teacher-student-preview .mate-dialog {
-    inset-block-start: calc(var(--mate-view-top, 0px) + var(--teacher-preview-height));
-    height: var(--preview-chat-space);
+    height: calc(100dvh - var(--teacher-preview-height));
+    max-height: none;
   }
 }
 

@@ -180,7 +180,6 @@
 /* ---------- Diyaloglar ---------- */
 .shop-refresh .mirror-dialog { width: min(94vw, 380px); padding: 2rem 1.4rem 1.2rem; overflow: visible; text-align: center; }
 .shop-refresh .mirror-dialog .avatar { margin: 1rem auto 2rem; }
-.shop-refresh .shop-share { width: 100%; min-height: 44px; margin: 0; }
 .shop-refresh .shop-mirror-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem; }
 .shop-refresh .mirror-dialog .mirror-hidden { margin: -1rem 0 1rem; }
 .shop-refresh .buy-dialog { width: min(94vw, 440px); max-height: 90dvh; overflow-wrap: anywhere; }
@@ -206,7 +205,7 @@
   .shop-refresh .shop-editor {
     display: grid; position: sticky; top: 62px; z-index: 12;
     grid-template-columns: 88px minmax(0, 1fr);
-    grid-template-areas: "sections sections" "mirror trials" "mirror share" "cats cats" "face face" "note note" "status status";
+    grid-template-areas: "sections sections" "mirror trials" "mirror trials" "cats cats" "face face" "note note" "status status";
     gap: .4rem .45rem; margin: 0 -12px .6rem; padding: .3rem 12px .55rem;
     background: color-mix(in srgb, #81cef7 90%, transparent); backdrop-filter: blur(6px);
     border-bottom: 2.5px solid rgba(40,37,67,.35);
@@ -231,7 +230,6 @@
   .shop-refresh .shop-trials.empty { display: flex; justify-content: center; min-height: 40px; padding-inline: .3rem; }
   .shop-refresh .shop-trials.empty h2 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .shop-refresh .shop-trials h2 { font-size: .82rem; gap: .25rem; }
-  .shop-refresh .shop-share { grid-area: share; padding-block: .25rem; }
   .shop-refresh .shop-trials .trial-hint { grid-column: 1 / -1; text-align: left; }
   .shop-refresh .trial-count { min-width: 1.15rem; height: 1.15rem; background: #146575; font-size: .75rem; }
   .shop-refresh .trial-hint { font-size: .8rem; line-height: 1.25; text-wrap: balance; text-align: center; }

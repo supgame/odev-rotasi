@@ -4,9 +4,8 @@ import { SHOP_ITEMS } from './shopItems'
 import { NEWLY_PRICED } from '../avatar/repriced'
 import { reviewItems } from '../review/ReviewBank'
 import { deleteDemoTaskMedia, expireDemoTaskMedia, readDemoTaskMedia, saveDemoTaskMedia } from './demoTaskMedia'
-import { addMessage, conversation, countUnread, liveMessages, markRead, type DemoMessage } from './demoMessages'
 import { APP_ACTIVITY_KINDS, type ActivityEvent } from './activity'
-import { activityPage, expiredMessageEvents, recentEvents, recordActivity } from './demoActivity'
+import { activityPage, recentEvents, recordActivity } from './demoActivity'
 import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, workbookAnswers, workbookHtml } from './studentRules'
 import { validateTaskMedia, validateTaskSubmission } from './taskMedia'
 import type { Api, DraftAnswers, Equipped, Slot, TeacherTask, Question, StudentHome, Task, TAssignment, TClass, TStudent, TSubmission } from './types'
@@ -21,9 +20,7 @@ interface DB {
   fails: Record<string, number[]>
   teacher: boolean
   tasks?: TeacherTask[]
-  messages?: DemoMessage[]
   events?: ActivityEvent[]
-  immediateMessages?: boolean
   drafts?: { assignment_id: string; student_id: string; answers: DraftAnswers; updated_at: string }[]
   /** 0044 ile aynı: yalnız tekrar oyununun en iyi puanı (0-6). */
   reviewScores?: { assignment_id: string; student_id: string; best_score: number }[]
@@ -38,13 +35,26 @@ const KEY = 'odevrotasi_demo_v1'
 const teacherSessions = new Set<(teacherId: string | null) => void>()
 const CATALOG = new Map(SHOP_ITEMS.map((item) => [item.id, item]))
 const uid = () => Math.random().toString(36).slice(2, 10)
+const PIN = /^[1-9][0-9]{4}$/
+// Uydurma demo şifreleri. Öğretmen panelinde “Şifreleri göster” ile görünür.
+const SAMPLE_PINS = ['24681', '35792', '46813', '57924', '68135', '79246', '81357', '92468', '13579', '40628']
+
+/** 0046 new_pin ile aynı: sınıfta benzersiz 5 hane; tek rakamlı ve ardışık sayılar çıkmaz. */
+function newPin(students: { pin: string | null }[]) {
+  const used = new Set(students.map(student => student.pin))
+  let pin: string
+  do { pin = String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000) }
+  while (used.has(pin) || /^(.)\1+$/.test(pin) || '01234567890'.includes(pin) || '09876543210'.includes(pin))
+  return pin
+}
 
 function seed(): DB {
   const now = Date.now()
   const opens = new Date(now - 3600e3).toISOString()
   const closes = new Date(now + 5 * 86400e3).toISOString()
+  const pins = SAMPLE_PINS.values()
   const s = (display_name: string, animal: string, grade: 3 | 4, equipped: Equipped = {}) => ({
-    id: uid(), display_name, animal, grade, pin: null, stars_bonus: 0, equipped, gender: null,
+    id: uid(), display_name, animal, grade, pin: pins.next().value!, stars_bonus: 0, equipped, gender: null,
   })
   const q3: Question[] = [
     { id: 'q1', type: 'mc', text: '345 + 128 işleminin sonucu kaçtır?', options: ['463', '473', '483', '373'], answer: 1, explanation: 'Birler: 5+8=13, 3 yaz 1 elde. Onlar: 4+2+1=7. Yüzler: 3+1=4. Sonuç 473.' },
@@ -75,7 +85,6 @@ function seed(): DB {
     sessions: {},
     fails: {},
     teacher: false,
-    immediateMessages: true,
   }
 }
 
@@ -93,26 +102,23 @@ function load(persistChanges = true): DB {
           }
         }
       }
+      // Eski kayıtta şifre yoksa ya da 4 haneliyse yenisi hemen saklanır ve eski oturumu kapanır.
+      let changed = false
+      for (const student of db.students) {
+        if (student.pin && PIN.test(student.pin)) continue
+        student.pin = newPin(db.students)
+        for (const [token, id] of Object.entries(db.sessions)) if (id === student.id) delete db.sessions[token]
+        changed = true
+      }
+      if (changed) save(db)
       if (!persistChanges) return db
-      const now = Date.now()
-      const messages = liveMessages(db.messages, now)
+      // Kaldırılan sohbetin yazışmaları ve hareketleri tarayıcıda da kalmasın.
+      const old = db as DB & { messages?: unknown; immediateMessages?: unknown }
       const events = recentEvents(db.events)
-      if ((!db.immediateMessages && messages.some(m => m.status === 'pending')) ||
-          messages.length !== (db.messages?.length ?? 0) ||
-          events.length !== (db.events?.length ?? 0)) {
-        if (!db.immediateMessages) {
-          const students = new Set(db.students.map(student => student.id))
-          const active = new Set(db.students.filter(student => student.pin != null).map(student => student.id))
-          for (const m of messages) {
-            if (m.status === 'pending' && students.has(m.sender_id) && active.has(m.recipient_id)) {
-              m.status = 'approved'
-              m.delivered_at = now
-            }
-          }
-          db.immediateMessages = true
-        }
-        db.events = [...events, ...expiredMessageEvents(db, now)]
-        db.messages = messages
+      if ('messages' in old || 'immediateMessages' in old || events.length !== (db.events?.length ?? 0)) {
+        delete old.messages
+        delete old.immediateMessages
+        db.events = events
         save(db)
       }
       return db
@@ -282,14 +288,6 @@ function appActivityDetail(db: DB, student: DB['students'][number], kind: string
   }
 }
 
-function withPeer(db: DB, token: string, peerId: string) {
-  const student = bySession(db, token)
-  const peer = db.students.find((s) => s.id === peerId)
-  if (peerId === student.id || !peer) throw new Error('ARKADAS_YOK')
-  if (peer.pin === null) throw new Error('ARKADAS_HAZIR_DEGIL')
-  return student
-}
-
 // 0043 save_homework_progress ile aynı kontrol. Tek geçersiz anahtar bütün isteği reddeder.
 const DRAFT_LETTER = /[0-9A-Za-zÇĞİÖŞÜçğıöşüÂâÎîÛû]/
 const chars = (text: string) => Array.from(text).length
@@ -337,36 +335,11 @@ export function resetDemo() {
 
 export const mockApi: Api = {
   mode: 'demo',
-  async messageCounts(token) {
-    const db = load()
-    return wait(countUnread(liveMessages(db.messages), bySession(db, token).id))
-  },
-  async messages(token, peerId) {
-    await wait(undefined)
-    const db = load()
-    const now = Date.now()
-    return conversation(liveMessages(db.messages, now), withPeer(db, token, peerId).id, peerId, now)
-  },
-  async sendMessage(token, peerId, input) {
-    await wait(undefined)
-    const db = load()
-    const student = withPeer(db, token, peerId)
-    const now = Date.now()
-    db.messages = liveMessages(db.messages, now)
-    const sent = addMessage(db.messages, student.id, peerId, input, uid() + uid(), now)
-    localStorage.setItem(KEY, JSON.stringify(db)) // kota dolduysa gönderilmiş gibi görünmesin
-    return sent
-  },
-  async readMessages(token, peerId, ids) {
-    const db = load()
-    markRead(liveMessages(db.messages), bySession(db, token).id, peerId, ids)
-    save(db)
-  },
   async activity(token, kind, detail, peerId) {
     const db = load()
     const student = bySession(db, token)
     if (!APP_ACTIVITY_KINDS.has(kind)) throw new Error('ETKINLIK_GECERSIZ')
-    const withPeer = kind === 'conversation' || kind === 'profile'
+    const withPeer = kind === 'profile'
     const peer = withPeer && db.students.find(candidate => candidate.id === peerId && candidate.id !== student.id)
     if (withPeer !== (peerId !== undefined)) throw new Error('ETKINLIK_GECERSIZ')
     if (withPeer && !peer) throw new Error('ARKADAS_YOK')
@@ -464,16 +437,14 @@ export const mockApi: Api = {
     }
     const recent = attempts.filter(time => now - time < 600e3)
     db.fails[st.id] = recent
-    const first = st.pin === null
-    if (!/^\d{4}$/.test(pin) || (!first && st.pin !== pin)) {
+    if (st.pin !== pin) {
       db.fails[st.id] = [...recent, now]
       const locked = recent.length === 4
       recordActivity(db, st, 'login_failed', locked ? 'KILITLI' : 'PIN_HATALI')
       save(db)
       throw new Error(locked ? 'KILITLI' : 'PIN_HATALI')
     }
-    if (first) st.pin = pin
-    recordActivity(db, st, first ? 'login_first' : 'login_ok')
+    recordActivity(db, st, 'login_ok')
     const token = uid() + uid()
     db.sessions[token] = st.id
     save(db)
@@ -667,7 +638,7 @@ export const mockApi: Api = {
     const db = load(); db.cls = { ...db.cls, ...c }; save(db)
   },
   async tStudents() {
-    // Denemeden listeye geri dönmek eski mesajları veya hareketleri değiştirmemeli.
+    // Denemeden listeye geri dönmek eski hareketleri değiştirmemeli.
     const db = load(false)
     return wait(db.students.map((s) => ({ id: s.id, display_name: s.display_name, animal: s.animal, grade: s.grade, pin: s.pin, stars: stars(db, s.id), gender: s.gender ?? null })))
   },
@@ -686,7 +657,7 @@ export const mockApi: Api = {
   },
   async tAddStudent(s) {
     const db = load()
-    const student = { ...s, animal: 'none', id: uid(), pin: null, stars_bonus: 0, equipped: {} }
+    const student = { ...s, animal: 'none', id: uid(), pin: newPin(db.students), stars_bonus: 0, equipped: {} }
     db.students.push(student)
     recordActivity(db, student, 'teacher_update', 'Hesap oluşturuldu')
     save(db)
@@ -708,7 +679,6 @@ export const mockApi: Api = {
     db.submissions = db.submissions.filter((s) => s.student_id !== id)
     db.reviewScores = db.reviewScores?.filter(r => r.student_id !== id)
     db.purchases = db.purchases.filter((p) => p.student_id !== id)
-    db.messages = db.messages?.filter((m) => m.sender_id !== id && m.recipient_id !== id)
     dropDrafts(db, d => d.student_id !== id)
     const keys = []
     for (const task of db.tasks ?? []) {
@@ -723,12 +693,7 @@ export const mockApi: Api = {
     const db = load()
     const st = db.students.find((s) => s.id === id)
     if (st) {
-      const hasHistory = liveMessages(db.messages).some((m) => m.sender_id === id || m.recipient_id === id)
-      let next: string | null = null
-      if (hasHistory) {
-        do { next = (crypto.getRandomValues(new Uint32Array(1))[0] % 10000).toString().padStart(4, '0') } while (next === st.pin)
-      }
-      st.pin = next
+      st.pin = newPin(db.students)
       db.fails[id] = []
       recordActivity(db, st, 'pin_reset')
     }

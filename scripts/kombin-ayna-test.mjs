@@ -11,7 +11,7 @@ const [output] = await build({
     load(id) {
       if (id === 'test-entry') return [
         "export * from '/src/student/shopTrial.ts'",
-        "export { isOutfit } from '/src/data/outfit.ts'",
+        "export { SHOP_ITEMS } from '/src/data/shopItems.ts'",
         "export { currentId, sceneOf } from '/src/avatar/Avatar.tsx'",
       ].join('\n')
     },
@@ -19,108 +19,88 @@ const [output] = await build({
   build: { write: false, minify: false, lib: { entry: 'test-entry', formats: ['es'] } },
 })
 const chunk = output.output.find((entry) => entry.type === 'chunk')
-const { NO_TRIAL, isOutfit, outfitSnapshot, outfitTrialBase, previewOf, sceneOf, tryOn, untry, currentId } =
+const { NO_TRIAL, SHOP_ITEMS, currentId, hiddenParts, previewOf, rebaseTrial, sceneOf, tryOn, untry } =
   await import('data:text/javascript;base64,' + Buffer.from(chunk.code).toString('base64'))
 
 const avatar = (look) => sceneOf('none', look, 'seed', null, true, true)
-const snapshot = (look) => outfitSnapshot('none', look, 'seed')
-const trialBase = (saved, outfit) => outfitTrialBase('none', saved, outfit, 'seed')
+const slotOf = new Map(SHOP_ITEMS.map((item) => [item.id, item.slot]))
+const worn = (look) => Object.fromEntries(Object.entries(look).filter(([, id]) => id))
+const isValid = (look) => Object.entries(worn(look)).every(([slot, id]) => slotOf.get(id) === slot)
+const tryAll = (saved, look) => Object.entries(look).reduce((trial, [slot, id]) => tryOn('none', saved, trial, slot, id), NO_TRIAL)
 
-test('boş ve eski görünümden geçerli, kısa bir temel kombin çıkar', () => {
-  const base = { clothes: 'clothes_tshirt', ccolor: 'ccolor_blue' }
-  assert.deepEqual(snapshot({}), base)
-  assert.deepEqual(snapshot({ clothes: 'clothes_old', hair: 'eyes_brown', face: undefined, pet: 'lion', pose: 'pose_hug' }), base)
-  assert.ok(isOutfit(base))
+test('boş ve eski görünüm aynada temel giysiyle çizilir, kayıt değişmez', () => {
+  assert.equal(currentId({}, 'clothes', 'seed'), 'clothes_tshirt')
+  assert.equal(currentId({}, 'ccolor', 'seed'), 'ccolor_blue')
+  const old = Object.freeze({ clothes: 'clothes_old', hair: 'eyes_brown', face: undefined, pet: 'lion', pose: 'pose_hug' })
+  assert.equal(currentId(old, 'clothes', 'seed'), 'clothes_tshirt')
+  assert.equal(avatar(old).pose, avatar({}).pose)
+  assert.deepEqual(previewOf(old, NO_TRIAL), old)
 })
 
-test('gönderim aynadaki denemeleri kopyalar, takılı olmayan ürün ve yüz seçimiyle gönderebilir', () => {
+test('ayna takılı olmayan ürünü dener, yüz seçimini ve kaydı korur', () => {
   const saved = Object.freeze({ skin: 'skin_brown', eyes: 'eyes_brown' })
   const trial = tryOn('none', saved, NO_TRIAL, 'held', 'held_kite')
-  const draft = snapshot(previewOf(saved, trial))
-  assert.equal(draft.held, 'held_kite')
-  assert.equal(draft.skin, 'skin_brown')
-  assert.equal(draft.eyes, 'eyes_brown')
+  assert.deepEqual(previewOf(saved, trial), { ...saved, held: 'held_kite' })
   const changed = tryOn('none', saved, trial, 'held', 'held_football')
-  assert.equal(snapshot(previewOf(saved, changed)).held, 'held_football')
-  assert.equal(draft.held, 'held_kite')
+  assert.equal(previewOf(saved, changed).held, 'held_football')
+  assert.equal(previewOf(saved, trial).held, 'held_kite')
   assert.deepEqual(saved, { skin: 'skin_brown', eyes: 'eyes_brown' })
-  assert.ok(isOutfit(draft))
+  assert.ok(isValid(previewOf(saved, changed)))
 })
 
-test('kucak, forma ve sevinç aynada gizledikleri parçaları karta taşımaz', () => {
+test('kucak, forma ve sevinç aynada çakışan parçayı gizler', () => {
   const pet = 'pet_cat'
-  const hug = snapshot({ pet, pose: 'pose_hug', held: 'held_kite' })
-  assert.equal(hug.pose, 'pose_hug')
-  assert.equal(hug.held, undefined)
+  const hug = { pet, pose: 'pose_hug', held: 'held_kite' }
+  assert.deepEqual(hiddenParts('none', hug).map(({ slot }) => slot), ['held'])
   assert.equal(avatar(hug).pose, 'hug')
 
-  const jersey = snapshot({ pet, pose: 'pose_hug', clothes: 'clothes_jersey_icardi', ccolor: 'ccolor_blue', held: 'held_kite' })
-  assert.equal(jersey.pose, 'pose_side')
-  assert.equal(jersey.ccolor, undefined)
-  assert.equal(jersey.held, undefined)
+  const jersey = { pet, pose: 'pose_hug', clothes: 'clothes_jersey_icardi', ccolor: 'ccolor_blue', held: 'held_kite' }
+  assert.deepEqual(hiddenParts('none', jersey).map(({ slot }) => slot).sort(), ['held', 'pose'])
   assert.equal(avatar(jersey).pose, 'side')
 
-  const goal = snapshot({ pet, pose: 'pose_goal_icardi', ccolor: 'ccolor_blue', held: 'held_kite' })
-  assert.equal(goal.pose, 'pose_goal_icardi')
-  assert.equal(goal.held, undefined)
-  assert.equal(goal.ccolor, 'ccolor_blue')
+  const goal = { pet, pose: 'pose_goal_icardi', ccolor: 'ccolor_blue', held: 'held_kite' }
+  assert.deepEqual(hiddenParts('none', goal).map(({ slot }) => slot), ['held'])
   assert.equal(avatar(goal).goal, 'icardi')
 
-  const incompatible = snapshot({ pet: 'pet_parrot', pose: 'pose_hug', held: 'held_kite' })
-  assert.equal(incompatible.pose, 'pose_side')
-  assert.equal(incompatible.held, 'held_kite')
+  // Papağan kucağa alınmaz: yanda durur, uçurtma elde kalır.
+  const parrot = { pet: 'pet_parrot', pose: 'pose_hug', held: 'held_kite' }
+  assert.deepEqual(hiddenParts('none', parrot), [])
+  assert.equal(avatar(parrot).pose, 'side')
 })
 
-test('gelen kombin alıcının ten ve yüzünü korur, diğer yuvaları tümüyle devralır', () => {
+test('tam görünüm denemesi yalnız denenen yuvaları değiştirir, bırakınca kayıtlı görünüm döner', () => {
   const saved = Object.freeze({
     skin: 'skin_brown', fshape: 'fshape_oval', eyes: 'eyes_brown', mouth: 'mouth_expression',
-    hat: 'hat_pom_red', bg: 'bg_forest', pet: 'pet_parrot', pose: 'pose_shoulder', held: 'held_kite',
+    hat: 'hat_pom_red', bg: 'bg_forest', pet: 'pet_parrot', pose: 'pose_shoulder',
     hair: 'hair_braids', hcolor: 'hcolor_dark_brown', ccolor: 'ccolor_blue',
   })
-  const received = Object.freeze({
-    skin: 'skin_tan', clothes: 'clothes_rally', hcolor: 'hcolor_dark_brown', ccolor: 'ccolor_gold',
-    bg: 'bg_sea', pet: 'pet_cat', pose: 'pose_hug',
-  })
-  assert.ok(isOutfit(received))
-  const look = trialBase(saved, received)
-  for (const slot of ['skin', 'fshape', 'eyes', 'mouth']) assert.equal(look[slot], saved[slot])
-  for (const slot of ['clothes', 'hcolor', 'ccolor', 'bg', 'pet', 'pose']) assert.equal(look[slot], received[slot])
-  for (const slot of ['hat', 'held', 'hair']) assert.equal(look[slot], undefined)
-  assert.equal(currentId(look, 'hair', 'seed'), 'hair_short')
+  const tried = Object.freeze({ clothes: 'clothes_rally', ccolor: 'ccolor_gold', bg: 'bg_sea', pet: 'pet_cat', pose: 'pose_hug' })
+  const trial = tryAll(saved, tried)
+  const look = previewOf(saved, trial)
+  for (const slot of ['skin', 'fshape', 'eyes', 'mouth', 'hat', 'hair', 'hcolor']) assert.equal(look[slot], saved[slot])
+  for (const [slot, id] of Object.entries(tried)) assert.equal(look[slot], id)
+  assert.ok(isValid(look))
   assert.equal(avatar(look).pose, 'hug')
-  const changed = tryOn('none', look, NO_TRIAL, 'held', 'held_football')
-  assert.equal(avatar(previewOf(look, changed)).item, 'football')
-  const resent = snapshot(previewOf(look, changed))
-  assert.equal(resent.held, 'held_football')
-  assert.equal(resent.skin, saved.skin)
-  assert.equal(resent.pose, 'pose_side')
-  assert.deepEqual(previewOf(look, untry('none', look, changed, 'held')), look)
-  assert.deepEqual(previewOf(saved, NO_TRIAL), saved)
+  // Elde tutulan eşya kucağı düşürür; eşya bırakılınca kayıtlı poz aynaya döner.
+  const held = tryOn('none', saved, trial, 'held', 'held_football')
+  assert.equal(avatar(previewOf(saved, held)).item, 'football')
+  assert.notEqual(avatar(previewOf(saved, held)).pose, 'hug')
+  assert.deepEqual(worn(previewOf(saved, untry('none', saved, trial, ...Object.keys(tried)))), saved)
   assert.equal(saved.pet, 'pet_parrot')
-  assert.equal(received.pet, 'pet_cat')
 })
 
-test('aynadan çıkarma takılı parçayı silmez, diğer parçaları taşır ve Dene tekrar ekler', () => {
+test('aynadan çıkarma takılı parçayı silmez, diğer denemeleri taşır ve Dene tekrar ekler', () => {
   const saved = Object.freeze({ hat: 'hat_pom_red', pet: 'pet_cat', pose: 'pose_hug' })
-  const received = Object.freeze({ ...saved, hair: 'hair_braids', bg: 'bg_sea', clothes: 'clothes_rally' })
-  assert.ok(isOutfit(received))
-  const look = outfitTrialBase('none', saved, received, 'seed', null, ['hat', 'pet'])
-  const reshared = snapshot(look)
-  assert.equal(reshared.hat, undefined)
-  assert.equal(reshared.pet, undefined)
-  assert.equal(reshared.pose, undefined)
-  assert.equal(reshared.hair, received.hair)
-  assert.equal(reshared.bg, received.bg)
-  assert.equal(reshared.clothes, received.clothes)
-  const tried = tryOn('none', look, NO_TRIAL, 'hat', saved.hat)
-  assert.equal(snapshot(previewOf(look, tried)).hat, saved.hat)
-  assert.equal(snapshot(previewOf(look, untry('none', look, tried, 'hat'))).hat, undefined)
+  const trial = tryAll(saved, { hair: 'hair_braids', bg: 'bg_sea', clothes: 'clothes_rally', hat: 'hat_chef' })
+  const without = untry('none', saved, trial, 'hat')
+  assert.deepEqual(previewOf(saved, without), { ...saved, hair: 'hair_braids', bg: 'bg_sea', clothes: 'clothes_rally' })
+  assert.equal(previewOf(saved, tryOn('none', saved, without, 'hat', 'hat_chef')).hat, 'hat_chef')
+  // Kayıt değişince denemeler yeni görünümün üstüne yeniden kurulur.
+  const next = Object.freeze({ pet: 'pet_dog' })
+  assert.deepEqual(previewOf(next, rebaseTrial('none', next, without)), { ...next, hair: 'hair_braids', bg: 'bg_sea', clothes: 'clothes_rally' })
   assert.deepEqual(previewOf(saved, NO_TRIAL), saved)
-  assert.equal(saved.hat, 'hat_pom_red')
-  assert.equal(saved.pet, 'pet_cat')
 
-  const goalOutfit = { ...received, pose: 'pose_goal_icardi' }
-  const withoutPet = outfitTrialBase('none', saved, goalOutfit, 'seed', null, ['pet'])
-  assert.equal(withoutPet.pet, undefined)
-  assert.equal(withoutPet.pose, 'pose_goal_icardi')
+  const goal = tryOn('none', saved, NO_TRIAL, 'pose', 'pose_goal_icardi')
+  assert.equal(previewOf(saved, goal).pose, 'pose_goal_icardi')
+  assert.equal(previewOf({}, rebaseTrial('none', {}, goal)).pose, 'pose_goal_icardi') // sevinç hayvansız da kalır
 })

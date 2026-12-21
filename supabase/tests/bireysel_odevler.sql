@@ -1,4 +1,5 @@
--- Boş test veritabanında 0027 sonrasında çalıştır.
+-- Boş test veritabanında 0027 sonrasında çalıştır. 0046 öncesinde öğrenci şifresi boştur ve ilk giriş '4826'yı
+-- belirler; 0046 ve sonrasında şifreyi sistem verir, test o şifreyle girer.
 begin;
 do $$
 declare
@@ -14,6 +15,10 @@ declare
   v_second_token text;
   v_unassigned_token text;
   v_foreign_token text;
+  v_pin_1 text;
+  v_pin_2 text;
+  v_pin_3 text;
+  v_pin_4 text;
   v_photo_task uuid;
   v_audio_task uuid;
   v_tasks jsonb;
@@ -30,6 +35,10 @@ begin
          (v_second_student, v_class, 'Deneme 2', 'A', 4),
          (v_unassigned_student, v_class, 'Deneme 3', 'A', 3),
          (v_foreign_student, v_other_class, 'Deneme 4', 'A', 3);
+  -- Yetki rolüne geçmeden önce her öğrencinin geçerli şifresi okunur.
+  select coalesce(max(pin) filter (where id = v_student), '4826'), coalesce(max(pin) filter (where id = v_second_student), '4826'),
+    coalesce(max(pin) filter (where id = v_unassigned_student), '4826'), coalesce(max(pin) filter (where id = v_foreign_student), '4826')
+  into v_pin_1, v_pin_2, v_pin_3, v_pin_4 from public.students where id in (v_student, v_second_student, v_unassigned_student, v_foreign_student);
 
   if has_schema_privilege('anon', 'odev_private', 'USAGE')
      or has_table_privilege('anon', 'odev_private.individual_task_media', 'SELECT')
@@ -78,10 +87,10 @@ begin
     and jsonb_array_length(item->'recipients') = 1;
 
   perform set_config('role', 'anon', true);
-  v_student_token := public.student_login(v_class::text, v_student, '4826')->>'token';
-  v_second_token := public.student_login(v_class::text, v_second_student, '4826')->>'token';
-  v_unassigned_token := public.student_login(v_class::text, v_unassigned_student, '4826')->>'token';
-  v_foreign_token := public.student_login(v_other_class::text, v_foreign_student, '4826')->>'token';
+  v_student_token := public.student_login(v_class::text, v_student, v_pin_1)->>'token';
+  v_second_token := public.student_login(v_class::text, v_second_student, v_pin_2)->>'token';
+  v_unassigned_token := public.student_login(v_class::text, v_unassigned_student, v_pin_3)->>'token';
+  v_foreign_token := public.student_login(v_other_class::text, v_foreign_student, v_pin_4)->>'token';
   v_tasks := public.student_tasks(v_student_token);
   if jsonb_array_length(v_tasks) <> 2 or v_tasks::text like '%recipients%'
      or jsonb_array_length(public.student_tasks(v_second_token)) <> 1

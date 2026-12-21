@@ -73,8 +73,8 @@ function seedDemo(t, overrides = {}) {
   const seed = {
     cls: { name: 'Örnek Sınıf', code: 'TEST', goal_target: 100, goal_reward: 'Birlikte oyun' },
     students: [
-      { ...mockStudent, pin: '1111', stars_bonus: 20 },
-      { ...peer, pin: '2222', grade: 4, stars_bonus: 20 },
+      { ...mockStudent, pin: '24681', stars_bonus: 20 },
+      { ...peer, pin: '35792', grade: 4, stars_bonus: 20 },
     ],
     assignments: [
       { ...assignment, id: 'closed', opens_at: at(-4), closes_at: at(-3) },
@@ -117,7 +117,7 @@ test('Demo yalnız öğretmene, sınıf öğrencisinin normal evini ve etkin gö
   assert.deepEqual(view.home, openHome)
   assert.deepEqual(view.tasks, [task, { ...task, id: 'submitted', submitted_at: at(-1) }])
   assert.deepEqual(view.practice, assignment)
-  assert.doesNotMatch(JSON.stringify(view), /1111|2222|example-real-token|expires_at|recipients|expired-private-message/)
+  assert.doesNotMatch(JSON.stringify(view), /24681|35792|example-real-token|expires_at|recipients|expired-private-message/)
   replaceGlobal(t, 'window', { value: new EventTarget() })
   const unsubscribe = mockApi.onTeacherSessionChange(id => assert.equal(id, 'demo'))
   unsubscribe()
@@ -223,8 +223,7 @@ test('Önizleme kopyaları ağ, web depolama ve gerçek öğrenci kimliği olmad
   assert.deepEqual(await second.home(PREVIEW), openHome)
 })
 
-test('Görev teslimi yalnız zamanı kaydeder, deneme sohbeti ve bekleme yeni kopyaya taşınmaz', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
+test('Görev teslimi yalnız zamanı kaydeder, teslim yeni kopyaya taşınmaz ve mesaj yöntemi yoktur', async () => {
   const task = { id: 'assigned-pair', title: 'Öykü', instruction: 'Oku. Kim geldi?\n\nAli geldi.', kind: 'audio', closes_at: at(1), submitted_at: null }
   const snapshot = { home: openHome, tasks: [task], practice: assignment }
   const first = makePreviewApi(snapshot, catalog)
@@ -242,17 +241,7 @@ test('Görev teslimi yalnız zamanı kaydeder, deneme sohbeti ve bekleme yeni ko
   assert.ok(Number.isFinite(Date.parse(submitted.submitted_at)))
   assert.deepEqual({ ...submitted, submitted_at: null }, task)
   assert.deepEqual(await second.studentTasks(PREVIEW), [task])
-  assert.deepEqual(await first.messages(PREVIEW, peer.id), { messages: [], wait_ms: 0, wait_message_id: null })
-  assert.deepEqual(await first.messageCounts(PREVIEW), {})
-  const { wait_ms, wait_message_id, ...sent } = await first.sendMessage(PREVIEW, peer.id, { id: 'local', note: 'merhaba' })
-  assert.equal(wait_ms, 2000)
-  assert.equal(wait_message_id, sent.id)
-  const next = { id: 'local2', text: 'Selam!' }
-  await assert.rejects(first.sendMessage(PREVIEW, peer.id, next), { message: 'MESAJ_BEKLE:2000' })
-  assert.deepEqual(await first.messages(PREVIEW, peer.id), { messages: [sent], wait_ms: 2000, wait_message_id: sent.id })
-  assert.deepEqual(await second.messages(PREVIEW, peer.id), { messages: [], wait_ms: 0, wait_message_id: null })
-  t.mock.timers.tick(2000)
-  assert.equal((await first.sendMessage(PREVIEW, peer.id, next)).wait_ms, 4000)
+  for (const name of ['messageCounts', 'messages', 'sendMessage', 'readMessages']) assert.equal(name in first, false)
 })
 
 test('Canlı önizleme yalnız öğretmen kimliğiyle sınıf ve öğrenci parametrelerini gönderir', async t => {

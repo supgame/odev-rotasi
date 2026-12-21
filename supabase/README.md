@@ -15,11 +15,20 @@ Mevcut kurulumda `migrations/0027_bireysel_odevler.sql` dosyasını SQL Editor'd
 `tests/bireysel_odevler.sql` dosyası yalnız deneme veritabanında çalıştırılır. Test geçici verilerle atamayı, yetkileri, teslimi, süreyi ve temizliği doğrular, ardından işlemi geri alır.
 
 
-## 0041 · Sohbette kombin kartları
+## 0046 · Sohbetsiz sınıf, sistemin verdiği 5 haneli şifre (güncel)
 
-0040 kuruluysa yeni uygulamayı yayımlamadan önce `0041_kombin.sql` dosyasını bir kez uygula. Kartlar yazılı mesajlarla aynı konuşmada tutulur. Mevcut hesaplar, satın almalar ve takılı eşyalar değişmez. Yerel kontrol için `bash scripts/pg-kombin-test.sh` ve `node --test scripts/kombin-*-test.mjs` çalıştır.
+0045 kuruluysa yeni uygulamayı yayımlamadan önce `migrations/0046_sohbetsiz_bes_hane.sql` dosyasını bir kez uygula. Yeni kurulumda `KURULUM_TEK_SEFER.sql` bunu içerir. İkinci çalıştırma şifreleri ve oturumları değiştirmez.
 
-## 0030–0040 · Sınıf, ödevler ve görünüm
+- Sohbet ve kombin gönderme tamamen kalkar: mesaj RPC'leri silinir, öğrenci ekranında yazışma yoktur. Arkadaş profilleri açık kalır. Eski mesaj satırları silinmez, yalnız erişim kapanır; 30 günlük temizlik işleri aynen çalışır.
+- Her öğrenciye sistem, sınıfında benzersiz 5 haneli şifre verir. Öğrenci ilk girişte şifre seçmez. Boş ya da 4 haneli şifresi olan hesaplara yeni şifre atanır ve onların eski oturumları kapanır. Geçerli şifreler ve oturumları değişmez.
+- Öğretmen: yeni kayıtta şifre otomatik gelir, sıfırlama yeni şifre atar ve öğrencinin oturumlarını kapatır, önizleme sohbetsiz çalışır.
+- Yerel kontrol: `psql -X -v ON_ERROR_STOP=1 -f supabase/tests/sohbetsiz_bes_hane.sql` (deneme veritabanı, işlem geri alınır) ve `node --test scripts/sohbet-yok-test.mjs`.
+
+## 0041 · Sohbette kombin kartları (geçmiş, 0046 ile kalktı)
+
+0041 kombin kartlarını sohbete eklemişti. Aşağıdaki 0030–0040 notları ve bu not yalnız geçmiş içindir; güncel davranış için 0046'ya bak.
+
+## 0030–0040 · Sınıf, ödevler ve görünüm (geçmiş; mesaj ve şifre maddeleri 0046 ile geçersiz)
 
 Mevcut 0029 kurulumu için sıralama şöyledir. Uygulama yeni veritabanı işlevlerinden sonra yayımlanır. Tek kurulum dosyası boş veritabanı içindir.
 

@@ -10,7 +10,6 @@ import type { Question } from '../data/types'
 import { parseQuestions, questionsToText } from './questionText'
 import { Icon, Logo } from '../ui/Icon'
 import { TeacherActivity } from './Activity'
-import { TeacherChat } from './TeacherChat'
 import { customReward } from '../student/reward'
 import { TeacherStudentPreview, type PreviewData } from './StudentPreview'
 import { MotionPreview } from '../motion/IntegrationPreview'
@@ -19,7 +18,7 @@ import { WorkbookImport } from './WorkbookImport'
 import { ResultsPanel } from './ResultsPanel'
 import './teacher.css'
 
-type Tab = 'odev' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif' | 'sohbet'
+type Tab = 'odev' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif'
 
 function subscribeToHash(notify: () => void) {
   window.addEventListener('hashchange', notify)
@@ -59,7 +58,7 @@ function TeacherLogin() {
       <section className="panel login-card">
       <span className="ribbon"><Icon name="pencil" size={22} />Öğretmen</span>
       <h1>Öğretmen girişi</h1>
-      {api.mode === 'demo' && <p className="hint">Demo modu: veriler yalnız bu tarayıcıda. Şifresiz girebilirsin.</p>}
+      {api.mode === 'demo' && <p className="hint">Demo modu: veriler yalnız bu tarayıcıda. Şifresiz girebilirsin. Demo öğrencilerinin şifreleri Öğrenciler sekmesinde “Şifreleri göster” ile görünür.</p>}
       <form onSubmit={async (e) => { e.preventDefault(); try { await api.teacherLogin(email, pw) } catch (x) { setErr(errText(x)) } }}>
         {api.mode === 'canli' && (
           <>
@@ -156,7 +155,7 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
         </span>
       </div>
       <div className="tabs">
-        {([['odev', 'Ödevler', 'pencil'], ['sonuc', 'Sonuçlar', 'chart'], ['hareket', 'Hareketler', 'clock'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest'], ['sohbet', 'Sohbet', 'chat']] as const).map(([k, l, ic]) => (
+        {([['odev', 'Ödevler', 'pencil'], ['sonuc', 'Sonuçlar', 'chart'], ['hareket', 'Hareketler', 'clock'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest']] as const).map(([k, l, ic]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => changeTab(k)}><Icon name={ic} size={22} />{l}</button>
         ))}
       </div>
@@ -167,7 +166,6 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
         {tab === 'ogrenci' && <Students onActivity={id => changeTab('hareket', id)} onPreview={openPreview}
           opening={openingPreview} onCancelPreview={cancelPreviewLoad} previewError={previewError} triedStudent={triedStudent} />}
         {tab === 'sinif' && <ClassGoal />}
-        {tab === 'sohbet' && <TeacherChat />}
       </div>
     </div>
   )
@@ -386,7 +384,7 @@ function Students({ onActivity, onPreview, opening, onCancelPreview, previewErro
   const [list, setList] = useState<TStudent[]>([])
   const [show, setShow] = useState(false)
   const [resetting, setResetting] = useState('')
-  const [resetNotice, setResetNotice] = useState('')
+  const [pinNotice, setPinNotice] = useState('')
   const [n, setN] = useState({ display_name: '', grade: 3 as 3 | 4, gender: null as Gender | null })
   const [err, setErr] = useState('')
   const load = useCallback(() => { api.tStudents().then(setList) }, [])
@@ -398,7 +396,7 @@ function Students({ onActivity, onPreview, opening, onCancelPreview, previewErro
       <p className="hint">Öğrencinin ekranını denemek için adının yanındaki Dene’ye bas.</p>
       <p className="hint">Gerçek soyadı ve fotoğraf yazma. Ad ya da takma ad yeter.</p>
       <label className="check"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Şifreleri göster</label>
-      {resetNotice && <p role="status">{resetNotice}</p>}
+      {pinNotice && <p role="status">{pinNotice}</p>}
       {opening !== null && <div className="teacher-preview-status">
         <span role="status">{opening} için deneme açılıyor…</span>
         <button type="button" className="link" onClick={onCancelPreview}>Vazgeç</button>
@@ -438,7 +436,7 @@ function Students({ onActivity, onPreview, opening, onCancelPreview, previewErro
               </td>
               <td className="teacher-student-field" role="cell">
                 <span className="teacher-mobile-label" aria-hidden="true">Şifre</span>
-                <span>{s.pin === null ? <span className="muted">Yok</span> : show ? s.pin : '••••'}</span>
+                <span>{s.pin === null ? <span className="muted">Yok</span> : show ? s.pin : '•••••'}</span>
               </td>
               <td className="teacher-student-field" role="cell">
                 <span className="teacher-mobile-label" aria-hidden="true">Yıldız</span>
@@ -447,20 +445,16 @@ function Students({ onActivity, onPreview, opening, onCancelPreview, previewErro
               <td className="teacher-student-actions" role="cell"><div className="teacher-student-action-row">
                 <button className="link activity-shortcut" aria-label={`${s.display_name} hesap hareketleri`} onClick={() => onActivity(s.id)}>Hareketler</button>
                 <button className="link" disabled={!!resetting} onClick={async () => {
-                  if (!confirm(`${s.display_name} için şifre sıfırlansın mı? Tüm oturumları kapanır. Kayıtlı mesajı varsa yeni şifreyi sen iletirsin. Yoksa ilk girişte kendisi seçer.`)) return
-                  setResetting(s.id); setResetNotice(''); setErr(''); setShow(false)
+                  if (!confirm(`${s.display_name} için şifre sıfırlansın mı? Tüm oturumları kapanır. 5 haneli yeni şifresi otomatik oluşur, kendisine sen iletirsin.`)) return
+                  setResetting(s.id); setPinNotice(''); setErr(''); setShow(false)
                   try {
                     await api.tResetPin(s.id)
-                    const students = await api.tStudents()
-                    setList(students)
-                    const current = students.find((student) => student.id === s.id)
-                    if (current) setResetNotice(current.pin
-                      ? `${s.display_name} için yeni şifre hazır. “Şifreleri göster” ile bakıp yalnız kendisine ilet.`
-                      : `${s.display_name} ilk girişte yeni şifresini seçecek.`)
+                    setList(await api.tStudents())
+                    setPinNotice(`${s.display_name} için yeni şifre hazır. “Şifreleri göster” ile bakıp yalnız kendisine ilet.`)
                   } catch (e) { setErr(errText(e)) }
                   finally { setResetting('') }
                 }}>Şifre sıfırla</button>
-                <button className="link danger teacher-student-delete" onClick={async () => { if (confirm(`${s.display_name} hesabı silinsin mi? Ödevleri ve tüm yazışmaları iki taraftan da silinir. Mesaj dışındaki hareketler en fazla 30 gün görünür.`)) { await api.tDeleteStudent(s.id); load() } }}>Sil</button>
+                <button className="link danger teacher-student-delete" onClick={async () => { if (confirm(`${s.display_name} hesabı silinsin mi? Ödevleri de silinir. Hareketleri en fazla 30 gün görünür.`)) { await api.tDeleteStudent(s.id); load() } }}>Sil</button>
               </div></td>
             </tr>
           ))}
@@ -469,11 +463,12 @@ function Students({ onActivity, onPreview, opening, onCancelPreview, previewErro
       {err && <p className="err">{err}</p>}
       <p className="hint">Herkes aynı görünümle başlar. Cinsiyet dükkândaki önerileri belirler. Tüm ürünlere erişilebilir. Değiştirince aldığı ve taktığı eşyalar aynen kalır. Boş bırakırsan çocuk ilk girişte kendisi seçer.</p>
       <h3>Öğrenci ekle</h3>
+      <p className="hint">5 haneli şifresi otomatik oluşur.</p>
       <div className="row">
         <input placeholder="Ad" value={n.display_name} onChange={(e) => setN({ ...n, display_name: e.target.value })} />
         <select value={n.grade} onChange={(e) => setN({ ...n, grade: Number(e.target.value) as 3 | 4 })}><option value={3}>3. sınıf</option><option value={4}>4. sınıf</option></select>
         <select title="Cinsiyet" value={n.gender ?? ''} onChange={(e) => setN({ ...n, gender: (e.target.value || null) as Gender | null })}><option value="">Cinsiyet: çocuk seçsin</option><option value="kiz">Kız</option><option value="erkek">Erkek</option></select>
-        <button className="btn purple" disabled={!n.display_name.trim()} onClick={async () => { setErr(''); try { await api.tAddStudent({ ...n, display_name: n.display_name.trim() }); setN({ ...n, display_name: '', gender: null }); load() } catch (x) { setErr(errText(x)) } }}>Ekle</button>
+        <button className="btn purple" disabled={!n.display_name.trim()} onClick={async () => { const name = n.display_name.trim(); setErr(''); setPinNotice(''); try { await api.tAddStudent({ ...n, display_name: name }); setPinNotice(`${name} eklendi. Şifresine “Şifreleri göster” ile bakıp yalnız kendisine ilet.`); setN({ ...n, display_name: '', gender: null }); load() } catch (x) { setErr(errText(x)) } }}>Ekle</button>
       </div>
     </section>
   )

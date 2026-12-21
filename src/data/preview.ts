@@ -1,5 +1,4 @@
 // Öğretmen önizlemesi, açıldığı andaki kopya üzerinde çalışır.
-import { addMessage, conversation, liveMessages, type DemoMessage } from './demoMessages'
 import { progressChanges } from './mock'
 import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, workbookAnswers, workbookHtml } from './studentRules'
 import { validateTaskSubmission } from './taskMedia'
@@ -7,15 +6,13 @@ import type { Api, PreviewSnapshot, ShopItem, Slot } from './types'
 
 export type StudentApi = Pick<Api,
   'home' | 'submit' | 'readWorkbook' | 'submitWorkbook' | 'saveProgress' | 'buy' | 'equip' | 'equipTogether' | 'setGender' | 'shop' |
-  'studentTasks' | 'submitTask' | 'messageCounts' | 'messages' | 'sendMessage' |
-  'readMessages' | 'studentLogout' | 'activity'>
+  'studentTasks' | 'submitTask' | 'studentLogout' | 'activity'>
 
 export function makePreviewApi(snapshot: PreviewSnapshot, catalog: ShopItem[], practice = false): StudentApi {
   const { home, tasks, practice: assignment } = structuredClone(snapshot)
   const items = structuredClone(catalog)
   const byId = new Map(items.map(item => [item.id, item]))
   const slots = new Set(items.map(item => item.slot))
-  const chat: DemoMessage[] = []
   if (practice && assignment) {
     home.assignment = publicAssignment(assignment)
     home.my_result = null
@@ -25,11 +22,6 @@ export function makePreviewApi(snapshot: PreviewSnapshot, catalog: ShopItem[], p
 
   function checkToken(token: string) {
     if (token !== 'preview') throw new Error('OTURUM_YOK')
-  }
-
-  function checkPeer(token: string, peerId: string) {
-    checkToken(token)
-    if (!home.classmates.some(peer => peer.id === peerId)) throw new Error('ARKADAS_YOK')
   }
 
   function canEquip(slot: Slot, itemId: string) {
@@ -127,20 +119,6 @@ export function makePreviewApi(snapshot: PreviewSnapshot, catalog: ShopItem[], p
       validateTaskSubmission(task, media)
       task.submitted_at = new Date().toISOString()
     },
-    async messageCounts(token) {
-      checkToken(token)
-      return {}
-    },
-    async messages(token, peerId) {
-      checkPeer(token, peerId)
-      const now = Date.now()
-      return conversation(liveMessages(chat, now), home.me.id, peerId, now)
-    },
-    async sendMessage(token, peerId, input) {
-      checkPeer(token, peerId)
-      return addMessage(chat, home.me.id, peerId, input, input.id)
-    },
-    async readMessages(token) { checkToken(token) },
     async studentLogout(token) { checkToken(token) },
     async activity(token) { checkToken(token) },
   }

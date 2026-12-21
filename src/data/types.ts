@@ -1,5 +1,4 @@
 import type { ActivityEvent, ActivityFilter, ActivityStudent } from './activity'
-import type { QuickNote } from './messages'
 
 export type Slot = 'skin' | 'fshape' | 'ears' | 'eyes' | 'cheek' | 'hair' | 'hcolor' | 'hat' | 'glasses' | 'clothes' | 'ccolor' | 'face' | 'mouth' | 'nose' | 'brow' | 'eshape' | 'pet' | 'pose' | 'bg' | 'held'
 export type Equipped = Partial<Record<Slot, string>>
@@ -130,35 +129,10 @@ export type PreviewSnapshot = { home: StudentHome; tasks: Task[]; practice: TAss
 export interface TeacherTask extends TaskDetails {
   recipients: { student_id: string; submitted_at: string | null; expires_at: string | null }[]
 }
-/** Öğrencinin gördüğü kısa mesaj. pending/rejected yalnız kendi yazdığı mesajda gelir. */
-export interface ClassmateMessage {
-  id: string
-  mine: boolean
-  note: string | null // hazır not kodu
-  text: string | null // kendi yazdığı metin veya kombinin okunabilir özeti
-  outfit?: Equipped // yalnızca kombin kartında, gönderildiği andaki ürün kimlikleri
-  status: 'sent' | 'pending' | 'rejected'
-  unread: boolean
-  at: string
-}
-type MessageWait = { wait_ms: number; wait_message_id: string | null }
-export type MessageThread = { messages: ClassmateMessage[] } & MessageWait
-export type SentMessage = ClassmateMessage & MessageWait
-/** id: istemcinin ürettiği uuid. Yanıtı kaybolan gönderim aynı id ile yinelenir, ikinci mesaj oluşmaz. */
-export type MessageInput = { id: string } & (
-  | { note: QuickNote; text?: never; outfit?: never }
-  | { text: string; note?: never; outfit?: never }
-  | { outfit: Equipped; note?: never; text?: never }
-)
 /** Bir teslim: eski tek dosya veya içerik adımlarının sıralı ses klipleri. */
 export type TaskMedia = string | string[]
 
 export interface Api {
-  /** Arkadaş id → okunmamış mesaj sayısı. */
-  messageCounts(token: string): Promise<Record<string, number>>
-  messages(token: string, peerId: string): Promise<MessageThread>
-  sendMessage(token: string, peerId: string, input: MessageInput): Promise<SentMessage>
-  readMessages(token: string, peerId: string, ids: string[]): Promise<void>
   activity(token: string, kind: string, detail?: string, peerId?: string): Promise<void>
   tActivity(filter: ActivityFilter): Promise<ActivityEvent[]>
   tActivityStudents(): Promise<ActivityStudent[]>
@@ -224,12 +198,7 @@ export const ERR: Record<string, string> = {
   DEFTER_YOK: 'Bu defter açılamadı. Öğretmenine haber ver.',
   TESLIM_YOK: 'Önce ödevi gönder, sonra oyunu oyna.',
   OYUN_YOK: 'Bu ödevde tekrar oyunu yok.',
-  ARKADAS_HAZIR_DEGIL: 'Arkadaşın ilk girişini yaptığında ona mesaj gönderebilirsin.',
   ARKADAS_YOK: 'Bu arkadaşın artık sınıf listesinde görünmüyor.',
-  KOMBIN_GECERSIZ: 'Bu kombindeki bir parça artık kullanılamıyor. Dükkânı yeniden açıp dene.',
-  MESAJ_GECERSIZ: 'Bir mesaj yazıp yeniden dene. Görünmeyen özel karakterleri kaldır.',
-  MESAJ_BUYUK: 'Bu mesaj gönderilemeyecek kadar büyük. Birkaç parça hâlinde gönder.',
-  MESAJ_YOK: 'Mesaj bulunamadı veya süresi doldu.',
   CINSIYET_GECERSIZ: 'Kız ya da erkek kartından birini seç.',
 }
 

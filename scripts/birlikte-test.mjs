@@ -30,8 +30,8 @@ const HOODIE = 'clothes_hoodie'
 function fixture(t, equipped, owned = [], { animal = '🐶', foreign = [], storageError = false } = {}) {
   const db = {
     students: [
-      { id: 'a', animal, equipped },
-      { id: 'b', animal: 'fox', equipped: { hat: HAT } },
+      { id: 'a', pin: '24681', animal, equipped },
+      { id: 'b', pin: '35792', animal: 'fox', equipped: { hat: HAT } },
     ],
     sessions: { [TOKEN]: 'a' },
     purchases: [

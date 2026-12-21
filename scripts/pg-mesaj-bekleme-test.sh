@@ -85,7 +85,8 @@ SQL
 
 {
   auth_schema
-  cat supabase/KURULUM_TEK_SEFER.sql
+  # Sınıf sohbeti RPC'lerini doğrudan çağırdığı için 0046 öncesinde (tarihli sınır) kesilir; 0046: sohbetsiz_bes_hane.sql.
+  sed '/^-- 0046:/,$d' supabase/KURULUM_TEK_SEFER.sql
   test_data
   cat supabase/tests/mesaj_bekleme.sql
 } | sql kurulum

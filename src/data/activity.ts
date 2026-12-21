@@ -8,9 +8,6 @@ export interface ActivityEvent {
   peer_id: string | null
   peer_name: string | null
   detail: string | null
-  text: string | null
-  note: string | null
-  read_at: string | null
   source: 'server' | 'app'
 }
 
@@ -33,10 +30,8 @@ export const ACTIVITY_GROUPS = {
     login_ok: 'Giriş yaptı', login_first: 'İlk girişini yaptı', login_failed: 'Başarısız şifre denemesi',
     login_locked: 'Kilitliyken giriş denemesi', logout: 'Çıkış yaptı', pin_reset: 'Şifresi sıfırlandı',
   },
-  messages: {
-    message_sent: 'Mesaj gönderdi', message_read: 'Mesajı okudu',
-    conversation: 'Sohbeti açtı', profile: 'Arkadaşının profiline baktı',
-  },
+  // Sunucu profil hareketini bu eski kategori adıyla döndürür.
+  messages: { profile: 'Arkadaşının profiline baktı' },
   homework: {
     homework_open: 'Ödevi açtı', question: 'Soruyu açtı', answer: 'Yanıt seçti', submission: 'Ödevi gönderdi',
     result: 'Sonuca baktı', answers_view: 'Yanıtları inceledi', task_open: 'Bireysel ödevi açtı',
@@ -57,8 +52,12 @@ export const ACTIVITY_GROUPS = {
 export type ActivityCategory = keyof typeof ACTIVITY_GROUPS
 
 export const ACTIVITY_CATEGORY_LABELS: Record<ActivityCategory, string> = {
-  login: 'Giriş ve şifre', messages: 'Mesajlar ve arkadaşlar', homework: 'Ödevler', shop: 'Dükkân', other: 'Diğer',
+  login: 'Giriş ve şifre', messages: 'Arkadaşlar', homework: 'Ödevler', shop: 'Dükkân', other: 'Diğer',
 }
+
+/** Kaldırılan sohbetten kalan eski kayıtlar. Hiçbir ekranda gösterilmez. */
+const REMOVED_KINDS = new Set(['conversation', 'message_sent', 'message_read'])
+export const isRemovedActivity = (event: Pick<ActivityEvent, 'kind'>) => REMOVED_KINDS.has(event.kind)
 
 const categories = Object.entries(ACTIVITY_GROUPS) as [ActivityCategory, Record<string, string>][]
 export function describeActivity(kind: string) {
@@ -67,7 +66,7 @@ export function describeActivity(kind: string) {
 }
 
 export const APP_ACTIVITY_KINDS = new Set([
-  'home', 'avatar', 'pet', 'profile', 'conversation', 'homework_open', 'question', 'answer', 'result',
+  'home', 'avatar', 'pet', 'profile', 'homework_open', 'question', 'answer', 'result',
   'answers_view', 'task_open', 'task_file', 'task_record', 'task_play', 'task_photo', 'shop_open',
   'shop_tab', 'shop_filter', 'buy_open', 'try_on', 'try_off', 'mirror', 'reward',
 ])

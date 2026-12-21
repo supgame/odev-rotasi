@@ -61,7 +61,7 @@ class Element extends Node {
   }
   focus() {}
   showModal() { this.open = true }
-  close() { this.open = false }
+  close() { this.open = false; this.dispatchEvent(new Event('close')) }
   scrollTo() {}
   pause() { this.pauseCount = (this.pauseCount ?? 0) + 1 }
   querySelector(tag) {
@@ -117,6 +117,12 @@ function tabs(t) {
           const target = host.querySelector('form')
           assert.ok(target)
           const event = Object.defineProperty(new Event('submit', { cancelable: true }), 'target', { value: target })
+          await act(async () => { host.dispatchEvent(event) })
+        },
+        async toggle(tag) {
+          const target = host.querySelector(tag)
+          target.checked = !target.checked
+          const event = Object.defineProperty(new Event('click'), 'target', { value: target })
           await act(async () => { host.dispatchEvent(event) })
         },
         async click(text) {
@@ -204,28 +210,28 @@ test('demo öğretmen başka sekmede çıkınca hesap hareketleri kaldırılır'
   t.mock.method(api, 'tAssignments', async () => [])
   t.mock.method(api, 'tStudents', async () => [])
   t.mock.method(api, 'tActivity', async () => [
-    { id: 'p', student_id: 'a', student_name: 'A', peer_id: 'b', peer_name: 'B', text: 'Özel ileti',
-      at: '2026-12-15T09:00:00Z', kind: 'message_sent', detail: null, read_at: null, note: null, source: 'server' },
+    { id: 'p', student_id: 'a', student_name: 'A', peer_id: 'b', peer_name: 'B', detail: 'Özel hareket',
+      at: '2026-12-15T09:00:00Z', kind: 'profile', source: 'app' },
   ])
   const browser = tabs(t)
   const tab = await browser.open(TeacherApp)
   await tab.click('Hareketler')
-  assert.match(tab.text(), /Özel ileti/)
+  assert.match(tab.text(), /Özel hareket/)
   const old = storage.getItem(DEMO)
   const next = JSON.stringify({ ...JSON.parse(old), teacher: false })
   storage.setItem(DEMO, next)
   await browser.changed(DEMO, old, next)
   assert.match(tab.text(), /Öğretmen girişi/)
-  assert.doesNotMatch(tab.text(), /Özel ileti|Hesap hareketleri/)
+  assert.doesNotMatch(tab.text(), /Özel hareket|Hesap hareketleri/)
 })
 
-test('öğretmen çıkışı başarısızsa yazışmalar gizlenir ve çıkış yeniden denenebilir', async (t) => {
+test('öğretmen çıkışı başarısızsa hareketler gizlenir ve çıkış yeniden denenebilir', async (t) => {
   store.clear()
   await api.teacherLogin('', '')
   t.mock.method(api, 'tAssignments', async () => [])
   t.mock.method(api, 'tActivity', async () => [
-    { id: 'x', student_id: 'a', student_name: 'A', peer_id: 'b', peer_name: 'B', text: 'Özel ileti',
-      at: '2026-12-15T09:00:00Z', kind: 'message_sent', detail: null, read_at: null, note: null, source: 'server' },
+    { id: 'x', student_id: 'a', student_name: 'A', peer_id: 'b', peer_name: 'B', detail: 'Özel hareket',
+      at: '2026-12-15T09:00:00Z', kind: 'profile', source: 'app' },
   ])
   let retry = false
   t.mock.method(api, 'teacherLogout', async () => {
@@ -233,10 +239,10 @@ test('öğretmen çıkışı başarısızsa yazışmalar gizlenir ve çıkış y
   })
   const tab = await tabs(t).open(TeacherApp)
   await tab.click('Hareketler')
-  assert.match(tab.text(), /Özel ileti/)
+  assert.match(tab.text(), /Özel hareket/)
   await tab.click('Çıkış')
   assert.match(tab.text(), /Çıkış tamamlanamadı/)
-  assert.doesNotMatch(tab.text(), /Özel ileti|Öğretmen girişi/)
+  assert.doesNotMatch(tab.text(), /Özel hareket|Öğretmen girişi/)
   retry = true
   await tab.click('Çıkışı yeniden dene')
   assert.match(tab.text(), /Öğretmen girişi/)
@@ -247,12 +253,12 @@ test('öğretmen: öğrenci kısayolu, ilk 50 hareket, devamı ve temiz filtrele
   await api.teacherLogin('', '')
   t.mock.method(api, 'tAssignments', async () => [])
   t.mock.method(api, 'tStudents', async () => [
-    { id: 'a', display_name: 'Ali', animal: 'cat', grade: 3, gender: null, pin: null, stars: 0 },
+    { id: 'a', display_name: 'Ali', animal: 'cat', grade: 3, gender: null, pin: '24681', stars: 0 },
   ])
   t.mock.method(api, 'tActivityStudents', async () => [{ id: 'a', display_name: 'Ali', grade: 3 }])
   const row = (id, overrides = {}) => ({
-    id, student_id: 'a', student_name: 'Ali', peer_id: null, peer_name: null, text: null,
-    at: '2026-12-15T22:00:00Z', kind: 'login_failed', detail: 'PIN_HATALI', read_at: null, note: null,
+    id, student_id: 'a', student_name: 'Ali', peer_id: null, peer_name: null,
+    at: '2026-12-15T22:00:00Z', kind: 'login_failed', detail: 'PIN_HATALI',
     source: 'server', ...overrides,
   })
   const activity = t.mock.method(api, 'tActivity', async ({ before }) => before
@@ -276,16 +282,96 @@ test('öğretmen: öğrenci kısayolu, ilk 50 hareket, devamı ve temiz filtrele
   assert.equal(activity.mock.callCount(), 4)
 })
 
+test('öğretmen: eski sohbet kayıtları çizilmez, sayfalama ve profil ziyareti sürer', async (t) => {
+  store.clear()
+  await api.teacherLogin('', '')
+  t.mock.method(api, 'tAssignments', async () => [])
+  const row = (id, kind) => ({ id, kind, student_id: 'a', student_name: 'Ali', peer_id: 'b', peer_name: 'Elif',
+    at: '2026-12-15T09:00:00Z', detail: 'rejected', text: 'Gizli yazışma', note: 'merhaba', read_at: null, source: 'server' })
+  const kinds = ['message_sent', 'message_read', 'conversation']
+  const activity = t.mock.method(api, 'tActivity', async ({ before }) => before
+    ? [{ ...row('ziyaret', 'profile'), detail: null }]
+    : Array.from({ length: 50 }, (_, index) => row('eski-' + index, kinds[index % 3])))
+  const tab = await tabs(t).open(TeacherApp)
+  assert.equal(tab.hasButton('Sohbet'), false)
+  await tab.click('Hareketler')
+  assert.doesNotMatch(tab.text(), /Gizli yazışma|rejected|Hesap hareketi(?!e)|Bu aralıkta hareket kaydı yok/)
+  assert.match(tab.text(), /Arkadaşlar/)
+  assert.doesNotMatch(tab.text(), /[Mm]esaj|[Ss]ohbet|[Yy]azışma/)
+  await tab.click('Daha eski hareketleri göster')
+  assert.equal(activity.mock.calls[1].arguments[0].before, 'eski-49')
+  assert.match(tab.text(), /Ali→diğer tarafElifArkadaşının profiline baktı/)
+  assert.doesNotMatch(tab.text(), /Gizli yazışma/)
+})
+
+test('öğretmen: demo şifreleri görünür, sıfırlama ve ekleme otomatik 5 haneli şifre verir', async (t) => {
+  store.clear()
+  const tab = await tabs(t).open(TeacherApp)
+  assert.match(tab.text(), /Demo öğrencilerinin şifreleri Öğrenciler sekmesinde/)
+  await tab.submit()
+  await tab.click('Öğrenciler')
+  const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 150)) })
+  await settle()
+  const seedPins = JSON.parse(storage.getItem(DEMO)).students.map(student => student.pin)
+  const students = () => JSON.parse(storage.getItem(DEMO)).students
+  const ali = students().find(student => student.display_name === 'Ali')
+  assert.match(tab.text(), /•••••/)
+  assert.equal(tab.text().includes(ali.pin), false)
+  await tab.toggle('input')
+  for (const { pin } of students()) assert.ok(tab.text().includes(pin))
+  const original = globalThis.confirm
+  t.after(() => { if (original === undefined) delete globalThis.confirm; else globalThis.confirm = original })
+  let question
+  globalThis.confirm = text => { question = text; return true }
+  await tab.click('Şifre sıfırla')
+  await settle()
+  assert.match(question, /5 haneli yeni şifresi otomatik oluşur/)
+  assert.doesNotMatch(question, /mesaj|kendisi seçer/i)
+  const changed = students().filter((student, index) => student.pin !== seedPins[index])
+  assert.equal(changed.length, 1)
+  assert.match(changed[0].pin, /^[1-9][0-9]{4}$/)
+  assert.match(tab.text(), /için yeni şifre hazır/)
+  assert.equal(tab.text().includes(changed[0].pin), false) // sıfırlayınca şifreler yeniden gizlenir
+  await act(async () => { await api.tAddStudent({ display_name: 'Yeni', grade: 3, gender: null }) })
+  assert.match(students().at(-1).pin, /^[1-9][0-9]{4}$/)
+  await tab.click('Sınıf hedefi')
+  await tab.click('Öğrenciler')
+  await settle()
+  assert.match(tab.text(), /Yeni/)
+  assert.doesNotMatch(tab.text(), /ilk girişte yeni şifresini/)
+})
+
+test('öğrenci: arkadaş yalnız profiliyle açılır, mesaj alanı ve isteği yoktur', async (t) => {
+  studentFixtures(t)
+  const mate = (id, display_name, extra) => ({ id, display_name, animal: 'none', equipped: {}, gender: null, ...extra })
+  t.mock.method(api, 'home', async () => ({ ...home, classmates: [mate('z', 'Zeynep'), mate('c', 'Çınar', { gender: 'erkek' }), mate('b', 'Ali')] }))
+  const activity = t.mock.method(api, 'activity', async () => {})
+  const tab = await tabs(t).open(StudentApp)
+  assert.match(tab.text(), /Sınıf arkadaşların.*Ali.*Çınar.*Zeynep/s)
+  assert.equal(tab.find('dialog'), undefined)
+  await tab.click('Çınar profilini aç')
+  const dialog = tab.find('dialog')
+  assert.equal(dialog.open, true)
+  assert.equal(dialog.querySelector('h2').textContent, 'Çınar')
+  assert.ok(dialog.querySelector('svg'))
+  for (const tag of ['textarea', 'form', 'input']) assert.equal(dialog.querySelector(tag), undefined)
+  assert.doesNotMatch(tab.text(), /[Mm]esaj|[Ss]ohbet|Hazır notlar|Gönder|[Kk]ombin/)
+  assert.deepEqual(activity.mock.calls.map(call => call.arguments).filter(([, kind]) => kind !== 'home'),
+    [['ilk', 'profile', undefined, 'c']])
+  await tab.click('Kapat')
+  assert.equal(tab.find('dialog'), undefined)
+})
+
 async function previewPanel(t) {
   store.clear()
   await api.teacherLogin('', '')
   const previewHome = { ...home, owned: [] }
   t.mock.method(api, 'tAssignments', async () => [])
-  t.mock.method(api, 'tStudents', async () => [{ ...home.me, pin: null }])
+  t.mock.method(api, 'tStudents', async () => [{ ...home.me, pin: '24681' }])
   t.mock.method(api, 'shop', async () => [])
   const read = t.mock.method(api, 'tPreview', async () => ({ home: previewHome, tasks: [], practice: null }))
   const calls = []
-  for (const method of ['login', 'studentLogout', 'activity', 'messageCounts', 'messages', 'sendMessage', 'readMessages',
+  for (const method of ['login', 'studentLogout', 'activity',
     'submit', 'studentTasks', 'submitTask', 'buy', 'equip', 'equipTogether', 'setGender', 'home']) {
     t.mock.method(api, method, async () => { calls.push(method); throw new Error('Öğrenci API çağrısı') })
   }

@@ -21,7 +21,8 @@ async function demo() {
   const { students } = await api.roster('DOGANLI')
   return Object.fromEntries(students.map(student => [student.display_name, student.id]))
 }
-const send = (text) => ({ id: crypto.randomUUID(), text })
+const pinOf = id => JSON.parse(data.get(key)).students.find(student => student.id === id).pin
+const login = id => api.login('DOGANLI', id, pinOf(id))
 
 test('hesap hareketleri öğretmenle sınırlı, giriş denemeleri ayrıntılı, PIN ve token kayıtta yok', async t => {
   const { Ali, Elif } = await demo()
@@ -29,26 +30,31 @@ test('hesap hareketleri öğretmenle sınırlı, giriş denemeleri ayrıntılı,
   await fails(api.tActivityStudents(), 'YETKISIZ')
   const start = Date.now()
   t.mock.timers.enable({ apis: ['Date'], now: start })
-  const token = await api.login('DOGANLI', Ali, '4682')
+  const pin = pinOf(Ali)
+  assert.match(pin, /^[0-9]{5}$/)
+  const token = await api.login('DOGANLI', Ali, pin)
   t.mock.timers.tick(1200)
   for (let attempt = 0; attempt < 5; attempt++) {
-    await fails(api.login('DOGANLI', Ali, '7717'), attempt === 4 ? 'KILITLI' : 'PIN_HATALI')
+    await fails(api.login('DOGANLI', Ali, '70717'), attempt === 4 ? 'KILITLI' : 'PIN_HATALI')
     t.mock.timers.tick(1200)
   }
-  await fails(api.login('DOGANLI', Ali, '4682'), 'KILITLI')
+  await fails(api.login('DOGANLI', Ali, pin), 'KILITLI')
   await fails(api.activity(token, 'login_ok'), 'ETKINLIK_GECERSIZ')
-  await fails(api.activity(token, 'home', '4682'), 'ETKINLIK_GECERSIZ')
+  await fails(api.activity(token, 'home', pin), 'ETKINLIK_GECERSIZ')
   await fails(api.activity('yanlış', 'home'), 'OTURUM_YOK')
   await fails(api.activity(token, 'profile', undefined, 'başka sınıf'), 'ARKADAS_YOK')
-  await fails(api.activity(token, 'conversation'), 'ETKINLIK_GECERSIZ')
-  await fails(api.activity(token, 'question', 'PIN: 4682'), 'ETKINLIK_GECERSIZ')
+  for (const kind of ['conversation', 'message_sent', 'message_read']) {
+    await fails(api.activity(token, kind), 'ETKINLIK_GECERSIZ')
+    await fails(api.activity(token, kind, undefined, Elif), 'ETKINLIK_GECERSIZ')
+  }
+  await fails(api.activity(token, 'question', 'PIN: ' + pin), 'ETKINLIK_GECERSIZ')
   await api.activity(token, 'profile', undefined, Elif)
   await api.teacherLogin('', '')
   const names = await api.tActivityStudents()
   assert.deepEqual(Object.keys(names.find(s => s.id === Ali)).sort(), ['display_name', 'grade', 'id'])
   const loginEvents = await api.tActivity({ studentId: Ali, category: 'login' })
   assert.deepEqual(loginEvents.map(event => event.kind), [
-    'login_locked', 'login_failed', 'login_failed', 'login_failed', 'login_failed', 'login_failed', 'login_first',
+    'login_locked', 'login_failed', 'login_failed', 'login_failed', 'login_failed', 'login_failed', 'login_ok',
   ])
   assert.equal(loginEvents[1].detail, 'KILITLI')
   assert.equal(loginEvents[0].student_name, 'Ali')
@@ -56,7 +62,7 @@ test('hesap hareketleri öğretmenle sınırlı, giriş denemeleri ayrıntılı,
   const inRange = await api.tActivity({
     studentId: Ali, category: 'login', from: new Date(start).toISOString(), until: new Date(start + 1200).toISOString(),
   })
-  assert.deepEqual(inRange.map(event => event.kind), ['login_first'])
+  assert.deepEqual(inRange.map(event => event.kind), ['login_ok'])
   const appEvents = await api.tActivity({ studentId: Elif, category: 'messages' })
   assert.deepEqual(appEvents.map(({ kind, peer_id, source }) => [kind, peer_id, source]), [['profile', Elif, 'app']])
   const failures = await api.tActivity({ studentId: Ali, category: 'failures' })
@@ -64,11 +70,11 @@ test('hesap hareketleri öğretmenle sınırlı, giriş denemeleri ayrıntılı,
   // Rastgele kimlikler ya da zaman damgasının rakamları PIN ile tesadüfen eşleşebilir.
   const payload = JSON.stringify((await api.tActivity({})).map(e => {
     assert.ok(!Object.keys(e).some(k => /pin|pass|token|secret/i.test(k)))
-    return [e.kind, e.detail, e.note, e.text, e.student_name, e.peer_name]
+    return [e.kind, e.detail, e.student_name, e.peer_name]
   }))
-  for (const secret of ['4682', '7717', token]) assert.equal(payload.includes(secret), false)
+  for (const secret of [pin, '70717', token]) assert.equal(payload.includes(secret), false)
   t.mock.timers.tick(600e3)
-  const next = await api.login('DOGANLI', Ali, '4682')
+  const next = await login(Ali)
   t.mock.timers.tick(1200)
   await api.studentLogout(next)
   t.mock.timers.tick(1200)
@@ -78,48 +84,31 @@ test('hesap hareketleri öğretmenle sınırlı, giriş denemeleri ayrıntılı,
   ])
 })
 
-test('iki yönün mesajı ve okuma saati görünür, öğretmen incelemesi okundu durumunu değiştirmez', async t => {
+test('arkadaş hareketleri yalnız profil ziyaretidir ve silinen hesabın ardından sahibinde kalır', async () => {
   const { Ali, Elif, Ayşe } = await demo()
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
-  const ali = await api.login('DOGANLI', Ali, '1234')
-  const elif = await api.login('DOGANLI', Elif, '5678')
-  const ayse = await api.login('DOGANLI', Ayşe, '5731')
-  const body = 'Selam!  👋\n' + 'Uzun mesajı koru. '.repeat(25).trimEnd()
-  const input = send(body)
-  const sent = await api.sendMessage(ali, Elif, input)
-  assert.deepEqual(await api.sendMessage(ali, Elif, input), sent)
-  t.mock.timers.tick(1000)
-  await api.sendMessage(elif, Ali, { id: crypto.randomUUID(), note: 'merhaba' })
-  await api.sendMessage(ayse, Ali, send('Ayrı yazışma'))
+  const [ali, elif, ayse] = [await login(Ali), await login(Elif), await login(Ayşe)]
+  await api.activity(ali, 'profile', undefined, Elif)
+  await api.activity(elif, 'profile', undefined, Ali)
+  await api.activity(ayse, 'profile', undefined, Ali)
+  await fails(api.activity(ali, 'profile'), 'ETKINLIK_GECERSIZ')
+  await fails(api.activity(ali, 'profile', undefined, Ali), 'ARKADAS_YOK')
   await api.teacherLogin('', '')
   const filter = { studentId: Ali, peerId: Elif, category: 'messages' }
   const rows = await api.tActivity(filter)
-  assert.deepEqual(rows.map(({ kind, student_id, peer_id, text, note, read_at }) => [kind, student_id, peer_id, text, note, read_at]), [
-    ['message_sent', Elif, Ali, null, 'merhaba', null],
-    ['message_sent', Ali, Elif, body, null, null],
-  ])
-  assert.deepEqual(await api.messageCounts(elif), { [Ali]: 1 })
-  t.mock.timers.tick(1000)
-  await api.readMessages(elif, Ali, [sent.id])
-  await api.readMessages(elif, Ali, [sent.id]) // yalnız ilk görünür okuma
-  const now = new Date().toISOString()
-  const [read, , original] = await api.tActivity(filter)
-  assert.deepEqual([read.kind, read.student_id, read.peer_id, read.at, read.read_at, read.text], ['message_read', Elif, Ali, now, now, body])
-  assert.equal(original.read_at, now)
-  assert.equal((await api.tActivity(filter)).length, 3)
-  const conversation = await api.tActivity({ ...filter, category: 'correspondence' })
-  assert.equal(conversation.length, 2)
-  assert.equal(conversation[1].read_at, now)
-  assert.deepEqual(conversation.map(e => e.kind), ['message_sent', 'message_sent'])
+  assert.equal(rows.length, 2)
+  assert.ok(rows.every(row => row.kind === 'profile' && row.source === 'app'))
+  assert.deepEqual(Object.keys(rows[0]).sort(),
+    ['at', 'cursor', 'detail', 'id', 'kind', 'peer_id', 'peer_name', 'source', 'student_id', 'student_name'])
+  assert.equal((await api.tActivity({ category: 'messages' })).length, 3)
   await api.tDeleteStudent(Elif)
-  assert.deepEqual(await api.tActivity(filter), [])
-  assert.ok((await api.tActivity({ studentId: Elif })).some(e => e.kind === 'login_first'))
+  assert.equal((await api.tActivity(filter)).length, 2)
+  assert.ok((await api.tActivity({ studentId: Elif })).some(e => e.kind === 'login_ok'))
 })
 
 test('diğer taraf süzgeci yalnız iki hesaplı hareketleri iki yönde bulur', async () => {
   const { Ali, Elif } = await demo()
-  const ali = await api.login('DOGANLI', Ali, '1234')
-  const elif = await api.login('DOGANLI', Elif, '5678')
+  const ali = await login(Ali)
+  const elif = await login(Elif)
   await api.activity(elif, 'question', '1')
   await api.activity(ali, 'profile', undefined, Elif)
   await api.activity(elif, 'profile', undefined, Ali)
@@ -132,62 +121,32 @@ test('diğer taraf süzgeci yalnız iki hesaplı hareketleri iki yönde bulur', 
   assert.ok((await api.tActivity({ studentId: Elif })).some(event => event.kind === 'question'))
 })
 
-test('mesaj silinirken daha yeni okuma ve eski bekleyen mesajın teslim kayıtları kendi süresi kadar yaşar', async t => {
+test('eski yazışma ve sohbet hareketleri tarayıcıdan silinir, profil ziyareti ve diğer hareketler kalır', async () => {
   const { Ali, Elif } = await demo()
-  const start = Date.now()
-  const retention = 30 * 86400e3
-  t.mock.timers.enable({ apis: ['Date'], now: start })
-  const ali = await api.login('DOGANLI', Ali, '1234')
-  const elif = await api.login('DOGANLI', Elif, '5678')
-  const noted = await api.sendMessage(ali, Elif, { id: crypto.randomUUID(), note: 'merhaba' })
-
+  const ali = await login(Ali)
+  await api.activity(ali, 'profile', undefined, Elif)
+  await api.activity(ali, 'question', '1')
   const saved = JSON.parse(data.get(key))
-  delete saved.immediateMessages
-  saved.messages.push({
-    ...saved.messages[0], id: 'eski-bekleyen', client_id: crypto.randomUUID(), text: 'Artık silinmesi gereken metin',
-    note: null, status: 'pending', delivered_at: null,
-  })
+  saved.immediateMessages = true
+  saved.messages = [{ id: 'm', client_id: 'c', sender_id: Ali, recipient_id: Elif, text: 'Özel yazışma', note: null,
+    status: 'approved', created_at: Date.now(), delivered_at: Date.now(), read_at: null, expires_at: Date.now() + 86400e3 }]
+  const visit = saved.events.find(event => event.kind === 'profile')
+  for (const kind of ['conversation', 'message_sent', 'message_read'])
+    saved.events.push({ ...visit, id: 'eski-' + kind, kind, text: 'Özel yazışma', note: 'merhaba', read_at: visit.at })
   data.set(key, JSON.stringify(saved))
-
-  t.mock.timers.tick(1000)
-  await api.readMessages(elif, Ali, [noted.id])
-  // Bu ilk erişim eski bekleyen mesajı uygun alıcısına teslim eder.
-  const readAt = new Date(start + 1000).toISOString()
-  t.mock.timers.tick(1000)
-  await api.readMessages(elif, Ali, ['eski-bekleyen'])
-  const laterReadAt = new Date(start + 2000).toISOString()
   await api.teacherLogin('', '')
-  const filter = { studentId: Ali, peerId: Elif, category: 'messages' }
-  const before = await api.tActivity(filter)
-  assert.equal(before.length, 4)
-  assert.equal(before.find(row => row.id === 'sent:eski-bekleyen').at, readAt)
-  assert.equal(before.find(row => row.id === 'read:eski-bekleyen').text, 'Artık silinmesi gereken metin')
-
-  t.mock.timers.tick(retention - 2000)
-  assert.deepEqual(await api.messages(elif, Ali), { messages: [], wait_ms: 0, wait_message_id: null })
-  const after = await api.tActivity(filter)
-  assert.deepEqual(after.map(row => row.id).sort(), ['read:' + noted.id, 'read:eski-bekleyen', 'sent:eski-bekleyen'].sort())
-  assert.ok(after.every(row => row.text === null && row.note === null))
-  assert.deepEqual(after.map(row => [row.kind, row.at, row.student_name, row.peer_name, row.read_at]).sort(), [
-    ['message_read', readAt, 'Elif', 'Ali', readAt],
-    ['message_read', laterReadAt, 'Elif', 'Ali', laterReadAt],
-    ['message_sent', readAt, 'Ali', 'Elif', null],
-  ].sort())
-  assert.deepEqual(JSON.parse(data.get(key)).messages, [])
-  assert.doesNotMatch(data.get(key), /Artık silinmesi gereken metin|merhaba/)
-  assert.deepEqual(await api.tActivity(filter), after)
-
-  t.mock.timers.tick(1000)
-  assert.deepEqual((await api.tActivity(filter)).map(row => row.id), ['read:eski-bekleyen'])
-  t.mock.timers.tick(1000)
-  assert.deepEqual(await api.tActivity(filter), [])
-  assert.deepEqual(JSON.parse(data.get(key)).events, [])
+  const all = await api.tActivity({})
+  assert.deepEqual(all.map(event => event.kind).sort(), ['login_ok', 'profile', 'question'])
+  assert.deepEqual((await api.tActivity({ category: 'messages' })).map(event => event.kind), ['profile'])
+  assert.deepEqual(await api.tActivity({ category: 'correspondence' }), [])
+  assert.doesNotMatch(data.get(key), /Özel yazışma|merhaba|"messages"|immediateMessages|message_sent|conversation/)
+  assert.equal((await api.home(ali)).me.id, Ali) // öğrencinin oturumu sürer
 })
 
 test('aynı zamanlı 101 hareket: değişmeyen imleç, eksiksiz 50 + 50 + 1 ve 30 günlük saklama', async t => {
   const { Ali } = await demo()
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
-  const token = await api.login('DOGANLI', Ali, '1234')
+  const token = await login(Ali)
   for (let index = 0; index < 101; index++) await api.activity(token, 'question', String(index + 1))
   await api.teacherLogin('', '')
   const filter = { category: 'homework' }
@@ -228,7 +187,7 @@ test('canlı sözleşme: öğrenci anonim, öğretmen oturumlu, şifresiz öğre
   })
   const live = makeSupabaseApi('https://test.invalid', 'anon', 'TEST')
   await live.teacherLogin('ogretmen@example.test', 'örnek')
-  await fails(live.login('TEST', 'ali', '0000'), 'KILITLI')
+  await fails(live.login('TEST', 'ali', '20413'), 'KILITLI')
   await live.activity('T', 'profile', undefined, 'elif')
   await live.tActivity({})
   await live.tActivity({ studentId: 'ali', peerId: 'elif', category: 'messages', from: 'A', until: 'B', before: '123' })
@@ -237,7 +196,7 @@ test('canlı sözleşme: öğrenci anonim, öğretmen oturumlu, şifresiz öğre
   const eventId = calls.find(([fn]) => fn === 'student_activity')[1].p_event_id
   assert.match(eventId, /^[0-9a-f-]{36}$/)
   assert.deepEqual(calls, [
-    ['student_login', { p_class_code: 'TEST', p_student_id: 'ali', p_pin: '0000' }, 'Bearer anon'],
+    ['student_login', { p_class_code: 'TEST', p_student_id: 'ali', p_pin: '20413' }, 'Bearer anon'],
     ['student_activity', { p_event_id: eventId, p_token: 'T', p_kind: 'profile', p_detail: null, p_peer_id: 'elif' }, 'Bearer anon'],
     ['teacher_activity', { p_class_id: 'sinif', p_student_id: null, p_peer_id: null, p_category: null, p_from: null, p_until: null, p_before: null }, 'Bearer ogretmen'],
     ['teacher_activity', { p_class_id: 'sinif', p_student_id: 'ali', p_peer_id: 'elif', p_category: 'messages', p_from: 'A', p_until: 'B', p_before: '123' }, 'Bearer ogretmen'],
@@ -249,7 +208,7 @@ test('Kenan ilk pozuyla rafta, önceki sahip pozu tekrar alırken yıldız ödem
   const pose = 'pose_goal_yildiz'
   const jersey = 'clothes_jersey_yildiz'
   const { Ali } = await demo()
-  const token = await api.login('DOGANLI', Ali, '1234')
+  const token = await login(Ali)
   const saved = JSON.parse(data.get(key))
   const student = saved.students.find(s => s.id === Ali)
   student.stars_bonus = 70
@@ -292,7 +251,7 @@ test('Kenan ilk pozuyla rafta, önceki sahip pozu tekrar alırken yıldız ödem
 
 test('önceden ücretsiz alınan ve kayıtlı görünen ürünler bakiyeyi bozmaz, yeni seçim yalnız onaylanan fiyattan düşer', async () => {
   const { Ali } = await demo()
-  const token = await api.login('DOGANLI', Ali, '1234')
+  const token = await login(Ali)
   const saved = JSON.parse(data.get(key))
   const st = saved.students.find(s => s.id === Ali)
   st.stars_bonus = 55
@@ -341,7 +300,7 @@ test('kesintide hareket ve çıkış güvenle yinelenir, yetki reddi ve şifre d
   await client.activity('oturum', 'home')
   await client.studentLogout('oturum')
   await fails(client.activity('oturum', 'avatar'), 'OTURUM_YOK')
-  await fails(client.login('T', 'ogrenci', '1111'), 'geçici kesinti')
+  await fails(client.login('T', 'ogrenci', '20413'), 'geçici kesinti')
   assert.deepEqual(requests.map(([fn]) => fn),
     ['student_activity', 'student_activity', 'student_logout', 'student_logout', 'student_activity', 'student_login'])
   assert.deepEqual(requests[1][1], requests[0][1])

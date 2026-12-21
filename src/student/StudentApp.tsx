@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, CLASS_CODE } from '../data/api'
 import { report, useVisit } from './activity'
-import { errText, type Equipped, type Gender, type RosterStudent, type StudentHome, type SubmitResult } from '../data/types'
+import { errText, type Gender, type RosterStudent, type StudentHome, type SubmitResult } from '../data/types'
 import { Avatar } from '../avatar/Avatar'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { Quiz } from './Quiz'
@@ -26,7 +26,7 @@ const setToken = (t: string | null) => {
   try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY) } catch { /* boş */ }
 }
 
-// İlk girişte (PIN yeni seçildiyse) cinsiyet sorulur; uygulama o arada kapanırsa bir dahaki girişte yine sorulsun.
+// Henüz seçim yapılmadıysa ilk girişte cinsiyet sorulur. Yarım kalan seçim sonraki girişte yeniden açılır.
 const ASK_KEY = (id: string) => 'odevrotasi_ask_gender_' + id
 const askLater = (id: string, on: boolean) => {
   try { if (on) localStorage.setItem(ASK_KEY(id), '1'); else localStorage.removeItem(ASK_KEY(id)) } catch { /* boş */ }
@@ -62,24 +62,12 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
   const [err, setErr] = useState('')
   const [startIndex, setStartIndex] = useState(0)
   const [mediaDrafts] = useState(() => preview?.taskDrafts ?? new Map<string, string>())
-  const [chatDrafts, setChatDrafts] = useState(() => preview?.chatDrafts ?? new Map<string, string>())
-  const [messageAttempts, setMessageAttempts] = useState(() => new Map<string, string>())
-  const [openChatId, setOpenChatId] = useState<string | null>(null)
-  const [shopOutfit, setShopOutfit] = useState<Equipped>()
   const [opening, setOpening] = useState<Opening | null>(null)
   // Defter gönderimi: aynı anda ikinci istek gitmez, başarılı gönderimden sonra aynı oturumda yinelenmez.
   const workbookSending = useRef<Promise<void> | null>(null)
   const workbookSent = useRef<string | null>(null)
 
-  const openShop = () => {
-    setOpenChatId(null)
-    setShopOutfit(undefined)
-    setScreen('shop')
-  }
-  const tryOutfit = useCallback((outfit: Equipped) => {
-    setShopOutfit(outfit)
-    setScreen('shop')
-  }, [])
+  const openShop = () => setScreen('shop')
 
   const showHome = useCallback((saved: StudentHome) => {
     setHome(saved)
@@ -92,10 +80,6 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
     requests.reset(null)
     setResult(null); setReviewHome(null); setFresh(false)
     mediaDrafts.clear()
-    setChatDrafts(new Map())
-    setMessageAttempts(new Map())
-    setOpenChatId(null)
-    setShopOutfit(undefined)
     setOpening(null)
     setTok(null); setHome(null); setChosen(null); setErr(''); setScreen('pick')
   }, [mediaDrafts, requests])
@@ -143,7 +127,7 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
         student={chosen}
         onBack={() => setScreen('pick')}
         onDone={(t) => {
-          if (!chosen.has_pin && !chosen.gender) askLater(chosen.id, true)
+          if (!chosen.gender) askLater(chosen.id, true)
           activeToken.current = t
           requests.reset(t)
           setToken(t); setTok(t); setScreen('home')
@@ -254,8 +238,7 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
       onGame={replay && resultHome.assignment?.id === home.assignment?.id ? () => { setReviewHome(resultHome); setFresh(false); setScreen('game') } : undefined} />
   }
   if (screen === 'shop')
-    return <Shop home={home} token={token!} initialOutfit={shopOutfit} shareAttempts={messageAttempts} onBack={() => {
-      setShopOutfit(undefined)
+    return <Shop home={home} token={token!} onBack={() => {
       refresh()
       setScreen('home')
     }}
@@ -271,7 +254,6 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
       error={err}
       onRetry={refresh}
       mediaDrafts={mediaDrafts}
-      chat={{ drafts: chatDrafts, attempts: messageAttempts, openId: openChatId, onOpen: setOpenChatId, onTryOutfit: tryOutfit }}
       lastOpening={opening}
       onStart={(start) => { setReviewHome(null); setStartIndex(start); setScreen('quiz') }}
       onShowResult={() => { setReviewHome(null); setResult(home.my_result); setFresh(false); setScreen('result') }}
@@ -343,46 +325,33 @@ function PickName({ onPick }: { onPick: (s: RosterStudent) => void }) {
 }
 
 // ---------- 2) Şifre ----------
+const PIN_LENGTH = 5
 function PinScreen({ student, onBack, onDone }: { student: RosterStudent; onBack: () => void; onDone: (t: string) => void }) {
-  const first = !student.has_pin
   const [pin, setPinState] = useState('')
   const pinRef = useRef('') // hızlı dokunuşlarda (aynı karede iki tuş) rakam kaybolmasın
   const setPin = (v: string) => { pinRef.current = v; setPinState(v) }
-  const [firstPin, setFirstPin] = useState<string | null>(null)
   const [err, setErr] = useState('')
   const [shake, setShake] = useState(0)
   const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
 
-  const title = first
-    ? firstPin === null ? 'Kendine 4 rakamlı bir şifre seç' : 'Şifreni bir daha gir'
-    : 'Şifreni gir'
-
-  const timer = useRef<number | undefined>(undefined)
-  function cancelPending() {
-    window.clearTimeout(timer.current)
-    timer.current = undefined
-  }
-  useEffect(() => cancelPending, [])
   function erase() {
-    if (busy) return
-    cancelPending()
+    if (busyRef.current) return
     setPin(pinRef.current.slice(0, -1))
   }
 
   function fail(m: string) { setErr(m); setPin(''); setShake((n) => n + 1) }
   async function full(p: string) {
-    if (first && firstPin === null) { setFirstPin(p); setPin(''); return }
-    if (first && firstPin !== p) { setFirstPin(null); fail('İki şifre aynı değil. Baştan seç.'); return }
+    busyRef.current = true
     setBusy(true)
-    try { onDone(await api.login(CLASS_CODE, student.id, p)) } catch (e) { fail(errText(e)) } finally { setBusy(false) }
+    try { onDone(await api.login(CLASS_CODE, student.id, p)) } catch (e) { fail(errText(e)) } finally { busyRef.current = false; setBusy(false) }
   }
   function press(d: string) {
-    if (busy) return
+    if (busyRef.current || pinRef.current.length >= PIN_LENGTH) return
     setErr('')
-    if (pinRef.current.length >= 4) return
     const p = pinRef.current + d
     setPin(p)
-    if (p.length === 4) timer.current = window.setTimeout(() => full(p), 160) // son yıldız görünsün
+    if (p.length === PIN_LENGTH) void full(p) // 5. tuşta istek hemen gider
   }
   // klavyeyle de girilebilsin (bilgisayardan açan olursa)
   useEffect(() => {
@@ -399,7 +368,7 @@ function PinScreen({ student, onBack, onDone }: { student: RosterStudent; onBack
     <main className="page narrow pin-page kampus">
       <CampusHeader />
       <div className="kampus-inner kampus-gate">
-        <button className="icon-btn kampus-back" disabled={busy} onClick={() => { cancelPending(); onBack() }} aria-label="Ben değilim"><Icon name="back" size={20} /> Ben değilim</button>
+        <button className="icon-btn kampus-back" disabled={busy} onClick={onBack} aria-label="Ben değilim"><Icon name="back" size={20} /> Ben değilim</button>
         <section className={'panel pin-panel' + (shake ? ' shake' : '')} key={shake} aria-labelledby="kampus-pin-title">
           <div className="kampus-pin-identity">
             <span className="kampus-pin-portrait">
@@ -408,20 +377,18 @@ function PinScreen({ student, onBack, onDone }: { student: RosterStudent; onBack
             <h2 style={{ ['--len' as string]: longestWord(student.display_name) }}>{student.display_name}</h2>
           </div>
           <div className="kampus-pin-entry">
-            <h1 className="say" id="kampus-pin-title">{title}</h1>
-            <p className="hint pin-hint">
-              {first ? (firstPin === null ? 'Bu şifreyi başka yerde kullanma. Unutursan öğretmenine sor.' : 'Aynı şifreyi tekrar yaz.') : 'Unuttuysan öğretmenine sor.'}
-            </p>
-            <div className="pin-slots" role="status" aria-label={`4 rakamdan ${pin.length} tanesi girildi`}>
-              {[0, 1, 2, 3].map((i) => <span key={i} className={i < pin.length ? 'on' : ''}>{i < pin.length && <Icon name="star" size={26} />}</span>)}
+            <h1 className="say" id="kampus-pin-title">Şifreni gir</h1>
+            <p className="hint pin-hint">Öğretmeninin verdiği {PIN_LENGTH} haneli şifreyi kullan.</p>
+            <div className="pin-slots" role="status" aria-label={`${PIN_LENGTH} rakamdan ${pin.length} tanesi girildi`}>
+              {Array.from({ length: PIN_LENGTH }, (_, i) => <span key={i} className={i < pin.length ? 'on' : ''}>{i < pin.length && <Icon name="star" size={26} />}</span>)}
             </div>
             <p className={'err pin-err' + (err ? ' has-error' : '')} aria-live="polite">{err}</p>
             <div className="pinpad">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map((k, i) =>
                 k === '' ? <span key={i} /> : k === 'del' ? (
-                  <button key={i} className="del" disabled={busy} onClick={erase} aria-label="Sil"><Icon name="backspace" size={28} /></button>
+                  <button key={i} type="button" className="del" disabled={busy} onClick={erase} aria-label="Sil"><Icon name="backspace" size={28} /></button>
                 ) : (
-                  <button key={i} disabled={busy} onClick={() => press(k)}>{k}</button>
+                  <button key={i} type="button" disabled={busy} onClick={() => press(k)} aria-label={`Rakam ${k}`}>{k}</button>
                 ),
               )}
             </div>

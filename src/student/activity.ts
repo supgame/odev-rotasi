@@ -6,7 +6,7 @@ import { PREVIEW_TOKEN } from './previewContext'
 // dönüşen işlemleri veritabanı, işlemin kendisiyle aynı anda günlüğe ekler.
 type Interaction =
   | [kind: 'home' | 'avatar' | 'pet' | 'shop_open' | 'mirror' | 'reward']
-  | [kind: 'profile' | 'conversation', detail: undefined, peerId: string]
+  | [kind: 'profile', detail: undefined, peerId: string]
   | [kind: 'question' | 'answer' | 'homework_open' | 'result' | 'answers_view' |
     'task_open' | 'task_record' | 'task_play' | 'task_file' | 'task_photo' |
     'shop_tab' | 'shop_filter' | 'try_on' | 'buy_open', detail: string]

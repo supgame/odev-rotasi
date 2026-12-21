@@ -10,7 +10,7 @@ import './tema/kampus.css' // öğrenci girişi: yalnız .kampus sayfaları
 import './maintenance.css'
 
 // Geçici bakım ekranı: true = öğrenci ekranları kapalı, false = geri al.
-const MAINTENANCE = true
+const MAINTENANCE = false
 
 function Maintenance() {
   return (
@@ -19,8 +19,7 @@ function Maintenance() {
         <div className="bakim-brand"><Logo small /></div>
         <img className="bakim-school" src={uiImg('school')} alt="" aria-hidden draggable={false} />
         <h1>Site şu anda bakımda</h1>
-        <p><strong>Hesaplar çalınmıştır. Yazılan mesajlar kimseye ait değildir.</strong></p>
-        <p>Öğrenci girişi ve mesajlaşma geçici olarak kapalı.</p>
+        <p>Öğrenci girişi geçici olarak kapalı.</p>
         <p className="bakim-star">Kazandığınız yıldızlar sizde kalacak.</p>
         <p className="bakim-soon">Daha sonra tekrar uğrayın.</p>
       </section>

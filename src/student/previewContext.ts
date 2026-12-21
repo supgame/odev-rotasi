@@ -10,7 +10,6 @@ export type PreviewContext = {
   drafts: DraftStore
   opened: Set<string>
   taskDrafts: Map<string, string>
-  chatDrafts: Map<string, string>
 }
 
 export const StudentPreviewContext = createContext<PreviewContext | null>(null)
@@ -26,7 +25,6 @@ export function createPreviewContext(client: StudentApi): PreviewContext {
     },
     opened: new Set(),
     taskDrafts: new Map(),
-    chatDrafts: new Map(),
   }
 }
 
