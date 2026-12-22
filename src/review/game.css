@@ -85,6 +85,7 @@
 .ukg-rk { flex: none; width: 1.9rem; text-align: center; font-family: var(--display, 'Nunito', system-ui, sans-serif); font-weight: 800; font-size: 1.3rem; }
 .ukg-av { flex: none; width: 44px; height: 44px; display: block; position: relative; }
 .ukg-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ukg-me .ukg-nm { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
 .ukg-pt { flex: none; font-weight: 800; font-size: 1.2rem; }
 
 @media (max-width: 360px) { .ukg { padding: .4rem; } .ukg-drift { width: 80%; } .ukg-kite-text { left: 13%; right: 13%; } }

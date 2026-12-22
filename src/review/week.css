@@ -1,0 +1,80 @@
+/* 22 Aralık paketi. Önceki paket kendi stillerini kullanır. */
+.rv-week-page .week-subject {
+  display: table;
+  margin: 0 auto .65rem;
+  padding: .28rem .7rem;
+  border: 1px solid var(--paper-3);
+  border-radius: 8px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: .9rem;
+  line-height: 1.3;
+  font-weight: 750;
+}
+.rv-page.rv-week-page .rv-q .q-text {
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  font-size: clamp(1.12rem, 4.25vw, 1.4rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.rv-page.rv-week-page .rv-q .rv-long { text-align: left; }
+.rv-week-page .rv-choice-scene {
+  margin: 0 0 .85rem;
+  text-align: left;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.rv-week-page .rv-board { background: var(--paper-2); }
+.rv-week-page .rv-node-text { text-wrap: balance; }
+.rv-week-page .rv-slot.filled { max-width: 100%; }
+.rv-week-page .rv-slot .rv-chip { overflow-wrap: anywhere; }
+.rv-week-page .rv-sentence .rv-tray { display: grid; grid-template-columns: 1fr; }
+.rv-week-page .rv-sentence .rv-slot { display: flex; margin: .45rem auto 0; width: min(100%, 13em); min-height: 2.15em; }
+
+.week-clock {
+  display: block;
+  width: min(100%, 215px);
+  height: auto;
+  margin: .25rem auto 1rem;
+  color: #26344a;
+  --week-clock-face: #fffaf0;
+  --week-clock-minute: #136e78;
+  --week-clock-hour: #b04d37;
+  --week-clock-highlight: #f7d983;
+}
+.week-clock-face { fill: var(--week-clock-face); stroke: currentColor; stroke-width: 3; }
+.week-clock-major { stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; }
+.week-clock-tick { stroke: currentColor; stroke-width: 1.15; opacity: .7; }
+.week-clock-number, .week-clock-count {
+  font: 800 17px/1 var(--display);
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: currentColor;
+}
+.week-clock-count { font-size: 13px; fill: var(--week-clock-minute); }
+.week-clock-highlight { fill: var(--week-clock-highlight); }
+.week-clock-hour { stroke: var(--week-clock-hour); stroke-width: 9; stroke-linecap: round; }
+.week-clock-minute { stroke: var(--week-clock-minute); stroke-width: 5; stroke-linecap: round; }
+.week-clock-hub { fill: currentColor; }
+
+.week-note { margin: 1.35rem 0 .75rem; }
+.week-note h2 { margin: 0 0 .8rem; font-size: clamp(1.35rem, 5vw, 1.8rem); line-height: 1.15; }
+.week-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+.week-step { padding: .8rem clamp(.6rem, 3vw, 1rem); border: 1.5px solid var(--paper-3); background: var(--paper-2); border-radius: 13px; }
+.week-step-number { font-size: .83rem; color: var(--ink-2); margin: 0 0 .25rem; }
+.week-step h3 { font-size: clamp(1.15rem, 4.5vw, 1.45rem); margin: 0 0 .7rem; line-height: 1.3; }
+.week-visual { display: grid; gap: .4rem; background: var(--paper); border: 1px solid var(--paper-3); border-radius: 10px; padding: .75rem; }
+.week-visual .week-clock { margin: 0 auto; }
+.week-caption { text-align: center; font-size: 1.02rem; font-weight: 800; margin: 0; }
+.week-minute-count { font-variant-numeric: tabular-nums; }
+.week-reading { display: grid; gap: .55rem; font-size: clamp(1rem, 4vw, 1.14rem); line-height: 1.5; }
+.week-reading p { margin: 0; }
+.week-reading b { font-weight: 800; }
+.week-note mark { background: #f8d977; color: #23243a; border-radius: 4px; padding-inline: .12em; }
+.week-explanation { font-size: 1.03rem; line-height: 1.5; margin: .7rem 0 0; }
+.week-note-controls { display: flex; flex-wrap: wrap; gap: .35rem; margin: .8rem 0; }
+.week-note-controls .btn { flex: 1 1 auto; min-width: 44px; min-height: 44px; padding: .35rem .5rem; }
+.week-note-done { width: 100%; min-height: 48px; }

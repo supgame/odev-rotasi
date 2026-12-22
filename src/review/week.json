@@ -1,0 +1,339 @@
+{
+  "3": [
+    {
+      "subject": "Matematik",
+      "kind": "choice",
+      "clock": "8:00",
+      "text": "Matematik · Kadrandaki saati sesli oku. Hangi okunuş doğru?",
+      "options": [
+        "Saat on iki.",
+        "Saat sekiz.",
+        "Saat sekiz buçuk."
+      ],
+      "id": "sunu2-3-01",
+      "type": "mc"
+    },
+    {
+      "subject": "Matematik",
+      "kind": "choice",
+      "clock": "4:30",
+      "text": "Matematik · Bu saati nasıl okursun?",
+      "options": [
+        "Dört buçuk.",
+        "Beş buçuk.",
+        "Dördü çeyrek geçiyor.",
+        "Beşi çeyrek geçiyor."
+      ],
+      "id": "sunu2-3-02",
+      "type": "mc"
+    },
+    {
+      "subject": "Matematik",
+      "kind": "choice",
+      "clock": "10:15",
+      "text": "Matematik · Bu saatin doğru okunuşunu seç.",
+      "options": [
+        "On biri çeyrek geçiyor.",
+        "Ona çeyrek var.",
+        "Onu çeyrek geçiyor.",
+        "On bire çeyrek var."
+      ],
+      "id": "sunu2-3-03",
+      "type": "mc"
+    },
+    {
+      "subject": "Matematik",
+      "kind": "choice",
+      "clock": "2:45",
+      "text": "Matematik · Kadrandaki saati “geçiyor” sözüyle nasıl okursun?",
+      "options": [
+        "Üçü kırk beş geçiyor.",
+        "İkiyi kırk beş geçiyor.",
+        "İkiyi on beş geçiyor.",
+        "Üçü on beş geçiyor."
+      ],
+      "id": "sunu2-3-04",
+      "type": "mc"
+    },
+    {
+      "subject": "Matematik",
+      "kind": "choice",
+      "clock": "11:55",
+      "text": "Matematik · Saati dikkatlice incele. Doğru okunuşu seç.",
+      "options": [
+        "On biri elli geçiyor.",
+        "On ikiyi elli beş geçiyor.",
+        "On biri elli beş geçiyor.",
+        "On ikiyi elli geçiyor."
+      ],
+      "id": "sunu2-3-05",
+      "type": "mc"
+    },
+    {
+      "subject": "Hayat Bilgisi",
+      "kind": "choice",
+      "text": "Hayat Bilgisi · Kaldırımı olan bir caddede güvenle yürümek için Eylül hangi yolu seçmeli?",
+      "options": [
+        "Arabaları görerek yolun sol kenarından yürümeli.",
+        "Kaldırımdan yürüyüp dikkatini yola vermeli.",
+        "Yoldaki araçların arasından yürümeli."
+      ],
+      "id": "sunu2-3-06",
+      "type": "mc"
+    },
+    {
+      "subject": "Hayat Bilgisi",
+      "kind": "move",
+      "text": "Hayat Bilgisi · Arda arabaya bindi. Cümleyi güvenli bir davranışla tamamla.",
+      "scene": "Araç aniden durabilir. Arda arka koltukta □.",
+      "options": [
+        "kemerini takar",
+        "öne eğilir",
+        "kemerini çözer"
+      ],
+      "id": "sunu2-3-07",
+      "type": "mc"
+    },
+    {
+      "subject": "Hayat Bilgisi",
+      "kind": "match",
+      "text": "Hayat Bilgisi · Sürücünün karşılaştığı durumları güvenli davranışlarla eşleştir.",
+      "left": [
+        "Bisikletli geçecek",
+        "Cep telefonu çalıyor",
+        "En yüksek hız 30"
+      ],
+      "right": [
+        "Sınırı aşmamak",
+        "Öncelik vermek",
+        "Yola odaklanmak"
+      ],
+      "options": [
+        "Bisikletli geçecek → Sınırı aşmamak / Cep telefonu çalıyor → Öncelik vermek / En yüksek hız 30 → Yola odaklanmak",
+        "Bisikletli geçecek → Sınırı aşmamak / Cep telefonu çalıyor → Yola odaklanmak / En yüksek hız 30 → Öncelik vermek",
+        "Bisikletli geçecek → Öncelik vermek / Cep telefonu çalıyor → Sınırı aşmamak / En yüksek hız 30 → Yola odaklanmak",
+        "Bisikletli geçecek → Öncelik vermek / Cep telefonu çalıyor → Yola odaklanmak / En yüksek hız 30 → Sınırı aşmamak",
+        "Bisikletli geçecek → Yola odaklanmak / Cep telefonu çalıyor → Sınırı aşmamak / En yüksek hız 30 → Öncelik vermek",
+        "Bisikletli geçecek → Yola odaklanmak / Cep telefonu çalıyor → Öncelik vermek / En yüksek hız 30 → Sınırı aşmamak"
+      ],
+      "id": "sunu2-3-08",
+      "type": "mc"
+    },
+    {
+      "subject": "Hayat Bilgisi",
+      "kind": "choice",
+      "text": "Hayat Bilgisi · Benzer iki araç aynı yolda gidiyor. Biri hız sınırına uyuyor, diğeri çok hızlı gidiyor. Aniden önlerinde engel beliriyor. Bu durumda hangi düşünce doğru?",
+      "options": [
+        "Hızlı sürücü engeli daha çabuk geçip tehlikeden uzaklaşır.",
+        "Yol aynı olduğu için ikisi de aynı mesafede durur.",
+        "Hız sınırına uyan sürücü daha kısa mesafede durabilir."
+      ],
+      "id": "sunu2-3-09",
+      "type": "mc"
+    },
+    {
+      "subject": "Türkçe",
+      "kind": "choice",
+      "text": "Türkçe · Hangi cümlede büyük harfler doğru kullanılmış?",
+      "options": [
+        "Sabah yağız ile Duru koştu.",
+        "dün Yağız ile Duru Yürüdü.",
+        "Bugün Yağız ile Duru oynadı.",
+        "Yağız ile Duru Parka gitti."
+      ],
+      "id": "sunu2-3-10",
+      "type": "mc"
+    },
+    {
+      "subject": "Türkçe",
+      "kind": "fill",
+      "text": "Türkçe · Buse soru mu soruyor, yoksa bildiği bir şeyi mi söylüyor? Cümlesinin sonuna uygun işareti koy.",
+      "scene": "Yarışmayı kimin kazandığını biliyorum□",
+      "options": [
+        ".",
+        "?"
+      ],
+      "id": "sunu2-3-11",
+      "type": "mc"
+    },
+    {
+      "subject": "Türkçe",
+      "kind": "choice",
+      "text": "Türkçe · Öğretmen resmi kimin bitirdiğini soruyor. Bir öğrenci de cevap veriyor. Hangi konuşma doğru yazılmış?",
+      "options": [
+        "Resmi kim bitirdi? Beril bitirdi.",
+        "Resmi kim bitirdi. Beril bitirdi?",
+        "Resmi kim bitirdi? beril bitirdi.",
+        "Resmi Kim bitirdi? Beril bitirdi."
+      ],
+      "id": "sunu2-3-12",
+      "type": "mc"
+    }
+  ],
+  "4": [
+    {
+      "subject": "Türkçe",
+      "kind": "choice",
+      "text": "Türkçe · Deniz boya kalemlerini masaya dizdi. Ucu kırık kalemini açtı. Sonra resmini boyadı. Deniz, kalemleri dizdikten sonra ama boyamaya başlamadan önce ne yaptı?",
+      "options": [
+        "Resmi boyadı.",
+        "Bir kalemin ucunu açtı.",
+        "Kalemleri masaya dizdi."
+      ],
+      "id": "sunu2-4-01",
+      "type": "mc"
+    },
+    {
+      "subject": "Türkçe",
+      "kind": "fill",
+      "text": "Türkçe · Efe, okulda unutulan bir atkıyı bulup sahibine götürdü. Aşağıdaki cümle ne bildiriyor?",
+      "scene": "Efe duyarlı bir çocuk. → □",
+      "options": [
+        "Olay",
+        "Görüş",
+        "Kanıt"
+      ],
+      "id": "sunu2-4-02",
+      "type": "mc"
+    },
+    {
+      "subject": "Türkçe",
+      "kind": "match",
+      "text": "Türkçe · Her davranışı, o davranışın desteklediği görüşle eşleştir.",
+      "left": [
+        "Hatasını kabul etti.",
+        "Sırasını bekledi.",
+        "Kalemini ödünç verdi"
+      ],
+      "right": [
+        "Sabırlı",
+        "Paylaşımcı",
+        "Dürüst"
+      ],
+      "options": [
+        "Hatasını kabul etti. → Sabırlı / Sırasını bekledi. → Paylaşımcı / Kalemini ödünç verdi → Dürüst",
+        "Hatasını kabul etti. → Sabırlı / Sırasını bekledi. → Dürüst / Kalemini ödünç verdi → Paylaşımcı",
+        "Hatasını kabul etti. → Paylaşımcı / Sırasını bekledi. → Sabırlı / Kalemini ödünç verdi → Dürüst",
+        "Hatasını kabul etti. → Paylaşımcı / Sırasını bekledi. → Dürüst / Kalemini ödünç verdi → Sabırlı",
+        "Hatasını kabul etti. → Dürüst / Sırasını bekledi. → Sabırlı / Kalemini ödünç verdi → Paylaşımcı",
+        "Hatasını kabul etti. → Dürüst / Sırasını bekledi. → Paylaşımcı / Kalemini ödünç verdi → Sabırlı"
+      ],
+      "id": "sunu2-4-03",
+      "type": "mc"
+    },
+    {
+      "subject": "Türkçe",
+      "kind": "move",
+      "text": "Türkçe · Nehir geziye gidecekti. Biletini ve suyunu akşamdan çantasına koydu. Sabah otobüse bindi ve yol boyunca manzarayı izledi. Nehir’in hazırlıklı olduğunu hangi davranışı gösterir?",
+      "scene": "Kanıtım → □",
+      "options": [
+        "Yolda çevreyi seyretti.",
+        "Sabah otobüse bindi.",
+        "Çantasını geceden topladı."
+      ],
+      "id": "sunu2-4-04",
+      "type": "mc"
+    },
+    {
+      "subject": "Türkçe",
+      "kind": "choice",
+      "text": "Türkçe · Kaan, teneffüste herkesin kullanması için satranç taşlarını dizdi. Bir taş eksik çıkınca öğretmeninden yedek taş istedi. Eda, Kaan’ın oyunun hazır olmasını istediğini söylüyor. Yiğit ise Kaan’ın satranç şampiyonu olduğunu düşünüyor. Metne göre hangi değerlendirme doğru?",
+      "options": [
+        "Eda’nın görüşünü Kaan’ın yaptıkları destekliyor.",
+        "Yiğit’in görüşünü eksik taş destekliyor.",
+        "Her iki görüş de metindeki bilgilerle destekleniyor."
+      ],
+      "id": "sunu2-4-05",
+      "type": "mc"
+    },
+    {
+      "subject": "Fen Bilimleri",
+      "kind": "choice",
+      "text": "Fen Bilimleri · Aşağıdaki üç kişinin alkolle ilgili davranışını oku. Hangisinin davranışı madde bağımlılığına örnektir?",
+      "options": [
+        "Bir kişi kendisine ikram edilen alkollü içeceği geri çevirdi.",
+        "Bir kişi midesi ağrıyınca alkol kullanmayı bıraktı.",
+        "Bir kişi zarar gördüğü hâlde alkolü bırakamadı."
+      ],
+      "id": "sunu2-4-06",
+      "type": "mc"
+    },
+    {
+      "subject": "Fen Bilimleri",
+      "kind": "fill",
+      "text": "Fen Bilimleri · Alkol kullanan bir sürücü önündeki işareti geç görüyor ve hangi yöne gideceğine karar vermekte zorlanıyor. Bu durumun trafik güvenliğine etkisini tamamla.",
+      "scene": "Sürücünün kaza yapma riski □.",
+      "options": [
+        "azalabilir",
+        "artabilir",
+        "yok olur"
+      ],
+      "id": "sunu2-4-07",
+      "type": "mc"
+    },
+    {
+      "subject": "Fen Bilimleri",
+      "kind": "choice",
+      "text": "Fen Bilimleri · Sigaranın hem dişlere hem solunum sistemine verdiği zararı anlatan ikili hangisidir?",
+      "options": [
+        "Dişlerde sararma ve akciğer hastalığı",
+        "Dişlerde sararma ve kalp hastalığı",
+        "Damar hastalığı ve akciğer hastalığı",
+        "Damar hastalığı ve kalp hastalığı"
+      ],
+      "id": "sunu2-4-08",
+      "type": "mc"
+    },
+    {
+      "subject": "Fen Bilimleri",
+      "kind": "move",
+      "text": "Fen Bilimleri · Bir öğrenci sigarayla ilgili neden ve sonuç kartları hazırlıyor. Sigara içmenin sağlık sorunlarına yol açmasının nedenini kutuya taşı.",
+      "scene": "Neden → □",
+      "options": [
+        "Dişlerin sararması",
+        "Akciğer hastalığı",
+        "Zararlı maddeler"
+      ],
+      "id": "sunu2-4-09",
+      "type": "mc"
+    },
+    {
+      "subject": "Matematik",
+      "kind": "fill",
+      "text": "Matematik · Eşitliği doğru tamamlayan sayıyı seç.",
+      "scene": "7 × 3 × 9 = 9 × □ × 7",
+      "options": [
+        "9",
+        "7",
+        "3"
+      ],
+      "id": "sunu2-4-10",
+      "type": "mc"
+    },
+    {
+      "subject": "Matematik",
+      "kind": "move",
+      "text": "Matematik · Bora ilk adımda 4 ile 8’i çarpıp kutuya 32 yazmış. Paranteze göre önce hangi iki sayı çarpılmalı? Doğru sonucu kutuya taşı.",
+      "scene": "4 × (8 × 6) = 4 × □",
+      "options": [
+        "32",
+        "48",
+        "24"
+      ],
+      "id": "sunu2-4-11",
+      "type": "mc"
+    },
+    {
+      "subject": "Matematik",
+      "kind": "choice",
+      "text": "Matematik · Bir sınıf şenlik için 6 kutu hazırlıyor. Her kutuda 4 paket, her pakette 15 davetiye var. Bütün kutularda toplam kaç davetiye vardır?",
+      "options": [
+        "450",
+        "60",
+        "360"
+      ],
+      "id": "sunu2-4-12",
+      "type": "mc"
+    }
+  ]
+}

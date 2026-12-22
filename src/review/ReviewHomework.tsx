@@ -13,7 +13,10 @@ import { PREVIEW_TOKEN, useStudentPreview, type DraftStore } from '../student/pr
 import { clearReviewDraft, loadReviewDraft, saveReviewDraft, memoryDrafts, taskText, type ReviewGrade, type ReviewItem } from './ReviewBank'
 import { ReviewQuestion } from './ReviewItems'
 import { ReviewNote } from './ReviewNote'
+import { WeekNote } from './WeekNote'
+import { WeekClock } from './WeekClock'
 import './review.css'
+import './week.css'
 
 type A = NonNullable<StudentHome['assignment']>
 type Phase = 'intro' | 'note' | 'work'
@@ -53,6 +56,13 @@ export function ReviewHomework({ items, assignment, me, token, drafts: externalD
   const sending = useRef(false)
   const saved = useRef(draft !== null)
   const q = items[i]
+  const newWeek = items[0].id.startsWith('sunu2-')
+  const subjectPrefix = q.subject ? `${q.subject} · ` : ''
+  const questionText = newWeek && subjectPrefix && q.text.startsWith(subjectPrefix)
+    ? q.text.slice(subjectPrefix.length) : q.text
+  const title = newWeek
+    ? (grade === 3 ? 'Saatler, trafik ve yazım' : 'Okuma, sağlığımız ve çarpma')
+    : (grade === 3 ? 'Büyük harf, nokta ve soru işareti' : 'Çarpmada yer değiştirme ve parantez')
 
   useVisit(token ?? PREVIEW_TOKEN, ['homework_open', assignment.id])
   useVisit(token ?? PREVIEW_TOKEN, phase === 'work' ? ['question', String(i + 1)] : null)
@@ -146,7 +156,7 @@ export function ReviewHomework({ items, assignment, me, token, drafts: externalD
       {hud}{tag}
       <section className="panel rv-intro" aria-labelledby="rv-intro-title">
         <Avatar animal={me.animal} equipped={me.equipped} seed={me.id} gender={me.gender} size={112} frame={false} mood="happy" />
-        <h1 id="rv-intro-title">{grade === 3 ? 'Büyük harf, nokta ve soru işareti' : 'Çarpmada yer değiştirme ve parantez'}</h1>
+        <h1 id="rv-intro-title">{title}</h1>
         <p className="rv-sub">{grade}. sınıf · {items.length} soru ve bir oyun</p>
         <ul className="rv-ready">
           <li><span className="rv-ic"><Icon name="pencil" size={26} /></span><span><b>Kalemini ve defterini hazırla.</b></span></li>
@@ -154,12 +164,12 @@ export function ReviewHomework({ items, assignment, me, token, drafts: externalD
           <li><span className="rv-ic"><Icon name="eye" size={26} /></span><span><b>Kopya çekmeden kendi başına dene.</b> Yanlış yapabilirsin.</span></li>
         </ul>
         <div className="rv-intro-go">
-          {grade === 4 ? <>
+          {!newWeek && grade === 4 ? <>
             <button type="button" className="btn purple" onClick={begin}>Sorulara başla<Icon name="next" size={22} /></button>
             <button type="button" className="btn ghost" onClick={openNote}><Icon name="play" size={22} />Örneği izle</button>
           </> : <>
-            <button type="button" className="btn purple" onClick={openNote}><Icon name="play" size={22} />Kısa notu izle</button>
-            <button type="button" className="btn ghost" onClick={begin}>Notu geç, başla<Icon name="next" size={22} /></button>
+            <button type="button" className="btn purple" onClick={openNote}><Icon name="play" size={22} />{grade === 3 ? 'Kısa notu izle' : 'Örneği izle'}</button>
+            <button type="button" className="btn ghost" onClick={begin}>{newWeek ? 'Sorulara başla' : 'Notu geç, başla'}<Icon name="next" size={22} /></button>
           </>}
         </div>
       </section>
@@ -169,14 +179,16 @@ export function ReviewHomework({ items, assignment, me, token, drafts: externalD
   if (phase === 'note') return (
     <div className="page narrow rv-page">
       {hud}{tag}
-      <ReviewNote grade={grade} doneLabel={noteBack === 'work' ? `${i + 1}. soruya dön` : 'Sorulara başla'} onDone={begin} />
+      {newWeek
+        ? <WeekNote grade={grade} doneLabel={noteBack === 'work' ? `${i + 1}. soruya dön` : 'Sorulara başla'} onDone={begin} />
+        : <ReviewNote grade={grade} doneLabel={noteBack === 'work' ? `${i + 1}. soruya dön` : 'Sorulara başla'} onDone={begin} />}
     </div>
   )
 
   const pk = peekMetrics(PEEK)
   const look: Look = { x: 0, y: 0.9 }
   return (
-    <div className={'page narrow q-page rv-page' + (grade === 4 ? ' rv-math-page' : ' rv-turkish-page')}>
+    <div className={'page narrow q-page rv-page' + (newWeek ? ' rv-week-page' : grade === 4 ? ' rv-math-page' : ' rv-turkish-page')}>
       {hud}{tag}
       <p className="q-count display pop rv-count-title">Soru {i + 1} / {items.length}</p>
       <p role="status" aria-live="polite" className="rv-sync">{live ? SYNC_TEXT[sync.status] ?? '' : ''}</p>
@@ -189,9 +201,11 @@ export function ReviewHomework({ items, assignment, me, token, drafts: externalD
         </div>
         <span className="paw l" style={{ background: skinColor(me.equipped, me.id, me.gender) }} />
         <span className="paw r" style={{ background: skinColor(me.equipped, me.id, me.gender) }} />
-        <section className={'panel question rv-q rv-kind-' + q.kind + (grade === 4 ? ' rv-math' : '')} key={q.id} aria-labelledby={'rv-q-' + i}>
-          {grade === 3 && q.kind !== 'match' && q.kind !== 'choice' && <p className="rv-task"><Icon name="target" size={18} />{taskText(q)}</p>}
-          <p className={q.id === 'sunu1-4-11' ? 'rv-screen-reader' : q.text.length > 90 ? 'q-text big rv-long' : 'q-text big'} id={'rv-q-' + i}>{q.text}</p>
+        <section className={'panel question rv-q rv-kind-' + q.kind + (!newWeek && grade === 4 ? ' rv-math' : '')} key={q.id} aria-labelledby={'rv-q-' + i}>
+          {newWeek && q.subject && <p className="week-subject">{q.subject}</p>}
+          {((newWeek && q.kind !== 'choice') || (grade === 3 && q.kind !== 'match' && q.kind !== 'choice')) && <p className="rv-task"><Icon name="target" size={18} />{taskText(q)}</p>}
+          <p className={q.id === 'sunu1-4-11' ? 'rv-screen-reader' : questionText.length > 90 ? 'q-text big rv-long' : 'q-text big'} id={'rv-q-' + i}>{questionText}</p>
+          {newWeek && q.clock && <WeekClock time={q.clock} />}
           {q.kind === 'choice' && q.scene && <p className="rv-board rv-choice-scene">{q.scene}</p>}
           <ReviewQuestion q={q} answer={answers[q.id]} partial={partial[q.id]} disabled={busy}
             onAnswer={setAnswer} onPartial={setPart} />

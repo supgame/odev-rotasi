@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Question, TAssignment, TStudent } from '../data/types'
 import { Icon } from '../ui/Icon'
 import { matchMotionWeek } from '../motion/IntegrationWeek'
+import { WeekClock } from '../review/WeekClock'
 import { REVIEW_PERMS, reviewItems, type ReviewItem } from '../review/ReviewBank'
 import { ReviewQuestion } from '../review/ReviewItems'
 import {
@@ -31,10 +32,11 @@ function QuestionView({ q, row, item, order, grade }: {
 }) {
   if (item) {
     return (
-      <div className={'rv-page res-rq v-' + row.verdict + (grade === 4 ? ' rv-math-page' : ' rv-turkish-page')}
+      <div className={'rv-page res-rq v-' + row.verdict + (item.subject ? ' rv-week-page' : grade === 4 ? ' rv-math-page' : ' rv-turkish-page')}
         data-key={row.correctIndex ?? undefined}>
-        <section className={'rv-q rv-kind-' + item.kind + (grade === 4 ? ' rv-math' : '')} aria-label="Öğrencinin gördüğü soru">
+        <section className={'rv-q rv-kind-' + item.kind + (!item.subject && grade === 4 ? ' rv-math' : '')} aria-label="Öğrencinin gördüğü soru">
           <p className={item.id === 'sunu1-4-11' ? 'rv-screen-reader' : item.text.length > 90 ? 'q-text big rv-long' : 'q-text big'}>{item.text}</p>
+          {item.clock && <WeekClock time={item.clock} />}
           {item.kind === 'choice' && item.scene && <p className="rv-board rv-choice-scene">{item.scene}</p>}
           {item.kind === 'match' && row.givenIndex !== null && <p className="res-links-label">Öğrencinin eşleştirmeleri</p>}
           <ReviewQuestion key={item.id} q={item} answer={row.givenIndex ?? undefined} partial={undefined} disabled onAnswer={noop} onPartial={noop} />

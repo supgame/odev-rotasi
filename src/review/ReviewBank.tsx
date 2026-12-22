@@ -1,4 +1,5 @@
-// Tekrar paketi (sunu1): banka okuma, ödev eşleştirme ve taslak. Cevap anahtarı burada YOK.
+// Tekrar paketi (sunu1, sunu2): banka okuma, ödev eşleştirme ve taslak. Cevap anahtarı burada YOK.
+import weekJson from './week.json'
 import bankJson from './bank.json'
 import type { Question, StudentHome } from '../data/types'
 import type { DraftStore } from '../student/previewContext'
@@ -7,6 +8,7 @@ export type ReviewKind = 'choice' | 'match' | 'fill' | 'move'
 export type ReviewGrade = 3 | 4
 export type ReviewItem = {
   id: string; type: 'mc'; text: string; options: string[]; kind: ReviewKind
+  subject?: string; clock?: string
   scene?: string; left?: string[]; right?: string[]
 }
 type A = NonNullable<StudentHome['assignment']>
@@ -16,15 +18,15 @@ export const SLOT = '□'
 /** Eşleştirmede seçenek k: sol i → sağ REVIEW_PERMS[k][i]. */
 export const REVIEW_PERMS: readonly (readonly number[])[] = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
 
-export const reviewId = (grade: ReviewGrade, n: number) => `sunu1-${grade}-${String(n).padStart(2, '0')}`
+export const reviewId = (grade: ReviewGrade, n: number, week = false) => `${week ? 'sunu2' : 'sunu1'}-${grade}-${String(n).padStart(2, '0')}`
 
 const strings = (v: unknown, n?: number): v is string[] =>
   Array.isArray(v) && v.every((s) => typeof s === 'string' && s.trim() !== '') && (n === undefined || v.length === n)
 
-function validItem(x: unknown, grade: ReviewGrade, k: number): x is ReviewItem {
+function validItem(x: unknown, grade: ReviewGrade, k: number, week: boolean): x is ReviewItem {
   if (!x || typeof x !== 'object') return false
   const q = x as Record<string, unknown>
-  if (q.id !== reviewId(grade, k + 1) || q.type !== 'mc' || typeof q.text !== 'string' || !q.text.trim() || !strings(q.options)) return false
+  if (q.id !== reviewId(grade, k + 1, week) || q.type !== 'mc' || typeof q.text !== 'string' || !q.text.trim() || !strings(q.options)) return false
   const n = q.options.length
   switch (q.kind) {
     case 'choice': return n >= 2
@@ -46,20 +48,21 @@ export function taskText(q: ReviewItem) {
   }
 }
 
-const cache = new Map<ReviewGrade, ReviewItem[] | null>()
+const cache = new Map<string, ReviewItem[] | null>()
 /** Sınıfın 12 sorusu; banka eksik ya da bozuksa null (eski akış sürer). */
-export function reviewBank(grade: number): ReviewItem[] | null {
+export function reviewBank(grade: number, week = false): ReviewItem[] | null {
   if (grade !== 3 && grade !== 4) return null
-  if (cache.has(grade)) return cache.get(grade)!
-  const raw = (bankJson as unknown as Partial<Record<string, unknown>>)?.[String(grade)]
-  const list = Array.isArray(raw) && raw.length === REVIEW_COUNT && raw.every((x, k) => validItem(x, grade, k)) ? raw as ReviewItem[] : null
-  cache.set(grade, list)
+  const key = reviewId(grade, 1, week)
+  if (cache.has(key)) return cache.get(key)!
+  const raw = ((week ? weekJson : bankJson) as unknown as Partial<Record<string, unknown>>)?.[String(grade)]
+  const list = Array.isArray(raw) && raw.length === REVIEW_COUNT && raw.every((x, k) => validItem(x, grade, k, week)) ? raw as ReviewItem[] : null
+  cache.set(key, list)
   return list
 }
 
 /** Ödevin bütün soruları bankayla sırasıyla, kimlik/metin/şık olarak birebir aynıysa banka öğeleri. */
 export function reviewItems(grade: number, questions: Pick<Question, 'id' | 'type' | 'text' | 'options'>[]): ReviewItem[] | null {
-  const bank = reviewBank(grade)
+  const bank = reviewBank(grade, questions[0]?.id?.startsWith('sunu2-'))
   if (!bank || questions.length !== bank.length) return null
   const same = bank.every((b, k) => {
     const q = questions[k]
@@ -70,12 +73,12 @@ export function reviewItems(grade: number, questions: Pick<Question, 'id' | 'typ
 }
 
 /** Yerel öğretmen denemesi için sunucuya hiç gitmeyen ödev kabı (anahtar yok). */
-export function reviewAssignment(grade: ReviewGrade): A | null {
-  const bank = reviewBank(grade)
+export function reviewAssignment(grade: ReviewGrade, week = false): A | null {
+  const bank = reviewBank(grade, week)
   if (!bank) return null
   return {
-    id: `yerel-tekrar-${grade}`,
-    title: grade === 3 ? 'Büyük harf, nokta ve soru işareti' : 'Çarpmada yer değiştirme ve parantez',
+    id: `yerel-${week ? 'sunu2' : 'tekrar'}-${grade}`,
+    title: week ? (grade === 3 ? 'Saatler, trafik ve yazım' : 'Okuma, sağlığımız ve çarpma') : grade === 3 ? 'Büyük harf, nokta ve soru işareti' : 'Çarpmada yer değiştirme ve parantez',
     closes_at: '2099-12-31T21:00:00Z',
     questions: bank.map(({ id, type, text, options }) => ({ id, type, text, options })),
   }

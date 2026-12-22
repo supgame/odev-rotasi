@@ -4,6 +4,8 @@ import { InitialsBadge } from '../ui/InitialsBadge'
 import { api } from '../data/api'
 import { resetDemo } from '../data/mock'
 import { errText, type Gender, type TAssignment, type TClass, type TStudent } from '../data/types'
+import { WeekClock } from '../review/WeekClock'
+import weekDigest from '../review/weekDigest.json'
 import { reviewItems, reviewAssignment } from '../review/ReviewBank'
 import { ReviewPreview } from '../review/ReviewPreview'
 import type { Question } from '../data/types'
@@ -40,6 +42,9 @@ export function TeacherApp() {
 function SignedInTeacher({ onOut }: { onOut: () => Promise<void> }) {
   const hash = useSyncExternalStore(subscribeToHash, currentHash)
   const [drafts] = useState(createMotionPreviewDrafts)
+  if (hash === '#/ogretmen/tekrar-22/3' || hash === '#/ogretmen/tekrar-22/4') {
+    return <ReviewPreview key={hash} week grade={hash.endsWith('/3') ? 3 : 4} />
+  }
   if (hash === '#/ogretmen/tekrar/3' || hash === '#/ogretmen/tekrar/4') {
     return <ReviewPreview key={hash} grade={hash.endsWith('/3') ? 3 : 4} />
   }
@@ -215,6 +220,10 @@ function Assignments() {
   if (edit) return <AssignmentForm init={edit} onDone={() => { setEdit(null); load() }} />
   return (
     <section>
+      <div className="row motion-preview-actions" aria-label="22 Aralık tekrar denemeleri">
+        <a className="btn purple" href="#/ogretmen/tekrar-22/3">3. sınıf · 22 Aralık tekrarı</a>
+        <a className="btn purple" href="#/ogretmen/tekrar-22/4">4. sınıf · 22 Aralık tekrarı</a>
+      </div>
       <div className="row motion-preview-actions" aria-label="19–21 Aralık tekrar denemeleri">
         <a className="btn blue" href="#/ogretmen/tekrar/3">3. sınıf Türkçe denemesi</a>
         <a className="btn blue" href="#/ogretmen/tekrar/4">4. sınıf Matematik denemesi</a>
@@ -302,10 +311,11 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
       const teacherData = JSON.stringify(raw.map(q => [q.id, q.answer, q.explanation]))
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(teacherData))
       const hex = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('')
-      if (hex !== REVIEW_DIGEST[grade]) throw new Error()
+      const week = bank[0].id.startsWith('sunu2-')
+      if (hex !== (week ? weekDigest : REVIEW_DIGEST)[grade]) throw new Error()
       setImported(bank.map(({ id, type, text, options }, i) => ({ id, type, text, options,
         answer: raw[i].answer, explanation: raw[i].explanation })))
-      setF(cur => ({ ...cur, title: cur.title === init.title ? reviewAssignment(grade)?.title ?? cur.title : cur.title }))
+      setF(cur => ({ ...cur, title: cur.title === init.title ? reviewAssignment(grade, week)?.title ?? cur.title : cur.title }))
     } catch {
       setErr(`Bu dosya ${grade}. sınıf tekrarına uymuyor. Öğretmen klasöründeki ${grade}-sorular.json dosyasını seç.`)
     } finally { setLoadingFile(false) }
@@ -348,7 +358,7 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
       <p className="teacher-date-preview">Kapanış tarihi · {new Date(f.closes_at!).toLocaleString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>
       {review ? <details className="preview-box"><summary>Soruları ve doğru yanıtları gör</summary>
         <ol className="preview">{reviewItems(init.grade!, review)!.map((q, i) => <li key={q.id}>
-          <b>{q.text}</b> {q.scene && <span className="rv-result-scene">{q.scene}</span>}
+          <b>{q.text}</b> {q.clock && <WeekClock time={q.clock} />} {q.scene && <span className="rv-result-scene">{q.scene}</span>}
           <p>{q.options[review[i].answer!]}</p>
         </li>)}</ol>
       </details> : workbook ? <p className="hint">{init.questions!.length} soruluk defter değişmeden korunur.</p> : <div className="two">

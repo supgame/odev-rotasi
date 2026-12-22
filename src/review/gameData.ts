@@ -1,6 +1,8 @@
 // Uçurtma Şenliği: yalnız oyunun kendi soruları ve cevap anahtarı. Öğrenci soru bankasından bağımsız.
 // Her turun iki soru adayı var (yeniden oynayınca farklı çıkabilir); iki aday da aynı DOĞRU İNDEKS'i taşır.
 
+import weekGame from './weekGame.json'
+
 export type Grade = 3 | 4
 export type KiteQ = { id: string; text: string; options: [string, string, string]; answer: 0 | 1 | 2; why: string }
 
@@ -41,8 +43,8 @@ const G4: KiteQ[] = [
 ]
 
 /** Tur başına iki aday: [0,1], [2,3] … */
-export function candidates(grade: Grade, round: number): [KiteQ, KiteQ] {
-  const bank = grade === 3 ? G3 : G4
+export function candidates(grade: Grade, round: number, week = false): [KiteQ, KiteQ] {
+  const bank = week ? weekGame[grade] as KiteQ[] : grade === 3 ? G3 : G4
   return [bank[round * 2], bank[round * 2 + 1]]
 }
 
@@ -72,11 +74,11 @@ export function freshOrder(correct: number, prevCorrectSlot: number | null): num
 }
 
 /** Yeni oyun: her tur için iki adaydan biri (öncekinden farklı olanı tercih eder) ve ekran sırası. */
-export function buildSession(grade: Grade, lastIds: readonly string[] = []): Plan[] {
+export function buildSession(grade: Grade, lastIds: readonly string[] = [], week = false): Plan[] {
   let prevSlot: number | null = null
   const plans: Plan[] = []
   for (let r = 0; r < ROUNDS; r++) {
-    const [a, b] = candidates(grade, r)
+    const [a, b] = candidates(grade, r, week)
     const fresh = [a, b].filter((c) => !lastIds.includes(c.id))
     const pool = fresh.length ? fresh : [a, b]
     const pick = pool[rand(pool.length)]

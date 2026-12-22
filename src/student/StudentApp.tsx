@@ -14,6 +14,7 @@ import { rememberOpening, type Opening } from './assignmentOpening'
 import { Shop } from './Shop'
 import { Confetti } from './Confetti'
 import { CARD_COLORS, byName, initials, longestWord } from './SinifIsim'
+import { WeekClock } from '../review/WeekClock'
 import { ReviewHomework } from '../review/ReviewHomework'
 import { ReviewGame } from '../review/Game'
 import { reviewItems } from '../review/ReviewBank'
@@ -229,7 +230,7 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
       />
     )
   if (screen === 'game' && reviewHome?.assignment)
-    return <ReviewGame me={reviewHome.me} assignmentId={reviewHome.assignment.id} token={preview ? null : token}
+    return <ReviewGame week={reviewHome.assignment.questions[0]?.id.startsWith('sunu2-')} me={reviewHome.me} assignmentId={reviewHome.assignment.id} token={preview ? null : token}
       onExit={() => setScreen('result')} />
   if (screen === 'result' && result && (reviewHome?.assignment || home.assignment)) {
     const resultHome = reviewHome?.assignment?.id === home.assignment?.id ? home : reviewHome ?? home
@@ -521,6 +522,7 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop, onGame }: {
                   <div>
                     <p className="q-no">{i + 1}. soru · {it.ok ? 'doğru' : 'yanlış'}</p>
                     <p className="q-text">{q.text}</p>
+                    {review?.[i].clock && <WeekClock time={review[i].clock!} />}
                     {review?.[i].scene && <p className="rv-result-scene">{review[i].scene}</p>}
                     {!it.ok && <p>Senin cevabın: <s>{it.given === null ? 'boş' : q.options[it.given]}</s></p>}
                     {!it.ok && <p>Doğru cevap <strong className="correct-answer">{q.options[it.answer]}</strong></p>}

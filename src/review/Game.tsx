@@ -100,14 +100,14 @@ function Scenery() {
   )
 }
 
-export function ReviewGame({ me, assignmentId, token, onExit }: { me: Me; assignmentId: string; token: string | null; onExit: () => void }) {
+export function ReviewGame({ me, assignmentId, token, onExit, week = false }: { week?: boolean; me: Me; assignmentId: string; token: string | null; onExit: () => void }) {
   const grade = me.grade
   const [stage, setPhase] = useState<Phase>('warm')
   const [st, setSt] = useState<{ round: number; picks: number[]; slot: number | null }>({ round: 0, picks: [], slot: null })
   const phase: Phase = stage === 'play' && st.round >= ROUNDS ? 'done' : stage
   useEffect(() => { window.scrollTo(0, 0) }, [phase, st.round])
   const [session, setSession] = useState(0)
-  const [plans, setPlans] = useState<Plan[]>(() => buildSession(grade))
+  const [plans, setPlans] = useState<Plan[]>(() => buildSession(grade, [], week))
   // Tur durumu tek parçada: ikinci tıklama aynı turu iki kez geçemez.
   const lastIds = useRef<string[]>([])
   const nextBtn = useRef<HTMLButtonElement>(null)
@@ -151,7 +151,7 @@ export function ReviewGame({ me, assignmentId, token, onExit }: { me: Me; assign
   const replay = () => {
     setPriorBest((best) => Math.max(best, scoreOf(st.picks)))
     lastIds.current = plans.map((p) => p.q.id)
-    setPlans(buildSession(grade, lastIds.current))
+    setPlans(buildSession(grade, lastIds.current, week))
     setSession((n) => n + 1)
     setSt({ round: 0, picks: [], slot: null })
     setPhase('play')

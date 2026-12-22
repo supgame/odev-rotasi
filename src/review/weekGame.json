@@ -1,0 +1,270 @@
+{
+  "3": [
+    {
+      "id": "oyun2-3-1",
+      "text": "Akrep yedide, yelkovan on ikide. Saat kaç?",
+      "options": [
+        "On iki",
+        "Yedi",
+        "Yedi buçuk"
+      ],
+      "answer": 1,
+      "why": "Yelkovan on ikideyse tam saat okunur. Akrep yedide."
+    },
+    {
+      "id": "oyun2-3-2",
+      "text": "Akrep bir ile iki arasında, tam ortada. Yelkovan altıda. Saat kaç?",
+      "options": [
+        "İki buçuk",
+        "Bir buçuk",
+        "Altıyı beş geçiyor"
+      ],
+      "answer": 1,
+      "why": "Akrep biri geçmiş. Yelkovan altıda, yarım saat."
+    },
+    {
+      "id": "oyun2-3-3",
+      "text": "Mert yaya geçidine geldi. Yola adım atmadan hangi sırayla bakmalı?",
+      "options": [
+        "Sağ, sol, sağ",
+        "Sol, sağ, sağ",
+        "Sol, sağ, sol"
+      ],
+      "answer": 2,
+      "why": "Sola, sağa ve tekrar sola bakar, tüm şeritler güvenliyse geçer."
+    },
+    {
+      "id": "oyun2-3-4",
+      "text": "Kaldırımsız bir yolda solda yürümemizin nedeni ne?",
+      "options": [
+        "Geçitler hep soldadır.",
+        "Araçlar arkadan gelir.",
+        "Gelen araçları görürüz."
+      ],
+      "answer": 2,
+      "why": "Araçların geliş yönüne dönük olmak tehlikeyi zamanında fark etmeye yardım eder."
+    },
+    {
+      "id": "oyun2-3-5",
+      "text": "Hangi cümle doğru yazılmış?",
+      "options": [
+        "Dün Melis top aldı.",
+        "yarın Ali Koşacak.",
+        "Bugün ece Su içti."
+      ],
+      "answer": 0,
+      "why": "Dün cümlenin ilk sözcüğü, Melis bir kişi adı. Diğerlerinde cümle başı ya da kişi adı küçük yazılmış."
+    },
+    {
+      "id": "oyun2-3-6",
+      "text": "Hem yazımı doğru olan hem de cevap bekleyen cümle hangisi?",
+      "options": [
+        "Efe geldi mi?",
+        "Duru uyudu.",
+        "kim Geldi?"
+      ],
+      "answer": 0,
+      "why": "Efe kişi adı olduğu için büyük harfle başlar. Soru işareti bir cevap beklendiğini gösterir. Diğer soru küçük harfle başlıyor."
+    },
+    {
+      "id": "oyun2-3-7",
+      "text": "Akrep beş ile altı arasında, altıya yakın. Yelkovan dokuzda. Saat nasıl okunur?",
+      "options": [
+        "Altıyı çeyrek geçiyor.",
+        "Beşi çeyrek geçiyor.",
+        "Altıya çeyrek var."
+      ],
+      "answer": 2,
+      "why": "Akrep beşi geçmiş. Yelkovan dokuzda, kırk beş dakika. Altıya çeyrek var."
+    },
+    {
+      "id": "oyun2-3-8",
+      "text": "Akrep dokuzu geçmiş, ona yaklaşmış. Yelkovan sekizde. Saat nasıl okunur?",
+      "options": [
+        "Onu kırk geçiyor.",
+        "Sekizi kırk beş geçiyor.",
+        "Dokuzu kırk geçiyor."
+      ],
+      "answer": 2,
+      "why": "Sekiz beşlik kırk dakika eder. Akrep hâlâ dokuz ile on arasında."
+    },
+    {
+      "id": "oyun2-3-9",
+      "text": "Cem arka koltukta kemerini taktı. Sürücü hareket hâlindeyken çalan telefonu eline alıp konuştu. Kim kurala uydu?",
+      "options": [
+        "Yalnız sürücü",
+        "Yalnız Cem",
+        "İkisi de"
+      ],
+      "answer": 1,
+      "why": "Cem kemerini taktı. Sürücü ise yoldayken telefonla konuşarak dikkatini dağıttı."
+    },
+    {
+      "id": "oyun2-3-10",
+      "text": "Ada karşıya geçmeden kulaklığını çıkardı. Sürücü yavaşlayıp yaya geçidinde bekledi. Kim güvenli davrandı?",
+      "options": [
+        "Yalnız Ada",
+        "İkisi de",
+        "Yalnız sürücü"
+      ],
+      "answer": 1,
+      "why": "Ada çevresindeki sesleri duyabilir. Sürücü de yayaya geçiş önceliği verdi."
+    },
+    {
+      "id": "oyun2-3-11",
+      "text": "Bir çocuk kedinin yerini soruyor, diğeri yerini söylüyor. Doğru konuşmayı seç.",
+      "options": [
+        "Kedi nerede? Bahçede.",
+        "Kedi nerede. Bahçede?",
+        "Kedi nerede? bahçede."
+      ],
+      "answer": 0,
+      "why": "İlk cümle soru işaretiyle, cevap noktayla biter. Cevap da büyük harfle başlar."
+    },
+    {
+      "id": "oyun2-3-12",
+      "text": "Bir çocuk ne yaptığını söylüyor. Sonra da Ela hakkında soru soruyor. Doğru iki cümleyi seç.",
+      "options": [
+        "Okudum. Ela geldi mi?",
+        "Okudum? Ela geldi mi.",
+        "Okudum. ela geldi mi?"
+      ],
+      "answer": 0,
+      "why": "İlk cümle haber verir ve noktayla biter. İkinci cümle soru sorar. Ela kişi adıdır."
+    }
+  ],
+  "4": [
+    {
+      "id": "oyun2-4-1",
+      "text": "Defne, susuz kalan çiçeği suladı. Hangi görüş bu olayla desteklenir?",
+      "options": [
+        "Çok sabırlıdır.",
+        "Duyarlı davranmıştır.",
+        "Çok çalışkandır."
+      ],
+      "answer": 1,
+      "why": "Çiçeğin ihtiyacını fark edip sulaması duyarlı bir davranıştır. Ne kadar çalıştığı ya da beklediği anlatılmıyor."
+    },
+    {
+      "id": "oyun2-4-2",
+      "text": "Doruk, yağmur başlamadan bisikletini garaja koydu. Hangi görüşü bu davranış destekler?",
+      "options": [
+        "Bisikleti çok hızlıdır.",
+        "Tedbirli davranmıştır.",
+        "Paylaşmayı sever."
+      ],
+      "answer": 1,
+      "why": "Yağmuru beklemeden bisikletini koruması önlem aldığını gösterir. Hız ve paylaşma hakkında bilgi yok."
+    },
+    {
+      "id": "oyun2-4-3",
+      "text": "Sigarayla ilgili hangi durum bağımlılığa örnektir?",
+      "options": [
+        "İkramı geri çevirdi.",
+        "Öksürünce bıraktı.",
+        "Öksürse de içiyor."
+      ],
+      "answer": 2,
+      "why": "Sağlığa zarar veren bir maddeyi, verdiği zarara rağmen kullanmaya devam etmek bağımlılığa örnektir."
+    },
+    {
+      "id": "oyun2-4-4",
+      "text": "Alkolle ilgili hangi durum bağımlılığa örnektir?",
+      "options": [
+        "Ağrısı olunca bıraktı.",
+        "İçmeyi reddetti.",
+        "Zarar görse de içiyor."
+      ],
+      "answer": 2,
+      "why": "Kişi zarar görmesine rağmen maddeyi kullanmayı sürdürüyor."
+    },
+    {
+      "id": "oyun2-4-5",
+      "text": "Hangi işlemde 8 × 5 × 3 işleminin yalnızca çarpanlarının yeri değişmiştir?",
+      "options": [
+        "5 × 3 × 8",
+        "8 × 4 × 5",
+        "3 × 8 × 6"
+      ],
+      "answer": 0,
+      "why": "5, 3 ve 8 aynı üç çarpandır. Sadece yerleri değişmiştir."
+    },
+    {
+      "id": "oyun2-4-6",
+      "text": "4 × 9 × 6 işleminde 4 ile 6’nın yerini değiştir. Hangisi oluşur?",
+      "options": [
+        "6 × 9 × 4",
+        "4 × 6 × 9",
+        "9 × 4 × 6"
+      ],
+      "answer": 0,
+      "why": "4 ile 6 yer değiştirirken 9 ortada kalır."
+    },
+    {
+      "id": "oyun2-4-7",
+      "text": "Alkol kullanan bir sürücü hem kornayı geç duyuyor hem de tabelayı bulanık görüyor. Hangi iki duyusu etkilenmiş olabilir?",
+      "options": [
+        "Görme ve tatma",
+        "İşitme ve tatma",
+        "İşitme ve görme"
+      ],
+      "answer": 2,
+      "why": "Kornayı duymak işitmeyle, tabelayı okumak görmeyle ilgilidir. Alkol ikisini de olumsuz etkileyebilir."
+    },
+    {
+      "id": "oyun2-4-8",
+      "text": "Bir afişte sigaranın dişlerde ve akciğerlerde yol açabileceği sorunlar anlatılacak. Afişte hangi ikili birlikte yer almalı?",
+      "options": [
+        "Sararma ve mide ağrısı",
+        "Öksürük ve baş ağrısı",
+        "Sararma ve nefes darlığı"
+      ],
+      "answer": 2,
+      "why": "Dişler sararabilir. Akciğerler zarar gördüğünde nefes almak zorlaşabilir."
+    },
+    {
+      "id": "oyun2-4-9",
+      "text": "Elif, arkadaşının yırtılan uçurtmasını onardı. İrem, Elif’in yardımsever olduğunu düşünüyor. Can, Elif’in yarışmayı kazandığını söylüyor. Kimin görüşü destekleniyor?",
+      "options": [
+        "Can’ın",
+        "İrem’in",
+        "Her ikisinin"
+      ],
+      "answer": 1,
+      "why": "Uçurtmayı onarması arkadaşına yardım ettiğinin kanıtıdır. Yarışma sonucu verilmemiştir."
+    },
+    {
+      "id": "oyun2-4-10",
+      "text": "Berk, okul gezisinden önce yol haritasını inceledi. İnci onun sabırsız olduğunu, Suna ise önceden hazırlık yaptığını düşünüyor. Kimin görüşü destekleniyor?",
+      "options": [
+        "İnci’nin",
+        "Suna’nın",
+        "Her ikisinin"
+      ],
+      "answer": 1,
+      "why": "Haritayı gezi öncesinde incelemek hazırlık yaptığını gösterir. Sabırsız olduğuna ilişkin bir bilgi yok."
+    },
+    {
+      "id": "oyun2-4-11",
+      "text": "3 rafın her birinde 7 kutu var. Her kutuda 8 kalem ve 2 silgi var. Raflarda toplam kaç kalem var?",
+      "options": [
+        "168",
+        "56",
+        "210"
+      ],
+      "answer": 0,
+      "why": "Bir rafta 7 × 8 = 56 kalem var. Üç rafta 3 × 56 = 168 kalem olur. Silgileri saymayız."
+    },
+    {
+      "id": "oyun2-4-12",
+      "text": "Salonda 5 bölüm, her bölümde 3 sıra var. Her sırada 12 koltuk ve 2 lamba var. Salonda kaç koltuk var?",
+      "options": [
+        "180",
+        "210",
+        "60"
+      ],
+      "answer": 0,
+      "why": "Önce 5 × 3 = 15 sıra buluruz. Toplam 15 × 12 = 180 koltuk var. Lambaları hesaba katmayız."
+    }
+  ]
+}
