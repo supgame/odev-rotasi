@@ -206,3 +206,18 @@ test('eşleştirme: öğrencinin bağı ve doğru eşleri ayrı okunur', () => {
   assert.deepEqual(blank.map((x) => [x.given, x.ok, x.correct]), [[null, null, 'y'], [null, null, 'x'], [null, null, 'z']])
   assert.deepEqual(matchPairs(['a'], ['x'], perms, 9, null), [{ left: 'a', given: null, correct: null, ok: null }])
 })
+
+test('öğretmen kabulü yalnız eşleşen teslimde yanlışı kaldırır, şık ve anahtar korunur', () => {
+  const item = { id: 'q2', given: 0, answer: 1, ok: true, teacherAccepted: true, explanation: 'Özel açıklama' }
+  const evaluate = record => buildResult(qs.slice(0, 2), 's', sub({ q1: 1, q2: 0 }, { total: 2, result_items: [record] }))
+  const r = evaluate(item)
+  assert.equal(r.wrong, 1)
+  assert.equal(r.rows[1].verdict, 'dogru')
+  assert.equal(r.rows[1].givenIndex, 0)
+  assert.equal(r.rows[1].correctIndex, 1)
+  assert.equal(r.rows[1].feedback, item.explanation)
+  assert.deepEqual(filterRows(r.rows, 'wrong').map(row => row.id), ['q1'])
+  for (const delta of [{ teacherAccepted: undefined }, { id: 'x' }, { given: 2 }, { answer: 2 }, { ok: false }]) {
+    assert.equal(evaluate({ ...item, ...delta }).wrong, 2)
+  }
+})

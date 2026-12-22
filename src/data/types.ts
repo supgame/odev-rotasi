@@ -93,6 +93,7 @@ export interface TAssignment {
   questions: Question[]
 }
 export interface TSubmission {
+  result_items?: { id: string; given: number | null; answer: number; ok: boolean; teacherAccepted?: boolean; explanation?: string }[]
   student_id: string
   correct: number
   total: number

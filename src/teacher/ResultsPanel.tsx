@@ -357,7 +357,8 @@ function CommonResults({ a, students, now }: { a: TAssignment; students: TStuden
               <h3>Soru soru doğru oranı (online)</h3>
               <ol className="qstats">
                 {a.questions.filter((q) => !isOpenQuestion(q)).map((q) => {
-                  const ok = online.filter((s) => isChoiceCorrect(q, s.answers[q.id])).length
+                  const ok = online.filter((s) => isChoiceCorrect(q, s.answers[q.id]) ||
+                    results.get(s.student_id)?.rows.some(r => r.id === q.id && r.teacherAccepted)).length
                   const pct = Math.round((ok / online.length) * 100)
                   return (
                     <li key={q.id} className={pct < 50 ? 'low' : ''}>

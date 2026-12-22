@@ -186,7 +186,7 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     },
     async tDeleteAssignment(id) { must(await sb.from('assignments').delete().eq('id', id)) },
     async tSubmissions(assignmentId) {
-      return must(await sb.from('submissions').select('student_id,correct,total,stars_earned,source,answers,created_at').eq('assignment_id', assignmentId)) as TSubmission[]
+      return must(await sb.from('submissions').select('student_id,correct,total,stars_earned,source,answers,result_items,created_at').eq('assignment_id', assignmentId)) as TSubmission[]
     },
     async tAddPaper(assignmentId, studentId, correct) { await rpc('teacher_add_paper', { p_assignment_id: assignmentId, p_student_id: studentId, p_correct: correct }) },
     tProgress: assignmentId => timed<TProgress[]>('teacher_homework_progress', { p_assignment_id: assignmentId }, sb),

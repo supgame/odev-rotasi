@@ -102,8 +102,8 @@ function AnswerLines({ row, q, item, order }: { row: ReviewRow; q: Question | un
       </div>
       {!row.open && (
         <div className="res-ans-key">
-          <dt>Doğru cevap</dt>
-          <dd>{keyText ? <>✓ {keyText}</> : <i className="muted">Anahtar kayıtlı değil</i>}</dd>
+          <dt>{row.teacherAccepted ? 'Cevap anahtarı' : 'Doğru cevap'}</dt>
+          <dd>{keyText ? <>{!row.teacherAccepted && '✓ '}{keyText}</> : <i className="muted">Anahtar kayıtlı değil</i>}</dd>
         </div>
       )}
     </dl>
@@ -245,14 +245,17 @@ export function AnswerReviewDialog({ student, result, assignment, onClose }: {
                   <button type="button" className="btn small ghost" onClick={() => pickMode('all')}>Tüm soruları gör</button>
                 </div>
               ) : (
-                <article ref={cardRef} className={'res-qcard v-' + row.verdict} aria-labelledby={posId}>
+                <article ref={cardRef} data-accepted={row.teacherAccepted} className={'res-qcard v-' + row.verdict} aria-labelledby={posId}>
                   <header className="res-qcard-head">
                     <p className="res-qno"><b>Soru {row.no}</b><span> / {result.total}</span></p>
-                    <span className={'pill ' + row.verdict}>{row.broken ? 'Yanıt okunamadı' : `${VERDICT_MARK[row.verdict]} ${VERDICT_TEXT[row.verdict]}`}</span>
+                    <span className={'pill ' + row.verdict}>{row.teacherAccepted ? '✓ Öğretmen doğru kabul etti' : row.broken ? 'Yanıt okunamadı' : `${VERDICT_MARK[row.verdict]} ${VERDICT_TEXT[row.verdict]}`}</span>
                   </header>
                   {q ? <QuestionView key={row.id} q={q} row={row} item={item} order={order} grade={assignment.grade} />
                     : <p className="q-text big res-rq">{row.text}</p>}
                   <AnswerLines row={row} q={q} item={item} order={order} />
+                  {row.teacherAccepted && row.feedback && (
+                    <p className="hint"><b>Öğrenciye gösterilen açıklama</b> {row.feedback}</p>
+                  )}
                 </article>
               )}
             </>

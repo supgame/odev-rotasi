@@ -110,7 +110,8 @@ body:has(.res-dialog[open]) { overflow: hidden; }
 .res-rq .options > .option > span:not(.opt-letter):not(.tf-ic) { min-width: 0; overflow-wrap: anywhere; }
 .res-rq .options.tf .option::after { display: block; margin: .25rem auto 0; width: fit-content; }
 .res-rq .options > .option.picked { --a: 'Verdiği'; --abg: #fff; }
-.res-rq.v-dogru .options > .option.picked { --a: '✓ Verdiği · doğru'; --abg: #c9f2d5; }
+.res-qcard[data-accepted="true"] { --accepted-pick: '✓ Öğretmen kabul etti'; --accepted-key: 'Cevap anahtarı'; }
+.res-rq.v-dogru .options > .option.picked { --a: var(--accepted-pick, '✓ Verdiği · doğru'); --abg: #c9f2d5; }
 .res-rq.v-yanlis .options > .option.picked { --a: '✗ Verdiği · yanlış'; --abg: #ffd4d4; box-shadow: 0 0 0 3px var(--no); }
 .res-rq[data-key="0"] .options > .option:nth-child(1),
 .res-rq[data-key="1"] .options > .option:nth-child(2),
@@ -120,7 +121,7 @@ body:has(.res-dialog[open]) { overflow: hidden; }
 .res-rq[data-key="5"] .options > .option:nth-child(6),
 .res-rq[data-key="6"] .options > .option:nth-child(7),
 .res-rq[data-key="7"] .options > .option:nth-child(8) {
-  --b: '✓ Doğru cevap'; --bbg: #c9f2d5; box-shadow: 0 0 0 3px #2f9b57;
+  --b: var(--accepted-key, '✓ Doğru cevap'); --bbg: #c9f2d5; box-shadow: 0 0 0 3px #2f9b57;
 }
 /* Parça kartlarında rozet yok: yalnız renk ve kısa ✓/✗. */
 .res-rq.v-yanlis .rv-tray > .rv-chip.used { box-shadow: 0 0 0 3px var(--no); }

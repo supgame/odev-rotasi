@@ -14,6 +14,8 @@ export interface ReviewRow {
   text: string
   open: boolean
   verdict: Verdict
+  teacherAccepted?: boolean
+  feedback?: string
   givenLabel: string // "B) 473" ya da yazılı yanıt; boşsa ''
   partial: string // yarım yazılmış içerik (sayılmaz)
   correctLabel: string // "C) 483" ya da ''
@@ -95,7 +97,14 @@ export function buildResult(questions: Question[], studentId: string, sub: TSubm
   const choiceTotal = total - openTotal
   const isPaper = sub?.source === 'kagit'
   const answers: DraftAnswers | Record<string, number | string> = sub && !isPaper ? sub.answers ?? {} : !sub && prog ? prog.answers ?? {} : {}
-  const rows: ReviewRow[] = questions.map((q, i) => ({ ...judge(q, (answers as Record<string, unknown>)[q.id]), no: i + 1 }))
+  const rows: ReviewRow[] = questions.map((q, i) => {
+    const row = { ...judge(q, answers[q.id]), no: i + 1 }
+    if (row.verdict !== 'yanlis' || sub?.source !== 'online') return row
+    const item = sub.result_items?.find(it => it.id === q.id)
+    if (item?.teacherAccepted !== true || item.ok !== true ||
+        item.given !== row.givenIndex || item.answer !== row.correctIndex) return row
+    return { ...row, verdict: 'dogru', teacherAccepted: true, feedback: item.explanation }
+  })
   const keyMissing = questions.some((q) => q.type !== 'open' && !hasKey(q))
   const base = { studentId, total, choiceTotal, openTotal, keyMissing, draftAt: sub ? null : prog?.updated_at ?? null }
   if (isPaper) {
