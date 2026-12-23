@@ -95,3 +95,13 @@ Supabase Auth (e-posta + şifre). RLS: öğretmen yalnız `classes.teacher_id = 
 
 - 0031–0041: sınıf mesajları, öğretmen onayı (0031–0034), onaysız iletim (0035), bekleme süresi (0040) ve kombin kartları (0041). 0046 ile kalktı.
 - 0035–0045: 4 haneli veya boş PIN, ilk girişte öğrencinin kendi şifresini seçmesi. 0046 ile 5 haneli, sistemin verdiği şifre geldi. Şifresi boş ya da 4 haneli olan hesaplara yeni şifre atandı ve oturumları kapandı; geçerli 5 haneli şifresi olanlar değişmedi.
+
+## 0048 · Arkadaş etkinliği ve Mangala
+
+Öğrencinin kendi oturumuyla çağrılan `student_social` yalnız kendi yıldız bakiyesini, katıldığı oyunu ve aynı sınıftaki diğer öğrencilerin yaklaşık son görülmesini döndürür. `touch` yalnızca son zamanı tutar. Görünür öğrenci ekranı açıldığında ve kullanılırken en çok dakikada bir güncellenir. Arka plan sorguları, öğretmen denemesi ve sayfada işlem yapmadan beklemek süreyi uzatmaz. Son beş dakika “Az önce”, ardından İstanbul takvimine göre “Bugün”, “Dün” ve “Daha önce” gösterilir. Kayıt yoksa zaman tahmini yapılmaz. Önceki öğretmen günlüğü bu amaçla kullanılmaz.
+
+Aynı sınıfın iki oyuncusu arasında tek açık davet veya oyun olabilir. Davet beş dakika geçerlidir. Ret ve geri çekmeden sonra gönderen 30 saniye, aynı arkadaşa tekrar davet için iki dakika bekler. Kabulde yalnız davet edenden iki yıldız alınır. Mağaza ve oyun aynı bakiye kilidini kullanır. Harcamalar sınıf hedefini etkilemez. İptal, ret, davet zaman aşımı ve başarısız kabul ücretsizdir. Kazanana yıldız aktarılmaz.
+
+[Türk Mangala kuralları](https://www.mangala.com.tr/mangala-nasil-oynanir) tek el olarak uygulanır. Başlangıç rastgele seçilir. İstemci kuyu numarası ve son gördüğü sürümü gönderir. Sunucu sıra, yetki, taş dağıtımı ve sonucu belirler. Altı kuyu ve bir hazine ile ilk taraf 0–6, ikinci taraf 7–13 aralığındadır. Pencere kapatılırsa maç sürer. Son hamleden 24 saat sonra maç kapanır. Vazgeçmek rakibe galibiyet verir. Biten maçın sonucu beş dakika gösterilir.
+
+Yerel doğrulama için `node --test scripts/mangala-demo-test.mjs scripts/oturum-test.mjs` ve PostgreSQL araçları ile `bash scripts/pg-mangala-race.sh` kullanılır. Son komut kendi geçici kümesini kurar. Üretimde yalnız `supabase/migrations/0048_mangala.sql` uygulanır.

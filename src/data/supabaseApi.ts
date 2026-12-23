@@ -53,6 +53,13 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
 
   return {
     mode: 'canli',
+    social: (token, req) => timed('student_social', {
+      p_token: token, p_action: req.action,
+      p_target: 'target' in req ? req.target : null,
+      p_game: 'game' in req ? req.game : null,
+      p_pit: req.action === 'move' ? req.pit : null,
+      p_version: req.action === 'move' ? req.version : null,
+    }),
     async activity(token, kind, detail, peerId) {
       await deliver('student_activity', { p_event_id: uuid(), p_token: token, p_kind: kind, p_detail: detail ?? null, p_peer_id: peerId ?? null })
     },

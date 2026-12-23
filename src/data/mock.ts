@@ -6,6 +6,7 @@ import { reviewItems } from '../review/ReviewBank'
 import { deleteDemoTaskMedia, expireDemoTaskMedia, readDemoTaskMedia, saveDemoTaskMedia } from './demoTaskMedia'
 import { APP_ACTIVITY_KINDS, type ActivityEvent } from './activity'
 import { activityPage, recentEvents, recordActivity } from './demoActivity'
+import { demoSocial, newSocialStore, type DemoSocialStore } from './demoSocial'
 import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, workbookAnswers, workbookHtml } from './studentRules'
 import { validateTaskMedia, validateTaskSubmission } from './taskMedia'
 import type { Api, DraftAnswers, Equipped, Slot, TeacherTask, Question, StudentHome, Task, TAssignment, TClass, TStudent, TSubmission } from './types'
@@ -21,6 +22,7 @@ interface DB {
   teacher: boolean
   tasks?: TeacherTask[]
   events?: ActivityEvent[]
+  social?: DemoSocialStore
   drafts?: { assignment_id: string; student_id: string; answers: DraftAnswers; updated_at: string }[]
   /** 0044 ile aynı: yalnız tekrar oyununun en iyi puanı (0-6). */
   reviewScores?: { assignment_id: string; student_id: string; best_score: number }[]
@@ -139,7 +141,8 @@ function stars(db: DB, sid: string) {
   const earned = db.submissions.filter((x) => x.student_id === sid).reduce((a, b) => a + b.stars_earned, 0)
   const spent = db.purchases.filter((p) => p.student_id === sid)
     .reduce((a, p) => a + (p.price_paid ?? (NEWLY_PRICED[p.item_id] ? 0 : PRICE_BEFORE_0044[p.item_id] ?? CATALOG.get(p.item_id)?.price ?? 0)), 0)
-  return earned + st.stars_bonus - spent
+  const gameFees = (db.social?.fees ?? []).filter(fee => fee.student === sid).reduce((total, fee) => total + fee.paid, 0)
+  return earned + st.stars_bonus - spent - gameFees
 }
 
 function bySession(db: DB, token: string) {
@@ -335,6 +338,14 @@ export function resetDemo() {
 
 export const mockApi: Api = {
   mode: 'demo',
+  async social(token, request) {
+    const db = load()
+    const student = bySession(db, token)
+    db.social ??= newSocialStore()
+    const result = demoSocial(db.social, db.students, student, request, id => stars(db, id))
+    localStorage.setItem(KEY, JSON.stringify(db))
+    return result
+  },
   async activity(token, kind, detail, peerId) {
     const db = load()
     const student = bySession(db, token)

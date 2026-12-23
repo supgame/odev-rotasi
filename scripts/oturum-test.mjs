@@ -145,7 +145,8 @@ const home = {
   assignment: null, next_opens_at: null, my_result: null, past: [], classmates: [],
   goal: { target: 300, current: 0, reward: '' },
 }
-function studentFixtures(t) {
+function studentFixtures(t, social = async () => ({ seen: {}, stars: 0, game: null })) {
+  t.mock.method(api, 'social', social)
   store.clear()
   storage.setItem(TOKEN, 'ilk')
   t.mock.method(api, 'home', async () => home)
@@ -371,7 +372,7 @@ async function previewPanel(t) {
   t.mock.method(api, 'shop', async () => [])
   const read = t.mock.method(api, 'tPreview', async () => ({ home: previewHome, tasks: [], practice: null }))
   const calls = []
-  for (const method of ['login', 'studentLogout', 'activity',
+  for (const method of ['login', 'studentLogout', 'activity', 'social',
     'submit', 'studentTasks', 'submitTask', 'buy', 'equip', 'equipTogether', 'setGender', 'home']) {
     t.mock.method(api, method, async () => { calls.push(method); throw new Error('Öğrenci API çağrısı') })
   }
@@ -818,4 +819,125 @@ test('Okuma ve soru ayrı kliplenir, teslim değişince önceki ses durur ve yen
   assert.equal(tab.find('audio'), undefined)
   assert.match(dialog(), /süresi doldu/)
   assert.equal(media.mock.callCount(), 1)
+})
+
+// Ortak cihazda oturumu sona eren öğrencinin tahtası veya profili açık kalmamalı.
+const socialHome = { ...home, classmates: [{ id: 'b', display_name: 'Deniz', equipped: {}, animal: 'none' }] }
+const playing = { stars: 6, seen: { b: 'recent' }, game: {
+  id: 'oyun', host: 'a', guest: 'b', turn: 'a', status: 'playing', version: 1,
+  board: [4,4,4,4,4,4,0,4,4,4,4,4,4,0], expires_at: new Date(Date.now()+600000).toISOString(),
+} }
+async function socialTab(t, social) {
+  studentFixtures(t, social)
+  t.mock.method(api, 'home', async () => socialHome)
+  t.mock.method(api, 'studentLogout', async () => {})
+  const browser = tabs(t)
+  const tab = await browser.open(StudentApp)
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 12)) })
+  return { browser, tab }
+}
+for (const action of ['touch','state','move']) test('Oturum reddedildiğinde öğrenci bilgilerini kaldır • '+action, async t => {
+  let deny = action === 'touch'
+  const { tab } = await socialTab(t, async (_, r) => {
+    if (deny && r.action === action) throw new Error('OTURUM_YOK')
+    return playing
+  })
+  if (action !== 'touch') {
+    assert.match(tab.text(), /Az önce/)
+    await tab.click('Tahtayı aç')
+    assert.match(tab.text(), /Sıra sende!/)
+    deny = true
+    if (action === 'move') await tab.click('1. kuyun, 4 taş')
+    else await act(async () => { window.dispatchEvent(new Event('focus')) })
+  }
+  assert.equal(storage.getItem(TOKEN), null)
+  assert.equal(tab.find('dialog'), undefined)
+  assert.doesNotMatch(tab.text(), /Deniz|Sıra sende|Az önce/)
+  assert.match(tab.text(), /Adını seç/)
+})
+
+test('Bağlantı hatası oturumu bozmaz, geç kalan eski etkinlik yanıtı yeni hesaba dokunmaz', async t => {
+  let fail, offline = false
+  const { tab, browser } = await socialTab(t, async (_, r) => {
+    if (r.action === 'touch') return new Promise((_, reject) => { fail = reject })
+    if (offline) throw new Error('Ağ hatası')
+    return playing
+  })
+  offline = true
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  assert.equal(storage.getItem(TOKEN), 'ilk')
+  assert.match(tab.text(), /Bağlantı kesildi/)
+  storage.setItem(TOKEN, 'yeni')
+  await browser.changed(TOKEN, 'ilk', 'yeni')
+  await act(async () => fail(new Error('OTURUM_YOK')))
+  assert.equal(storage.getItem(TOKEN), 'yeni')
+  assert.doesNotMatch(tab.text(), /Deniz|Az önce/)
+})
+
+test('Mangala daveti ücretsiz kabul edilir, ikinci oyuncunun hamlesi kapatıp dönünce korunur', async t => {
+  const game = { ...playing.game, status: 'pending', host: 'b', guest: 'a', version: 0 }
+  const calls = []
+  const { tab } = await socialTab(t, async (_, req) => {
+    if (req.action === 'accept') {
+      calls.push(req)
+      Object.assign(game, { status: 'playing', version: 1 })
+    } else if (req.action === 'move') {
+      calls.push(req)
+      Object.assign(game, { turn: 'b', version: 2, board: [4,4,4,4,4,4,0,1,5,5,5,4,4,0] })
+    }
+    return structuredClone({ ...playing, game })
+  })
+  assert.match(tab.text(), /Sen yıldız harcamazsın/)
+  await tab.click('Kabul et')
+  await tab.click('1. kuyun, 4 taş')
+  assert.deepEqual(calls, [{ action: 'accept', game: 'oyun' }, { action: 'move', game: 'oyun', pit: 7, version: 1 }])
+  assert.match(tab.text(), /Deniz oynuyor/)
+  await tab.click('Şimdilik kapat')
+  assert.equal(tab.find('dialog'), undefined)
+  await tab.click('Tahtayı aç')
+  assert.ok(tab.hasButton('1. kuyun, 1 taş'))
+  assert.equal(calls.length, 2)
+})
+
+for (const status of ['pending', 'playing']) test('Görünür durum kapanınca sessizce kaybolmaz • ' + status, async t => {
+  let closed = false
+  const { tab } = await socialTab(t, async () => ({ ...playing, game: closed ? null : { ...playing.game, status } }))
+  if (status === 'playing') await tab.click('Tahtayı aç')
+  closed = true
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  assert.match(tab.text(), status === 'pending' ? /Davet kapandı.*yıldız harcanmaz/ : /Oyun kapandı.*24 saat/)
+  assert.equal(tab.find('dialog'), undefined)
+  await tab.click('Tamam')
+  assert.doesNotMatch(tab.text(), /kapandı/)
+})
+
+test('Eski sonucu incelerken gelen davet reddedilince önceki tahta yeniden açılmaz', async t => {
+  const old = { ...playing.game, status: 'finished', winner: 'b', reason: 'complete' }
+  let game = old
+  const { tab } = await socialTab(t, async (_, r) => {
+    if (r.action === 'decline') game = old
+    return { ...playing, game }
+  })
+  await tab.click('Sonucu gör')
+  assert.ok(tab.find('dialog'))
+  game = { ...old, id: 'yeni', host: 'b', guest: 'a', status: 'pending', winner: null, reason: null }
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  assert.equal(tab.find('dialog'), undefined)
+  await tab.click('Reddet')
+  assert.match(tab.text(), /Davet kapandı/)
+  assert.equal(tab.find('dialog'), undefined)
+  await tab.click('Tamam')
+  assert.doesNotMatch(tab.text(), /Deniz kazandı|Davet kapandı/)
+  assert.equal(tab.find('dialog'), undefined)
+})
+
+test('Aynı oyun bitince açık tahtada sonuç görünür', async t => {
+  let ended = false
+  const { tab } = await socialTab(t, async () => ended
+    ? { ...playing, game: { ...playing.game, status: 'finished', reason: 'resign', winner: 'a', version: 2 } } : playing)
+  await tab.click('Tahtayı aç')
+  ended = true
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  assert.match(tab.find('dialog').textContent, /Kazandın!/)
+  assert.doesNotMatch(tab.text(), /Oyun kapandı/)
 })

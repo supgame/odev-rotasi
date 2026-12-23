@@ -52,3 +52,38 @@ html:has(.mate-dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .mate-dialog[open] { animation: none; }
 }
+
+.mate-seen {
+  display: inline-flex; align-items: center; justify-content: center; gap: .28rem;
+  font: 600 .8rem/1.35 var(--font, system-ui); color: #506168;
+}
+.mate-seen.recent { color: #086450; }
+.mate-seen.recent::before { content: ''; flex: none; width: .52rem; height: .52rem; border-radius: 50%; background: #168166; }
+.mate-seen .seen-prefix { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.mate-profile-view:has(.mate-challenge) { gap: .85rem; align-content: safe center; padding: 1rem; }
+.mate-profile-view .mate-seen { font-size: .97rem; }
+.mate-profile-view .mate-seen span { font-weight: 500; margin-right: .25rem; }
+.mate-profile-view:has(.mate-challenge) .mate-profile-portrait { min-height: 240px; }
+.mate-challenge, .game-notice {
+  width: 100%; padding: 1rem; display: grid; gap: .8rem; color: #17394a;
+  background: #fffdf6; border-radius: 18px; border: 1px solid #c4d9cc; box-shadow: 0 3px 0 #c8ded3;
+}
+.game-notice { margin-bottom: 1.2rem; background: #edfaf1; border-color: #a9cebd; }
+.game-note-body { display: flex; gap: .8rem; align-items: center; }
+.game-mark { flex: 0 0 auto; }
+.game-note-body p, .game-notice > p, .mate-challenge > p { margin: .22rem 0 0; font-size: 1rem; line-height: 1.4; }
+.game-note-body small { display: block; color: #405b63; margin-top: .22rem; font-size: .9rem; }
+.game-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.game-actions button, .game-feedback button {
+  background: #09695d; color: white; padding: .6rem 1rem; border: 1px solid #09695d;
+  font: 750 1rem/1.3 var(--display); border-radius: 13px; min-height: 46px; cursor: pointer;
+}
+.game-actions button:not(:disabled):hover { background: #005247; color: white; }
+.game-actions button.quiet, .game-feedback button { background: transparent; border-color: #83a9a1; color: #155c51; }
+.game-actions button:disabled { opacity: .62; cursor: not-allowed; }
+.mate-challenge .game-actions button { width: 100%; }
+.game-feedback { color: #8a352a; line-height: 1.4; }
+@media (max-width: 400px) {
+  .game-mark { width: 46px; }
+  .game-actions button { flex: auto; }
+}

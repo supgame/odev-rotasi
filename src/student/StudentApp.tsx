@@ -5,6 +5,7 @@ import { errText, type Gender, type RosterStudent, type StudentHome, type Submit
 import { Avatar } from '../avatar/Avatar'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { Quiz } from './Quiz'
+import { usePresence } from './useSocial'
 import { HomeScreen } from './HomeScreen'
 import { markOpened, rating, workbookKey } from './homework'
 import { hasOpenQuestion, workbookShape } from '../data/studentRules'
@@ -68,6 +69,11 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
   const workbookSending = useRef<Promise<void> | null>(null)
   const workbookSent = useRef<string | null>(null)
 
+  const onBalance = useCallback((stars: number) => {
+    if (token !== activeToken.current) return
+    setHome(h => h && h.me.stars !== stars ? { ...h, me: { ...h.me, stars } } : h)
+  }, [token])
+
   const openShop = () => setScreen('shop')
 
   const showHome = useCallback((saved: StudentHome) => {
@@ -92,6 +98,8 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
     clearSession()
     void studentApi.studentLogout(token).catch(() => undefined)
   }, [clearSession, previewExit, requests, studentApi, token])
+
+  usePresence(preview || !home ? null : token, logout)
 
   const refresh = useCallback(async () => {
     if (!token) return
@@ -250,7 +258,7 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
       }} onSessionExpired={logout} />
 
   return (
-    <HomeScreen
+    <HomeScreen key={token} onBalance={onBalance}
       home={home}
       error={err}
       onRetry={refresh}

@@ -5,6 +5,8 @@ import { report, useVisit } from './activity'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { IndividualTasks } from './IndividualTasks'
 import { loadDraft } from './Quiz'
+import { useSocial } from './useSocial'
+import { GameNotice } from './GameNotice'
 import { Classmates } from './Classmates'
 import { topicsFor } from './topics'
 import { customReward } from './reward'
@@ -49,8 +51,9 @@ function useOpening(home: StudentHome, saved: Opening | null, locked: boolean, o
   return { shown, retry }
 }
 
-export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onPractice, onShop, onLogout, token, mediaDrafts, lastOpening = null }: {
+export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowResult, onPractice, onShop, onLogout, token, mediaDrafts, lastOpening = null }: {
   home: StudentHome
+  onBalance: (n: number) => void
   error: string
   onRetry: () => Promise<void>
   onStart: (start: number) => void
@@ -66,6 +69,7 @@ export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onPrac
   const preview = useStudentPreview(token)
   useVisit(token, ['home'])
   const [locked, setLocked] = useState(false) // ses kaydı / fotoğraf hazırlanırken ekrandan çıkılmasın
+  const social = useSocial(preview || !home.classmates.length ? null : token, locked, onBalance, onLogout)
   const { shown, retry } = useOpening(home, lastOpening, locked, onRetry, !preview)
   return (
     <main className="page kampus home-campus">
@@ -82,6 +86,7 @@ export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onPrac
       <div className="kampus-inner home-grid">
         <div className="home-tasks">
           <h1 className="home-hello">Merhaba {me.display_name}!</h1>
+          {!preview && <GameNotice home={home} social={social} locked={locked} />}
           <IndividualTasks key={token} token={token} studentId={me.id} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
             <CommonTasks token={token} home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} onPractice={onPractice} />
           </IndividualTasks>
@@ -89,11 +94,11 @@ export function HomeScreen({ home, error, onRetry, onStart, onShowResult, onPrac
 
         <Corner token={token} home={home} />
 
-        <Classmates home={home} token={token} locked={locked} />
+        <Classmates social={preview ? undefined : social} home={home} token={token} locked={locked} />
       </div>
 
       {!preview && <>
-        <p className="home-privacy">Öğretmenin girişlerini ve burada yaptığın işlemleri görebilir.</p>
+        <p className="home-privacy">Öğretmenin girişlerini ve burada yaptığın işlemleri görebilir. Sınıf arkadaşların son etkinliğini yaklaşık olarak görür.</p>
         <button type="button" className="home-leave" disabled={locked} onClick={onLogout}><Icon name="door" size={20} />Ben {me.display_name} değilim</button>
       </>}
     </main>

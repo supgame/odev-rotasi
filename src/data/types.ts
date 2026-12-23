@@ -1,3 +1,4 @@
+import type { SocialApi } from '../student/socialTypes'
 import type { ActivityEvent, ActivityFilter, ActivityStudent } from './activity'
 
 export type Slot = 'skin' | 'fshape' | 'ears' | 'eyes' | 'cheek' | 'hair' | 'hcolor' | 'hat' | 'glasses' | 'clothes' | 'ccolor' | 'face' | 'mouth' | 'nose' | 'brow' | 'eshape' | 'pet' | 'pose' | 'bg' | 'held'
@@ -134,6 +135,7 @@ export interface TeacherTask extends TaskDetails {
 export type TaskMedia = string | string[]
 
 export interface Api {
+  social: SocialApi
   activity(token: string, kind: string, detail?: string, peerId?: string): Promise<void>
   tActivity(filter: ActivityFilter): Promise<ActivityEvent[]>
   tActivityStudents(): Promise<ActivityStudent[]>
