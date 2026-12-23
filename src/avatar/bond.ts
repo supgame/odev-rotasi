@@ -38,8 +38,7 @@ const PALM = { arm: 'low', kidBox: ARM_BOX, lookY: 0.19 } as const
 const SIDE = { kidBox: BODY_BOX } as const
 
 // Yerleşim tablosu: kalibrasyon buradan.
-// Aslan yok: bond/lion.webp yeleli yetişkin aslan, kart, kucak ve Elimde ise aynı yavru. Yavru çizimi gelene kadar
-// aslan her sahnede yavru görselleriyle (kucak, Elimde, forma yanında düz) kalır.
+// Aslan kartta, kucakta ve Elimde aynı tam gövde çizimini kullanır. Eski omuz portresi devre dışı.
 const BONDS: Readonly<Partial<Record<string, Bond>>> = {
   trex: { ...PALM, gesture: 'ball', x: 0.62, y: 0.48, w: 0.495, touch: [0.648, 0.77], prop: [424, 405], label: 'T-Rex ile top oyna', reply: 'Grr! Pat!' },
   tiger: { ...SIDE, gesture: 'lean', x: 0.418, y: 0.292, w: 0.621, touch: [0.495, 0.734], lookY: 0.19, label: 'Kaplana sarıl', reply: 'Mırr, sarılmak güzel!' },

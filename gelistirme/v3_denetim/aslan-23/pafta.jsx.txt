@@ -1,0 +1,16 @@
+import React from 'react'
+import {createRoot} from 'react-dom/client'
+import './src/index.css'
+import {Avatar} from './src/avatar/Avatar'
+import poses from './public/av/held/poses.json'
+import art from './public/av/held/art.json'
+import {ITEMS} from './src/avatar/catalog'
+const clothes=[...Object.keys(poses),'clothes_daisy','clothes_cosmos','clothes_rally']
+const list=slot=>ITEMS.filter(t=>t.slot===slot).map(t=>t.id)
+const skins=list('skin'),hair=list('hair'),hats=list('hat')
+const mode=location.search.slice(1)
+const held=Object.keys(art)
+const rows=mode==='a'?[{}, {pose:'pose_hug'}, {held:'held_kite'},{held:'held_toycar'},{clothes:'clothes_jersey_messi'}]:(mode==='j'?list('clothes').filter(c=>c.startsWith('clothes_jersey_')):clothes).map((clothes,i)=>({clothes,skin:skins[i%skins.length],hair:hair[i%hair.length],hat:i%3?hats[i%hats.length]:undefined,...(mode==='h'?{pose:'pose_hug'}:mode.startsWith('e')?{held:'held_'+held[mode.length>1?Number(mode.slice(1)):i%held.length]}:{})}))
+const size=mode==='a'?216:138
+document.body.style='margin:0;display:block;background:#e5f3fc;overflow:auto'
+createRoot(document.querySelector('#test')).render(<div style={{display:'grid',gridTemplateColumns:'repeat('+(mode==='a'?3:7)+','+size+'px)',width:'max-content',gap:4,padding:8}}>{mode==='a'&&<img width="200" src="./av/pet/lion.webp"/>}{rows.map((eq,i)=><Avatar key={i} animal="cat" equipped={{pet:'pet_lion',pose:'pose_side',...eq}} size={size} seed="ornek" interactive pet alive={false}/>)}</div>)

@@ -52,7 +52,7 @@ test('Aynada denenen hayvan geri alınır, satın alma onu takmaz, seçilen hayv
   assert.equal(A.sceneOf('lion', { pose: 'pose_hug' }, 'x', null, true, true).p, null)
 })
 
-test('Aslan her sahnede yavru: yetişkin dokunuş ve omuz çizimi kullanılmaz', () => {
+test('Aslan her sahnede aynı kalır, eski dokunuş ve omuz çizimi kullanılmaz', () => {
   assert.equal(A.bondFor('lion'), undefined)
   assert.equal(A.buddyFor('lion'), undefined)
   const scenes = [{}, { pose: 'pose_hug' }, { held: KITE }, { held: 'held_ball' }, { clothes: JERSEY }, { pose: GOAL }]
@@ -194,7 +194,7 @@ test('Papağan için Yanımda, forma denemesi kazakla değişince de geçerli ka
   assert.deepEqual(t.cleared, {})
 })
 
-test('Kucaktaki yavrunun gövdesi, yüzü ve tepki çizimi 28 kıyafette aynı yere oturur', () => {
+test('Kucaktaki aslanın gövdesi, yüzü ve tepki çizimi 28 kıyafette aynı yere oturur', () => {
   const templates = Object.keys(JSON.parse(readFileSync(new URL('../public/av/held/poses.json', import.meta.url), 'utf8')))
   const clothes = [...templates, 'clothes_daisy', 'clothes_cosmos', 'clothes_rally']
   assert.equal(clothes.length, 28)

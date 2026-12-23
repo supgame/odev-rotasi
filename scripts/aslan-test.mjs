@@ -57,7 +57,7 @@ test('tepki yalnız ağız çevresinde değişir, alfa aynıdır', () => {
   assert.ok(rest.data.equals(cradle.data), 'kucak ve Elimde aynı çizim')
   const [x, y, w, h] = box(rest, (i) => !same(rest, roar, i))
   assert.ok(w > 10 && w <= 45 && h > 10 && h <= 36, `${w}x${h}`)
-  assert.ok(x >= 232 && x + w <= 274 && y >= 303 && y + h <= 339, `${x},${y}`)
+  assert.ok(x >= 232 && x + w <= 265 && y >= 299 && y + h <= 328, `${x},${y}`)
   for (let i = 3; i < rest.data.length; i += 4) assert.equal(roar.data[i], rest.data[i])
 })
 
