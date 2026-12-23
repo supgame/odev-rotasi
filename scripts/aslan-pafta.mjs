@@ -76,6 +76,9 @@ import { writeFile, mkdtemp } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 const out = await mkdtemp('/tmp/aslan-pafta-')
 console.log(out)
+const goals = ['icardi', 'yildiz', 'yamal', 'trossard'].map((key) => ({
+  pose: 'pose_goal_' + key,
+}))
 const ids = (k) => A.ITEMS.filter((i) => i.slot === k).map((i) => i.id)
 {
   const hats = [undefined, ...ids('hat')],
@@ -86,11 +89,13 @@ const ids = (k) => A.ITEMS.filter((i) => i.slot === k).map((i) => i.id)
     { held: 'held_toycar' },
     { held: 'held_kite' },
     { clothes: 'clothes_jersey_messi' },
+    ...goals,
   ]
   const N = 144
   const card = await loadImage('public/av/pet/lion.webp')
   const rest = await loadImage('public/av/held/pet-lion-rest.webp')
   for (const [j, mode] of modes.entries()) {
+    if (process.argv[2] && j !== Number(process.argv[2])) continue
     const seen = new Map(),
       groups = new Map(),
       records = []
@@ -129,11 +134,11 @@ const ids = (k) => A.ITEMS.filter((i) => i.slot === k).map((i) => i.id)
                 a.width * N,
               )
             } else {
-              const w = j === 4 ? 0.25 : 0.33
+              const w = j >= 4 ? 0.25 : 0.33
               g.drawImage(
                 card,
-                (0.81 - w / 2) * N,
-                (1 - 0.065 - w) * N,
+                (j >= 4 ? 0.72 : 0.81 - w / 2) * N,
+                (1 - (j >= 4 ? 0.03 : 0.065) - w) * N,
                 w * N,
                 w * N,
               )
@@ -144,7 +149,7 @@ const ids = (k) => A.ITEMS.filter((i) => i.slot === k).map((i) => i.id)
             [92, 84, 47, 55],
             [89, 81, 47, 56],
             [104, 96, 35, 40],
-            [99, 101, 39, 40],
+            ...Array(5).fill([100, 99, 43, 44]),
           ][j]
           const stamp = createHash('sha256')
             .update(g.getImageData(x, y, w, h).data)
@@ -166,6 +171,7 @@ const ids = (k) => A.ITEMS.filter((i) => i.slot === k).map((i) => i.id)
   }
 }
 {
+  if (process.argv[2] && process.argv[2] !== 'matrix') process.exit(0)
   const shapes = new Map(),
     counts = {}
   for (const clothes of ids('clothes'))
@@ -174,8 +180,13 @@ const ids = (k) => A.ITEMS.filter((i) => i.slot === k).map((i) => i.id)
         const base = { clothes, hair, hat, pose: 'pose_side' }
         const first = scene('lion', base)
         for (const item of first.goal || clothes.startsWith('clothes_jersey_')
-          ? [{}]
-          : [{}, { pose: 'pose_hug' }, ...HELD.map((held) => ({ held }))]) {
+          ? [{}, ...goals]
+          : [
+              {},
+              ...goals,
+              { pose: 'pose_hug' },
+              ...HELD.map((held) => ({ held })),
+            ]) {
           const s = Object.keys(item).length
             ? scene('lion', { ...base, ...item })
             : first
