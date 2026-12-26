@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { StudentHome } from '../data/types'
+import { weekMonday } from './mangalaLeague'
 import { Mangala } from './Mangala'
 import type { Social } from './useSocial'
 
@@ -37,7 +38,7 @@ export function GameNotice({ home, social, locked }: { home: StudentHome; social
     return <div className="game-notice">
       <div className="game-note-body" role="status"><BoardMark/><div>
         <h3>{last.status === 'pending' ? 'Davet kapandı' : 'Oyun kapandı'}</h3>
-        <p>{last.status === 'pending' ? 'Kabul edilmeyen davetler için yıldız harcanmaz.' : '24 saat hamle yapılmazsa oyun kapanır.'}</p>
+        <p>{last.status === 'pending' ? 'Davetler 5 dakika geçerli. Yıldız harcamadın.' : '24 saat hamle yapılmazsa oyun kapanır.'}</p>
       </div></div>
       <div className="game-actions"><button className="quiet" onClick={() => remember(undefined)}>Tamam</button></div>
     </div>
@@ -48,17 +49,27 @@ export function GameNotice({ home, social, locked }: { home: StudentHome; social
   const pending = g.status === 'pending'
   const finished = g.status === 'finished'
   const disabled = locked || busy
-  return <section className="game-notice" aria-label="Mangala" id="mangala-notice">
+  // Sunucu biten tahtayı tam 5 dakika saklar. Pazartesiye taşan sonuç önceki haftaya aittir.
+  const finishedAt = Date.parse(g.expires_at) - 5 * 60_000
+  const lastWeek = finished && data?.league && weekMonday(finishedAt) !== data.league.week
+  const winNote = !finished || g.reason !== 'complete' || g.winner !== me ? ''
+    : g.rewarded ? 'Ortak ödevinden sonraki ilk galibiyetinle haftanın 2 yıldızını kazandın!'
+    : lastWeek ? 'Bu maç geçen haftaya aitti. Yeni hafta başladı.'
+    : data?.league?.reward === 'earned' ? 'Bu haftanın 2 yıldızını zaten aldın.'
+    : data?.league?.reward === 'ready' ? 'Ödevini bu maçtan sonra gönderdin. Haftanın kalanında ilk galibiyetin 2 yıldız getirir.'
+    : '2 yıldız için aynı hafta önce ortak ödevini gönderip sonra maç kazanmalısın.'
+  return <section className="game-notice" aria-label="Mangala" id="mangala-notice" tabIndex={-1}>
     <div className="game-note-body">
       <BoardMark/>
       <div aria-live="polite">
         <h3>{pending ? host ? 'Davetin gönderildi' : 'Mangala daveti' : finished ? 'Mangala bitti' : 'Mangala'}</h3>
-        <p>{pending ? host ? `${name} kabul ederse senden 2 yıldız düşecek.`
-          : `${name} seni oyuna çağırıyor. Sen yıldız harcamazsın.`
+        <p>{pending ? host ? `${name} davetini kabul edince oyun başlayacak.`
+          : `${name} seni oyuna çağırıyor. Oyun ücretsiz.`
           : finished ? (g.winner === me ? 'Kazandın!' : g.winner ? `${name} kazandı.` : 'Berabere bitti.')
           : `${name} ile oynuyorsun. ${g.turn === me ? 'Sıra sende!' : 'Sıra arkadaşında.'}`}</p>
         {pending && <small>Davet 5 dakika geçerli.</small>}
-        {host && !pending && <small>Bu oyun için 2 yıldız harcadın.</small>}
+        {finished && <small>{g.reason === 'resign' ? 'Vazgeçilen maç sıralamaya girmez ve yıldız kazandırmaz.'
+          : `Sen ${g.board[host ? 6 : 13]} taş topladın. Arkadaşın ${g.board[host ? 13 : 6]} taş topladı. ${winNote}`}</small>}
       </div>
     </div>
     <div className="game-actions">
@@ -75,7 +86,7 @@ export function GameNotice({ home, social, locked }: { home: StudentHome; social
     </div>
     {error && <p className="game-feedback" role="alert">{error}</p>}
     {offline && <p role="status">Bağlantı kesildi. Son durum değişmiş olabilir.</p>}
-    {!locked && !pending && opened === g.id && <Mangala key={g.id} game={g} me={me} opponent={name} busy={busy}
+    {!locked && !pending && opened === g.id && <Mangala key={g.id} game={g} winNote={winNote} me={me} opponent={name} busy={busy}
       error={error || (offline ? 'Bağlantı kesildi. Yeniden bağlanmayı deniyoruz.' : '')}
       onMove={pit => void act({ action: 'move', game: g.id, pit, version: g.version })}
       onResign={() => void act({ action: 'resign', game: g.id })}

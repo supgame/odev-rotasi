@@ -7,6 +7,7 @@ import { IndividualTasks } from './IndividualTasks'
 import { loadDraft } from './Quiz'
 import { useSocial } from './useSocial'
 import { GameNotice } from './GameNotice'
+import { MangalaLeague } from './MangalaLeague'
 import { Classmates } from './Classmates'
 import { topicsFor } from './topics'
 import { customReward } from './reward'
@@ -69,7 +70,7 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
   const preview = useStudentPreview(token)
   useVisit(token, ['home'])
   const [locked, setLocked] = useState(false) // ses kaydı / fotoğraf hazırlanırken ekrandan çıkılmasın
-  const social = useSocial(preview || !home.classmates.length ? null : token, locked, onBalance, onLogout)
+  const social = useSocial(preview ? null : token, locked, onBalance, onLogout)
   const { shown, retry } = useOpening(home, lastOpening, locked, onRetry, !preview)
   return (
     <main className="page kampus home-campus">
@@ -89,6 +90,7 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
           {!preview && <GameNotice home={home} social={social} locked={locked} />}
           <IndividualTasks key={token} token={token} studentId={me.id} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
             <CommonTasks token={token} home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} onPractice={onPractice} />
+            {!preview && <MangalaLeague onRefresh={onRetry} home={home} token={token} social={social} locked={locked} />}
           </IndividualTasks>
         </div>
 

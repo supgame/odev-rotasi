@@ -29,7 +29,11 @@ const common = (change, error = '') => {
     home: { ...base, ...change }, error, onRetry: noop, onStart: noop, onShowResult: noop, onShop: noop, onLogout: noop,
     token: 't', mediaDrafts: new Map(),
   }))
-  return html.slice(html.indexOf('hw-common-title'), html.indexOf('home-corner-title'))
+  // Hemen arkasındaki bağımsız Mangala bölümünün düğmelerini ödevden ayır.
+  const start = html.indexOf('hw-common-title')
+  const end = html.indexOf('</section>', start)
+  assert.ok(start >= 0 && end > start)
+  return html.slice(start, end)
 }
 
 test('planlı ödev tek satırda Türkiye saatiyle görünür, Başla ve Yeni çıkmaz', () => {

@@ -27,39 +27,106 @@ query -f supabase/tests/mangala.sql
 query <<'SQL'
 insert into public.classes(name,code,teacher_id) select 'Test','Race',id from auth.users;
 insert into public.students(class_id,display_name,animal,grade,stars_bonus)
-  select c.id,n,'none',3,2 from public.classes c cross join unnest(array['A','B','C','D','E','F']) n where code='Race';
+  select c.id,n,'none',3,2 from public.classes c cross join unnest(array['A','B','C','D','E','F','G','H']) n where code='Race';
 insert into public.student_sessions(token,student_id) select display_name,id from public.students;
 insert into public.shop_items(id,slot,name,price) values ('test_race','hat','Kutu',2);
 SQL
 race() {
-  local host=$1 guest=$2 first=$3 expected=$4 game accept shop second
-  game=$(query -c "select public.student_social('$host','invite',(select student_id from public.student_sessions where token='$guest'))#>>'{game,id}'")
-  accept="select public.student_social('$guest','accept',null,'$game')->>'stars'"
-  shop="select public.buy_item('$host','test_race',2)->>'stars'"
-  case $first in
-    twice) first=$accept; second=$accept ;;
-    shop) first=$shop; second=$accept ;;
-    accept) first=$accept; second=$shop ;;
-  esac
-  # İlk işlem kilidi aldıktan sonra ikincisini ayrı bir bağlantıda başlat.
-  query >"$PGHOST/first" <<SQL &
+  local label=$1 first=$2 second=$3 expected=$4 first_pid second_pid
+  # İlk işlem kilidi bırakmadan ikinci işlemin bu kilitte beklediğini gözle.
+  PGAPPNAME="mangala-hold-$label" query >"$PGHOST/first" <<SQL &
 begin;
 $first;
-\! touch "$PGHOST/ready-$host"
-select pg_sleep(0.7);
+\! touch "$PGHOST/ready-$label"
+\! for i in \$(seq 1 500); do [ -f "$PGHOST/release-$label" ] && break; sleep .02; done
 commit;
 SQL
-  local pid=$!
-  for i in {1..100}; do [[ -f "$PGHOST/ready-$host" ]] && break; sleep .01; done
-  [[ -f "$PGHOST/ready-$host" ]]
-  if query -c "$second" >"$PGHOST/second" 2>&1; then echo 'Beklenmeyen ikinci harcama'; exit 1; fi
-  wait "$pid"
-  grep -q "$expected" "$PGHOST/second"
-  [[ $(query -c "select public.student_social('$host')->>'stars'") == 0 ]]
-  [[ $(query -c "select public.student_social('$guest')->>'stars'") == 2 ]]
-  [[ $(query -c "select count(*) from odev_private.mangala_fees where game_id='$game'") == "$5" ]]
-  echo "$host / $guest · ikinci işlem $expected · bakiye 0 / 2 · ücret sayısı $5"
+  first_pid=$!
+  for i in {1..100}; do [[ -f "$PGHOST/ready-$label" ]] && break; sleep .02; done
+  [[ -f "$PGHOST/ready-$label" ]]
+  PGAPPNAME="mangala-$label" query -c "$second" >"$PGHOST/second" 2>"$PGHOST/second-error" &
+  second_pid=$!
+  local waiting=f
+  for i in {1..100}; do
+    waiting=$(query -c "
+      select exists (
+        select from pg_stat_activity waiter
+        join pg_stat_activity holder on holder.pid = any(pg_blocking_pids(waiter.pid))
+        where waiter.application_name = 'mangala-$label'
+          and holder.application_name = 'mangala-hold-$label'
+      )")
+    [[ $waiting == t ]] && break
+    kill -0 "$second_pid" 2>/dev/null || break
+    sleep .02
+  done
+  touch "$PGHOST/release-$label"
+  wait "$first_pid"
+  if [[ $waiting != t ]]; then
+    cat "$PGHOST/second-error" >&2
+    echo "$label işlemi öğrenci kilidinde beklemedi" >&2
+    exit 1
+  fi
+  if [[ -z $expected ]]; then
+    wait "$second_pid"
+  else
+    if wait "$second_pid"; then echo "$label işlemi ikinci kez tamamlandı" >&2; exit 1; fi
+    grep -Fq -- "$expected" "$PGHOST/second-error"
+  fi
 }
-race A B twice OYUN_YOK 1
-race C D shop YETERSIZ_YILDIZ 0
-race E F accept YETERSIZ_YILDIZ 1
+
+invite() {
+  query -c "select public.student_social('$1','invite',(select student_id from public.student_sessions where token='$2'))#>>'{game,id}'"
+}
+
+accept() {
+  printf "select public.student_social('%s','accept',null,'%s')->>'stars'" "$1" "$2"
+}
+
+stars() {
+  query -c "select public.student_social('$1')->>'stars'"
+}
+
+game=$(invite A B)
+race twice-accept "$(accept B "$game")" "$(accept B "$game")" OYUN_YOK
+[[ $(stars A) == 2 && $(stars B) == 2 ]]
+
+for order in shop accept; do
+  if [[ $order == shop ]]; then host=C guest=D; else host=E guest=F; fi
+  game=$(invite "$host" "$guest")
+  accept_sql=$(accept "$guest" "$game")
+  shop_sql="select public.buy_item('$host','test_race',2)->>'stars'"
+  if [[ $order == shop ]]; then
+    race shop-first "$shop_sql" "$accept_sql" ''
+    [[ $(cat "$PGHOST/second") == 2 ]]
+  else
+    race accept-first "$accept_sql" "$shop_sql" ''
+    [[ $(cat "$PGHOST/second") == 0 ]]
+  fi
+  [[ $(stars "$host") == 0 && $(stars "$guest") == 2 ]]
+done
+[[ $(query -c 'select count(*) from odev_private.mangala_fees') == 0 ]]
+[[ $(query -c "select count(*) from public.purchases where item_id='test_race'") == 2 ]]
+
+query <<'SQL'
+with homework as (
+  insert into public.assignments(class_id,grade,title,opens_at,closes_at,questions)
+    select id,3,'Yarış ödevi',now() - interval '1 hour',now() + interval '1 hour',
+      '[{"id":"q","type":"mc","text":"1+1","options":["1","2"],"answer":1}]'::jsonb
+    from public.classes where code='Race' returning id
+)
+insert into public.submissions(assignment_id,student_id,answers,correct,total,stars_earned,source)
+  select homework.id, s.student_id, '{}', 0, 1, 10, 'online'
+    from homework cross join public.student_sessions s where token='H';
+SQL
+game=$(invite G H)
+query -c "$(accept H "$game")" >/dev/null
+query -c "update odev_private.mangala_games set board='{0,0,0,0,0,1,14,1,0,0,0,0,0,32}',turn=host where id='$game'"
+finish="select public.student_social('G','move',null,'$game',5,1)#>>'{game,rewarded}'"
+race last-move "$finish" "$finish" OYUN_YOK
+[[ $(cat "$PGHOST/first") == false ]]
+[[ $(stars G) == 2 && $(stars H) == 14 ]]
+[[ $(query -c "select public.student_social('H')#>>'{game,rewarded}'") == true ]]
+[[ $(query -c "select count(*) from odev_private.mangala_rewards where game_id='$game'") == 1 ]]
+[[ $(query -c "select string_agg(best::text,',' order by best) from odev_private.mangala_scores") == 16,32 ]]
+[[ $(query -c "select version from odev_private.mangala_games where id='$game'") == 2 ]]
+echo 'Eşzamanlı kabul, mağaza ve ödüllü son hamle kontrolleri geçti.'

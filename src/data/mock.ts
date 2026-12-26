@@ -142,7 +142,8 @@ function stars(db: DB, sid: string) {
   const spent = db.purchases.filter((p) => p.student_id === sid)
     .reduce((a, p) => a + (p.price_paid ?? (NEWLY_PRICED[p.item_id] ? 0 : PRICE_BEFORE_0044[p.item_id] ?? CATALOG.get(p.item_id)?.price ?? 0)), 0)
   const gameFees = (db.social?.fees ?? []).filter(fee => fee.student === sid).reduce((total, fee) => total + fee.paid, 0)
-  return earned + st.stars_bonus - spent - gameFees
+  const gameRewards = (db.social?.rewards ?? []).filter(r => r.student === sid).length * 2
+  return earned + st.stars_bonus + gameRewards - spent - gameFees
 }
 
 function bySession(db: DB, token: string) {
@@ -342,7 +343,7 @@ export const mockApi: Api = {
     const db = load()
     const student = bySession(db, token)
     db.social ??= newSocialStore()
-    const result = demoSocial(db.social, db.students, student, request, id => stars(db, id))
+    const result = demoSocial(db.social, db.students, student, request, id => stars(db, id), db.submissions)
     localStorage.setItem(KEY, JSON.stringify(db))
     return result
   },

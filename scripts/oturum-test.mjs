@@ -887,7 +887,7 @@ test('Mangala daveti ücretsiz kabul edilir, ikinci oyuncunun hamlesi kapatıp d
     }
     return structuredClone({ ...playing, game })
   })
-  assert.match(tab.text(), /Sen yıldız harcamazsın/)
+  assert.match(tab.text(), /Oyun ücretsiz/)
   await tab.click('Kabul et')
   await tab.click('1. kuyun, 4 taş')
   assert.deepEqual(calls, [{ action: 'accept', game: 'oyun' }, { action: 'move', game: 'oyun', pit: 7, version: 1 }])
@@ -905,7 +905,7 @@ for (const status of ['pending', 'playing']) test('Görünür durum kapanınca s
   if (status === 'playing') await tab.click('Tahtayı aç')
   closed = true
   await act(async () => { window.dispatchEvent(new Event('focus')) })
-  assert.match(tab.text(), status === 'pending' ? /Davet kapandı.*yıldız harcanmaz/ : /Oyun kapandı.*24 saat/)
+  assert.match(tab.text(), status === 'pending' ? /Davet kapandı.*Yıldız harcamadın/ : /Oyun kapandı.*24 saat/)
   assert.equal(tab.find('dialog'), undefined)
   await tab.click('Tamam')
   assert.doesNotMatch(tab.text(), /kapandı/)
@@ -940,4 +940,99 @@ test('Aynı oyun bitince açık tahtada sonuç görünür', async t => {
   await act(async () => { window.dispatchEvent(new Event('focus')) })
   assert.match(tab.find('dialog').textContent, /Kazandın!/)
   assert.doesNotMatch(tab.text(), /Oyun kapandı/)
+})
+
+test('ligde yeni katılanın skoru kendi sıranı etkiler, ödül ve profil yalnız ilgili kişi içindir', async t => {
+  const { tab } = await socialTab(t, async () => ({
+    stars: 0, seen: {}, game: null,
+    league: { week: '2026-12-21', reward: 'ready', scores: [
+      { id: 'new', best: 32 }, { id: 'a', best: 26 }, { id: 'b', best: 26 },
+    ] },
+  }))
+  assert.match(tab.text(), /2\. sıradasın · 26 taş/)
+  assert.match(tab.text(), /Sınıf arkadaşın/)
+  assert.match(tab.text(), /Bu hafta bir ortak ödev gönderdin/)
+  assert.doesNotMatch(tab.text(), /2 yıldız düşer|2 yıldızın olmalı/)
+})
+
+test('son arkadaşı ayrılan öğrenci geçmiş skorunu ve haftalık ödülünü görür', async t => {
+  studentFixtures(t, async () => ({
+    stars: 2, seen: {}, game: null,
+    league: { week: '2026-12-21', reward: 'earned', scores: [{ id: 'a', best: 29 }] },
+  }))
+  t.mock.method(api, 'home', async () => ({ ...home, classmates: [] }))
+  const tab = await tabs(t).open(StudentApp)
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 15)) })
+  assert.match(tab.text(), /1\. sıradasın · 29 taş/)
+  assert.match(tab.text(), /Bu haftanın 2 yıldızını aldın/)
+  assert.doesNotMatch(tab.text(), /Arkadaş seç/)
+})
+
+for (const seen of [{}, { b: 'recent' }]) test('skorsuz yeni arkadaşı sıfır yıldızla çağırma • ' + (seen.b || 'ilk girişten önce'), async t => {
+  let joined = false, invited
+  studentFixtures(t, async (_, req) => {
+    if (req.action === 'invite') invited = req.target
+    return { stars: 0, seen: joined ? seen : {}, league: { reward: 'homework', scores: [] },
+      game: invited ? { ...playing.game, status: 'pending' } : null }
+  })
+  t.mock.method(api, 'home', async () => joined ? socialHome : home)
+  const tab = await tabs(t).open(StudentApp)
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 15)) })
+  assert.ok(!tab.hasButton('Arkadaş seç'))
+  joined = true
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  await tab.click('Arkadaş listesini yenile')
+  await tab.click('Deniz profilini aç')
+  assert.match(tab.text(), /Davet ve oyun ücretsiz/)
+  const oldFrame = globalThis.requestAnimationFrame
+  globalThis.requestAnimationFrame = () => 1
+  t.after(() => { if (oldFrame) globalThis.requestAnimationFrame = oldFrame; else delete globalThis.requestAnimationFrame })
+  await tab.click('Meydan oku')
+  assert.equal(invited, 'b')
+  assert.match(tab.text(), /Davetin gönderildi/)
+})
+
+for (const reward of ['homework','earned']) test('ödülsüz galibiyetin nedeni sonuç ve tahtada • ' + reward, async t => {
+  const { tab } = await socialTab(t, async () => ({ ...playing, league: { week: '2026-12-21', reward, scores: [] },
+    game: { ...playing.game, expires_at: '2026-12-27T21:04:00Z', status: 'finished', reason: 'complete', winner: 'a', rewarded: false } }))
+  const message = reward === 'earned' ? /zaten aldın/ : /önce ortak ödevini/
+  assert.match(tab.text(), message)
+  await tab.click('Sonucu gör')
+  assert.match(tab.find('dialog').textContent, message)
+})
+
+test('pazartesiye sarkan maçın ödülsüz sonucu yeni haftanın ödevini gerekçe göstermez', async t => {
+  let week = '2026-12-21'
+  const { tab } = await socialTab(t, async () => ({ ...playing,
+    league: { week, reward: week === '2026-12-21' ? 'earned' : 'homework', scores: [] },
+    game: { ...playing.game, expires_at: '2026-12-27T21:04:00Z', status: 'finished', reason: 'complete', winner: 'a', rewarded: false } }))
+  assert.match(tab.text(), /zaten aldın/)
+  await tab.click('Sonucu gör')
+  week = '2026-12-28'
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  assert.match(tab.find('dialog').textContent, /geçen haftaya aitti/)
+  assert.doesNotMatch(tab.find('dialog').textContent, /önce ortak ödevini/)
+})
+
+test('ödüllü maçın koşulu ve ücretsiz tekrar hem sonuçta hem ligde anlaşılır', async t => {
+  const { tab } = await socialTab(t, async () => ({ ...playing, league: { week: '2026-12-21', reward: 'earned', scores: [] },
+    game: { ...playing.game, expires_at: '2026-12-27T21:04:00Z', status: 'finished', reason: 'complete', winner: 'a', rewarded: true } }))
+  assert.match(tab.text(), /istediğin kadar ücretsiz/)
+  assert.match(tab.text(), /ilk galibiyetinle haftanın 2 yıldızını kazandın/)
+  await tab.click('Sonucu gör')
+  assert.match(tab.find('dialog').textContent, /ilk galibiyetinle haftanın 2 yıldızını kazandın/)
+})
+
+test('davete dön kısayolu iptal düğmesine değil bildirim bölgesine odaklanır', async t => {
+  const { tab } = await socialTab(t, async () => ({ ...playing, league: { reward: 'homework', scores: [] },
+    game: { ...playing.game, status: 'pending' } }))
+  const notice = tab.find('section')
+  assert.equal(notice.getAttribute('id'), 'mangala-notice')
+  assert.equal(notice.getAttribute('tabindex'), '-1')
+  document.getElementById = id => id === 'mangala-notice' ? notice : null
+  notice.scrollIntoView = () => {}
+  const focused = t.mock.method(notice, 'focus')
+  await tab.click('Davete veya oyuna dön')
+  assert.equal(focused.mock.callCount(), 1)
+  assert.ok(tab.hasButton('Daveti geri çek'))
 })

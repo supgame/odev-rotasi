@@ -9,9 +9,17 @@ export interface MangalaGame {
   version: number
   winner: string | null
   reason: null | 'resign' | 'complete'
+  rewarded?: boolean
   expires_at: string
 }
+export interface LeagueScore { id: string; best: number }
+export interface League {
+  week: string
+  scores: LeagueScore[]
+  reward: 'homework' | 'ready' | 'earned'
+}
 export interface SocialState {
+  league: League
   seen: Partial<Record<string, Seen>>
   stars: number
   game: MangalaGame | null

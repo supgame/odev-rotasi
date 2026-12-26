@@ -6,6 +6,7 @@ import { Icon } from '../ui/Icon'
 import { InitialsBadge } from '../ui/InitialsBadge'
 import { byName } from './SinifIsim'
 import type { Social } from './useSocial'
+import { focusGameNotice } from './mangalaLeague'
 import { BoardMark } from './GameNotice'
 import './Classmates.css'
 
@@ -62,20 +63,15 @@ function Mates({ mates, token, locked, social }: { social?: Social; mates: Mate[
   )
 }
 
-function MateProfile({ mate, token, onClose, social }: { social?: Social; mate: Mate; token: string; onClose: () => void }) {
+export function MateProfile({ mate, token, onClose, social }: { social?: Social; mate: Mate; token: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal()
   }, [])
   const active = social?.data?.game && social.data.game.status !== 'finished'
-  const low = social?.data && social.data.stars < 2
   function showNotice() {
     dialog.current?.close()
-    requestAnimationFrame(() => {
-      const notice = document.getElementById('mangala-notice')
-      notice?.scrollIntoView({ block: 'center' })
-      notice?.querySelector('button')?.focus({ preventScroll: true })
-    })
+    requestAnimationFrame(focusGameNotice)
   }
   return (
     <dialog ref={dialog} className="mate-dialog" aria-labelledby="mate-name" onClose={onClose}>
@@ -91,14 +87,14 @@ function MateProfile({ mate, token, onClose, social }: { social?: Social; mate: 
         {social && <section className="mate-challenge">
           <div className="game-note-body"><BoardMark/><div>
             <h3>Mangala</h3>
-            <p>{active ? 'Önce açık davetine ya da oyununa dön.' : low ? 'Davet göndermek için 2 yıldızın olmalı.' : 'Arkadaşın kabul ederse yalnız senden 2 yıldız düşer.'}</p>
+            <p>{active ? 'Önce açık davetine ya da oyununa dön.' : 'Davet ve oyun ücretsiz. Kaybetsen de yıldızın azalmaz.'}</p>
           </div></div>
           {social.error && <p className="game-feedback" role="alert">{social.error}</p>}
           <div className="game-actions">
             {social.offline || !social.data
               ? <button onClick={() => void social.refresh()}>Bilgileri yenile</button>
               : active ? <button onClick={showNotice}>Davet ve oyuna git</button>
-              : <button disabled={!!low || social.busy} onClick={async () => {
+              : <button disabled={social.busy} onClick={async () => {
                 if (await social.act({ action: 'invite', target: mate.id })) showNotice()
               }}>{social.busy ? 'Gönderiliyor…' : 'Meydan oku'}</button>}
           </div>

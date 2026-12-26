@@ -104,4 +104,18 @@ Aynı sınıfın iki oyuncusu arasında tek açık davet veya oyun olabilir. Dav
 
 [Türk Mangala kuralları](https://www.mangala.com.tr/mangala-nasil-oynanir) tek el olarak uygulanır. Başlangıç rastgele seçilir. İstemci kuyu numarası ve son gördüğü sürümü gönderir. Sunucu sıra, yetki, taş dağıtımı ve sonucu belirler. Altı kuyu ve bir hazine ile ilk taraf 0–6, ikinci taraf 7–13 aralığındadır. Pencere kapatılırsa maç sürer. Son hamleden 24 saat sonra maç kapanır. Vazgeçmek rakibe galibiyet verir. Biten maçın sonucu beş dakika gösterilir.
 
-Yerel doğrulama için `node --test scripts/mangala-demo-test.mjs scripts/oturum-test.mjs` ve PostgreSQL araçları ile `bash scripts/pg-mangala-race.sh` kullanılır. Son komut kendi geçici kümesini kurar. Üretimde yalnız `supabase/migrations/0048_mangala.sql` uygulanır.
+Yerel doğrulama için `node --test scripts/mangala-demo-test.mjs scripts/oturum-test.mjs` ve PostgreSQL araçları ile `bash scripts/pg-mangala-race.sh` kullanılır. Son komut kendi geçici kümesini kurar. 0048 sürümüne ait geçiş `supabase/migrations/0048_mangala.sql` dosyasındadır.
+
+## 0049 · Mangala Ligi ve antrenman
+
+0048’deki kabul ücreti kalktı. Eski harcamalar saklanır. Yeni davet, kabul ve maç ücretsizdir. Oyuncudan oyuncuya yıldız aktarılmaz. Kimin başladığı, hamle sırası, tek el, bekleme ve süre kuralları aynıdır.
+
+Hafta İstanbul saatiyle pazartesi 00.00’da başlar. Öğrencinin o hafta kendi sınıfına ait bir ortak ödev teslimi varsa sonraki ilk normal galibiyetinde 2 yıldız eklenir. Çevrimiçi, defter ve öğretmenin kaydettiği kâğıt teslimi geçerlidir. Bireysel çalışma veya taslak sayılmaz. Teslim öncesi galibiyete geriye dönük ödeme yoktur. Öğrenci ve hafta başına tek ödül, maç başına tek ödeme vardır. Harcanabilir bakiye artar, sınıf sandığı ilerlemez.
+
+Tamamlanmış maçlarda iki oyuncunun da o haftaki en yüksek hazine sayısı tutulur. Beraberlik puan tablosuna girer. Vazgeçme ve süre aşımında skor veya ödül verilmez. Eşit sayılar aynı sırayı paylaşır. Öğrenci sınıf değiştirdiğinde önceki skoru temizlenir, eski ödül ve haftalık sınır korunur. Öğretmen önizlemesinde canlı oyun çağrısı yapılmaz.
+
+Öğrenci oturumuyla çağrılan `student_social` içinde `league.week` haftanın ilk gününü, `league.scores` sınıf içindeki kimlik ve rekorları, `league.reward` yalnız oturum sahibinin durumunu döndürür. `homework` teslim bekler, `ready` galibiyet bekler, `earned` ödülün verildiğini belirtir. `game.rewarded` sadece o maçta ödül alanın ekranında doğrudur.
+
+Tek kişilik antrenman gerçek taş dağıtma kuralını uygular. Puansız denemeden sonra hazineye ulaşma, çift sayıyla alma ve boş kuyuya düşme görevleri gelir. Yalnız ilk denemede yapılan doğru hamle puan getirir. Antrenman skoru cihazda oturum boyunca gösterilir, sınıf sıralamasına ve yıldızlara yazılmaz.
+
+0048 üzerine `supabase/migrations/0049_mangala_ligi.sql` uygulanır. Yerel denetim için `bash scripts/pg-mangala-race.sh` ve `node --test scripts/{mangala-demo,mangala-practice,oturum,planli-odev}-test.mjs` kullanılır.

@@ -115,9 +115,7 @@ export function useSocial(token: string | null, locked: boolean, onBalance: (n: 
         expire()
         return false
       }
-      setError(code === 'YETERSIZ_YILDIZ'
-        ? req.action === 'accept' ? 'Arkadaşının 2 yıldızı kalmadığı için oyun başlayamadı.' : 'Davet için 2 yıldızın olmalı.'
-        : messages[code] ?? 'Sonucu kontrol edemedik. Bağlantını kontrol edip yenile.')
+      setError(messages[code] ?? 'Sonucu kontrol edemedik. Bağlantını kontrol edip yenile.')
       return false
     } finally {
       saving.current = false

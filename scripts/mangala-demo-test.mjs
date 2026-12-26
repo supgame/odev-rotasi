@@ -9,9 +9,10 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
   setItem: (name, value) => data.set(name, value),
   removeItem: name => data.delete(name),
 } })
-let vite, api, mangalaMove, initialBoard
+let vite, api, mangalaMove, initialBoard, weekMonday, rankScores
 before(async () => {
   vite = await createServer({ appType: 'custom', envFile: false, logLevel: 'error', server: { middlewareMode: true, ws: false, watch: null } })
+  ;({ weekMonday, rankScores } = await vite.ssrLoadModule('/src/student/mangalaLeague.ts'))
   ;({ mockApi: api } = await vite.ssrLoadModule('/src/data/mock.ts'))
   ;({ mangalaMove, initialBoard } = await vite.ssrLoadModule('/src/data/demoSocial.ts'))
 })
@@ -112,36 +113,30 @@ test('demo etkinlik yalnız touch ile yazılır ve İstanbul günleriyle sınıf
   assert.deepEqual((await state(ali)).seen, { [Elif]: 'older', [Ayşe]: 'older' })
 })
 
-test('davet ve kabul, yıldız yalnız bir defa, sürüm, yetki, hamle, çekilme ve yeni maç', async t => {
+test('ücretsiz davet ve kabul, sürüm, yetki, hamle, çekilme ve yeni maç', async t => {
   const { Ali, Elif, Mert, ali, elif, mert, ayse } = await demo()
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
   await fails(invite(ali, 'yok'), 'ARKADAS_YOK')
   await fails(invite(ali, Ali), 'ARKADAS_YOK')
-  await fails(invite(ali, Elif), 'YETERSIZ_YILDIZ')
-  fund(Ali, 4)
   const { game: pending } = await invite(ali, Elif)
   assert.deepEqual(pending.board, initialBoard())
   assert.equal(pending.status, 'pending')
-  assert.equal((await state(ali)).stars, 4)
+  assert.equal((await state(ali)).stars, 0)
   assert.deepEqual((await state(elif)).game, pending)
   assert.equal((await state(mert)).game, null)
   await fails(invite(ali, Mert), 'OYUN_MESGUL')
   await fails(invite(mert, Ali), 'OYUN_MESGUL')
   await fails(act(ali, 'accept', pending.id), 'OYUN_YOK')
   await fails(act(ayse, 'accept', pending.id), 'OYUN_YOK')
-  fund(Ali, 1)
-  await fails(act(elif, 'accept', pending.id), 'YETERSIZ_YILDIZ')
-  assert.equal((await state(ali)).game.status, 'pending')
-  fund(Ali, 4)
   const goalBefore = (await api.home(ali)).goal.current
   const { game } = await act(elif, 'accept', pending.id)
   assert.equal(game.status, 'playing')
   assert.equal(game.version, 1)
-  assert.equal((await api.home(ali)).me.stars, 2)
+  assert.equal((await api.home(ali)).me.stars, 0)
   assert.equal((await api.home(ali)).goal.current, goalBefore)
   assert.equal((await api.home(elif)).me.stars, 0)
   await fails(act(elif, 'accept', game.id), 'OYUN_YOK')
-  assert.equal((await state(ali)).stars, 2)
+  assert.equal((await state(ali)).stars, 0)
   const hostTurn = game.turn === Ali
   const [playing, waiting] = hostTurn ? [ali, elif] : [elif, ali]
   const pit = hostTurn ? 0 : 7
@@ -155,6 +150,7 @@ test('davet ve kabul, yıldız yalnız bir defa, sürüm, yetki, hamle, çekilme
   const { game: end } = await act(ali, 'resign', game.id)
   assert.equal(end.status, 'finished')
   assert.equal(end.reason, 'resign')
+  assert.deepEqual((await state(ali)).league.scores, [])
   assert.equal(end.winner, Elif)
   assert.equal((await state(elif)).stars, 0)
   const { game: newGame } = await invite(ali, Mert)
@@ -163,7 +159,7 @@ test('davet ve kabul, yıldız yalnız bir defa, sürüm, yetki, hamle, çekilme
   t.mock.timers.tick(5 * min)
   assert.equal((await state(ali)).game, null)
   assert.equal((await state(elif)).game, null)
-  assert.equal((await state(ali)).stars, 2)
+  assert.equal((await state(ali)).stars, 0)
 })
 
 test('ret/iptal sonrası yönlü davet bekleme süresi, davet ve hamle süresi', async t => {
@@ -192,5 +188,61 @@ test('ret/iptal sonrası yönlü davet bekleme süresi, davet ve hamle süresi',
   assert.equal((await state(ali)).game.id, game.id)
   t.mock.timers.tick(24 * 60 * min - min)
   assert.equal((await state(ali)).game, null)
-  assert.equal((await state(ali)).stars, 3)
+  assert.equal((await state(ali)).stars, 5)
+})
+
+test('İstanbul pazartesisi, yıl geçişi ve paylaşılan sıra', () => {
+  assert.equal(weekMonday(Date.parse('2026-12-27T20:59:59.999Z')), '2026-12-21')
+  assert.equal(weekMonday(Date.parse('2026-12-27T21:00:00Z')), '2026-12-28')
+  assert.equal(weekMonday(Date.parse('2027-01-01T12:00:00+03:00')), '2026-12-28')
+  const input = [{ id: 'c', best: 19 }, { id: 'a', best: 32 }, { id: 'b', best: 32 }]
+  assert.deepEqual(rankScores(input).map(x => [x.id, x.rank]), [['a', 1], ['b', 1], ['c', 3]])
+  assert.equal(input[0].id, 'c')
+  assert.deepEqual(rankScores([]), [])
+})
+
+test('gerçek demo teslimi, iki tarafın rekoru, haftalık özel ödül ve eski ücret', async t => {
+  const { Ali, Elif, ali, elif } = await demo()
+  const start = Date.parse('2026-12-27T20:45:00Z')
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  await state(ali)
+  const seed = db()
+  const hw = seed.assignments.find(a => a.grade === 3)
+  hw.opens_at = new Date(start - 60_000).toISOString()
+  hw.closes_at = new Date(start + 3600_000).toISOString()
+  seed.social.fees.push({ game: 'old', student: Elif, paid: 2 })
+  persist(seed)
+  fund(Elif, 2)
+  const finish = async own => {
+    const { game } = await invite(ali, Elif)
+    await act(elif, 'accept', game.id)
+    const saved = db()
+    Object.assign(saved.social.games[0], { turn: Ali, board: [0,0,0,0,0,1,own-2,1,0,0,0,0,0,48-own] })
+    persist(saved)
+    return await api.social(ali, { action: 'move', game: game.id, pit: 5, version: 1 })
+  }
+  assert.equal((await finish(12)).league.reward, 'homework')
+  assert.equal((await state(elif)).stars, 0)
+  const result = await api.submit(elif, hw.id, { q1: 1, q2: 0, q3: 1, q4: 0, q5: 0 })
+  t.mock.timers.tick(1)
+  assert.equal((await state(elif)).league.reward, 'ready')
+  const goal = (await api.home(elif)).goal.current
+  assert.equal((await finish(24)).game.winner, null)
+  assert.equal((await state(elif)).league.reward, 'ready')
+  const lost = await finish(20)
+  assert.equal(lost.game.rewarded, false)
+  assert.equal(lost.league.reward, 'homework')
+  const won = await state(elif)
+  assert.equal(won.game.rewarded, true)
+  assert.equal(won.league.reward, 'earned')
+  assert.equal(won.stars, result.stars_earned + 2)
+  assert.equal((await api.home(elif)).goal.current, goal)
+  assert.deepEqual(won.league.scores, [{ id: Elif, best: 36 }, { id: Ali, best: 24 }])
+  await fails(api.social(ali, { action: 'move', game: lost.game.id, pit: 5, version: 1 }), 'OYUN_YOK')
+  await finish(19)
+  assert.equal((await state(elif)).game.rewarded, false)
+  assert.equal((await state(elif)).stars, won.stars)
+  t.mock.timers.tick(15 * min)
+  assert.deepEqual((await state(elif)).league, { week: '2026-12-28', reward: 'homework', scores: [] })
+  assert.equal((await api.home(elif)).me.stars, won.stars)
 })

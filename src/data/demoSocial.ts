@@ -1,15 +1,17 @@
 import type { MangalaGame, Seen, SocialRequest, SocialState } from '../student/socialTypes'
+import { weekMonday } from '../student/mangalaLeague'
 import { uuid } from './requestId'
 
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
-const GAME_COST = 2
 const istanbulDay = (time: number) => new Date(time).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' })
 
 export interface DemoSocialStore {
   seen: Record<string, number>
   games: MangalaGame[]
   cooldowns: { host: string; guest: string; at: number }[]
+  rewards?: { game: string; student: string; week: string }[]
+  scores?: { id: string; best: number; week: string }[]
   fees: { game: string; student: string; paid: number }[]
 }
 
@@ -32,6 +34,8 @@ export function initialBoard() {
 
 export interface MangalaMove {
   board: number[]
+  lastPit: number
+  capture: 'even' | 'empty' | null
   extraTurn: boolean
   finished: boolean
 }
@@ -57,10 +61,13 @@ export function mangalaMove(before: number[], host: boolean, pit: number): Manga
     board[cursor]++
     remaining--
   }
+  let capture: MangalaMove['capture'] = null
   if (opponentOwns(cursor) && board[cursor] % 2 === 0) {
+    capture = 'even'
     board[ownStore] += board[cursor]
     board[cursor] = 0
   } else if (owns(cursor) && board[cursor] === 1 && board[12 - cursor] > 0) {
+    capture = 'empty'
     board[ownStore] += board[cursor] + board[12 - cursor]
     board[cursor] = board[12 - cursor] = 0
   }
@@ -77,7 +84,7 @@ export function mangalaMove(before: number[], host: boolean, pit: number): Manga
       board[index] = 0
     }
   }
-  return { board, extraTurn: cursor === ownStore, finished }
+  return { board, lastPit: cursor, capture, extraTurn: cursor === ownStore, finished }
 }
 
 const includesPlayer = (game: MangalaGame, id: string) => game.host === id || game.guest === id
@@ -90,9 +97,16 @@ export function demoSocial(
   me: Account,
   request: SocialRequest,
   balance: (id: string) => number,
+  submissions: { student_id: string; created_at: string }[],
   now = Date.now(),
 ): SocialState {
+  const week = weekMonday(now)
+  const submitted = (id: string) => submissions.some(s => s.student_id === id &&
+    Date.parse(s.created_at) <= now && weekMonday(Date.parse(s.created_at)) === week)
   const ids = new Set(students.map(student => student.id))
+  const rewards = store.rewards ??= []
+  const earned = (id: string) => rewards.some(r => r.student === id && r.week === week)
+  const scores = store.scores = (store.scores ?? []).filter(s => s.week === week && ids.has(s.id))
   store.games = store.games.filter(game => Date.parse(game.expires_at) > now && ids.has(game.host) && ids.has(game.guest))
   store.cooldowns = store.cooldowns.filter(entry => now - entry.at < 2 * MINUTE && ids.has(entry.host) && ids.has(entry.guest))
   store.fees = (store.fees ?? []).filter(fee => ids.has(fee.student))
@@ -105,7 +119,6 @@ export function demoSocial(
     if (active(me.id) || active(request.target)) throw new Error('OYUN_MESGUL')
     if (store.cooldowns.some(entry => entry.host === me.id && (now - entry.at < 30_000 || entry.guest === request.target)))
       throw new Error('DAVET_BEKLE')
-    if (balance(me.id) < GAME_COST) throw new Error('YETERSIZ_YILDIZ')
     store.games.unshift({
       id: uuid(), host: me.id, guest: request.target, status: 'pending', board: initialBoard(),
       turn: me.id, version: 0, winner: null, reason: null, expires_at: expiry(now, 5 * MINUTE),
@@ -116,8 +129,6 @@ export function demoSocial(
     if (!game) throw new Error('OYUN_YOK')
     if (request.action === 'accept') {
       if (game.guest !== me.id || game.status !== 'pending') throw new Error('OYUN_YOK')
-      if (balance(game.host) < GAME_COST) throw new Error('YETERSIZ_YILDIZ')
-      store.fees.push({ game: game.id, student: game.host, paid: GAME_COST })
       game.status = 'playing'
       game.turn = Math.random() < 0.5 ? game.host : game.guest
       game.version++
@@ -147,11 +158,27 @@ export function demoSocial(
         game.reason = 'complete'
         game.winner = game.board[6] === game.board[13] ? null : game.board[6] > game.board[13] ? game.host : game.guest
         game.expires_at = expiry(now, 5 * MINUTE)
+        for (const id of [game.host, game.guest]) {
+          const best = game.board[id === game.host ? 6 : 13]
+          const score = scores.find(s => s.id === id)
+          if (score) score.best = Math.max(score.best, best)
+          else scores.push({ id, best, week })
+        }
+        if (game.winner && submitted(game.winner) && !earned(game.winner))
+          rewards.push({ game: game.id, student: game.winner, week })
       } else if (!result.extraTurn) game.turn = me.id === game.host ? game.guest : game.host
     }
   }
 
   const seen = Object.fromEntries(Object.entries(store.seen).filter(([id]) => id !== me.id)
     .map(([id, time]) => [id, lastSeen(time, now)]))
-  return { seen, stars: balance(me.id), game: active(me.id) ?? store.games.find(game => includesPlayer(game, me.id)) ?? null }
+  const game = active(me.id) ?? store.games.find(game => includesPlayer(game, me.id))
+  return {
+    seen, stars: balance(me.id),
+    game: game ? { ...game, rewarded: rewards.some(r => r.game === game.id && r.student === me.id) } : null,
+    league: {
+      week, reward: earned(me.id) ? 'earned' : submitted(me.id) ? 'ready' : 'homework',
+      scores: scores.map(({ id, best }) => ({ id, best })).sort((a, b) => b.best - a.best || a.id.localeCompare(b.id)),
+    },
+  }
 }

@@ -3,6 +3,7 @@ import type { MangalaGame } from './socialTypes'
 import './Mangala.css'
 
 type MangalaProps = {
+  winNote?: string
   game: MangalaGame
   me: string
   opponent: string
@@ -13,7 +14,7 @@ type MangalaProps = {
   onClose: () => void
 }
 
-function Stones({ count, store = false }: { count: number; store?: boolean }) {
+export function Stones({ count, store = false }: { count: number; store?: boolean }) {
   const shown = Math.min(count, store ? 20 : 12)
   return (
     <span className="mangala-stones" aria-hidden="true" data-dense={shown > 6}>
@@ -29,7 +30,7 @@ function timeRemaining(expiresAt: string, now: number) {
   return Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 60_000))
 }
 
-export function Mangala({ game, me, opponent, busy, error, onMove, onResign, onClose }: MangalaProps) {
+export function Mangala({ game, winNote, me, opponent, busy, error, onMove, onResign, onClose }: MangalaProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const statusId = useId()
@@ -80,8 +81,8 @@ export function Mangala({ game, me, opponent, busy, error, onMove, onResign, onC
   if (finished) {
     status = game.winner === me ? 'Kazandın!' : game.winner ? `${opponent} kazandı!` : 'Berabere!'
     instruction = game.reason === 'resign'
-      ? 'Oyun, bir oyuncunun vazgeçmesiyle sona erdi.'
-      : 'Oyun bitti. Son taş sayıları hazinelerde.'
+      ? 'Bir oyuncu vazgeçti. Bu maç sıralamaya girmez ve yıldız kazandırmaz.'
+      : winNote || 'Maç bitti. İkinizin de taş sayısı haftalık sıralamaya katıldı.'
   }
 
   function pit(index: number, place: number, own: boolean) {
@@ -195,7 +196,7 @@ export function Mangala({ game, me, opponent, busy, error, onMove, onResign, onC
         </details>
         {finished ? <button type="button" className="mangala-action mangala-primary" onClick={() => dialog.current?.close()}>Kapat</button> : confirmResign && !expired ? (
           <div className="mangala-confirm" role="group" aria-label="Oyundan vazgeçme onayı">
-            <p><strong>Oyundan vazgeçmek istiyor musun?</strong> Arkadaşın oyunu kazanır.</p>
+            <p><strong>Oyundan vazgeçmek istiyor musun?</strong> Arkadaşın kazanır. Bu maç sıralamaya girmez ve yıldız kazandırmaz.</p>
             <div className="mangala-actions">
               <button type="button" className="mangala-action mangala-primary" onClick={() => setConfirmResign(false)}>Oynamaya devam et</button>
               <button type="button" className="mangala-action mangala-danger" disabled={busy} onClick={onResign}>Evet, vazgeç</button>
