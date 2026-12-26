@@ -3,7 +3,7 @@ import test, { after, before } from 'node:test'
 import { createServer } from 'vite'
 
 const data = new Map()
-const key = 'odevrotasi_demo_v1'
+const key = 'odevrotasi_demo_v2'
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: {
   getItem: name => data.get(name) ?? null, setItem: (name, value) => data.set(name, value), removeItem: name => data.delete(name),
 } })

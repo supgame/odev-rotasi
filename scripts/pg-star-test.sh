@@ -20,7 +20,7 @@ sql() {
 }
 mig=supabase/migrations/0050_yildiz_oyunu.sql
 full=supabase/KURULUM_TEK_SEFER.sql
-cmp <(sed -n '/^-- 0050:/,$p' "$full") "$mig"
+cmp <(sed -n '/^-- 0050:/,/^commit;$/p' "$full") "$mig"
 sql postgres <<'SQL'
 create role anon;
 create role authenticated;

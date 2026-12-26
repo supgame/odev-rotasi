@@ -17,7 +17,7 @@ const [bundle] = await build({
 const entry = bundle.output.find((output) => output.type === 'chunk')
 const { mockApi } = await import('data:text/javascript;base64,' + Buffer.from(entry.code).toString('base64'))
 
-const KEY = 'odevrotasi_demo_v1'
+const KEY = 'odevrotasi_demo_v2'
 const TOKEN = 'me'
 const JERSEY = 'clothes_jersey_icardi'
 const HELD = 'held_kite'
@@ -29,6 +29,7 @@ const HOODIE = 'clothes_hoodie'
 
 function fixture(t, equipped, owned = [], { animal = '🐶', foreign = [], storageError = false } = {}) {
   const db = {
+    cls: { name: 'Örnek', code: 'TEST' }, assignments: [], submissions: [], fails: {}, teacher: false,
     students: [
       { id: 'a', pin: '24681', animal, equipped },
       { id: 'b', pin: '35792', animal: 'fox', equipped: { hat: HAT } },

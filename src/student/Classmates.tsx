@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Avatar } from '../avatar/Avatar'
 import { report } from './activity'
 import type { StudentHome } from '../data/types'
@@ -6,7 +6,9 @@ import { Icon } from '../ui/Icon'
 import { InitialsBadge } from '../ui/InitialsBadge'
 import { byName } from './SinifIsim'
 import type { Social } from './useSocial'
-import { focusGameNotice } from './mangalaLeague'
+import { focusGameNotice } from './mangalaFocus'
+import { MangalaStakeRules } from './MangalaStakeRules'
+import { notEnoughMangalaStars } from './mangalaStake'
 import { BoardMark } from './GameNotice'
 import './Classmates.css'
 
@@ -65,10 +67,13 @@ function Mates({ mates, token, locked, social }: { social?: Social; mates: Mate[
 
 export function MateProfile({ mate, token, onClose, social }: { social?: Social; mate: Mate; token: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const rulesId = useId()
+  const balanceId = useId()
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal()
   }, [])
   const active = social?.data?.game && social.data.game.status !== 'finished'
+  const lowBalance = !!social?.data && social.data.stars < 2
   function showNotice() {
     dialog.current?.close()
     requestAnimationFrame(focusGameNotice)
@@ -87,16 +92,19 @@ export function MateProfile({ mate, token, onClose, social }: { social?: Social;
         {social && <section className="mate-challenge">
           <div className="game-note-body"><BoardMark/><div>
             <h3>Mangala</h3>
-            <p>{active ? 'Önce açık davetine ya da oyununa dön.' : 'Davet ve oyun ücretsiz. Kaybetsen de yıldızın azalmaz.'}</p>
+            {active && <p>Önce açık davetine ya da oyununa dön.</p>}
           </div></div>
+          {!active && <MangalaStakeRules id={rulesId} />}
+          {!active && lowBalance && <p id={balanceId}>{notEnoughMangalaStars}</p>}
           {social.error && <p className="game-feedback" role="alert">{social.error}</p>}
           <div className="game-actions">
             {social.offline || !social.data
               ? <button onClick={() => void social.refresh()}>Bilgileri yenile</button>
               : active ? <button onClick={showNotice}>Davet ve oyuna git</button>
-              : <button disabled={social.busy} onClick={async () => {
-                if (await social.act({ action: 'invite', target: mate.id })) showNotice()
-              }}>{social.busy ? 'Gönderiliyor…' : 'Meydan oku'}</button>}
+              : <button type="button" disabled={social.busy || lowBalance}
+                aria-describedby={lowBalance ? `${rulesId} ${balanceId}` : rulesId} onClick={async () => {
+                  if (await social.act({ action: 'invite', target: mate.id })) showNotice()
+                }}>{social.busy ? 'Gönderiliyor…' : 'Mangala daveti gönder'}</button>}
           </div>
         </section>}
       </div>

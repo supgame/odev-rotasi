@@ -319,7 +319,7 @@ test('demo: planlı, açık, yok ve diğer sınıf', async (t) => {
   Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true, writable: true })
   t.after(() => Object.defineProperty(globalThis, 'localStorage', { value: old, configurable: true, writable: true }))
   const { students } = await mockApi.roster('')
-  const pins = new Map(JSON.parse(data.get('odevrotasi_demo_v1')).students.map((s) => [s.id, s.pin]))
+  const pins = new Map(JSON.parse(data.get('odevrotasi_demo_v2')).students.map((s) => [s.id, s.pin]))
   const enter = (grade) => { const { id } = students.find((s) => s.grade === grade); return mockApi.login('', id, pins.get(id)) }
   const [third, fourth] = [await enter(3), await enter(4)]
   for (const a of await mockApi.tAssignments()) await mockApi.tDeleteAssignment(a.id)

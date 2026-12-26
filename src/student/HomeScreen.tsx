@@ -8,7 +8,7 @@ import { IndividualTasks } from './IndividualTasks'
 import { loadDraft } from './Quiz'
 import { useSocial } from './useSocial'
 import { GameNotice } from './GameNotice'
-import { MangalaLeague } from './MangalaLeague'
+import { MangalaLobby } from './MangalaLobby'
 import { Classmates } from './Classmates'
 import { topicsFor } from './topics'
 import { customReward } from './reward'
@@ -92,7 +92,7 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
           {!preview && <GameNotice home={home} social={social} locked={locked} />}
           <IndividualTasks key={token} token={token} studentId={me.id} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
             <CommonTasks token={token} home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} onPractice={onPractice} onStarGame={onStarGame} />
-            {!preview && <MangalaLeague onRefresh={onRetry} home={home} token={token} social={social} locked={locked} />}
+            {!preview && <MangalaLobby onRefresh={onRetry} hasClassmates={home.classmates.length > 0} social={social} locked={locked} />}
           </IndividualTasks>
         </div>
 

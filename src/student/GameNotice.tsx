@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { StudentHome } from '../data/types'
-import { weekMonday } from './mangalaLeague'
+import { focusGameNotice, focusMangalaLobby, restoreMangalaFocus } from './mangalaFocus'
+import { heldMangalaStars, legacyMangalaGame, mangalaResult, notEnoughMangalaStars } from './mangalaStake'
+import type { MangalaGame } from './socialTypes'
+import { MangalaStakeRules } from './MangalaStakeRules'
 import { Mangala } from './Mangala'
 import type { Social } from './useSocial'
 
@@ -18,12 +21,47 @@ export function BoardMark() {
   </svg>
 }
 
+type WatchFocus = (element: HTMLElement | null) => (() => void) | undefined
+
+function ExpiredNotice({ student, game, watch }: { student: string; game: string; watch: WatchFocus }) {
+  const notice = useRef<HTMLElement>(null)
+  const bindNotice = useCallback((el: HTMLElement | null) => {
+    notice.current = el
+    const detach = watch(el)
+    return () => { detach?.(); notice.current = null }
+  }, [watch])
+  const storageKey = 'odevrotasi_mangala_iade_' + student
+  const [closed, close] = useState(() => {
+    try { return localStorage.getItem(storageKey) === game } catch { return false }
+  })
+  useEffect(() => {
+    function dismissed(e: StorageEvent) {
+      if (e.key !== storageKey || e.newValue !== game) return
+      if (notice.current?.contains(document.activeElement)) focusMangalaLobby()
+      close(true)
+    }
+    window.addEventListener('storage', dismissed)
+    return () => window.removeEventListener('storage', dismissed)
+  }, [storageKey, game])
+  if (closed) return null
+  return <section ref={bindNotice} className="game-notice" aria-label="Mangala" aria-describedby="mangala-closure" id="mangala-notice" tabIndex={-1}>
+    <div id="mangala-closure" className="game-note-body" role="status"><BoardMark/><div>
+      <h3>Oyun kapandı</h3>
+      <p>24 saat hamle yapılmadı. Ayırdığın 2 yıldızı geri aldın.</p>
+    </div></div>
+    <div className="game-actions"><button type="button" className="quiet" onClick={() => {
+      try { localStorage.setItem(storageKey, game) } catch { /* Bu ekranda gizle. */ }
+      focusMangalaLobby()
+      close(true)
+    }}>Tamam</button></div>
+  </section>
+}
+
 export function GameNotice({ home, social, locked }: { home: StudentHome; social: Social; locked: boolean }) {
   const [opened, open] = useState<string | null>(null)
   const { data, error, busy, offline, act, refresh, clear } = social
-  // A cancelled invitation can uncover an older result for five minutes.
-  // Keep that result from replacing the closure notice or reopening its dialog.
-  const [last, remember] = useState<{ id: string; status: 'pending' | 'playing' | 'finished' }>()
+  // Davet kapanınca sunucu önceki sonucu yeniden gösterebilir.
+  const [last, remember] = useState<Pick<MangalaGame, 'id' | 'status' | 'stake'>>()
   const [hiddenResult, hide] = useState<string>()
   const incoming = data?.game
   const previousResult = incoming?.status === 'finished' &&
@@ -31,62 +69,108 @@ export function GameNotice({ home, social, locked }: { home: StudentHome; social
   if (previousResult && hiddenResult !== incoming.id) hide(incoming.id)
   const g = previousResult ? null : incoming
   if (opened && opened !== g?.id) open(null)
-  if (g && (last?.id !== g.id || last.status !== g.status)) remember({ id: g.id, status: g.status })
+  if (g && (last?.id !== g.id || last.status !== g.status)) remember({ id: g.id, status: g.status, stake: g.stake })
+
+  const boardOpen = !locked && !!g && g.status !== 'pending' && opened === g.id
+  const boardWasOpen = useRef(false)
+  const recoverFocus = useRef(false)
+  // Uzak değişikliklerde de yalnızca kaldırılan bildirim ve düğmelerin odağını taşı.
+  const watchFocus = useCallback((element: HTMLElement | null) => {
+    if (!element) return
+    return () => {
+      if (element.contains(document.activeElement)) recoverFocus.current = true
+    }
+  }, [])
+  useEffect(() => {
+    if (recoverFocus.current && !busy && !locked) {
+      recoverFocus.current = false
+      // Ağ yanıtını beklerken öğrenci başka bir düğmeye geçtiyse orada kalsın.
+      const active = document.activeElement
+      if (!boardOpen && (!active || active === document.body || !document.contains(active))) focusGameNotice()
+    }
+  })
+  useEffect(() => {
+    // Kabul düğmesi oyun başladığında kalkar. Kapanan tahta odağı oyuna döndürür.
+    if (boardWasOpen.current && !boardOpen && !locked) restoreMangalaFocus()
+    boardWasOpen.current = boardOpen
+  }, [boardOpen, locked])
+
   if (!g) {
-    if (error) return <p className="game-feedback" role="alert">{error} <button onClick={() => { clear(); remember(undefined) }}>Kapat</button></p>
+    if (error) return <section ref={watchFocus} aria-label="Mangala" id="mangala-notice" tabIndex={-1}>
+      <p ref={watchFocus} className="game-feedback" role="alert">{error} <button type="button" onClick={() => {
+        focusMangalaLobby()
+        clear()
+        remember(undefined)
+      }}>Kapat</button></p>
+    </section>
+    // Öğrenci süre dolduktan sonra uygulamaya geri dönmüş olabilir.
+    // Bir önceki iadenin kimliği de gelebilir. Yeni davetin kapanışını örtmesin.
+    if (data?.expired_game && (last?.status !== 'pending' || last.id === data.expired_game))
+      return <ExpiredNotice watch={watchFocus} key={data.expired_game} game={data.expired_game} student={home.me.id} />
     if (last?.status !== 'pending' && last?.status !== 'playing') return null
-    return <div className="game-notice">
-      <div className="game-note-body" role="status"><BoardMark/><div>
-        <h3>{last.status === 'pending' ? 'Davet kapandı' : 'Oyun kapandı'}</h3>
-        <p>{last.status === 'pending' ? 'Davetler 5 dakika geçerli. Yıldız harcamadın.' : '24 saat hamle yapılmazsa oyun kapanır.'}</p>
+    const wasPending = last.status === 'pending'
+    const closure = wasPending ? 'Davetler 5 dakika geçerli. Yıldız harcamadın.'
+      : last.stake === 2 ? '24 saat hamle yapılmadıysa ayırdığın 2 yıldızı geri aldın.'
+      : '24 saat hamle yapılmazsa oyun kapanır.'
+    return <section ref={watchFocus} className="game-notice" aria-label="Mangala" aria-describedby="mangala-closure" id="mangala-notice" tabIndex={-1}>
+      <div id="mangala-closure" className="game-note-body" role="status"><BoardMark/><div>
+        <h3>{wasPending ? 'Davet kapandı' : 'Oyun kapandı'}</h3>
+        <p>{closure}</p>
       </div></div>
-      <div className="game-actions"><button className="quiet" onClick={() => remember(undefined)}>Tamam</button></div>
-    </div>
+      <div ref={watchFocus} key="closure" className="game-actions"><button type="button" className="quiet" onClick={() => { focusMangalaLobby(); remember(undefined) }}>Tamam</button></div>
+    </section>
   }
   const me = home.me.id
   const host = g.host === me
   const name = home.classmates.find(m => m.id === (host ? g.guest : g.host))?.display_name ?? 'Arkadaşın'
   const pending = g.status === 'pending'
   const finished = g.status === 'finished'
+  const legacy = g.stake !== 2
   const disabled = locked || busy
-  // Sunucu biten tahtayı tam 5 dakika saklar. Pazartesiye taşan sonuç önceki haftaya aittir.
-  const finishedAt = Date.parse(g.expires_at) - 5 * 60_000
-  const lastWeek = finished && data?.league && weekMonday(finishedAt) !== data.league.week
-  const winNote = !finished || g.reason !== 'complete' || g.winner !== me ? ''
-    : g.rewarded ? 'Ortak ödevinden sonraki ilk galibiyetinle haftanın 2 yıldızını kazandın!'
-    : lastWeek ? 'Bu maç geçen haftaya aitti. Yeni hafta başladı.'
-    : data?.league?.reward === 'earned' ? 'Bu haftanın 2 yıldızını zaten aldın.'
-    : data?.league?.reward === 'ready' ? 'Ödevini bu maçtan sonra gönderdin. Haftanın kalanında ilk galibiyetin 2 yıldız getirir.'
-    : '2 yıldız için aynı hafta önce ortak ödevini gönderip sonra maç kazanmalısın.'
-  return <section className="game-notice" aria-label="Mangala" id="mangala-notice" tabIndex={-1}>
+  const lowBalance = !!data && data.stars < 2
+  const result = finished ? mangalaResult(g, me) : null
+  return <section ref={watchFocus} className="game-notice" aria-label="Mangala" id="mangala-notice" tabIndex={-1}>
     <div className="game-note-body">
       <BoardMark/>
       <div aria-live="polite">
-        <h3>{pending ? host ? 'Davetin gönderildi' : 'Mangala daveti' : finished ? 'Mangala bitti' : 'Mangala'}</h3>
-        <p>{pending ? host ? `${name} davetini kabul edince oyun başlayacak.`
-          : `${name} seni oyuna çağırıyor. Oyun ücretsiz.`
-          : finished ? (g.winner === me ? 'Kazandın!' : g.winner ? `${name} kazandı.` : 'Berabere bitti.')
-          : `${name} ile oynuyorsun. ${g.turn === me ? 'Sıra sende!' : 'Sıra arkadaşında.'}`}</p>
-        {pending && <small>Davet 5 dakika geçerli.</small>}
-        {finished && <small>{g.reason === 'resign' ? 'Vazgeçilen maç sıralamaya girmez ve yıldız kazandırmaz.'
-          : `Sen ${g.board[host ? 6 : 13]} taş topladın. Arkadaşın ${g.board[host ? 13 : 6]} taş topladı. ${winNote}`}</small>}
+        <h3>{pending ? host ? 'Davetin gönderildi' : 'Mangala daveti' : result?.title ?? 'Mangala'}</h3>
+        {pending ? <>
+          <p>{host ? `${name} davetini kabul edince oyun başlar.` : `${name} seni oyuna çağırıyor.`}</p>
+          <small>Davet 5 dakika geçerli.</small>
+        </> : result ? <>
+          {result.detail && <p>{result.detail}</p>}
+          {g.reason === 'complete' && <small>Sen {g.board[host ? 6 : 13]} taş topladın. Arkadaşın {g.board[host ? 13 : 6]} taş topladı.</small>}
+        </> : <>
+          <p>{name} ile oynuyorsun. {g.turn === me ? 'Sıra sende!' : 'Sıra arkadaşında.'}</p>
+          <small>{legacy ? legacyMangalaGame : heldMangalaStars}</small>
+        </>}
       </div>
     </div>
-    <div className="game-actions">
-      {pending && !host && <button disabled={disabled} onClick={async () => {
-        if (await act({ action: 'accept', game: g.id })) open(g.id)
-      }}>Kabul et</button>}
-      {pending ? <button className="quiet" disabled={disabled}
-        onClick={() => void act({ action: host ? 'cancel' : 'decline', game: g.id })}>
+    {pending && (legacy
+      ? <p id="mangala-invite-rules">Bu eski davet kabul edilemez. Yeni bir davet gönderebilirsiniz.</p>
+      : !host && <MangalaStakeRules id="mangala-invite-rules" />)}
+    {pending && !host && !legacy && lowBalance && <p id="mangala-invite-balance">{notEnoughMangalaStars}</p>}
+    <div className="game-actions" ref={watchFocus} key={pending ? g.id : 'board'}>
+      {pending && !host && <button type="button"
+        aria-describedby={lowBalance && !legacy ? 'mangala-invite-rules mangala-invite-balance' : 'mangala-invite-rules'}
+        disabled={disabled || offline || legacy || lowBalance} onClick={async () => {
+          if (await act({ action: 'accept', game: g.id })) open(g.id)
+        }}>Kabul et</button>}
+      {pending ? <button type="button" className="quiet" disabled={disabled}
+        onClick={() => {
+          recoverFocus.current = true
+          void act({ action: host ? 'cancel' : 'decline', game: g.id })
+        }}>
         {host ? 'Daveti geri çek' : 'Reddet'}
-      </button> : <button disabled={disabled} onClick={() => { clear(); open(g.id) }}>
+      </button> : <button type="button" id="mangala-board-trigger" disabled={disabled} aria-haspopup="dialog"
+        onClick={() => { clear(); open(g.id) }}>
         {finished ? 'Sonucu gör' : 'Tahtayı aç'}
       </button>}
-      <button className="quiet" disabled={disabled} onClick={() => { clear(); void refresh() }}>Yenile</button>
+      <button type="button" className="quiet" disabled={disabled} onClick={() => { clear(); void refresh() }}>Yenile</button>
     </div>
     {error && <p className="game-feedback" role="alert">{error}</p>}
     {offline && <p role="status">Bağlantı kesildi. Son durum değişmiş olabilir.</p>}
-    {!locked && !pending && opened === g.id && <Mangala key={g.id} game={g} winNote={winNote} me={me} opponent={name} busy={busy}
+    {boardOpen && <Mangala key={g.id} game={g} me={me} opponent={name} busy={busy}
       error={error || (offline ? 'Bağlantı kesildi. Yeniden bağlanmayı deniyoruz.' : '')}
       onMove={pit => void act({ action: 'move', game: g.id, pit, version: g.version })}
       onResign={() => void act({ action: 'resign', game: g.id })}

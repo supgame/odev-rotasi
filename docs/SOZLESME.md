@@ -98,6 +98,8 @@ Supabase Auth (e-posta + şifre). RLS: öğretmen yalnız `classes.teacher_id = 
 
 ## 0048 · Arkadaş etkinliği ve Mangala
 
+> Geçmiş sürüm. Bugünkü yıldız ve davet kuralları için 0051’e bakın.
+
 Öğrencinin kendi oturumuyla çağrılan `student_social` yalnız kendi yıldız bakiyesini, katıldığı oyunu ve aynı sınıftaki diğer öğrencilerin yaklaşık son görülmesini döndürür. `touch` yalnızca son zamanı tutar. Görünür öğrenci ekranı açıldığında ve kullanılırken en çok dakikada bir güncellenir. Arka plan sorguları, öğretmen denemesi ve sayfada işlem yapmadan beklemek süreyi uzatmaz. Son beş dakika “Az önce”, ardından İstanbul takvimine göre “Bugün”, “Dün” ve “Daha önce” gösterilir. Kayıt yoksa zaman tahmini yapılmaz. Önceki öğretmen günlüğü bu amaçla kullanılmaz.
 
 Aynı sınıfın iki oyuncusu arasında tek açık davet veya oyun olabilir. Davet beş dakika geçerlidir. Ret ve geri çekmeden sonra gönderen 30 saniye, aynı arkadaşa tekrar davet için iki dakika bekler. Kabulde yalnız davet edenden iki yıldız alınır. Mağaza ve oyun aynı bakiye kilidini kullanır. Harcamalar sınıf hedefini etkilemez. İptal, ret, davet zaman aşımı ve başarısız kabul ücretsizdir. Kazanana yıldız aktarılmaz.
@@ -107,6 +109,8 @@ Aynı sınıfın iki oyuncusu arasında tek açık davet veya oyun olabilir. Dav
 Yerel doğrulama için `node --test scripts/mangala-demo-test.mjs scripts/oturum-test.mjs` ve PostgreSQL araçları ile `bash scripts/pg-mangala-race.sh` kullanılır. Son komut kendi geçici kümesini kurar. 0048 sürümüne ait geçiş `supabase/migrations/0048_mangala.sql` dosyasındadır.
 
 ## 0049 · Mangala Ligi ve antrenman
+
+> Geçmiş sürüm. 0051 ile lig ve haftalık ödül kaldırıldı. Tek kişilik antrenman devam ediyor.
 
 0048’deki kabul ücreti kalktı. Eski harcamalar saklanır. Yeni davet, kabul ve maç ücretsizdir. Oyuncudan oyuncuya yıldız aktarılmaz. Kimin başladığı, hamle sırası, tek el, bekleme ve süre kuralları aynıdır.
 
@@ -119,3 +123,17 @@ Tamamlanmış maçlarda iki oyuncunun da o haftaki en yüksek hazine sayısı tu
 Tek kişilik antrenman gerçek taş dağıtma kuralını uygular. Puansız denemeden sonra hazineye ulaşma, çift sayıyla alma ve boş kuyuya düşme görevleri gelir. Yalnız ilk denemede yapılan doğru hamle puan getirir. Antrenman skoru cihazda oturum boyunca gösterilir, sınıf sıralamasına ve yıldızlara yazılmaz.
 
 0048 üzerine `supabase/migrations/0049_mangala_ligi.sql` uygulanır. Yerel denetim için `bash scripts/pg-mangala-race.sh` ve `node --test scripts/{mangala-demo,mangala-practice,oturum,planli-odev}-test.mjs` kullanılır.
+
+## 0051 · İki yıldızlı Mangala
+
+Yeni maçlar aynı sınıftan iki öğrenci arasında oynanır. Davet göndermek için en az 2 kullanılabilir yıldız gerekir. Gönderme, geri çekme, ret veya davetin 5 dakikada kapanması yıldız eksiltmez. Kabulde iki oyuncunun bakiyesi yeniden kontrol edilir. İkisinin de 2 yıldızı ayrılır. Maç bitene kadar dükkân bu yıldızları harcayamaz.
+
+Kazanan kendi yıldızlarını geri alır, kaybedenden 2 yıldız kazanır. Örneğin 5’er yıldızla başlayanların maç sırasında 3’er kullanılabilir yıldızı kalır. Kazanan 7, kaybeden 3 yıldızla bitirir. Onaylayarak vazgeçen kaybeder. Tahtayı kapatmak maçı bitirmez. Beraberlikte veya son hamleden itibaren 24 saat dolunca iki tarafın ayrılan yıldızları serbest kalır. Maç sırasında öğretmenin geri aldığı bir ödül veya kaldırdığı teslim nedeniyle kaybedende 2 yıldız kalmamışsa sonuç gösterilir ve borç yazılmaz. Kazananın kendi kaynağının kalkması aktarımı engellemez.
+
+Maçların ödev koşulu, lig kaydı, haftalık sınırı veya sınıf sandığına etkisi yoktur. Önceki ücretler ve daha önce verilmiş ödüller bakiyede kalır. Eski maçlar başladıkları koşullarla biter ve yıldız değiştirmez. Eski davet için yenisi gerekir. Tek kişilik antrenman ücretsizdir.
+
+`supabase/migrations/0051_mangala_yildiz.sql` 0049 üzerine uygulanır. Güncel istemci `student_social` çağrılarında `state2`, `invite2`, `accept2` gibi sürümlü eylemler kullanır. `game.stake` yeni maçta 2, yıldız değiştirmeyen maçta 0’dır. Sadece `state2`, öğrencinin süresi dolan yıldızlı son tahtası hâlâ kayıtlıysa `expired_game` ile kimliğini döndürür. İade bu bildirim okunmasa da geçerlidir. Önceki istemci yıldızlı maç başlatamaz ve oynayamaz.
+
+Sıralı öğrenci kilitleri, kabul ve sonuç anında bakiye denetimi ve aynı işlemde iki ters hareket kullanılır. `odev_private.mangala_transfers` tablosu maç başına en fazla bir kazanç ve bir kayıp kabul eder. Tablo ve özel bakiye işlevleri istemciye kapalıdır. Tahta silinse de kazanılan veya kaybedilen yıldızlar korunur. Deneme verisi bir kez `odevrotasi_demo_v2` anahtarına taşınır. Web Locks destekleyen tarayıcılarda deneme sekmeleri aynı yazma kilidini paylaşır.
+
+Doğrulama için geçici PostgreSQL kümesinde `bash scripts/pg-mangala-race.sh` ve arayüz için `node --test scripts/{mangala-demo,mangala-practice,oturum,planli-odev}-test.mjs` çalıştırılır.

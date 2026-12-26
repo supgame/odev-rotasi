@@ -6,7 +6,7 @@ import { reviewItems } from '../review/ReviewBank'
 import { deleteDemoTaskMedia, expireDemoTaskMedia, readDemoTaskMedia, saveDemoTaskMedia } from './demoTaskMedia'
 import { APP_ACTIVITY_KINDS, type ActivityEvent } from './activity'
 import { activityPage, recentEvents, recordActivity } from './demoActivity'
-import { demoSocial, newSocialStore, type DemoSocialStore } from './demoSocial'
+import { demoSocial, gameBalance, newSocialStore, type DemoSocialStore } from './demoSocial'
 import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, workbookAnswers, workbookHtml } from './studentRules'
 import { validateTaskMedia, validateTaskSubmission } from './taskMedia'
 import type { Api, DraftAnswers, Equipped, Slot, TeacherTask, Question, StudentHome, Task, TAssignment, TClass, TStudent, TSubmission } from './types'
@@ -33,7 +33,9 @@ const REVIEW_KEY = [1, 2, 0, 2, 1, 0]
 // 0044 öncesi demo alımında fiyat alanı yoksa o günkü fiyat düşülür; eski ödeme yeni fiyatla değişmez.
 const PRICE_BEFORE_0044: Readonly<Record<string, number>> = { pet_capybara: 80, pet_kuromi: 80 }
 
-const KEY = 'odevrotasi_demo_v1'
+// Eski, ücretsiz Mangala ekranı yeni davetleri okuyamaz ve onaylayamaz.
+const LEGACY_KEY = 'odevrotasi_demo_v1'
+const KEY = 'odevrotasi_demo_v2'
 const teacherSessions = new Set<(teacherId: string | null) => void>()
 const CATALOG = new Map(SHOP_ITEMS.map((item) => [item.id, item]))
 const uid = () => Math.random().toString(36).slice(2, 10)
@@ -90,48 +92,94 @@ function seed(): DB {
   }
 }
 
-function load(persistChanges = true): DB {
+function readDemo(raw: string | null): DB | undefined {
+  if (!raw) return
   try {
-    const raw = localStorage.getItem(KEY)
-    if (raw) {
-      const db: DB = JSON.parse(raw)
-      // Yalnız kayıtta gerçekten takılmış olanları koru. Görsel varsayılanlar satın alma sayılmaz.
-      for (const student of db.students) {
-        for (const [slot, item] of Object.entries(student.equipped ?? {})) {
-          if (item && NEWLY_PRICED[item] && CATALOG.get(item)?.slot === slot &&
-              !db.purchases.some(p => p.student_id === student.id && p.item_id === item)) {
-            db.purchases.push({ student_id: student.id, item_id: item, price_paid: 0 })
-          }
+    const db: DB = JSON.parse(raw)
+    if (typeof db?.cls?.name !== 'string' || typeof db.cls.code !== 'string' ||
+        !Array.isArray(db.students) || !db.students.every(s => typeof s?.id === 'string') ||
+        !Array.isArray(db.assignments) || !Array.isArray(db.submissions) || !Array.isArray(db.purchases) ||
+        !db.sessions || typeof db.sessions !== 'object' || Array.isArray(db.sessions) ||
+        !db.fails || typeof db.fails !== 'object' || Array.isArray(db.fails) ||
+        (db.tasks !== undefined && !Array.isArray(db.tasks))) return
+    return db
+  } catch { /* Geçersiz deneme kaydı ilk açılış gibi ele alınır. */ }
+}
+
+function load(persistChanges = true): DB {
+  const current = localStorage.getItem(KEY)
+  const latest = readDemo(current)
+  const fallback = latest ? null : localStorage.getItem(LEGACY_KEY)
+  const db = latest ?? readDemo(fallback)
+  if (db) {
+    if (!latest && current !== null) {
+      // Bozuk v2 yerine sağlam sınıfı kurtar, eski sekmenin oturumunu yeniden açma.
+      db.sessions = {}
+      db.teacher = false
+    }
+    // Yalnız kayıtta gerçekten takılmış olanları koru. Görsel varsayılanlar satın alma sayılmaz.
+    for (const student of db.students) {
+      for (const [slot, item] of Object.entries(student.equipped ?? {})) {
+        if (item && NEWLY_PRICED[item] && CATALOG.get(item)?.slot === slot &&
+            !db.purchases.some(p => p.student_id === student.id && p.item_id === item)) {
+          db.purchases.push({ student_id: student.id, item_id: item, price_paid: 0 })
         }
       }
-      // Eski kayıtta şifre yoksa ya da 4 haneliyse yenisi hemen saklanır ve eski oturumu kapanır.
-      let changed = false
-      for (const student of db.students) {
-        if (student.pin && PIN.test(student.pin)) continue
-        student.pin = newPin(db.students)
-        for (const [token, id] of Object.entries(db.sessions)) if (id === student.id) delete db.sessions[token]
-        changed = true
-      }
-      if (changed) save(db)
-      if (!persistChanges) return db
-      // Kaldırılan sohbetin yazışmaları ve hareketleri tarayıcıda da kalmasın.
-      const old = db as DB & { messages?: unknown; immediateMessages?: unknown }
-      const events = recentEvents(db.events)
-      if ('messages' in old || 'immediateMessages' in old || events.length !== (db.events?.length ?? 0)) {
-        delete old.messages
-        delete old.immediateMessages
-        db.events = events
-        save(db)
-      }
-      return db
     }
-  } catch { /* boş */ }
-  const db = seed()
-  if (persistChanges) save(db)
-  return db
+    // Eski kayıtta şifre yoksa ya da 4 haneliyse yenisi hemen saklanır ve eski oturumu kapanır.
+    let changed = false
+    for (const student of db.students) {
+      if (student.pin && PIN.test(student.pin)) continue
+      student.pin = newPin(db.students)
+      for (const [token, id] of Object.entries(db.sessions)) if (id === student.id) delete db.sessions[token]
+      changed = true
+    }
+    if ((persistChanges || changed) && !latest) {
+      // Yeni kayıt yazılamazsa eski demo verisini koru.
+      try {
+        localStorage.setItem(KEY, JSON.stringify(db))
+        if (localStorage.getItem(LEGACY_KEY) === fallback) localStorage.removeItem(LEGACY_KEY)
+      } catch {
+        // İkinci kopya sığmadığında sağlam v1 yerinde kalır. Bozuk v2'yi
+        // ancak oturumları temizlenmiş sınıfı güvenle kaydettikten sonra kaldır.
+        if (current !== null && localStorage.getItem(KEY) === current && localStorage.getItem(LEGACY_KEY) === fallback) {
+          // Tam kotada bozuk kopyanın alanını aç. Boş işaret temizleme
+          // tamamlanana kadar eski sekmenin oturumlarını geçersiz tutar.
+          localStorage.setItem(KEY, '')
+          localStorage.setItem(LEGACY_KEY, JSON.stringify(db))
+          localStorage.removeItem(KEY)
+        } else if (changed) save(db)
+      }
+    } else if (changed) save(db)
+    if (!persistChanges) return db
+    // Kaldırılan sohbetin yazışmaları ve hareketleri tarayıcıda da kalmasın.
+    const old = db as DB & { messages?: unknown; immediateMessages?: unknown }
+    const events = recentEvents(db.events)
+    if ('messages' in old || 'immediateMessages' in old || events.length !== (db.events?.length ?? 0)) {
+      delete old.messages
+      delete old.immediateMessages
+      db.events = events
+      save(db)
+    }
+    return db
+  }
+  const initial = seed()
+  if (persistChanges) save(initial)
+  return initial
 }
+// Kota taşıma için yetersizse normal demo düzenlemeleri var olan kayda sığabilir.
+// Yıldızlı maçları eski sekmelerin okuyabildiği alana hiçbir zaman yazma.
+function usingLegacyStorage() {
+  return localStorage.getItem(KEY) === null && localStorage.getItem(LEGACY_KEY) !== null
+}
+
 function save(db: DB) {
-  try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* boş */ }
+  try {
+    localStorage.setItem(usingLegacyStorage() ? LEGACY_KEY : KEY, JSON.stringify(db))
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'QuotaExceededError')) throw error
+    throw new Error('Deneme kaydedilemedi. Tarayıcının depolama alanını kontrol et.')
+  }
 }
 
 const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 120))
@@ -143,7 +191,7 @@ function stars(db: DB, sid: string) {
     .reduce((a, p) => a + (p.price_paid ?? (NEWLY_PRICED[p.item_id] ? 0 : PRICE_BEFORE_0044[p.item_id] ?? CATALOG.get(p.item_id)?.price ?? 0)), 0)
   const gameFees = (db.social?.fees ?? []).filter(fee => fee.student === sid).reduce((total, fee) => total + fee.paid, 0)
   const gameRewards = (db.social?.rewards ?? []).filter(r => r.student === sid).length * 2
-  return earned + st.stars_bonus + gameRewards - spent - gameFees
+  return gameBalance(db.social, sid, earned + st.stars_bonus + gameRewards - spent - gameFees)
 }
 
 function bySession(db: DB, token: string) {
@@ -222,7 +270,8 @@ function tasksFor(db: DB, studentId: string, now: number): Task[] {
   }).sort((a, b) => Number(!!a.submitted_at) - Number(!!b.submitted_at))
 }
 
-const taskKey = (id: string, sid: string) => KEY + '_task_' + id + '_' + sid
+// IndexedDB dosyaları yerel JSON kaydından ayrı sürümlenir. Önceki teslimleri aynı anahtarla oku ve sil.
+const taskKey = (id: string, sid: string) => 'odevrotasi_demo_v1_task_' + id + '_' + sid
 
 function teacherDB(persistChanges = true) {
   const db = load(persistChanges)
@@ -232,7 +281,7 @@ function teacherDB(persistChanges = true) {
 
 function saveTasks(db: DB) {
   // Dosya kaydından sonra kota hatası olursa teslim edilmiş gibi gösterme.
-  localStorage.setItem(KEY, JSON.stringify(db))
+  save(db)
 }
 
 function taskForSubmit(db: DB, token: string, id: string) {
@@ -331,10 +380,14 @@ function dropDrafts(db: DB, keep: (draft: NonNullable<DB['drafts']>[number]) => 
 }
 
 export function resetDemo() {
-  const { tasks } = load()
-  const keys = (tasks ?? []).flatMap(task => task.recipients.map(recipient => taskKey(task.id, recipient.student_id)))
-  void deleteDemoTaskMedia(keys).catch(() => undefined)
+  const records = [localStorage.getItem(KEY), localStorage.getItem(LEGACY_KEY)]
+  localStorage.removeItem(LEGACY_KEY)
   localStorage.removeItem(KEY)
+  // Bozuk bir medya kaydı açıkça istenen demo sıfırlamasını engellemesin.
+  const keys = records.flatMap(raw => (readDemo(raw)?.tasks ?? []).flatMap(task =>
+    task?.id && Array.isArray(task.recipients)
+      ? task.recipients.flatMap(r => r?.student_id ? [taskKey(task.id, r.student_id)] : []) : []))
+  void deleteDemoTaskMedia(keys).catch(() => undefined)
 }
 
 export const mockApi: Api = {
@@ -343,8 +396,12 @@ export const mockApi: Api = {
     const db = load()
     const student = bySession(db, token)
     db.social ??= newSocialStore()
-    const result = demoSocial(db.social, db.students, student, request, id => stars(db, id), db.submissions)
-    localStorage.setItem(KEY, JSON.stringify(db))
+    // Yeni maç için v2 şart. Kota nedeniyle geçiş beklerken eski ücretsiz maç bitirilebilir.
+    if (usingLegacyStorage() && (request.action === 'invite' ||
+        ('game' in request && db.social.games.some(g => g.id === request.game && g.stake === 2))))
+      throw new Error('DEMO_DEPOLAMA')
+    const result = demoSocial(db.social, db.students, student, request, id => stars(db, id))
+    if (request.action !== 'state') save(db)
     return result
   },
   async activity(token, kind, detail, peerId) {
@@ -529,7 +586,7 @@ export const mockApi: Api = {
     const answers: DraftAnswers = Object.fromEntries([...Object.entries(old).filter(([id]) => !clear.includes(id)), ...Object.entries(put)])
     dropDrafts(db, d => d !== current)
     if (Object.keys(answers).length) db.drafts.push({ assignment_id: a.id, student_id: st.id, answers, updated_at: new Date().toISOString() })
-    localStorage.setItem(KEY, JSON.stringify(db)) // kota dolduysa kaydedilmiş gibi görünmesin
+    save(db) // kota dolduysa kaydedilmiş gibi görünmesin
     return wait(undefined)
   },
   async reviewRound(token, assignmentId, picks) {
@@ -547,7 +604,7 @@ export const mockApi: Api = {
     const mine = db.reviewScores.find(r => r.assignment_id === a.id && r.student_id === st.id)
     if (!mine) db.reviewScores.push({ assignment_id: a.id, student_id: st.id, best_score: score })
     else if (score > mine.best_score) mine.best_score = score
-    localStorage.setItem(KEY, JSON.stringify(db)) // kaydedilemezse başarı yanıtı verme
+    save(db) // kaydedilemezse başarı yanıtı verme
     const rows = db.reviewScores.flatMap(r => {
       const s = db.students.find(x => x.id === r.student_id)
       return r.assignment_id === a.id && s && s.grade === a.grade && done(s.id) ? [{ s, score: r.best_score }] : []
@@ -603,7 +660,7 @@ export const mockApi: Api = {
       recordActivity(db, st, 'equip', CATALOG.get(itemId)?.name ?? null)
     }
     st.equipped = equipped
-    localStorage.setItem(KEY, JSON.stringify(db))
+    save(db)
     return wait(undefined)
   },
   async setGender(token, gender) {
@@ -633,7 +690,8 @@ export const mockApi: Api = {
   onTeacherSessionChange(notify) {
     const sync = () => notify(load(false).teacher ? 'demo' : null)
     const onStorage = (event: StorageEvent) => {
-      if ((event.key === KEY || event.key === null) && event.storageArea === localStorage) sync()
+      if (event.storageArea === localStorage && (event.key === KEY || event.key === null ||
+          (event.key === LEGACY_KEY && localStorage.getItem(KEY) === null))) sync()
     }
     teacherSessions.add(notify)
     window.addEventListener('storage', onStorage)
@@ -690,6 +748,7 @@ export const mockApi: Api = {
     db.students = db.students.filter((s) => s.id !== id)
     db.submissions = db.submissions.filter((s) => s.student_id !== id)
     db.reviewScores = db.reviewScores?.filter(r => r.student_id !== id)
+    if (db.social) db.social.games = db.social.games.filter(g => g.host !== id && g.guest !== id)
     db.purchases = db.purchases.filter((p) => p.student_id !== id)
     dropDrafts(db, d => d.student_id !== id)
     const keys = []
@@ -767,4 +826,17 @@ export const mockApi: Api = {
         ? [{ student_id: s.id, answers: structuredClone(d.answers), updated_at: d.updated_at }] : []
     }))
   },
+}
+
+// Demo tek bir tarayıcı kaydıdır. İki sekme aynı yıldızları harcamasın,
+// etkinlik veya alışveriş kaydı biten maçı geri almasın. Abonelik eşzamanlıdır.
+for (const name of Object.keys(mockApi) as (keyof Api)[]) {
+  if (name === 'mode' || name === 'onTeacherSessionChange') continue
+  const run = mockApi[name] as (...args: unknown[]) => Promise<unknown>
+  Object.assign(mockApi, {
+    [name]: (...args: unknown[]) => {
+      const locks = typeof window !== 'undefined' && window.navigator?.locks
+      return locks ? locks.request(KEY, () => run(...args)) : run(...args)
+    },
+  })
 }

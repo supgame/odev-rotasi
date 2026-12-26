@@ -75,7 +75,7 @@ Eski yerel taslaklar açık ödev aynı tarayıcıda yeniden açılınca aktarı
 
 ### 0050 · 26 Aralık haftalık oyunları
 
-0049 kuruluysa `migrations/0050_yildiz_oyunu.sql` dosyası tek başına yeterlidir. Yeni kurulumda aynı SQL, `KURULUM_TEK_SEFER.sql` dosyasının sonundadır. Tekrar çalıştırma puanları korur. Öğrenci ana ekranı veya oyun erişimi bakım için kapatılmışsa bu geçiş erişimi açmaz.
+0049 kuruluysa `migrations/0050_yildiz_oyunu.sql` dosyası tek başına yeterlidir. Yeni kurulumda aynı SQL, `KURULUM_TEK_SEFER.sql` dosyasının 0050 bölümündedir. Tekrar çalıştırma puanları korur. Öğrenci ana ekranı veya oyun erişimi bakım için kapatılmışsa bu geçiş erişimi açmaz.
 
 `save_star_round` geçerli öğrenci oturumu, açık ödev, aynı sınıf ve seviye ile geçerli 40 yanıtlı çevrimiçi teslim ister. Paket kimliği, sırayla her sorunun `id`, `type`, `text` ve `options` alanlarından oluşan JSONB dizisinin UTF-8 SHA-256 özetidir. Ödevin cevap anahtarı ve açıklamaları bu özete girmez. Altı tur, seçeneklerin karıştırılmadan önceki sıfır tabanlı indisleriyle gönderilir. Her turdaki seçenek sayısı ve oyun anahtarı `src/review/starRounds.json` ile karşılaştırılarak sınanır.
 
@@ -84,3 +84,8 @@ Eski yerel taslaklar açık ödev aynı tarayıcıda yeniden açılınca aktarı
 Oyun puanlarından yalnız teslim başına en yükseği saklanır. Teslim silinirse puanı da silinir. Sıralamada sadece aynı ödevi çevrimiçi tamamlayıp oynayan sınıf arkadaşları görünür. Eşit puanlar aynı sırayı alır. Öğrenci ve teslim kimlikleri, cinsiyet, ödev yanıtları, yıldızlar ve oturum bilgileri dönmez. Oyun ödevin sonucunu ve bakiyeyi değiştirmez.
 
 `bash scripts/pg-star-test.sh /yerel/acik-sorular.json` yalnız geçici bir PostgreSQL kümesinde yükseltmeyi, temiz kurulumu, tekrar uygulamayı, yarışları ve önceki oyunları sınar. Dosya 3 ve 4 anahtarlarında 40'ar açık soru içermelidir. Bu dosyayı depoya ekleme. Yol verilmezse betik önce `src/review/starAssignments.json` dosyasını arar. Dosya yoksa veya `--synthetic` verilirse yapay sorular kullanır ve yalnız geçici SQL kopyalarındaki iki özeti değiştirir. Yapay sınama gerçek paket imzalarını doğrulamaz.
+
+
+### 0051 · İki yıldızlı Mangala
+
+Mevcut kurulumda `migrations/0051_mangala_yildiz.sql` bir kez çalıştırılır. 0049 veya 0050 üzerine uygulanabilir. Yeni kurulumda aynı bölüm tek seferlik dosyada bulunur. Önceki maçları ve yıldız geçmişini korur. Yeni istemcide karşılıklı maçlar için kabulde iki taraftan 2 yıldız ayrılır. Maç kesinleşince kaybedenden kazanana 2 yıldız geçer. Mangala Ligi ve haftalık ödül kalkar. Geçişin ayrıntıları `docs/SOZLESME.md` içinde yer alır. Yarış ve yetki denetimleri için `bash scripts/pg-mangala-race.sh` geçici bir yerel küme kurar.

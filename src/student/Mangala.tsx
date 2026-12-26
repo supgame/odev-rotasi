@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { MangalaGame } from './socialTypes'
+import { heldMangalaStars, legacyMangalaGame, mangalaResult } from './mangalaStake'
 import './Mangala.css'
 
 type MangalaProps = {
-  winNote?: string
   game: MangalaGame
   me: string
   opponent: string
@@ -30,11 +30,17 @@ function timeRemaining(expiresAt: string, now: number) {
   return Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 60_000))
 }
 
-export function Mangala({ game, winNote, me, opponent, busy, error, onMove, onResign, onClose }: MangalaProps) {
+export function Mangala({ game, me, opponent, busy, error, onMove, onResign, onClose }: MangalaProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const statusId = useId()
+  const resignId = useId()
   const [confirmResign, setConfirmResign] = useState(false)
+  const confirmPanel = useRef<HTMLDivElement>(null)
+  const resignButton = useRef<HTMLButtonElement>(null)
+  const resultButton = useRef<HTMLButtonElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  const wasConfirming = useRef(false)
   const [now, setNow] = useState(Date.now)
   const previous = useRef({ id: game.id, version: game.version, board: [...game.board] })
   const [changed, setChanged] = useState<number[]>([])
@@ -43,8 +49,10 @@ export function Mangala({ game, winNote, me, opponent, busy, error, onMove, onRe
   const ownStore = me === game.host ? 6 : 13
   const opponentStore = me === game.host ? 13 : 6
   const finished = game.status === 'finished'
+  const starsAtStake = game.stake === 2
   const remaining = timeRemaining(game.expires_at, now)
   const expired = remaining === 0
+  const confirming = confirmResign && !finished && !expired
   const ownTurn = game.status === 'playing' && game.turn === me && !expired
   const hours = Math.floor(remaining / 60)
   const minutes = remaining % 60
@@ -53,6 +61,14 @@ export function Mangala({ game, winNote, me, opponent, busy, error, onMove, onRe
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal()
   }, [])
+  useEffect(() => {
+    if (confirming && !wasConfirming.current) {
+      confirmPanel.current?.querySelector('button')?.focus({ preventScroll: true })
+      confirmPanel.current?.scrollIntoView?.({ block: 'nearest' })
+    } else if (finished) resultButton.current?.focus()
+    else if (wasConfirming.current && !confirming) (expired || busy ? closeButton : resignButton).current?.focus()
+    wasConfirming.current = confirming
+  }, [confirming, expired, finished, busy])
   useEffect(() => {
     if (game.status !== 'playing') return
     const interval = window.setInterval(() => setNow(Date.now()), 10_000)
@@ -76,18 +92,17 @@ export function Mangala({ game, winNote, me, opponent, busy, error, onMove, onRe
   }
   if (expired && !finished) {
     status = 'Oyun süresi doldu.'
-    instruction = '24 saat boyunca hamle yapılmadığı için oyun kapandı.'
+    instruction = '24 saattir hamle görünmüyor. Son durumu kontrol ediyoruz.'
   }
   if (finished) {
-    status = game.winner === me ? 'Kazandın!' : game.winner ? `${opponent} kazandı!` : 'Berabere!'
-    instruction = game.reason === 'resign'
-      ? 'Bir oyuncu vazgeçti. Bu maç sıralamaya girmez ve yıldız kazandırmaz.'
-      : winNote || 'Maç bitti. İkinizin de taş sayısı haftalık sıralamaya katıldı.'
+    const result = mangalaResult(game, me)
+    status = result.title
+    instruction = result.detail
   }
 
   function pit(index: number, place: number, own: boolean) {
     const count = game.board[index]
-    const enabled = own && ownTurn && !busy && count > 0
+    const enabled = own && ownTurn && !busy && !confirming && count > 0
     return (
       <button
         key={index}
@@ -129,7 +144,7 @@ export function Mangala({ game, winNote, me, opponent, busy, error, onMove, onRe
       aria-labelledby={titleId}
       onClose={onClose}
       onCancel={event => {
-        if (confirmResign) {
+        if (confirming) {
           event.preventDefault()
           setConfirmResign(false)
         }
@@ -137,7 +152,7 @@ export function Mangala({ game, winNote, me, opponent, busy, error, onMove, onRe
     >
       <header className="mangala-header">
         <h2 id={titleId}><span aria-hidden="true" className="mangala-emblem"><i /><i /><i /></span>Mangala</h2>
-        <button type="button" className="mangala-close" aria-label={finished ? 'Oyunu kapat' : 'Pencereyi kapat, oyun devam etsin'} autoFocus onClick={() => dialog.current?.close()}>
+        <button type="button" className="mangala-close" ref={closeButton} aria-label={finished ? 'Oyunu kapat' : 'Pencereyi kapat, oyun devam etsin'} autoFocus onClick={() => dialog.current?.close()}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </header>
@@ -146,7 +161,8 @@ export function Mangala({ game, winNote, me, opponent, busy, error, onMove, onRe
         <div className="mangala-status" data-own-turn={ownTurn} data-finished={finished}>
           <div role="status" aria-live="polite" id={statusId} className="mangala-status-copy">
             <strong>{status}</strong>
-            <span>{instruction}</span>
+            {instruction && <span>{instruction}</span>}
+            {!finished && !expired && <span>{starsAtStake ? heldMangalaStars : legacyMangalaGame}</span>}
           </div>
           {!finished && !expired && Number.isFinite(remaining) && <div className="mangala-clock" aria-label={`Hamle için kalan süre ${hours} saat ${minutes} dakika`}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3 2" /></svg>
@@ -192,20 +208,20 @@ export function Mangala({ game, winNote, me, opponent, busy, error, onMove, onRe
             <li>Son taş kendi boş kuyuna düşer ve karşı kuyuda taş varsa hem son taşı hem karşı kuyudaki taşları hazinene al.</li>
             <li>Tüm kuyularını ilk boşaltan oyuncu, arkadaşının kalan taşlarını da kendi hazinesine alır. En çok taşı olan kazanır. Taş sayıları eşitse oyun berabere biter.</li>
           </ol>
-          <p>24 saat boyunca hiçbir hamle yapılmazsa oyun kapanır. Pencereyi kapatsan da oyun devam eder.</p>
+          <p>24 saat boyunca hiçbir hamle yapılmazsa oyun kapanır{starsAtStake ? ' ve ayrılan yıldızlar geri döner' : ''}. Pencereyi kapatsan da oyun devam eder.</p>
         </details>
-        {finished ? <button type="button" className="mangala-action mangala-primary" onClick={() => dialog.current?.close()}>Kapat</button> : confirmResign && !expired ? (
-          <div className="mangala-confirm" role="group" aria-label="Oyundan vazgeçme onayı">
-            <p><strong>Oyundan vazgeçmek istiyor musun?</strong> Arkadaşın kazanır. Bu maç sıralamaya girmez ve yıldız kazandırmaz.</p>
+        {finished ? <button type="button" ref={resultButton} className="mangala-action mangala-primary" onClick={() => dialog.current?.close()}>Kapat</button> : confirming ? (
+          <div className="mangala-confirm" ref={confirmPanel} role="group" aria-label="Oyundan vazgeçme onayı">
+            <p id={resignId}><strong>Oyundan vazgeçmek istiyor musun?</strong> Arkadaşın kazanır.{starsAtStake ? ' 2 yıldız kaybedersin.' : ''}</p>
             <div className="mangala-actions">
-              <button type="button" className="mangala-action mangala-primary" onClick={() => setConfirmResign(false)}>Oynamaya devam et</button>
-              <button type="button" className="mangala-action mangala-danger" disabled={busy} onClick={onResign}>Evet, vazgeç</button>
+              <button type="button" className="mangala-action mangala-primary" aria-describedby={resignId} onClick={() => setConfirmResign(false)}>Oynamaya devam et</button>
+              <button type="button" className="mangala-action mangala-danger" aria-describedby={resignId} disabled={busy} onClick={onResign}>Evet, vazgeç</button>
             </div>
           </div>
         ) : (
           <footer className="mangala-actions">
             <button type="button" className="mangala-action" onClick={() => dialog.current?.close()}>Şimdilik kapat</button>
-            <button type="button" className="mangala-action mangala-resign" disabled={busy || expired} onClick={() => setConfirmResign(true)}>Oyundan vazgeç</button>
+            <button type="button" className="mangala-action mangala-resign" ref={resignButton} disabled={busy || expired} onClick={() => setConfirmResign(true)}>Oyundan vazgeç</button>
           </footer>
         )}
       </div>

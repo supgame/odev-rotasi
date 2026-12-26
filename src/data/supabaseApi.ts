@@ -54,7 +54,8 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
   return {
     mode: 'canli',
     social: (token, req) => timed('student_social', {
-      p_token: token, p_action: req.action,
+      // Ücretsiz oyun gösteren eski ekranlar yeni maç başlatamaz veya kabul edemez.
+      p_token: token, p_action: req.action + '2',
       p_target: 'target' in req ? req.target : null,
       p_game: 'game' in req ? req.game : null,
       p_pit: req.action === 'move' ? req.pit : null,

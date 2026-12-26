@@ -101,8 +101,8 @@ function seedDemo(t, overrides = {}) {
   let value = JSON.stringify(seed)
   const writes = []
   replaceGlobal(t, 'localStorage', { value: {
-    getItem: key => { assert.equal(key, 'odevrotasi_demo_v1'); return value },
-    setItem: (key, data) => { assert.equal(key, 'odevrotasi_demo_v1'); value = data; writes.push(data) },
+    getItem: key => { assert.equal(key, 'odevrotasi_demo_v2'); return value },
+    setItem: (key, data) => { assert.equal(key, 'odevrotasi_demo_v2'); value = data; writes.push(data) },
   } })
   return { seed, writes }
 }

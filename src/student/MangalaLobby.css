@@ -1,0 +1,20 @@
+.home-campus .mangala-lobby {
+  min-width: 0;
+  display: grid;
+  gap: .8rem;
+  padding: 1rem clamp(.9rem, 2.4vw, 1.5rem);
+  background: #fffcf1;
+  border: 1px solid #dfcca6;
+  border-radius: 22px;
+  box-shadow: 0 5px #efe1c1;
+}
+.mangala-lobby > header { display: flex; align-items: center; gap: .75rem; }
+.mangala-lobby > header p, .mangala-lobby > p {
+  margin: 0;
+  color: #385563;
+  line-height: 1.4;
+}
+.mangala-lobby > header p { margin-top: .15rem; font-size: .95rem; }
+@media (max-width: 480px) {
+  .mangala-lobby > .game-actions button { flex: 1 1 100%; }
+}

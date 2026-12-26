@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 
 // Örnek veri: gerçek öğrenci bilgisi değildir. Ağ istekleri taklittir, .env okunmaz.
-const KEY = 'odevrotasi_demo_v1'
+const KEY = 'odevrotasi_demo_v2'
 const data = new Map()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: {
   getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k),

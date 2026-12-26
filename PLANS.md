@@ -24,3 +24,18 @@
 - 375, 768 ve 1440 pikselde puansız ısınma, üç görev, hata açıklaması, yeniden deneme ve sonuç kontrol edildi. Çift sayı hesabı ve hazineye geçen toplam ayrı gösteriliyor.
 - Sıfır yıldızlı davet, ilk kez katılan arkadaş, eşit sıra, kaybedenin son hamlesi, ödülsüz galibiyet açıklaması ve pazar gecesi biten maç test edildi. Planlı ödev kontrolü yalnız ilgili bölümün düğmelerine bakıyor.
 - İzole PostgreSQL’de 0048’den geçiş, temiz kurulum, tekrar geçiş, rol ve oturumlar, sınıf değişimi, alışveriş, yarışan iki kabul ve son hamle denendi. Öğrenci verilerine dokunmadan yayımlanacak kapsam 0049 ve web uygulamasıdır.
+
+## 26 Aralık · Öğretmenin son düzeltmesi
+
+- 1c59c04 ile birleştirildi. Yukarıdaki lig ve haftalık Mangala ödülü kaldırılıyor. Yeni maçlarda iki oyuncu da koşulu görmeli. Kazanan net 2 yıldız almalı, kaybeden net 2 yıldız vermeli. Vazgeçme mağlubiyet, beraberlik ve 24 saat hareketsizlik iade. Maçta ayrılan yıldızlar dükkânda harcanamamalı. Önceki bakiye ile başlamış ücretsiz maçlar korunmalı.
+- Son kapsam yalnız Mangala. Konu oyunlarına ilişkin haftalık sıralama tercihi hafızaya ayrıldı. Oyun ve ödev puanları değişmeyecek.
+- Önce demo, sunucu ve ekranlar, sonra yalıtılmış PostgreSQL, eşzamanlı denemeler, telefon / yarım ekran / bilgisayar, bağımsız inceleme ve üretim derlemesi. Canlıya yalnız doğrulanan yazılım ve geçişler çıkacak. Atama, gerçek öğrenciyle deneme ve geçmişe dönük yıldız değişikliği yok.
+
+### Teslim adayı ve doğrulama
+
+- 5c6f161 üzerindeki ayrı konu oyunu korunarak yalnız Mangala değiştirildi. Davet 5 dakika. İki taraf da kabulden önce kuralları görür. Kabulde 2’şer yıldız ayrılır. Kazananın kendi yıldızları serbest kalır, kaybeden ona 2 yıldız verir. Kapatıp geri dönmek serbesttir. Onaylı pes kayıp, beraberlik ve son hamleden 24 saat sonra kapanış iade. Tek başına antrenman ücretsizdir.
+- Önceki ücretler ve ödüller korundu. Eski maçlar ücretsiz biter. Eski davetlerin yenilenmesi gerekir. Yönetici kaybedenin bakiye kaynağını geri almışsa borç oluşmaz, kazananın önceki gelirinin kalkması aktarımı durdurmaz. Sınıf sandığına ve ödev puanına maç sonucu eklenmez.
+- Deneme verisi eski ekranın erişemediği v2 kaydına taşınır. Eski teslim dosyaları aynı anahtarda kaldı. İki kopya için yer yoksa eski kayıt korunur, yıldızlı maçlar depolama sorunu çözülünce açılır. Web Locks destekleyen tarayıcılarda demo sekmeleri aynı yazma kilidini paylaşır.
+- Gerçek öğrenci hesabı kullanılmadı. Kurmaca hesaplarda 5 ve 5 ile başlayıp kabulde 3 ve 3 kullanılabilir, 33–15 bitişte 7 ve 3, sınıf sandığı 50 olarak doğrulandı. 320, 375, 960 ve 1440 pikselde davet, bakiye, tahta, sonuç ve klavye kontrolleri yapıldı.
+- PostgreSQL temiz kurulum, 0049 ve 0050 üzerine geçiş, tekrar, yetki, sınıf sınırı, oturum, eşzamanlı kabul, alışveriş, son hamle, pes ve iki yönde gelir silme denemeleri geçti. Ortak SQL dosyasındaki 0050 karşılaştırması kendi işlem sonuna kadar yapılır. Ayrı oyun için yapay verili kurulum ve yetki denetimi de geçti.
+- Node toplu kontrolde 365 testin 363’ü geçti. Tam dolu depoda bozuk v2 kaydından geçiş için eklenen son test dahil 141 ilgili kontrol ayrıca geçti. Harici dosya isteyen iki kontrol dahil yedi hareket testi 18 Aralık öğretmen örnekleriyle ayrıca geçti. Lint hata vermedi. Önceki 25 uyarı ve Vite paket boyutu uyarısı sürüyor. Üretim derlemesi geçti.

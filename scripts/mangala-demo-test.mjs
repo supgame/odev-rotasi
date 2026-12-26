@@ -3,16 +3,15 @@ import test, { after, before } from 'node:test'
 import { createServer } from 'vite'
 
 const data = new Map()
-const key = 'odevrotasi_demo_v1'
+const key = 'odevrotasi_demo_v2'
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
   getItem: name => data.get(name) ?? null,
   setItem: (name, value) => data.set(name, value),
   removeItem: name => data.delete(name),
 } })
-let vite, api, mangalaMove, initialBoard, weekMonday, rankScores
+let vite, api, mangalaMove, initialBoard
 before(async () => {
   vite = await createServer({ appType: 'custom', envFile: false, logLevel: 'error', server: { middlewareMode: true, ws: false, watch: null } })
-  ;({ weekMonday, rankScores } = await vite.ssrLoadModule('/src/student/mangalaLeague.ts'))
   ;({ mockApi: api } = await vite.ssrLoadModule('/src/data/mock.ts'))
   ;({ mangalaMove, initialBoard } = await vite.ssrLoadModule('/src/data/demoSocial.ts'))
 })
@@ -113,15 +112,17 @@ test('demo etkinlik yalnız touch ile yazılır ve İstanbul günleriyle sınıf
   assert.deepEqual((await state(ali)).seen, { [Elif]: 'older', [Ayşe]: 'older' })
 })
 
-test('ücretsiz davet ve kabul, sürüm, yetki, hamle, çekilme ve yeni maç', async t => {
+test('davet, kabulde ayırma, sürüm, yetki, hamle, vazgeçme ve yeni maç', async t => {
   const { Ali, Elif, Mert, ali, elif, mert, ayse } = await demo()
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
   await fails(invite(ali, 'yok'), 'ARKADAS_YOK')
   await fails(invite(ali, Ali), 'ARKADAS_YOK')
+  fund(Ali, 2); fund(Elif, 2)
   const { game: pending } = await invite(ali, Elif)
+  assert.equal(pending.stake, 2)
   assert.deepEqual(pending.board, initialBoard())
   assert.equal(pending.status, 'pending')
-  assert.equal((await state(ali)).stars, 0)
+  assert.equal((await state(ali)).stars, 2)
   assert.deepEqual((await state(elif)).game, pending)
   assert.equal((await state(mert)).game, null)
   await fails(invite(ali, Mert), 'OYUN_MESGUL')
@@ -150,16 +151,19 @@ test('ücretsiz davet ve kabul, sürüm, yetki, hamle, çekilme ve yeni maç', a
   const { game: end } = await act(ali, 'resign', game.id)
   assert.equal(end.status, 'finished')
   assert.equal(end.reason, 'resign')
-  assert.deepEqual((await state(ali)).league.scores, [])
+  assert.equal('league' in await state(ali), false)
   assert.equal(end.winner, Elif)
-  assert.equal((await state(elif)).stars, 0)
+  assert.equal((await state(elif)).stars, 4)
+  await fails(act(ali, 'resign', game.id), 'OYUN_YOK')
+  await fails(invite(ali, Mert), 'YILDIZ_YETERSIZ')
+  fund(Ali, 4)
   const { game: newGame } = await invite(ali, Mert)
   assert.equal((await state(ali)).game.id, newGame.id)
   assert.equal((await state(elif)).game.id, end.id)
   t.mock.timers.tick(5 * min)
   assert.equal((await state(ali)).game, null)
   assert.equal((await state(elif)).game, null)
-  assert.equal((await state(ali)).stars, 0)
+  assert.equal((await state(ali)).stars, 2)
 })
 
 test('ret/iptal sonrası yönlü davet bekleme süresi, davet ve hamle süresi', async t => {
@@ -189,60 +193,345 @@ test('ret/iptal sonrası yönlü davet bekleme süresi, davet ve hamle süresi',
   t.mock.timers.tick(24 * 60 * min - min)
   assert.equal((await state(ali)).game, null)
   assert.equal((await state(ali)).stars, 5)
+  assert.equal((await state(ali)).expired_game, game.id)
+  assert.equal((await state(elif)).expired_game, game.id)
 })
 
-test('İstanbul pazartesisi, yıl geçişi ve paylaşılan sıra', () => {
-  assert.equal(weekMonday(Date.parse('2026-12-27T20:59:59.999Z')), '2026-12-21')
-  assert.equal(weekMonday(Date.parse('2026-12-27T21:00:00Z')), '2026-12-28')
-  assert.equal(weekMonday(Date.parse('2027-01-01T12:00:00+03:00')), '2026-12-28')
-  const input = [{ id: 'c', best: 19 }, { id: 'a', best: 32 }, { id: 'b', best: 32 }]
-  assert.deepEqual(rankScores(input).map(x => [x.id, x.rank]), [['a', 1], ['b', 1], ['c', 3]])
-  assert.equal(input[0].id, 'c')
-  assert.deepEqual(rankScores([]), [])
-})
-
-test('gerçek demo teslimi, iki tarafın rekoru, haftalık özel ödül ve eski ücret', async t => {
+test('iki tarafın yıldızı kabulde kontrol edilir, ret ve iptal kesinti yapmaz', async () => {
   const { Ali, Elif, ali, elif } = await demo()
-  const start = Date.parse('2026-12-27T20:45:00Z')
-  t.mock.timers.enable({ apis: ['Date'], now: start })
-  await state(ali)
+  fund(Ali, 1)
+  await fails(invite(ali, Elif), 'YILDIZ_YETERSIZ')
+  fund(Ali, 2)
+  const { game } = await invite(ali, Elif)
+  await fails(act(elif, 'accept', game.id), 'YILDIZ_YETERSIZ')
+  fund(Elif, 2); fund(Ali, 1)
+  await fails(act(elif, 'accept', game.id), 'OYUN_BASLAYAMADI')
+  assert.equal((await state(elif)).game.status, 'pending')
+  await act(elif, 'decline', game.id)
+  assert.equal((await state(ali)).stars, 1)
+  assert.equal((await state(elif)).stars, 2)
+})
+
+test('ödev ve hafta şartı yok, her maç net ±2, beraberlikte iade, geçmiş bakiye korunur', async t => {
+  const { Ali, Elif, ali, elif } = await demo()
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
+  await api.social(ali, { action: 'touch' })
   const seed = db()
-  const hw = seed.assignments.find(a => a.grade === 3)
-  hw.opens_at = new Date(start - 60_000).toISOString()
-  hw.closes_at = new Date(start + 3600_000).toISOString()
   seed.social.fees.push({ game: 'old', student: Elif, paid: 2 })
+  seed.social.rewards = [{ game: 'older', student: Ali, week: '2026-12-21' }]
   persist(seed)
-  fund(Elif, 2)
+  fund(Elif, 6); fund(Ali, 2)
+  const before = (await api.home(ali)).goal.current
+  const balances = async () => [(await state(ali)).stars, (await state(elif)).stars]
+  assert.deepEqual(await balances(), [4, 4])
   const finish = async own => {
     const { game } = await invite(ali, Elif)
     await act(elif, 'accept', game.id)
     const saved = db()
     Object.assign(saved.social.games[0], { turn: Ali, board: [0,0,0,0,0,1,own-2,1,0,0,0,0,0,48-own] })
     persist(saved)
-    return await api.social(ali, { action: 'move', game: game.id, pit: 5, version: 1 })
+    return api.social(ali, { action: 'move', game: game.id, pit: 5, version: 1 })
   }
-  assert.equal((await finish(12)).league.reward, 'homework')
-  assert.equal((await state(elif)).stars, 0)
-  const result = await api.submit(elif, hw.id, { q1: 1, q2: 0, q3: 1, q4: 0, q5: 0 })
-  t.mock.timers.tick(1)
-  assert.equal((await state(elif)).league.reward, 'ready')
-  const goal = (await api.home(elif)).goal.current
   assert.equal((await finish(24)).game.winner, null)
-  assert.equal((await state(elif)).league.reward, 'ready')
-  const lost = await finish(20)
-  assert.equal(lost.game.rewarded, false)
-  assert.equal(lost.league.reward, 'homework')
-  const won = await state(elif)
-  assert.equal(won.game.rewarded, true)
-  assert.equal(won.league.reward, 'earned')
-  assert.equal(won.stars, result.stars_earned + 2)
-  assert.equal((await api.home(elif)).goal.current, goal)
-  assert.deepEqual(won.league.scores, [{ id: Elif, best: 36 }, { id: Ali, best: 24 }])
+  assert.deepEqual(await balances(), [4, 4])
+  const lost = await finish(18)
+  assert.equal(lost.game.winner, Elif)
+  assert.deepEqual(await balances(), [2, 6])
   await fails(api.social(ali, { action: 'move', game: lost.game.id, pit: 5, version: 1 }), 'OYUN_YOK')
-  await finish(19)
-  assert.equal((await state(elif)).game.rewarded, false)
-  assert.equal((await state(elif)).stars, won.stars)
-  t.mock.timers.tick(15 * min)
-  assert.deepEqual((await state(elif)).league, { week: '2026-12-28', reward: 'homework', scores: [] })
-  assert.equal((await api.home(elif)).me.stars, won.stars)
+  assert.equal((await finish(33)).game.winner, Ali)
+  assert.deepEqual(await balances(), [4, 4])
+  await finish(30)
+  t.mock.timers.tick(8 * 86400_000)
+  assert.deepEqual(await balances(), [6, 2])
+  assert.equal((await api.home(ali)).goal.current, before)
+  assert.equal(db().social.transfers.length, 3)
+  assert.equal(db().social.rewards.length, 1)
+  assert.equal(db().social.scores, undefined)
+  assert.equal('league' in await state(ali), false)
+})
+
+test('eski davetle kesinti yok, devam eden ücretsiz maç yıldızsız kapanır', async () => {
+  const { Ali, Elif, ali, elif } = await demo()
+  fund(Ali, 2); fund(Elif, 2)
+  const { game } = await invite(ali, Elif)
+  const old = db()
+  delete old.social.games[0].stake
+  persist(old)
+  await fails(act(elif, 'accept', game.id), 'GUNCELLE')
+  old.social.games[0].status = 'playing'
+  persist(old)
+  assert.equal((await state(ali)).game.stake, 0)
+  assert.equal((await act(ali, 'resign', game.id)).stars, 2)
+  assert.equal((await state(elif)).stars, 2)
+})
+
+test('aktif maçta yıldız kaynağı kalkarsa borç ya da karşılıksız kazanç yok', async () => {
+  const { Ali, Elif, ali, elif } = await demo()
+  fund(Ali, 2); fund(Elif, 2)
+  const { game } = await invite(ali, Elif)
+  await act(elif, 'accept', game.id)
+  fund(Ali, 0)
+  assert.equal((await state(ali)).stars, 0)
+  const end = await act(ali, 'resign', game.id)
+  assert.equal(end.game.stake, 0)
+  assert.equal((await state(elif)).stars, 2)
+  assert.deepEqual(db().social.transfers, [])
+})
+
+test('rakip silinince ana sayfa bir sonraki etkinlik sorgusunu beklemeden ayrılanı gösterir', async () => {
+  const { Ali, Elif, ali, elif } = await demo()
+  fund(Ali, 5); fund(Elif, 3)
+  const { game } = await invite(ali, Elif)
+  await act(elif, 'accept', game.id)
+  assert.equal((await api.home(ali)).me.stars, 3)
+  await api.tDeleteStudent(Elif)
+  assert.equal((await api.home(ali)).me.stars, 5)
+})
+
+test('eski demo bir kez taşınır, eski sekme yıldızlı davet ve ayrılan bakiyeyi değiştiremez', async () => {
+  const { Ali, Elif, ali, elif } = await demo()
+  const legacy = 'odevrotasi_demo_v1'
+  fund(Ali, 5); fund(Elif, 5)
+  const old = db()
+  old.tasks = [{ id: 'test-task', recipients: [] }]
+  data.set(legacy, JSON.stringify(old))
+  data.delete(key)
+  const { game } = await invite(ali, Elif)
+  assert.equal(data.has(legacy), false)
+  assert.deepEqual(db().tasks, old.tasks)
+  assert.deepEqual(db().students, old.students)
+  data.set(legacy, JSON.stringify({ ...old, social: { games: [] } }))
+  assert.equal(JSON.parse(data.get(legacy)).social.games.length, 0)
+  assert.equal((await state(elif)).game.id, game.id)
+  assert.equal((await act(elif, 'accept', game.id)).stars, 3)
+  data.set(legacy, JSON.stringify({ ...old, purchases: [{ student_id: Ali, price_paid: 5 }] }))
+  assert.equal((await state(ali)).stars, 3)
+  const { resetDemo } = await vite.ssrLoadModule('/src/data/mock.ts')
+  resetDemo()
+  assert.equal(data.has(legacy) || data.has(key), false)
+})
+
+test('canlı bağdaştırıcı bütün Mangala işlemlerini yeni sürümle gönderir', async t => {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.match(String(url), /\/rpc\/student_social$/)
+    calls.push(JSON.parse(init.body))
+    return Response.json({ seen: {}, stars: 4, game: null })
+  })
+  const { makeSupabaseApi } = await vite.ssrLoadModule('/src/data/supabaseApi.ts')
+  const live = makeSupabaseApi('https://test.invalid', 'anon', 'TEST')
+  for (const r of [{ action: 'state' }, { action: 'touch' }, { action: 'invite', target: 'b' },
+    ...['accept', 'decline', 'cancel', 'resign'].map(action => ({ action, game: 'g' })),
+    { action: 'move', game: 'g', pit: 0, version: 1 }]) await live.social('a', r)
+  assert.deepEqual(calls.map(c => c.p_action), ['state2', 'touch2', 'invite2', 'accept2', 'decline2', 'cancel2', 'resign2', 'move2'])
+  assert.equal(calls[2].p_target, 'b')
+  assert.deepEqual(calls.at(-1), { p_token: 'a', p_action: 'move2', p_target: null, p_game: 'g', p_pit: 0, p_version: 1 })
+})
+
+test('iki sekmede kabul ile alışveriş ve durum ile pes etme aynı kilidi alır', async t => {
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  t.after(() => { if (old) Object.defineProperty(globalThis, 'window', old); else delete globalThis.window })
+  // İki bağımsız istemci aynı tarayıcının Web Locks kuyruğunu paylaşır.
+  const names = []
+  let queue = Promise.resolve()
+  const request = (name, job) => {
+    names.push(name)
+    const result = queue.then(job)
+    queue = result.catch(() => {})
+    return result
+  }
+  Object.defineProperty(globalThis, 'window', { value: { navigator: { locks: { request } } }, configurable: true })
+  const other = (await vite.ssrLoadModule('/src/data/mock.ts?second-tab')).mockApi
+  const item = (await api.shop()).find(x => x.price >= 2)
+  for (const first of ['buy', 'accept']) {
+    const { Ali, Elif, ali, elif } = await demo()
+    fund(Ali, item.price); fund(Elif, 2)
+    const { game } = await invite(ali, Elif)
+    const buy = () => api.buy(ali, item.id, item.price)
+    const accept = () => other.social(elif, { action: 'accept', game: game.id })
+    names.length = 0
+    const results = await Promise.allSettled(first === 'buy' ? [buy(), accept()] : [accept(), buy()])
+    assert.deepEqual(names, [key, key])
+    assert.equal(results[0].status, 'fulfilled')
+    assert.equal(results[1].reason.message, first === 'buy' ? 'OYUN_BASLAYAMADI' : 'YETERSIZ_YILDIZ')
+    assert.equal(db().purchases.some(p => p.item_id === item.id), first === 'buy')
+    if (first === 'accept') {
+      names.length = 0
+      await Promise.all([state(ali), other.social(elif, { action: 'resign', game: game.id }), state(ali)])
+      assert.deepEqual(names, [key, key, key])
+      assert.equal(db().social.games[0].status, 'finished')
+      assert.equal(db().social.transfers.length, 1)
+      assert.equal((await state(ali)).stars, item.price + 2)
+      assert.equal((await state(elif)).stars, 0)
+    }
+  }
+})
+
+test('kazananın eski yıldızları geri alınsa da kaybedenin iki yıldızı aktarılır', async () => {
+  const { Ali, Elif, ali, elif } = await demo()
+  fund(Ali, 10); fund(Elif, 10)
+  const { game } = await invite(ali, Elif)
+  await act(elif, 'accept', game.id)
+  fund(Ali, 0)
+  const end = await act(elif, 'resign', game.id)
+  assert.equal(end.game.stake, 2)
+  assert.equal(end.stars, 8)
+  assert.equal((await state(ali)).stars, 2)
+  assert.deepEqual(db().social.transfers, [{ game: game.id, winner: Ali, loser: Elif }])
+})
+
+test('önceki demodaki bireysel teslimin dosyası taşındıktan sonra okunur ve silinir', async t => {
+  const { Ali } = await demo()
+  const media = 'data:audio/webm;base64,YQ=='
+  const expiresAt = Date.now() + 60_000
+  const old = db()
+  old.teacher = true
+  old.tasks = [{ id: 'eski', kind: 'audio', recipients: [{
+    student_id: Ali, submitted_at: new Date().toISOString(), expires_at: new Date(expiresAt).toISOString(),
+  }] }]
+  data.set('odevrotasi_demo_v1', JSON.stringify(old))
+  data.delete(key)
+  const files = new Map([['odevrotasi_demo_v1_task_eski_' + Ali, { media, expiresAt }]])
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB')
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'indexedDB', previous)
+    else delete globalThis.indexedDB
+  })
+  Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: {
+    open() {
+      const request = { result: {
+        close() {},
+        transaction() {
+          const tx = { objectStore: () => ({
+            get: id => ({ result: files.get(id) }),
+            delete: id => ({ result: files.delete(id) }),
+          }) }
+          queueMicrotask(() => tx.oncomplete())
+          return tx
+        },
+      } }
+      queueMicrotask(() => request.onsuccess())
+      return request
+    },
+  } })
+  assert.equal(await api.tTaskMedia('eski', Ali), media)
+  assert.ok(data.has(key))
+  await api.tDeleteTask('eski')
+  assert.equal(files.size, 0)
+  await fails(api.tTaskMedia('eski', Ali), 'MEDYA_YOK')
+})
+
+test('iki demo kopyası kotaya sığmıyorsa eski kayıt korunur, boş yer açılınca taşınır', async t => {
+  const { Ali, Elif, ali } = await demo()
+  fund(Ali, 5)
+  const legacy = 'odevrotasi_demo_v1'
+  const old = db()
+  old.teacher = true
+  data.set(legacy, JSON.stringify(old))
+  data.delete(key)
+  let limit = legacy.length + data.get(legacy).length + 32
+  t.mock.method(globalThis.localStorage, 'setItem', (k, v) => {
+    const size = [...data].reduce((sum, [name, value]) => name === k ? sum : sum + name.length + value.length, 0)
+    if (size + k.length + v.length > limit) throw new DOMException('Kota', 'QuotaExceededError')
+    data.set(k, v)
+  })
+  const name = 'A'.repeat(old.cls.name.length)
+  await api.tSaveClass({ name })
+  assert.equal((await api.tClass()).name, name)
+  assert.equal(data.has(key), false)
+  const saved = data.get(legacy)
+  await assert.rejects(api.tSaveClass({ name: 'X'.repeat(128) }), /Deneme kaydedilemedi/)
+  await fails(invite(ali, Elif), 'DEMO_DEPOLAMA')
+  assert.equal(data.get(legacy), saved)
+  limit = Infinity
+  assert.equal((await api.tClass()).name, name)
+  assert.equal(data.has(legacy), false)
+  assert.equal(db().cls.name, name)
+  assert.equal((await invite(ali, Elif)).game.stake, 2)
+})
+
+test('kota v2 kopyasına yetmezken önceki ücretsiz maçta hamle ve pes mümkündür', async t => {
+  const { Ali, Elif, ali, elif } = await demo()
+  fund(Ali, 5); fund(Elif, 5)
+  const { game } = await invite(ali, Elif)
+  await act(elif, 'accept', game.id)
+  const old = db()
+  delete old.social.games[0].stake
+  old.social.games[0].turn = Ali
+  const legacy = 'odevrotasi_demo_v1'
+  data.set(legacy, JSON.stringify(old))
+  data.delete(key)
+  const limit = legacy.length + data.get(legacy).length + 256
+  t.mock.method(globalThis.localStorage, 'setItem', (k, v) => {
+    const size = [...data].reduce((sum, [name, value]) => name === k ? sum : sum + name.length + value.length, 0)
+    if (size + k.length + v.length > limit) throw new DOMException('Kota', 'QuotaExceededError')
+    data.set(k, v)
+  })
+  const moved = await api.social(ali, { action: 'move', game: game.id, pit: 0, version: 1 })
+  assert.equal(moved.game.version, 2)
+  assert.equal(moved.game.stake, 0)
+  const end = await act(elif, 'resign', game.id)
+  assert.equal(end.game.winner, Ali)
+  assert.equal(end.stars, 5)
+  assert.equal((await state(ali)).stars, 5)
+  assert.equal(data.has(key), false)
+  await fails(invite(ali, Elif), 'DEMO_DEPOLAMA')
+})
+
+for (const version of ['v1', 'v2']) test('bozuk deneme kaydı açılabilir ve sıfırlanabilir • ' + version, async () => {
+  const { resetDemo } = await vite.ssrLoadModule('/src/data/mock.ts')
+  data.clear()
+  data.set('odevrotasi_demo_' + version, '{?')
+  assert.ok((await api.roster('DOGANLI')).students.length)
+  data.clear()
+  data.set('odevrotasi_demo_' + version, '{?')
+  resetDemo()
+  assert.equal(data.size, 0)
+})
+
+test('bozuk v2 ile sağlam v1 birlikteyse sınıf kurtarılır, eski oturumlar açılmaz', async () => {
+  const { ali } = await demo()
+  const original = db()
+  original.teacher = true
+  data.set('odevrotasi_demo_v1', JSON.stringify(original))
+  data.set(key, '{?')
+  const roster = await api.roster('DOGANLI')
+  assert.deepEqual(roster.students.map(s => s.id).sort(), original.students.map(s => s.id).sort())
+  assert.equal(db().teacher, false)
+  assert.deepEqual(db().sessions, {})
+  await fails(state(ali), 'OTURUM_YOK')
+  assert.equal(data.has('odevrotasi_demo_v1'), false)
+})
+
+test('geçersiz görev listesi iki kayıt sürümünün sıfırlanmasını engellemez', async () => {
+  const { resetDemo } = await vite.ssrLoadModule('/src/data/mock.ts')
+  data.clear()
+  data.set(key, JSON.stringify({ students: [], tasks: {} }))
+  data.set('odevrotasi_demo_v1', JSON.stringify({ students: [], tasks: [null, { recipients: {} }] }))
+  resetDemo()
+  assert.equal(data.size, 0)
+})
+
+for (const [broken, full] of [['{?', false], ['{"students":[],"tasks":[]}', false], ['{'.repeat(1024), true]])
+test('tek kopyalık alanda bozuk yeni kayıttan eski sınıfa güvenli dönüş • ' + (full ? 'tam kota' : broken), async t => {
+  const { Ali, ali } = await demo()
+  const legacy = 'odevrotasi_demo_v1'
+  const old = db()
+  old.teacher = true
+  if (full) old.sessions = {}
+  data.set(legacy, JSON.stringify(old))
+  data.set(key, broken)
+  const limit = legacy.length + data.get(legacy).length + (full ? key.length + broken.length : 512)
+  t.mock.method(globalThis.localStorage, 'setItem', (k, v) => {
+    const size = [...data].reduce((sum, [name, value]) => name === k ? sum : sum + name.length + value.length, 0)
+    if (size + k.length + v.length > limit) throw new DOMException('Kota', 'QuotaExceededError')
+    data.set(k, v)
+  })
+  assert.ok((await api.roster('DOGANLI')).students.some(s => s.id === Ali))
+  assert.equal(data.has(key), false)
+  assert.equal(await api.teacherIsIn(), false)
+  await fails(state(ali), 'OTURUM_YOK')
+  const token = await api.login('DOGANLI', Ali, old.students.find(s => s.id === Ali).pin)
+  assert.equal((await api.home(token)).me.id, Ali)
+  await fails(state(ali), 'OTURUM_YOK')
 })

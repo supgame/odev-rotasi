@@ -1,5 +1,4 @@
 import type { MangalaGame, Seen, SocialRequest, SocialState } from '../student/socialTypes'
-import { weekMonday } from '../student/mangalaLeague'
 import { uuid } from './requestId'
 
 const MINUTE = 60_000
@@ -11,7 +10,8 @@ export interface DemoSocialStore {
   games: MangalaGame[]
   cooldowns: { host: string; guest: string; at: number }[]
   rewards?: { game: string; student: string; week: string }[]
-  scores?: { id: string; best: number; week: string }[]
+  expired?: Record<string, string>
+  transfers?: { game: string; winner: string; loser: string }[]
   fees: { game: string; student: string; paid: number }[]
 }
 
@@ -97,17 +97,19 @@ export function demoSocial(
   me: Account,
   request: SocialRequest,
   balance: (id: string) => number,
-  submissions: { student_id: string; created_at: string }[],
   now = Date.now(),
 ): SocialState {
-  const week = weekMonday(now)
-  const submitted = (id: string) => submissions.some(s => s.student_id === id &&
-    Date.parse(s.created_at) <= now && weekMonday(Date.parse(s.created_at)) === week)
   const ids = new Set(students.map(student => student.id))
-  const rewards = store.rewards ??= []
-  const earned = (id: string) => rewards.some(r => r.student === id && r.week === week)
-  const scores = store.scores = (store.scores ?? []).filter(s => s.week === week && ids.has(s.id))
-  store.games = store.games.filter(game => Date.parse(game.expires_at) > now && ids.has(game.host) && ids.has(game.guest))
+  const transfers = store.transfers ??= []
+  const expired = store.expired ??= {}
+  store.games = store.games.filter(game => {
+    if (!ids.has(game.host) || !ids.has(game.guest)) return false
+    if (Date.parse(game.expires_at) > now) return true
+    if (game.status === 'playing' && game.stake === 2) expired[game.host] = expired[game.guest] = game.id
+    return false
+  })
+  // Eski oturumlar yeni kurala kendiliğinden geçmez.
+  for (const g of store.games) g.stake ??= 0
   store.cooldowns = store.cooldowns.filter(entry => now - entry.at < 2 * MINUTE && ids.has(entry.host) && ids.has(entry.guest))
   store.fees = (store.fees ?? []).filter(fee => ids.has(fee.student))
   store.seen = Object.fromEntries(Object.entries(store.seen).filter(([id]) => ids.has(id)))
@@ -119,7 +121,11 @@ export function demoSocial(
     if (active(me.id) || active(request.target)) throw new Error('OYUN_MESGUL')
     if (store.cooldowns.some(entry => entry.host === me.id && (now - entry.at < 30_000 || entry.guest === request.target)))
       throw new Error('DAVET_BEKLE')
+    if (balance(me.id) < 2) throw new Error('YILDIZ_YETERSIZ')
+    delete expired[me.id]
+    delete expired[request.target]
     store.games.unshift({
+      stake: 2,
       id: uuid(), host: me.id, guest: request.target, status: 'pending', board: initialBoard(),
       turn: me.id, version: 0, winner: null, reason: null, expires_at: expiry(now, 5 * MINUTE),
     })
@@ -129,6 +135,9 @@ export function demoSocial(
     if (!game) throw new Error('OYUN_YOK')
     if (request.action === 'accept') {
       if (game.guest !== me.id || game.status !== 'pending') throw new Error('OYUN_YOK')
+      if (game.stake !== 2) throw new Error('GUNCELLE')
+      if (balance(me.id) < 2) throw new Error('YILDIZ_YETERSIZ')
+      if (balance(game.host) < 2) throw new Error('OYUN_BASLAYAMADI')
       game.status = 'playing'
       game.turn = Math.random() < 0.5 ? game.host : game.guest
       game.version++
@@ -158,27 +167,28 @@ export function demoSocial(
         game.reason = 'complete'
         game.winner = game.board[6] === game.board[13] ? null : game.board[6] > game.board[13] ? game.host : game.guest
         game.expires_at = expiry(now, 5 * MINUTE)
-        for (const id of [game.host, game.guest]) {
-          const best = game.board[id === game.host ? 6 : 13]
-          const score = scores.find(s => s.id === id)
-          if (score) score.best = Math.max(score.best, best)
-          else scores.push({ id, best, week })
-        }
-        if (game.winner && submitted(game.winner) && !earned(game.winner))
-          rewards.push({ game: game.id, student: game.winner, week })
       } else if (!result.extraTurn) game.turn = me.id === game.host ? game.guest : game.host
+    }
+    // Bitişte ayırma kalkar. Önceki ücretsiz maç ve beraberlik hareketsiz kalır.
+    if (game.status === 'finished' && game.stake === 2) {
+      const loser = game.winner === game.host ? game.guest : game.host
+      // Yalnız kaybeden ödeme yapar. Kazananın geliri sonradan azalsa da kazancı geçerlidir.
+      if (game.winner && balance(loser) >= game.stake) transfers.push({ game: game.id, winner: game.winner, loser })
+      else if (balance(game.host) < game.stake || balance(game.guest) < game.stake) game.stake = 0
     }
   }
 
   const seen = Object.fromEntries(Object.entries(store.seen).filter(([id]) => id !== me.id)
     .map(([id, time]) => [id, lastSeen(time, now)]))
   const game = active(me.id) ?? store.games.find(game => includesPlayer(game, me.id))
-  return {
-    seen, stars: balance(me.id),
-    game: game ? { ...game, rewarded: rewards.some(r => r.game === game.id && r.student === me.id) } : null,
-    league: {
-      week, reward: earned(me.id) ? 'earned' : submitted(me.id) ? 'ready' : 'homework',
-      scores: scores.map(({ id, best }) => ({ id, best })).sort((a, b) => b.best - a.best || a.id.localeCompare(b.id)),
-    },
-  }
+  return { seen, stars: balance(me.id), game: game ?? null, expired_game: expired[me.id] ?? null }
+}
+
+/** Yalnız oynanmakta olan maçta, iki oyuncu için de 2 yıldızı ayır. */
+export function gameBalance(store: DemoSocialStore | undefined, id: string, other: number, now = Date.now()) {
+  const delta = (store?.transfers ?? []).reduce((sum, t) =>
+    sum + (t.winner === id ? 2 : t.loser === id ? -2 : 0), 0)
+  const held = store?.games.some(g => g.stake === 2 && g.status === 'playing' &&
+    includesPlayer(g, id) && Date.parse(g.expires_at) > now)
+  return Math.max(0, other + delta - (held ? 2 : 0))
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../data/api'
 import type { SocialRequest, SocialState } from './socialTypes'
+import { notEnoughMangalaStars } from './mangalaStake'
 
 // A visible app opening or a real interaction counts. Polling, a forgotten
 // tab and teacher preview must never keep an account active.
@@ -39,12 +40,16 @@ const messages: Record<string, string> = {
   SIRA_SENDE_DEGIL: 'Şimdi sıra arkadaşında.',
   HAMLE_GECERSIZ: 'Kendi sırandan taş olan bir kuyu seç.',
   OYUN_GUNCELLENDI: 'Tahta değişti. Yeni hamleye bak.',
+  YILDIZ_YETERSIZ: notEnoughMangalaStars,
+  OYUN_BASLAYAMADI: 'Oyun şu anda başlayamadı. Daha sonra tekrar dene.',
+  DEMO_DEPOLAMA: 'Deneme oyunu için tarayıcıda yeterli yer yok. Depolama alanını kontrol et.',
+  GUNCELLE: 'Mangala’nın durumu değişti. Yenileyip tekrar dene.',
 }
 
 export function useSocial(token: string | null, locked: boolean, onBalance: (n: number) => void, onExpired: () => void) {
   const [data, setData] = useState<SocialState | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [failure, setFailure] = useState<{ message: string; game?: string }>()
   const [offline, setOffline] = useState(false)
   const live = useRef(false)
   const reading = useRef(false)
@@ -52,6 +57,12 @@ export function useSocial(token: string | null, locked: boolean, onBalance: (n: 
   const rev = useRef(0)
   const receive = useCallback((d: SocialState) => {
     setData(d)
+    // Son hamleyle zaman aşımı çakışırsa kesin iade, o maçın geçici hatasını kaldırır.
+    // Yeni davette daha önce kapanan maçın hatasını gösterme.
+    if (d.expired_game || d.game) setFailure(prev => {
+      if (prev?.game && (prev.game === d.expired_game || (d.game && d.game.id !== prev.game))) return undefined
+      return prev
+    })
     onBalance(d.stars)
     setOffline(false)
   }, [onBalance])
@@ -102,7 +113,7 @@ export function useSocial(token: string | null, locked: boolean, onBalance: (n: 
     ++rev.current
     saving.current = true
     setBusy(true)
-    setError('')
+    setFailure(undefined)
     try {
       const next = await api.social(token, req)
       if (!live.current) return false
@@ -115,7 +126,10 @@ export function useSocial(token: string | null, locked: boolean, onBalance: (n: 
         expire()
         return false
       }
-      setError(messages[code] ?? 'Sonucu kontrol edemedik. Bağlantını kontrol edip yenile.')
+      setFailure({
+        message: messages[code] ?? 'Sonucu kontrol edemedik. Bağlantını kontrol edip yenile.',
+        game: 'game' in req ? req.game : undefined,
+      })
       return false
     } finally {
       saving.current = false
@@ -123,6 +137,6 @@ export function useSocial(token: string | null, locked: boolean, onBalance: (n: 
       if (live.current) void refresh()
     }
   }
-  return { data, busy, offline, error, act, refresh, clear: () => setError('') }
+  return { data, busy, offline, error: failure?.message ?? '', act, refresh, clear: () => setFailure(undefined) }
 }
 export type Social = ReturnType<typeof useSocial>
