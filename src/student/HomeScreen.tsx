@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { StudentHome } from '../data/types'
 import { Avatar } from '../avatar/Avatar'
+import { questionDisplay } from './questionDisplay'
 import { report, useVisit } from './activity'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { IndividualTasks } from './IndividualTasks'
@@ -118,6 +119,7 @@ function CommonTasks({ token, home, error, onRetry, onStart, onShowResult, onPra
   const book = a ? workbookShape(me.grade, a.questions) : null
   const broken = !!a && !book && hasOpenQuestion(a.questions)
   const topics = a && !book && !broken ? topicsFor(a) : []
+  const preparation = a?.questions[0] && questionDisplay(a.questions[0].text, 0).preparation
   const answers = a && !r && !book && !broken ? loadDraft(me.id, a, preview?.drafts)?.answers : undefined
   const keys = a ? book ? [workbookKey(a.id)] : topics.map(t => topicKey(a.id, t.start)) : []
   const fresh = !!a && !r && !broken && (preview ? keys.some(key => !preview.opened.has(key)) : hasUnopened(me.id, keys))
@@ -142,6 +144,12 @@ function CommonTasks({ token, home, error, onRetry, onStart, onShowResult, onPra
         </div>
       </> : a ? <>
         <p className="hw-deadline">Son teslim <time dateTime={a.closes_at}>{assignmentDate(a.closes_at, { day: 'numeric', month: 'short' })} · {assignmentClock(a.closes_at)}</time></p>
+        {preparation && (
+          <div className="hw-preparation" role="note" aria-labelledby="hw-preparation-title">
+            <h3 id="hw-preparation-title"><Icon name="pencil" size={24} />Başlamadan önce</h3>
+            <p>{preparation}</p>
+          </div>
+        )}
         {topics.map((topic, index) => {
           const end = topics[index + 1]?.start ?? a.questions.length
           const total = end - topic.start

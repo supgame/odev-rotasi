@@ -31,6 +31,16 @@
 .home-campus .hw-common .hw-soon-topics > li { overflow-wrap: anywhere; }
 .home-campus .hw-common .hw-deadline { margin: .25rem 0; color: #405b63; font-size: .9rem; }
 .home-campus .hw-common .hw-deadline > time { font-weight: 700; }
+.home-campus .hw-preparation {
+  margin: .75rem 0;
+  padding: .75rem .9rem;
+  border: 1px solid #e5c777;
+  border-radius: 15px;
+  background: #fff8d9;
+  color: #243b51;
+}
+.home-campus .hw-preparation h3 { display: flex; align-items: center; gap: .45rem; font-size: 1.08rem; }
+.home-campus .hw-preparation p { margin: .3rem 0 0; font-size: 1rem; line-height: 1.45; text-wrap: pretty; }
 .home-campus .hw-soon > time { flex: none; color: var(--group); font-weight: 800; white-space: nowrap; }
 .home-campus .hw-common { container-type: inline-size; }
 @container (max-width: 420px) {

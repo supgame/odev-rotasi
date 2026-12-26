@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { errText, type Equipped, type Gender, type StudentHome } from '../data/types'
 import { Avatar, peekMetrics, skinColor, type Look, type Mood } from '../avatar/Avatar'
 import { Icon } from '../ui/Icon'
+import { questionDisplay } from './questionDisplay'
 import { report, useVisit } from './activity'
 import { Modal } from '../ui/Modal'
 import { topicsFor } from './topics'
@@ -214,7 +215,7 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
         <span className="paw l" style={{ background: hand }} />
         <span className="paw r" style={{ background: hand }} />
         <section className="panel question" key={q.id}>
-          <p className="q-text big">{q.text}</p>
+          <p className="q-text big">{questionDisplay(q.text, i).text}</p>
           <div className={'options ' + (q.type === 'tf' ? 'tf' : '')}>
             {q.options.map((o, k) => (
               <button key={k} className={'option' + (answers[q.id] === k ? ' picked' : '')} aria-pressed={answers[q.id] === k} disabled={busy} onClick={() => pick(k)}>

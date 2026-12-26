@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, CLASS_CODE } from '../data/api'
+import { questionDisplay } from './questionDisplay'
 import { report, useVisit } from './activity'
 import { errText, type Gender, type RosterStudent, type StudentHome, type SubmitResult } from '../data/types'
 import { Avatar } from '../avatar/Avatar'
@@ -529,7 +530,7 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop, onGame }: {
                   <span className="mark"><Icon name={it.ok ? 'check' : 'x'} size={20} /></span>
                   <div>
                     <p className="q-no">{i + 1}. soru · {it.ok ? 'doğru' : 'yanlış'}</p>
-                    <p className="q-text">{q.text}</p>
+                    <p className="q-text">{questionDisplay(q.text, i).text}</p>
                     {review?.[i].clock && <WeekClock time={review[i].clock!} />}
                     {review?.[i].scene && <p className="rv-result-scene">{review[i].scene}</p>}
                     {!it.ok && <p>Senin cevabın: <s>{it.given === null ? 'boş' : q.options[it.given]}</s></p>}
