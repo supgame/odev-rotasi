@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import { completeStarResult, isStarSet, submitForStarGame } from '../src/review/starAccess.ts'
+import { makeSupabaseApi } from '../src/data/supabaseApi.ts'
+import bank from '../src/review/starRounds.json' with { type: 'json' }
+
+const publicSets = process.env.STAR_ASSIGNMENTS ? JSON.parse(readFileSync(process.env.STAR_ASSIGNMENTS, 'utf8')) : null
+const sample = Array.from({ length: 40 }, (_, index) => ({ id: 'q' + (index + 1), text: 'Deneme ' + index, type: 'mc', options: ['A', 'B', 'C'] }))
+const result = (questions) => ({
+  total: 40, correct: 0, stars_earned: 10, items: questions.map(q => ({ id: q.id, given: 0, answer: 1, ok: false })),
+})
+const home = (questions) => ({
+  assignment: { id: 'bu-hafta', questions },
+  me: { grade: 3, id: 'kendi', stars: 2 }, my_result: null,
+})
+
+test('Kağıt notu, eksik ders, kaymış satır veya geçersiz seçim oyunu açmaz', async () => {
+  const ok = result(sample)
+  assert.ok(completeStarResult(sample, ok))
+  for (const incomplete of [
+    null, { ...ok, total: 39 }, { ...ok, items: [] }, { ...ok, items: ok.items.slice(1) },
+    { ...ok, items: ok.items.toReversed() },
+    ...[null, -1, 0.5, '1', 3].map(given => ({ ...ok, items: ok.items.with(16, { id: 'q17', given }) })),
+  ]) assert.equal(completeStarResult(sample, incomplete), false)
+  assert.equal(await isStarSet(3, sample), false)
+  assert.equal(await isStarSet(4, sample.slice(0, -1)), false)
+})
+
+test('Başarılı teslim bir kez yapılır, yıldızlar bir kez eklenir ve önceki görünüm değişmez', async () => {
+  const original = home(sample)
+  const saved = result(sample)
+  let sends = 0
+  const next = await submitForStarGame(original, async () => { sends++; return saved }, () => assert.fail())
+  assert.equal(sends, 1)
+  assert.equal(original.me.stars, 2)
+  assert.equal(original.my_result, null)
+  assert.equal(next.my_result, saved)
+  assert.equal(next.me.stars, 12)
+})
+
+test('Teslim yanıtı kaybolursa taslak, farklı oturum, ödev veya tür kabul edilmez', async () => {
+  const current = home(sample)
+  const failure = new Error('bağlantı koptu')
+  const rejected = () => Promise.reject(failure)
+  for (const alt of [
+    null, current, { ...current, my_result: result(sample) },
+    { ...current, me: { ...current.me, id: 'başka' }, my_result: result(sample) },
+    { ...current, assignment: { ...current.assignment, id: 'sonraki' }, my_result: result(sample) },
+  ]) await assert.rejects(submitForStarGame(current, rejected, async () => alt), e => e === failure)
+  await assert.rejects(submitForStarGame(current, rejected, rejected), e => e === failure)
+})
+
+test('İki oyunun soru sayısı, seçenek sınırları ve anahtarları sunucu ile aynı', () => {
+  const sql = readFileSync('supabase/migrations/0050_yildiz_oyunu.sql', 'utf8')
+  for (const grade of [3, 4]) {
+    const rounds = bank[grade]
+    assert.equal(rounds.length, 6)
+    for (const q of rounds) {
+      assert.ok(q.text && q.why && q.options[q.answer])
+      assert.equal(new Set(q.options).size, q.options.length)
+    }
+    const spec = sql.match(new RegExp('v_set.grade = ' + grade + ' then\\s+v_sizes := array\\[([0-9,]+)\\];\\s+v_key := array\\[([0-9,]+)\\]'))
+    assert.ok(spec, 'Sınıf ' + grade)
+    assert.equal(spec[1], rounds.map(q => q.options.length).join(','))
+    assert.equal(spec[2], rounds.map(q => q.answer).join(','))
+  }
+})
+
+test('Yeni oyun yalnız anonim öğrenci RPC’sine altı seçimi yollar, eski oyun aynı kalır', async t => {
+  const reqs = []
+  t.mock.method(globalThis, 'fetch', async (input, init) => {
+    const req = new Request(input, init)
+    reqs.push([new URL(req.url).pathname, req.headers.get('authorization'), await req.json()])
+    return Response.json([{ rank: 1, mine: true, score: 4 }])
+  })
+  const api = makeSupabaseApi('https://test.invalid', 'deneme', 'sinif')
+  const picks = [1, 3, 2, 1, 3, 0]
+  assert.equal((await api.starRound('oturum', 'odev', picks))[0].score, 4)
+  await api.reviewRound('oturum', 'eski', [0, 1, 2, 0, 1, 2])
+  assert.deepEqual(reqs[0], ['/rest/v1/rpc/save_star_round', 'Bearer deneme', { p_token: 'oturum', p_assignment_id: 'odev', p_picks: picks }])
+  assert.equal(reqs[1][0], '/rest/v1/rpc/save_review_round')
+  assert.equal(reqs.length, 2)
+})
+
+if (publicSets) for (const grade of [3, 4]) {
+  test(grade + '. sınıf gerçek açık soru alanlarıyla eşleşir, tek değişikliği reddeder ve kayıp yanıtı okur', async () => {
+    const questions = publicSets[grade]
+    const saved = { ...home(questions), my_result: result(questions) }
+    saved.me.grade = grade
+    assert.ok(await isStarSet(grade, questions))
+    assert.ok(await isStarSet(grade, questions.map(q => ({ ...q, answer: 1, explanation: 'öğretmen' }))))
+    assert.equal(await isStarSet(7 - grade, questions), false)
+    for (const patch of [{ id: 'farklı' }, { text: 'farklı' }, { type: 'tf' }, { options: questions[17].options.toReversed() }])
+      assert.equal(await isStarSet(grade, questions.with(17, { ...questions[17], ...patch })), false)
+    const current = { ...saved, my_result: null }
+    assert.equal(await submitForStarGame(current, async () => { throw Error('kesildi') }, async () => saved), saved)
+  })
+}

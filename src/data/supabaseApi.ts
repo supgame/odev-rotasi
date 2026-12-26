@@ -127,6 +127,7 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     },
     // 0044: puanı sunucu çözümden hesaplar; yanıt yalnız aynı sınıf ve seviyenin sırası. Otomatik yinelenmez.
     reviewRound: (token, assignmentId, picks) => timed<ReviewRankRow[]>('save_review_round', { p_token: token, p_assignment_id: assignmentId, p_picks: picks }),
+    starRound: (token, assignmentId, picks) => timed<ReviewRankRow[]>('save_star_round', { p_token: token, p_assignment_id: assignmentId, p_picks: picks }),
     async buy(token, itemId, expectedPrice) {
       await srpc('buy_item', { p_token: token, p_item_id: itemId, p_expected_price: expectedPrice })
     },

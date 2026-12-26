@@ -53,7 +53,7 @@ function useOpening(home: StudentHome, saved: Opening | null, locked: boolean, o
   return { shown, retry }
 }
 
-export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowResult, onPractice, onShop, onLogout, token, mediaDrafts, lastOpening = null }: {
+export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowResult, onPractice, onStarGame, onShop, onLogout, token, mediaDrafts, lastOpening = null }: {
   home: StudentHome
   onBalance: (n: number) => void
   error: string
@@ -61,6 +61,7 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
   onStart: (start: number) => void
   onShowResult: () => void
   onPractice?: () => void
+  onStarGame?: () => void
   onShop: () => void
   onLogout: () => void
   token: string
@@ -90,7 +91,7 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
           <h1 className="home-hello">Merhaba {me.display_name}!</h1>
           {!preview && <GameNotice home={home} social={social} locked={locked} />}
           <IndividualTasks key={token} token={token} studentId={me.id} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
-            <CommonTasks token={token} home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} onPractice={onPractice} />
+            <CommonTasks token={token} home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} onPractice={onPractice} onStarGame={onStarGame} />
             {!preview && <MangalaLeague onRefresh={onRetry} home={home} token={token} social={social} locked={locked} />}
           </IndividualTasks>
         </div>
@@ -108,10 +109,10 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
   )
 }
 
-export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult, onPractice, hidePreparation }: {
+export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult, onPractice, onStarGame, hidePreparation }: {
   hidePreparation?: boolean
   token: string; home: StudentHome; error: string; onRetry: () => Promise<void>; onStart: (start: number) => void
-  onShowResult: () => void; onPractice?: () => void
+  onShowResult: () => void; onPractice?: () => void; onStarGame?: () => void
 }) {
   const { assignment: a, my_result: r, me } = home
   const preview = useStudentPreview(token)
@@ -132,8 +133,9 @@ export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult
     <section className="hw-group hw-common" aria-labelledby="hw-common-title">
       <h2 id="hw-common-title">Ortak ödevlerimiz{fresh && <span className="hw-alert" role="img" aria-label="Açılmamış ödev var">! Yeni</span>}</h2>
       {a && r ? (
-        <div className="hw-row hw-complete">
+        <div className={'hw-row hw-complete' + (onStarGame ? ' hw-playable' : '')}>
           <span id="hw-done">{book || broken ? shortTitle(a.title) : topics.map((t) => t.title).join(' / ')}<small>Tamamladın</small></span>
+          {onStarGame && <button type="button" className="btn purple" aria-describedby="hw-done" onClick={onStarGame}><Icon name="play" size={22} />Yıldızı yakala</button>}
           <button type="button" className="btn blue" aria-describedby="hw-done" onClick={onShowResult}>Cevaplarıma bak</button>
         </div>
       ) : a && broken ? <p className="hw-problem" role="status">Bu ödev açılamadı. Öğretmenine haber ver.</p>

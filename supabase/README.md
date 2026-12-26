@@ -72,3 +72,15 @@ Eski yerel taslaklar açık ödev aynı tarayıcıda yeniden açılınca aktarı
 `teacher_create_audio_task` yeni sesli görevin kayıt sayısını (1–16) saklar. Öğrenci, eski tekil RPC ile gönderse de yalnızca beklenen sayıda kayıtla teslim tamamlanır. Yeni sesli görevler bu RPC ile açılır. Eski sesli atamalar ve teslimler korunur. Fotoğraf görevi mevcut `teacher_create_task` ile açılır.
 
 `submit_task_clips` sıralı 2–16 ses kaydını tek teslimde kabul eder. Her kayıt en çok 1 MiB'dir ve 0027 ile aynı ses biçimlerini kullanır. İlk kayıt mevcut medya tablosundadır. Ek kayıtlar ona bağlıdır ve mevcut 168 saatlik temizlikle birlikte silinir. Öğretmen sınıfına ait kayıtları `teacher_task_clips` ile sıra numarasına göre alır. Eski tek ses ve fotoğraf da bu sorguda tek elemanlı dizi olarak döner. Yerel yükseltme, tek kurulum, yetkiler ve eşzamanlı teslimi denemek için `bash scripts/pg-adim-ses-test.sh` çalıştırılır.
+
+### 0050 · 26 Aralık haftalık oyunları
+
+0049 kuruluysa `migrations/0050_yildiz_oyunu.sql` dosyası tek başına yeterlidir. Yeni kurulumda aynı SQL, `KURULUM_TEK_SEFER.sql` dosyasının sonundadır. Tekrar çalıştırma puanları korur. Öğrenci ana ekranı veya oyun erişimi bakım için kapatılmışsa bu geçiş erişimi açmaz.
+
+`save_star_round` geçerli öğrenci oturumu, açık ödev, aynı sınıf ve seviye ile geçerli 40 yanıtlı çevrimiçi teslim ister. Paket kimliği, sırayla her sorunun `id`, `type`, `text` ve `options` alanlarından oluşan JSONB dizisinin UTF-8 SHA-256 özetidir. Ödevin cevap anahtarı ve açıklamaları bu özete girmez. Altı tur, seçeneklerin karıştırılmadan önceki sıfır tabanlı indisleriyle gönderilir. Her turdaki seçenek sayısı ve oyun anahtarı `src/review/starRounds.json` ile karşılaştırılarak sınanır.
+
+Öğretmen bir ödevin sorularını bu paketlerden biriyle değiştirirse önceki sürümü teslim etmiş öğrenci bu ödevin sıralamasına giremez. Özgün paket sonradan geri yüklenirse onu gerçekten teslim eden öğrenci hakkını korur. Bu ayrım için yalnız hedef pakete giriş ve çıkışta, o ödeve ait mevcut 40 yanıtlık çevrimiçi teslimlerin kimlik özeti ve ilk sürümün eşleşme bilgisi özel tabloda tutulur. Ödev silinince bu kayıtlar da silinir. Geçişten önceki değişikliklerin geçmişi tutulmadığı için o tarihte var olan teslimlerde özgün soru metni geriye dönük doğrulanamaz.
+
+Oyun puanlarından yalnız teslim başına en yükseği saklanır. Teslim silinirse puanı da silinir. Sıralamada sadece aynı ödevi çevrimiçi tamamlayıp oynayan sınıf arkadaşları görünür. Eşit puanlar aynı sırayı alır. Öğrenci ve teslim kimlikleri, cinsiyet, ödev yanıtları, yıldızlar ve oturum bilgileri dönmez. Oyun ödevin sonucunu ve bakiyeyi değiştirmez.
+
+`bash scripts/pg-star-test.sh /yerel/acik-sorular.json` yalnız geçici bir PostgreSQL kümesinde yükseltmeyi, temiz kurulumu, tekrar uygulamayı, yarışları ve önceki oyunları sınar. Dosya 3 ve 4 anahtarlarında 40'ar açık soru içermelidir. Bu dosyayı depoya ekleme. Yol verilmezse betik önce `src/review/starAssignments.json` dosyasını arar. Dosya yoksa veya `--synthetic` verilirse yapay sorular kullanır ve yalnız geçici SQL kopyalarındaki iki özeti değiştirir. Yapay sınama gerçek paket imzalarını doğrulamaz.

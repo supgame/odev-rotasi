@@ -14,3 +14,14 @@ export async function saveRound(token: string, assignmentId: string, picks: numb
   if (!Array.isArray(picks) || picks.length !== ROUNDS || !Array.from(picks).every(p => p === 0 || p === 1 || p === 2)) throw new Error('CEVAP_GECERSIZ')
   return api.reviewRound(token, assignmentId, [...picks])
 }
+
+/** 26 Aralık oyununda bazı turlarda dört seçenek var. Tur sınırını ve anahtarı sunucu da denetler. */
+export async function saveStarRound(token: string, assignmentId: string, picks: number[]): Promise<RankRow[]> {
+  if (!token || token === PREVIEW_TOKEN || api.mode !== 'canli') return []
+  if (!api.starRound) throw new Error('OYUN_YOK')
+  if (!Array.isArray(picks) || picks.length !== ROUNDS ||
+    !Array.from(picks).every(p => Number.isInteger(p) && p >= 0 && p <= 3)) throw new Error('CEVAP_GECERSIZ')
+  const rows = await api.starRound(token, assignmentId, [...picks])
+  if (!Array.isArray(rows) || rows.filter(r => r?.mine === true).length !== 1) throw new Error('SIRALAMA_YOK')
+  return rows
+}

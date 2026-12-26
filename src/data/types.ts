@@ -42,7 +42,7 @@ export interface SubmitResult {
   items: ResultItem[]
 }
 
-/** Tekrar oyunu (sunu1) sıralama satırı: yalnız oyun puanı (0-6, en iyi) ve arkadaş profili. */
+/** Tekrar oyunu sıralama satırı: yalnız oyun puanı (0-6, en iyi) ve arkadaş profili. */
 export type ReviewRankRow = {
   rank: number
   score: number
@@ -158,6 +158,8 @@ export interface Api {
   saveProgress(token: string, assignmentId: string, changes: Record<string, DraftAnswers[string] | null>): Promise<void>
   /** Teslim edilmiş açık sunu1 ödevinde 6 tur seçimini (orijinal 0/1/2) gönderir; puanı sunucu hesaplar, en iyisini tutar. */
   reviewRound(token: string, assignmentId: string, picks: number[]): Promise<ReviewRankRow[]>
+  /** Yıldızı yakala. Denemede örnek sıralama gösterilir, bu çağrı yalnız canlıda bulunur. */
+  starRound?(token: string, assignmentId: string, picks: number[]): Promise<ReviewRankRow[]>
   buy(token: string, itemId: string, expectedPrice: number): Promise<void>
   equip(token: string, slot: Slot, itemId: string | null): Promise<void>
   equipTogether(token: string, slot: Slot, itemId: string, clear: Slot[], expected: Equipped): Promise<void>

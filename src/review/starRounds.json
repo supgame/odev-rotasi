@@ -1,0 +1,131 @@
+{
+  "3": [
+    {
+      "text": "“Feneri kim getirdi□” Sona gelecek işareti seç",
+      "options": [
+        "!",
+        ".",
+        "?"
+      ],
+      "answer": 2,
+      "why": "Bir kişinin adı soruluyor."
+    },
+    {
+      "text": "Saniye kolu bir tam tur attı. Ne kadar zaman geçti?",
+      "options": [
+        "Beş dakika",
+        "Bir dakika",
+        "Bir saniye"
+      ],
+      "answer": 1,
+      "why": "Bir tam tur 60 saniye, yani bir dakikadır."
+    },
+    {
+      "text": "İki yönlü köy yolunda kaldırım yok. Taşıt yolundan uzakta, hangi taraftan yürürsün?",
+      "options": [
+        "Sol kenardan.",
+        "Sağ kenardan.",
+        "Yolun ortasından."
+      ],
+      "answer": 0,
+      "why": "Güvenli sol kenardan yürürsen yaklaşan araçları görürsün."
+    },
+    {
+      "text": "“Ne kadar yüksek□” diyen biri şaşırıyor. “Kaç metre□” diyen cevap bekliyor. Sırayı bul.",
+      "options": [
+        "? ve ?",
+        "! ve .",
+        "! ve ?"
+      ],
+      "answer": 2,
+      "why": "İlk söz güçlü duygu, ikincisi ölçüyü öğrenme isteği taşır."
+    },
+    {
+      "text": "Yelkovan 5’i üç küçük aralık geçmiş. Kaç dakika gösterir?",
+      "options": [
+        "23",
+        "28",
+        "40"
+      ],
+      "answer": 1,
+      "why": "Beşer sayınca 25 olur. Üç küçük aralık eklenir."
+    },
+    {
+      "text": "Akrep 10’a yaklaşmış ama varmamış. Yelkovan 11’de. Saati oku.",
+      "options": [
+        "Ona beş var.",
+        "Ona on var.",
+        "On bire beş var.",
+        "On bire on var."
+      ],
+      "answer": 0,
+      "why": "Yelkovanın 12’ye beş dakikası var. Akrebin ulaşacağı sayı 10."
+    }
+  ],
+  "4": [
+    {
+      "text": "Maket evin çatısı koptu. Gizem, Efe’nin uzattığı yapıştırıcıyı aldı. Ada çatıyı yerinde tutarken Gizem çatıyı eve yapıştırdı. Hangi görev paylaşımı metne uyuyor?",
+      "options": [
+        "Ada tuttu, Gizem yapıştırıcıyı verdi, Efe yapıştırdı.",
+        "Ada tuttu, Efe yapıştırıcıyı verdi, Gizem yapıştırdı.",
+        "Efe tuttu, Ada yapıştırıcıyı verdi, Gizem yapıştırdı."
+      ],
+      "answer": 1,
+      "why": "Ada çatının kaymasını önledi. Efe yapıştırıcıyı uzattı. Gizem de çatıyı eve yapıştırdı."
+    },
+    {
+      "text": "Altı hava gözlemi: bulutlu, karlı, karlı, bulutlu, yağmurlu, karlı. Bir işaret bir gözlem. ☁ bulutlu, ❄ karlı, ☂ yağmurlu. Hangi grafik doğru?",
+      "options": [
+        "☁☁ | ❄❄❄ | ☂",
+        "☁☁☁ | ❄❄ | ☂",
+        "☁ | ❄❄❄ | ☂☂",
+        "☁☁ | ❄❄ | ☂☂"
+      ],
+      "answer": 0,
+      "why": "İki bulutlu, üç karlı ve bir yağmurlu gözlem var."
+    },
+    {
+      "text": "Derste alkolün ve sigaranın zararları için yazdığımız iki listeyi hatırla. Hangi örneği iki listeye de yazmıştık?",
+      "options": [
+        "Dişlerin sararmasını.",
+        "İşitmenin etkilenmesini.",
+        "Uykunun bozulmasını.",
+        "İştahın azalmasını."
+      ],
+      "answer": 2,
+      "why": "Uyku bozukluğu iki notta da vardı. Bu derste diş sararması ve iştahsızlık sigara, işitme güçlüğü alkol için örnek verildi."
+    },
+    {
+      "text": "Bir depoda yangın var. Yakındaki bir sokakta yaralı bir kişi bekliyor. Görevli araçlar yolda gecikirse hangi iki iş daha geç yapılabilir?",
+      "options": [
+        "Yaralıya sağlık yardımı ulaştırmak ve yangını haber vermek.",
+        "Alevlere müdahale etmek ve yaralıya sağlık yardımı ulaştırmak.",
+        "Alevlere müdahale etmek ve yaralının yerini ilk kez bildirmek."
+      ],
+      "answer": 1,
+      "why": "Yangın ve yaralı ekiplere bildirilmiş, araçlar yola çıkmış. Gecikme iki ekibin de olay yerine ulaşıp müdahale etmesini erteler."
+    },
+    {
+      "text": "Emir bahçedeki masaya bir afiş serdi. İki köşesine birer taş koydu. Zeynep, “Emir afişin uçmasını önlemek istedi.” dedi. Selim, “Emir kâğıdı ikiye katladı.” dedi. Kimin sözü metindeki ayrıntılara dayanıyor?",
+      "options": [
+        "Yalnız Selim’in.",
+        "İki arkadaşın da.",
+        "Yalnız Zeynep’in.",
+        "İkisinin de sözüne dayanak yok."
+      ],
+      "answer": 2,
+      "why": "Köşelere konan taşlar afişi yerinde tutar. Kâğıdın katlandığını gösteren bir ayrıntı yok."
+    },
+    {
+      "text": "Bir köyde evlerin her birinin arasında boş arsalar var. Yol tepeden aşağı iniyor. Diğer köyde arazi düz, komşu evlerin duvarları ortak. Evleri karşılaştır.",
+      "options": [
+        "Yamaçta aralıklı, düzlükte bitişik.",
+        "Yamaçta bitişik, düzlükte aralıklı.",
+        "Yamaçta da düzlükte de bitişik.",
+        "Yamaçta da düzlükte de aralıklı."
+      ],
+      "answer": 0,
+      "why": "Tepeden inen yol yamaçta. Boş arsalar evleri birbirinden ayırır. Düzlükte evler ortak duvarlı, yani bitişik."
+    }
+  ]
+}

@@ -43,6 +43,8 @@
 .home-campus .hw-preparation p { margin: .3rem 0 0; font-size: 1rem; line-height: 1.45; text-wrap: pretty; }
 .home-campus .hw-soon > time { flex: none; color: var(--group); font-weight: 800; white-space: nowrap; }
 .home-campus .hw-common { container-type: inline-size; }
+.home-campus .hw-playable { flex-wrap: wrap; }
+.home-campus .hw-playable > span { flex-basis: 100%; }
 @container (max-width: 420px) {
   .home-campus .hw-complete { display: grid; grid-template-columns: minmax(0, 1fr); }
   .home-campus .hw-complete > .btn { width: 100%; max-width: 100%; }
