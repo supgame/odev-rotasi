@@ -5,26 +5,27 @@ import { StudentPreview } from '../student/StudentApp'
 import { createPreviewContext, type PreviewContext } from '../student/previewContext'
 import { Icon } from '../ui/Icon'
 
-export type PreviewData = { snapshot: PreviewSnapshot; catalog: ShopItem[] }
+export type PreviewData = { snapshot: PreviewSnapshot; catalog: ShopItem[]; assignmentOnly?: boolean }
 
-export function TeacherStudentPreview({ snapshot, catalog, onExit }: PreviewData & { onExit: () => void }) {
+export function TeacherStudentPreview({ snapshot, catalog, assignmentOnly, onExit }: PreviewData & { onExit: () => void }) {
   const [original] = useState(() => createPreviewContext(makePreviewApi(snapshot, catalog)))
   const [practice, setPractice] = useState<PreviewContext | null>(null)
   const canPractice = snapshot.practice && (!snapshot.home.assignment || snapshot.home.my_result)
+  const name = assignmentOnly ? `${snapshot.home.me.grade}. sınıf · ${snapshot.home.assignment?.title}` : snapshot.home.me.display_name
   return <div className="teacher-student-preview">
     <header className="teacher-preview-bar" aria-label="Öğrenci denemesi">
       <div className="teacher-preview-note">
-        <strong title={snapshot.home.me.display_name}>Deneme · {snapshot.home.me.display_name}</strong>
+        <strong title={name}>Deneme · {name}</strong>
         <span>Değişiklikler kaydedilmez.</span>
       </div>
-      <button type="button" className="teacher-preview-back" onClick={onExit}>
-        <Icon name="back" size={18} />Öğrencilere dön
+      <button type="button" className="teacher-preview-back" autoFocus={assignmentOnly} onClick={onExit}>
+        <Icon name="back" size={18} />{assignmentOnly ? 'Ödevlere dön' : 'Öğrencilere dön'}
       </button>
     </header>
     {practice && <div className="preview-practice-nav">
       <button type="button" className="link" onClick={() => setPractice(null)}>Öğrenci önizlemesine dön</button>
     </div>}
-    <StudentPreview key={practice ? 'practice' : 'original'} context={practice ?? original} onExit={onExit}
+    <StudentPreview key={practice ? 'practice' : 'original'} context={practice ?? original} assignmentOnly={assignmentOnly} onExit={onExit}
       onPractice={!practice && canPractice ? () => setPractice(createPreviewContext(makePreviewApi(snapshot, catalog, true))) : undefined} />
   </div>
 }

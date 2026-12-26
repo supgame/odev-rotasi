@@ -108,7 +108,8 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
   )
 }
 
-function CommonTasks({ token, home, error, onRetry, onStart, onShowResult, onPractice }: {
+export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult, onPractice, hidePreparation }: {
+  hidePreparation?: boolean
   token: string; home: StudentHome; error: string; onRetry: () => Promise<void>; onStart: (start: number) => void
   onShowResult: () => void; onPractice?: () => void
 }) {
@@ -144,7 +145,7 @@ function CommonTasks({ token, home, error, onRetry, onStart, onShowResult, onPra
         </div>
       </> : a ? <>
         <p className="hw-deadline">Son teslim <time dateTime={a.closes_at}>{assignmentDate(a.closes_at, { day: 'numeric', month: 'short' })} · {assignmentClock(a.closes_at)}</time></p>
-        {preparation && (
+        {preparation && !hidePreparation && (
           <div className="hw-preparation" role="note" aria-labelledby="hw-preparation-title">
             <h3 id="hw-preparation-title"><Icon name="pencil" size={24} />Başlamadan önce</h3>
             <p>{preparation}</p>

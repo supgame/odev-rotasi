@@ -31,9 +31,9 @@ const SYNC_TEXT: Record<string, string> = {
  * token: gerçek oturum, PREVIEW_TOKEN (öğretmenin öğrenci önizlemesi) ya da null (yerel deneme).
  * Yalnız gerçek oturumda tam cevaplar sunucuya eşitlenir; yarım eşleştirme hiçbir yerde cevap sayılmaz.
  */
-export function ReviewHomework({ items, assignment, me, token, drafts: externalDrafts, local = false, onCancel, onSubmit }: {
+export function ReviewHomework({ items, assignment, me, token, drafts: externalDrafts, local = false, topicStart, onCancel, onSubmit }: {
   items: ReviewItem[]; assignment: A; me: StudentHome['me']; token: string | null
-  drafts?: DraftStore; local?: boolean
+  drafts?: DraftStore; local?: boolean; topicStart?: number
   onCancel: () => void; onSubmit: (answers: Record<string, number>) => Promise<void>
 }) {
   const grade = me.grade as ReviewGrade
@@ -48,7 +48,11 @@ export function ReviewHomework({ items, assignment, me, token, drafts: externalD
   const [started, setStarted] = useState(draft?.started ?? false)
   const [phase, setPhase] = useState<Phase>(draft?.started ? 'work' : 'intro')
   const [noteBack, setNoteBack] = useState<Phase>('intro')
-  const [i, setI] = useState(draft?.i ?? 0)
+  const [i, setI] = useState(() => {
+    if (topicStart === undefined) return draft?.i ?? 0
+    const end = topicsFor(assignment).find(topic => topic.start > topicStart)?.start ?? items.length
+    return draft && draft.i >= topicStart && draft.i < end ? draft.i : topicStart
+  })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [ask, setAsk] = useState(false)

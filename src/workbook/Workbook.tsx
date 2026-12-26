@@ -17,6 +17,7 @@ export interface WorkbookProps {
   studentId: string
   assignmentId: string
   preview: boolean
+  isolatedPreview?: boolean
   onCancel: () => void
   onSubmit: (answers: WorkbookAnswers) => Promise<void>
   /** Öğrenci oturum anahtarı; önizlemede null (hiç istek atılmaz). */
@@ -43,8 +44,8 @@ interface KayitliTaslak { surum: string; hash: string; durum: Taslak }
 interface Konu { ders: string; baslik: string; ids: string[] }
 
 // Öğretmen önizlemesi yalnız bu sekmenin belleğinde tutulur, hiçbir yere yazılmaz.
-const onizlemeBellegi = new Map<string, Taslak>()
-const onizlemeHazirlik = new Set<string>()
+const yeniBellek = () => ({ onizlemeBellegi: new Map<string, Taslak>(), onizlemeHazirlik: new Set<string>() })
+const sekmeBellegi = yeniBellek()
 
 const taslakAnahtari = (g: 3 | 4, ogrenci: string, odev: string) =>
   `odev-rotasi:defter-taslak:${SURUM}:${g}:${ogrenci}:${odev}`
@@ -147,7 +148,9 @@ function useKucukEkran() {
   return kucuk
 }
 
-export function Workbook({ grade, loadHtml, studentId, assignmentId, preview, onCancel, onSubmit, token = null, name, avatar }: WorkbookProps) {
+export function Workbook({ grade, loadHtml, studentId, assignmentId, preview, isolatedPreview, onCancel, onSubmit, token = null, name, avatar }: WorkbookProps) {
+  // Ödev satırından başlatılan deneme kapanınca taslağı ve hazırlık bilgisi de silinir.
+  const [{ onizlemeBellegi, onizlemeHazirlik }] = useState(() => isolatedPreview ? yeniBellek() : sekmeBellegi)
   // Ebeveyn her çizimde yeni işlev verse de defter yeniden okunmaz, iframe yeniden kurulmaz.
   const geriCagri = useRef({ loadHtml, onCancel, onSubmit })
   useEffect(() => { geriCagri.current = { loadHtml, onCancel, onSubmit } })
@@ -253,7 +256,7 @@ export function Workbook({ grade, loadHtml, studentId, assignmentId, preview, on
       if (k?.surum !== SURUM || k.hash !== htmlHashes[grade] || !taslakGecerli(k.durum, grade)) return null
       return k.durum
     } catch { return null }
-  }, [grade, studentId, assignmentId, preview])
+  }, [grade, studentId, assignmentId, preview, onizlemeBellegi])
 
   const taslakYaz = useCallback((durum: Taslak) => {
     const anahtar = taslakAnahtari(grade, studentId, assignmentId)
@@ -265,19 +268,19 @@ export function Workbook({ grade, loadHtml, studentId, assignmentId, preview, on
     } catch {
       setTaslakNotu('Yanıtlar bu cihaza kaydedilemedi.')
     }
-  }, [grade, studentId, assignmentId, preview])
+  }, [grade, studentId, assignmentId, preview, onizlemeBellegi])
 
   const taslakSil = useCallback(() => {
     const anahtar = taslakAnahtari(grade, studentId, assignmentId)
     onizlemeBellegi.delete(anahtar)
     if (preview) return
     try { localStorage.removeItem(anahtar) } catch { /* yok say */ }
-  }, [grade, studentId, assignmentId, preview])
+  }, [grade, studentId, assignmentId, preview, onizlemeBellegi])
 
   const hazirlikGoruldu = useCallback((): boolean => {
     if (preview) return onizlemeHazirlik.has(studentId + assignmentId)
     try { return localStorage.getItem(hazirlikAnahtari(studentId, assignmentId)) === '1' } catch { return false }
-  }, [preview, studentId, assignmentId])
+  }, [preview, studentId, assignmentId, onizlemeHazirlik])
   const hazirlikKapat = () => {
     if (preview) onizlemeHazirlik.add(studentId + assignmentId)
     else { try { localStorage.setItem(hazirlikAnahtari(studentId, assignmentId), '1') } catch { /* yok say */ } }
@@ -451,7 +454,7 @@ export function Workbook({ grade, loadHtml, studentId, assignmentId, preview, on
             <p>{hataYukleme}</p>
             <div className="wb-satir">
               <button type="button" className="wb-btn ana" onClick={yenidenDene}>Tekrar dene</button>
-              <button type="button" className="wb-btn" onClick={cik}>Ana sayfaya dön</button>
+              <button type="button" className="wb-btn" onClick={cik}>{isolatedPreview ? 'Ödevlere dön' : 'Ana sayfaya dön'}</button>
             </div>
           </div>
         ) : (

@@ -13,6 +13,8 @@ import { parseQuestions, questionsToText } from './questionText'
 import { Icon, Logo } from '../ui/Icon'
 import { TeacherActivity } from './Activity'
 import { customReward } from '../student/reward'
+import { whenOpen } from '../student/assignmentOpening'
+import { assignmentSnapshot, assignmentStatus, nextAssignmentChange } from './assignmentPreview'
 import { TeacherStudentPreview, type PreviewData } from './StudentPreview'
 import { MotionPreview } from '../motion/IntegrationPreview'
 import { createMotionPreviewDrafts, isMotionWorkbook, isWorkbookRecord, motionPreviewLink } from '../motion/IntegrationWeek'
@@ -88,6 +90,7 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
   const [openingPreview, setOpeningPreview] = useState<string | null>(null)
   const [previewError, setPreviewError] = useState('')
   const selectedPreview = useRef<symbol | null>(null)
+  const [triedAssignment, setTriedAssignment] = useState<{ id: string; list: TAssignment[] } | null>(null)
   const [triedStudent, setTriedStudent] = useState('')
   useEffect(() => () => { selectedPreview.current = null }, [])
 
@@ -101,6 +104,7 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
     if (next !== tab) {
       cancelPreviewLoad()
       setTriedStudent('')
+      setTriedAssignment(null)
     }
     setActivityStudent(student)
     setTab(next)
@@ -165,7 +169,10 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
         ))}
       </div>
       <div className="panel">
-        {tab === 'odev' && <Assignments />}
+        {tab === 'odev' && <Assignments tried={triedAssignment} onTry={(a, list) => {
+          setTriedAssignment({ id: a.id, list })
+          setPreview({ snapshot: assignmentSnapshot(a), catalog: [], assignmentOnly: true })
+        }} />}
         {tab === 'hareket' && <TeacherActivity key={activityStudent} initialStudentId={activityStudent} />}
         {tab === 'sonuc' && <ResultsPanel dateInput={toLocalInput} />}
         {tab === 'ogrenci' && <Students onActivity={id => changeTab('hareket', id)} onPreview={openPreview}
@@ -187,22 +194,60 @@ function nextFriday15() {
   d.setHours(15, 0, 0, 0)
   return d
 }
-function status(a: TAssignment) {
-  const n = Date.now()
-  if (n < Date.parse(a.opens_at)) return <span className="status wait">Bekliyor</span>
-  if (n >= Date.parse(a.closes_at)) return <span className="status">Kapandı</span>
-  return <span className="status open">Açık</span>
+function status(label: ReturnType<typeof assignmentStatus>) {
+  return <span className={'status' + (label === 'Açık' ? ' open' : label === 'Bekliyor' ? ' wait' : '')}>{label}</span>
 }
 
 function shortDate(iso: string) {
   return new Date(iso).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
-function Assignments() {
-  const [list, setList] = useState<TAssignment[]>([])
+function Assignments({ onTry, tried }: {
+  onTry: (a: TAssignment, list: TAssignment[]) => void
+  tried: { id: string; list: TAssignment[] } | null
+}) {
+  const [list, setList] = useState<TAssignment[]>(tried?.list ?? [])
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const pending = loadState !== 'ready'
+  const request = useRef(0)
   const [edit, setEdit] = useState<(Partial<TAssignment> & { text: string }) | null>(null)
-  const load = useCallback(() => { api.tAssignments().then(setList) }, [])
-  useEffect(load, [load])
+  const [now, setNow] = useState(Date.now)
+  const fetchList = useCallback(() => {
+    const id = ++request.current
+    api.tAssignments().then(records => {
+      if (id !== request.current) return
+      setList(records); setNow(Date.now()); setLoadState('ready')
+    }).catch(() => { if (id === request.current) setLoadState('error') })
+  }, [])
+  useEffect(fetchList, [fetchList])
+  function load() {
+    setLoadState('loading')
+    fetchList()
+  }
+  const next = nextAssignmentChange(list, now)
+  useEffect(() => {
+    if (Number.isFinite(next)) return whenOpen(next, () => true, () => setNow(Date.now()), true)
+  }, [next])
+  const rows = list.map(a => ({ a, label: assignmentStatus(a, now) } as const))
+  const restoreFocus = useCallback((button: HTMLButtonElement | null) => {
+    if (button?.offsetWidth) button.focus()
+  }, [])
+
+  function actions(a: TAssignment, label: ReturnType<typeof assignmentStatus>) {
+    return <>
+      {label === 'Açık' && <button type="button" className="btn blue small teacher-try-assignment"
+        aria-label={`Dene (${a.grade}. sınıf · ${a.title})`} disabled={pending}
+        ref={!pending && a.id === tried?.id ? restoreFocus : undefined}
+        onClick={() => {
+          if (assignmentStatus(a, Date.now()) === 'Açık') onTry(a, list)
+          else setNow(Date.now())
+        }}>Dene</button>}
+      <button className="link" disabled={pending} onClick={() => editRecord(a)}>Düzenle</button>
+      <button className="link danger" disabled={pending} onClick={async () => {
+        if (confirm('Bu ödev ve sonuçları silinsin mi?')) { await api.tDeleteAssignment(a.id); load() }
+      }}>Sil</button>
+    </>
+  }
 
   function newOne(grade: 3 | 4) {
     const o = nextFriday15()
@@ -232,38 +277,34 @@ function Assignments() {
         <a className="btn ghost" href={motionPreviewLink(3)}>{previewLabel(3)}</a>
         <a className="btn ghost" href={motionPreviewLink(4)}>{previewLabel(4)}</a>
       </div>
-      <WorkbookImport list={list} onSaved={load} />
+      <WorkbookImport list={pending ? [] : list} onSaved={load} />
       <div className="row">
         <button className="btn blue" onClick={() => newOne(3)}>+ 3. sınıf ödevi</button>
         <button className="btn red" onClick={() => newOne(4)}>+ 4. sınıf ödevi</button>
       </div>
-      {list.length === 0 ? <p className="muted">Henüz ödev yok. Yukarıdan ekle.</p> : <>
+      {loadState === 'error' && <p role="alert">Ödev listesi güncellenemedi. <button type="button" className="link" onClick={load}>Yeniden dene</button></p>}
+      {loadState === 'loading' && <p role="status">Ödevler yükleniyor…</p>}
+      {list.length === 0 ? loadState === 'ready' && <p className="muted">Henüz ödev yok. Yukarıdan ekle.</p> : <>
         <div className="teacher-assignment-cards" aria-label="Ödevler">
-          {list.map((a) => <article className="teacher-assignment-card" key={a.id}>
+          {rows.map(({ a, label }) => <article className="teacher-assignment-card" key={a.id}>
             <div className="teacher-assignment-main">
               <span className={'grade-pill g' + a.grade}>{a.grade}</span>
               <div><b>{a.title}</b><span>{a.grade}. sınıf · Kapanış {shortDate(a.closes_at)}</span></div>
             </div>
-            <div className="teacher-assignment-meta">{status(a)}<span>{a.questions.length} soru</span></div>
-            <div className="teacher-assignment-actions">
-              <button className="link" onClick={() => editRecord(a)}>Düzenle</button>
-              <button className="link danger" onClick={async () => { if (confirm('Bu ödev ve sonuçları silinsin mi?')) { await api.tDeleteAssignment(a.id); load() } }}>Sil</button>
-            </div>
+            <div className="teacher-assignment-meta">{status(label)}<span>{a.questions.length} soru</span></div>
+            <div className="teacher-assignment-actions">{actions(a, label)}</div>
           </article>)}
         </div>
         <div className="tbl-wrap teacher-assignment-table"><table className="tbl">
         <thead><tr><th>Sınıf</th><th>Başlık</th><th>Açılış</th><th>Kapanış</th><th>Soru</th><th>Durum</th><th /></tr></thead>
         <tbody>
-          {list.map((a) => (
+          {rows.map(({ a, label }) => (
             <tr key={a.id}>
               <td><span className={'grade-pill g' + a.grade}>{a.grade}</span></td><td><b>{a.title}</b></td>
               <td>{new Date(a.opens_at).toLocaleString('tr-TR')}</td>
               <td>{new Date(a.closes_at).toLocaleString('tr-TR')}</td>
-              <td>{a.questions.length}</td><td>{status(a)}</td>
-              <td className="nowrap">
-                <button className="link" onClick={() => editRecord(a)}>Düzenle</button>
-                <button className="link danger" onClick={async () => { if (confirm('Bu ödev ve sonuçları silinsin mi?')) { await api.tDeleteAssignment(a.id); load() } }}>Sil</button>
-              </td>
+              <td>{a.questions.length}</td><td>{status(label)}</td>
+              <td className="nowrap">{actions(a, label)}</td>
             </tr>
           ))}
         </tbody>

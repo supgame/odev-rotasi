@@ -13,6 +13,7 @@ const [bundle] = await build({
     resolveId(id) { if (id.endsWith(entryId)) return entryId },
     load(id) {
       if (id === entryId) return [
+        "export { assignmentSnapshot, assignmentStatus, nextAssignmentChange } from '/src/teacher/assignmentPreview.ts'",
         "export { mockApi } from '/src/data/mock.ts'",
         "export { makePreviewApi } from '/src/data/preview.ts'",
       ].join('\n')
@@ -26,7 +27,7 @@ const [bundle] = await build({
 })
 const entry = bundle.output.find(output => output.type === 'chunk')
 const moduleCode = entry.code + '\n//# sourceURL=onizleme-test-bundle.js'
-const { mockApi, makePreviewApi } = await import('data:text/javascript;base64,' + Buffer.from(moduleCode).toString('base64'))
+const { mockApi, makePreviewApi, assignmentSnapshot, assignmentStatus, nextAssignmentChange } = await import('data:text/javascript;base64,' + Buffer.from(moduleCode).toString('base64'))
 
 const PREVIEW = 'preview'
 const REAL = 'example-real-token'
@@ -281,5 +282,34 @@ test('Canlı önizleme yalnız öğretmen kimliğiyle sınıf ve öğrenci param
     assert.deepEqual(calls, ['/auth/v1/token', '/rest/v1/classes', '/rest/v1/rpc/teacher_student_preview'])
   } finally {
     await api.teacherLogout()
+  }
+})
+
+test('Ödev satırı açılışta denemeye açılır, kapanışta düğme kalkar', () => {
+  const start = Date.parse(assignment.opens_at)
+  const end = Date.parse(assignment.closes_at)
+  assert.deepEqual([start - 1, start, end - 1, end].map(t => assignmentStatus(assignment, t)),
+    ['Bekliyor', 'Açık', 'Açık', 'Kapandı'])
+  assert.equal(nextAssignmentChange([], now), Infinity)
+  assert.deepEqual([start - 1, start, end].map(t => nextAssignmentChange([assignment], t)), [start, end, Infinity])
+})
+
+test('Dene seçili ödevi öğrenci hesabı olmadan ve yeni bir kopyada açar', async () => {
+  for (const grade of [3, 4]) {
+    const record = { ...assignment, id: 'row-' + grade, grade, title: grade + '. sınıf denemesi' }
+    const original = structuredClone(record)
+    const snapshot = assignmentSnapshot(record)
+    const client = makePreviewApi(snapshot, [])
+    const home = await client.home(PREVIEW)
+    assert.equal(home.me.grade, grade)
+    assert.equal(home.assignment.id, record.id)
+    assert.equal(home.assignment.title, record.title)
+    assert.deepEqual(home.assignment.questions, [studentQuestion])
+    assert.deepEqual(home.classmates, [])
+    await assert.rejects(client.submit(PREVIEW, 'other', { q: 1 }), /SET_KAPALI/)
+    await client.saveProgress(PREVIEW, record.id, { q: 1 })
+    assert.equal((await client.submit(PREVIEW, record.id, { q: 1 })).correct, 1)
+    assert.deepEqual(record, original)
+    assert.deepEqual(await makePreviewApi(assignmentSnapshot(record), []).home(PREVIEW), home)
   }
 })

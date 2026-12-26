@@ -7,7 +7,7 @@ import { Avatar } from '../avatar/Avatar'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { Quiz } from './Quiz'
 import { usePresence } from './useSocial'
-import { HomeScreen } from './HomeScreen'
+import { CommonTasks, HomeScreen } from './HomeScreen'
 import { markOpened, rating, workbookKey } from './homework'
 import { hasOpenQuestion, workbookShape } from '../data/studentRules'
 import { Workbook } from '../workbook/Workbook'
@@ -42,15 +42,15 @@ export function StudentApp() {
   return <StudentScreens />
 }
 
-export function StudentPreview({ context, onExit, onPractice }: {
-  context: PreviewContext; onExit: () => void; onPractice?: () => void
+export function StudentPreview({ context, onExit, onPractice, assignmentOnly }: {
+  context: PreviewContext; assignmentOnly?: boolean; onExit: () => void; onPractice?: () => void
 }) {
   return <StudentPreviewContext.Provider value={context}>
-    <StudentScreens previewExit={onExit} onPractice={onPractice} />
+    <StudentScreens previewExit={onExit} assignmentOnly={assignmentOnly} onPractice={onPractice} />
   </StudentPreviewContext.Provider>
 }
 
-function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void; onPractice?: () => void }) {
+function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmentOnly?: boolean; previewExit?: () => void; onPractice?: () => void }) {
   const [token, setTok] = useState(() => previewExit ? PREVIEW_TOKEN : getToken())
   const preview = useStudentPreview(token)
   const studentApi = preview?.client ?? api
@@ -156,7 +156,7 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
   if (screen === 'quiz' && home.assignment && review) {
     const assignment = home.assignment
     return <ReviewHomework key={assignment.id} items={review} assignment={assignment} me={home.me}
-      token={token} drafts={preview?.drafts} onCancel={() => setScreen('home')}
+      token={token} drafts={preview?.drafts} topicStart={assignmentOnly ? startIndex : undefined} onCancel={() => setScreen('home')}
       onSubmit={async (answers) => {
         let r: SubmitResult
         let saved: StudentHome | null = null
@@ -217,7 +217,8 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
       workbookSending.current = sending
       return sending
     }
-    return <WorkbookScreen key={id} token={token!} home={home} onCancel={() => setScreen('home')} onSubmit={submitWorkbook} />
+    return <WorkbookScreen key={id} isolatedPreview={assignmentOnly} token={token!} home={home}
+      onCancel={assignmentOnly && previewExit ? previewExit : () => setScreen('home')} onSubmit={submitWorkbook} />
   }
   if (screen === 'quiz' && home.assignment && !hasOpenQuestion(home.assignment.questions))
     return (
@@ -244,7 +245,7 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
   if (screen === 'result' && result && (reviewHome?.assignment || home.assignment)) {
     const resultHome = reviewHome?.assignment?.id === home.assignment?.id ? home : reviewHome ?? home
     const replay = reviewItems(resultHome.me.grade, resultHome.assignment?.questions ?? [])
-    return <ResultScreen token={token!} result={result} fresh={fresh} home={resultHome} onHome={() => { setReviewHome(null); setScreen('home') }} onShop={openShop}
+    return <ResultScreen token={token!} result={result} fresh={fresh} home={resultHome} onHome={assignmentOnly && previewExit ? previewExit : () => { setReviewHome(null); setScreen('home') }} onShop={assignmentOnly ? undefined : openShop}
       onGame={replay && resultHome.assignment?.id === home.assignment?.id ? () => { setReviewHome(resultHome); setFresh(false); setScreen('game') } : undefined} />
   }
   if (screen === 'shop')
@@ -258,6 +259,16 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
         showHome(saved)
       }} onSessionExpired={logout} />
 
+  const start = (index: number) => { setReviewHome(null); setStartIndex(index); setScreen('quiz') }
+  const showResult = () => { setReviewHome(null); setResult(home.my_result); setFresh(false); setScreen('result') }
+  if (assignmentOnly && preview) return (
+    <main className="page kampus home-campus">
+      <div className="kampus-inner teacher-assignment-topics">
+        <h1>{home.assignment?.title}</h1>
+        <CommonTasks hidePreparation={preview.opened.size > 0} token={token!} home={home} error={err} onRetry={refresh} onStart={start} onShowResult={showResult} />
+      </div>
+    </main>
+  )
   return (
     <HomeScreen key={token} onBalance={onBalance}
       home={home}
@@ -265,8 +276,8 @@ function StudentScreens({ previewExit, onPractice }: { previewExit?: () => void;
       onRetry={refresh}
       mediaDrafts={mediaDrafts}
       lastOpening={opening}
-      onStart={(start) => { setReviewHome(null); setStartIndex(start); setScreen('quiz') }}
-      onShowResult={() => { setReviewHome(null); setResult(home.my_result); setFresh(false); setScreen('result') }}
+      onStart={start}
+      onShowResult={showResult}
       onPractice={onPractice}
       onShop={openShop}
       onLogout={logout}
@@ -443,7 +454,8 @@ function GenderPick({ home, onPick }: { home: StudentHome; onPick: (g: Gender) =
 }
 
 // ---------- 4b) Defter: tek parça, açılınca ünlem söner ve öğretmene "ödevi açtı" gider ----------
-function WorkbookScreen({ token, home, onCancel, onSubmit }: {
+function WorkbookScreen({ token, home, onCancel, onSubmit, isolatedPreview }: {
+  isolatedPreview?: boolean
   token: string; home: StudentHome; onCancel: () => void
   onSubmit: (answers: Record<string, string | number>) => Promise<void>
 }) {
@@ -458,7 +470,7 @@ function WorkbookScreen({ token, home, onCancel, onSubmit }: {
     else markOpened(studentId, key)
   }, [preview, studentId, id])
   const loadHtml = useCallback(() => studentApi.readWorkbook(token, id), [studentApi, token, id])
-  return <Workbook grade={home.me.grade} loadHtml={loadHtml} studentId={studentId} assignmentId={id} preview={!!preview}
+  return <Workbook isolatedPreview={isolatedPreview} grade={home.me.grade} loadHtml={loadHtml} studentId={studentId} assignmentId={id} preview={!!preview}
     token={preview ? null : token} name={home.me.display_name}
     avatar={{ animal: home.me.animal, equipped: home.me.equipped, seed: home.me.id, gender: home.me.gender }}
     onCancel={onCancel} onSubmit={onSubmit} />
@@ -467,7 +479,7 @@ function WorkbookScreen({ token, home, onCancel, onSubmit }: {
 // ---------- 5) Sonuç ----------
 function ResultScreen({ token, result, fresh, home, onHome, onShop, onGame }: {
   token: string
-  result: SubmitResult; fresh: boolean; home: StudentHome; onHome: () => void; onShop: () => void; onGame?: () => void
+  result: SubmitResult; fresh: boolean; home: StudentHome; onHome: () => void; onShop?: () => void; onGame?: () => void
 }) {
   const assignment = home.assignment!
   useVisit(token, ['result', assignment.id])
@@ -496,7 +508,7 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop, onGame }: {
     <div className="page">
       {fresh && <Confetti n={24} />}
       <div className="hud">
-        <button className="icon-btn" onClick={onHome} aria-label="Ana sayfa"><Icon name="home" size={30} /></button>
+        <button className="icon-btn" onClick={onHome} aria-label={onShop ? 'Ana sayfa' : 'Ödevlere dön'}><Icon name="home" size={30} /></button>
         <span className="grow" />
         {!fresh && <StarCount n={home.me.stars} />}
       </div>
@@ -514,8 +526,8 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop, onGame }: {
         <div className="row result-actions">
           {onGame && <button className="btn purple" onClick={onGame}><Icon name="play" size={24} />Oyunu tekrar oyna</button>}
           {result.items.length > 0 && <button className="btn blue" onClick={() => { report(token, ['answers_view', assignment.id]); setShownAnswers(true); document.getElementById('answer-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><Icon name="eye" size={24} />Cevaplarıma bak</button>}
-          <button className="btn ghost" onClick={onHome}><Icon name="home" size={24} />Ana sayfa</button>
-          <button className="shop-quiet" onClick={onShop}><Icon name="bag" size={22} />Dükkân</button>
+          <button className="btn ghost" onClick={onHome}><Icon name="home" size={24} />{onShop ? 'Ana sayfa' : 'Ödevlere dön'}</button>
+          {onShop && <button className="shop-quiet" onClick={onShop}><Icon name="bag" size={22} />Dükkân</button>}
         </div>
       </section>
       {result.items.length > 0 && (
