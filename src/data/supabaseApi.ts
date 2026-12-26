@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { uuid } from './requestId.ts'
 import { recordingCount, taskMediaFromClips, validateTaskPayload } from './taskMedia.ts'
 import type { ActivityStudent } from './activity'
-import type { Api, Gender, PreviewSnapshot, Question, ReviewRankRow, RosterStudent, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TSubmission } from './types'
+import type { Api, Gender, IcePrizes, PreviewSnapshot, Question, ReviewRankRow, RosterStudent, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TSubmission } from './types'
 
 export function makeSupabaseApi(url: string, anonKey: string, classCode: string): Api {
   const sb = createClient(url, anonKey) // öğretmen (oturumlu)
@@ -129,6 +129,7 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     // 0044: puanı sunucu çözümden hesaplar; yanıt yalnız aynı sınıf ve seviyenin sırası. Otomatik yinelenmez.
     reviewRound: (token, assignmentId, picks) => timed<ReviewRankRow[]>('save_review_round', { p_token: token, p_assignment_id: assignmentId, p_picks: picks }),
     starRound: (token, assignmentId, picks) => timed<ReviewRankRow[]>('save_star_round', { p_token: token, p_assignment_id: assignmentId, p_picks: picks }),
+    icePrizes: (token) => timed<IcePrizes | null>('student_ice_prizes', { p_token: token }),
     async buy(token, itemId, expectedPrice) {
       await srpc('buy_item', { p_token: token, p_item_id: itemId, p_expected_price: expectedPrice })
     },

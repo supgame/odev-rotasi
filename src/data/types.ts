@@ -54,6 +54,14 @@ export type ReviewRankRow = {
   seed: string
 }
 
+/** Kupanın yalnız giriş yapan öğrencinin sınıfına ait ödül sonuçları. */
+export type IcePrizes = {
+  closes_at: string
+  server_now: string
+  final: boolean
+  winners: { rank: number; stars: number; display_name: string; mine: boolean }[]
+}
+
 export interface StudentHome {
   me: { id: string; display_name: string; animal: string; grade: 3 | 4; stars: number; equipped: Equipped; gender?: Gender | null }
   owned: string[]
@@ -158,8 +166,10 @@ export interface Api {
   saveProgress(token: string, assignmentId: string, changes: Record<string, DraftAnswers[string] | null>): Promise<void>
   /** Teslim edilmiş açık sunu1 ödevinde 6 tur seçimini (orijinal 0/1/2) gönderir; puanı sunucu hesaplar, en iyisini tutar. */
   reviewRound(token: string, assignmentId: string, picks: number[]): Promise<ReviewRankRow[]>
-  /** Yıldızı yakala. Denemede örnek sıralama gösterilir, bu çağrı yalnız canlıda bulunur. */
+  /** Buzda Gol. Denemede örnek sıralama gösterilir, bu çağrı yalnız canlıda bulunur. */
   starRound?(token: string, assignmentId: string, picks: number[]): Promise<ReviewRankRow[]>
+  /** Buzda Gol kupası ve sunucunun kesinleştirdiği sınıf ödülleri. Yalnız canlıda bulunur. */
+  icePrizes?(token: string): Promise<IcePrizes | null>
   buy(token: string, itemId: string, expectedPrice: number): Promise<void>
   equip(token: string, slot: Slot, itemId: string | null): Promise<void>
   equipTogether(token: string, slot: Slot, itemId: string, clear: Slot[], expected: Equipped): Promise<void>

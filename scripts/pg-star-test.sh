@@ -21,6 +21,10 @@ sql() {
 mig=supabase/migrations/0050_yildiz_oyunu.sql
 full=supabase/KURULUM_TEK_SEFER.sql
 cmp <(sed -n '/^-- 0050:/,/^commit;$/p' "$full") "$mig"
+ice_mig=supabase/migrations/0052_buz_kupalari.sql
+if [[ ${ICE_TEST:-0} == 1 ]]; then
+  cmp <(sed -n '/^-- 0052:/,/^commit;$/p' "$full") "$ice_mig"
+fi
 sql postgres <<'SQL'
 create role anon;
 create role authenticated;
@@ -93,13 +97,19 @@ SQL
     done | sql "$db" > "$tmp/install.log"
   else
     sql "$db" -f "$full" > "$tmp/install.log"
-    for old in mangala sohbetsiz_bes_hane ogrenci_onizleme; do
-      sql "$db" -f "supabase/tests/$old.sql" > "$tmp/$old.log"
-    done
-    echo 'Mangala, oturum ve öğretmen önizleme senaryoları geçti.'
+    if [[ ${ICE_TEST:-0} != 1 ]]; then
+      for old in mangala sohbetsiz_bes_hane ogrenci_onizleme; do
+        sql "$db" -f "supabase/tests/$old.sql" > "$tmp/$old.log"
+      done
+      echo 'Mangala, oturum ve öğretmen önizleme senaryoları geçti.'
+    fi
   fi
   sql "$db" -f "$tmp/fixture.sql" -f supabase/tests/yildiz_veri.sql
   if [[ $db == yukselt ]]; then sql "$db" -f "$mig"; fi
+  if [[ ${ICE_TEST:-0} == 1 ]]; then
+    source scripts/pg-ice-awards-test.sh
+    continue
+  fi
   sql "$db" -f supabase/tests/yildiz_oyunu.sql
 
   # İki bağlantıyla kilidin gerçekten beklendiğini doğrula.

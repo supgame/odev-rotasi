@@ -56,9 +56,15 @@ test('İki oyunun soru sayısı, seçenek sınırları ve anahtarları sunucu il
   for (const grade of [3, 4]) {
     const rounds = bank[grade]
     assert.equal(rounds.length, 6)
-    for (const q of rounds) {
-      assert.ok(q.text && q.why && q.options[q.answer])
-      assert.equal(new Set(q.options).size, q.options.length)
+    for (const group of rounds) {
+      assert.equal(group.variants.length, 7)
+      for (const q of [group, ...group.variants]) {
+        assert.ok(q.text && q.why && q.options[q.answer])
+        assert.equal(new Set(q.options).size, q.options.length)
+        assert.equal(q.answer, group.answer)
+        assert.equal(q.options.length, group.options.length)
+        if (grade === 4) assert.equal(q.weather.length, 6)
+      }
     }
     const spec = sql.match(new RegExp('v_set.grade = ' + grade + ' then\\s+v_sizes := array\\[([0-9,]+)\\];\\s+v_key := array\\[([0-9,]+)\\]'))
     assert.ok(spec, 'Sınıf ' + grade)
@@ -97,3 +103,26 @@ if (publicSets) for (const grade of [3, 4]) {
     assert.equal(await submitForStarGame(current, async () => { throw Error('kesildi') }, async () => saved), saved)
   })
 }
+
+test('Ödül okuması yalnız öğrenci oturumunu gönderir, yarışma veya kazanan seçemez', async t => {
+  const reqs = []
+  const prize = { closes_at: '2026-12-28T17:00:00Z', server_now: '2026-12-28T17:00:01Z', final: true, winners: [{ rank: 1, stars: 6, display_name: 'Örnek', mine: false }] }
+  t.mock.method(globalThis, 'fetch', async (input, init) => {
+    const req = new Request(input, init)
+    reqs.push([new URL(req.url).pathname, req.headers.get('authorization'), await req.json()])
+    return Response.json(prize)
+  })
+  const api = makeSupabaseApi('https://test.invalid', 'deneme', 'sinif')
+  assert.deepEqual(await api.icePrizes('oturum'), prize)
+  assert.deepEqual(reqs, [['/rest/v1/rpc/student_ice_prizes', 'Bearer deneme', { p_token: 'oturum' }]])
+})
+
+test('Buzda Gol kupası, ekranda ve profilde gösterilen yıldız sayıları', async () => {
+  const { prizeName, prizeStars } = await import('../src/review/ice/prize.ts')
+  assert.deepEqual([1, 2, 3].map(prizeName), ['Altın kupa ve 6 yıldız', 'Gümüş kupa ve 4 yıldız', 'Bronz kupa ve 2 yıldız'])
+  assert.deepEqual([1, 1, 3, 4].map(prizeStars), [6, 6, 2, 0])
+  for (const invalid of [0, -1, 4, 1.5, NaN, undefined]) {
+    assert.equal(prizeName(invalid), '')
+    assert.equal(prizeStars(invalid), 0)
+  }
+})

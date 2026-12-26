@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { StudentHome } from '../data/types'
+import type { IcePrizes, StudentHome } from '../data/types'
 import { Avatar } from '../avatar/Avatar'
 import { questionDisplay } from './questionDisplay'
 import { report, useVisit } from './activity'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { IndividualTasks } from './IndividualTasks'
+import { IceHonours } from './IceHonours'
 import { loadDraft } from './Quiz'
 import { useSocial } from './useSocial'
 import { GameNotice } from './GameNotice'
@@ -53,7 +54,7 @@ function useOpening(home: StudentHome, saved: Opening | null, locked: boolean, o
   return { shown, retry }
 }
 
-export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowResult, onPractice, onStarGame, onShop, onLogout, token, mediaDrafts, lastOpening = null }: {
+export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowResult, onPractice, onStarGame, onShop, onLogout, token, mediaDrafts, icePrizes = null, icePending = false, lastOpening = null }: {
   home: StudentHome
   onBalance: (n: number) => void
   error: string
@@ -66,6 +67,8 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
   onLogout: () => void
   token: string
   mediaDrafts: Map<string, string>
+  icePrizes?: IcePrizes | null
+  icePending?: boolean
   lastOpening?: Opening | null // oturumda son öğrenilen açılış saati; ekran yeniden kurulunca kaybolmasın
 }) {
   const { me } = home
@@ -92,6 +95,7 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
           {!preview && <GameNotice home={home} social={social} locked={locked} />}
           <IndividualTasks key={token} token={token} studentId={me.id} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
             <CommonTasks token={token} home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} onPractice={onPractice} onStarGame={onStarGame} />
+            {!preview && <IceHonours prizes={icePrizes} pending={icePending} />}
             {!preview && <MangalaLobby onRefresh={onRetry} hasClassmates={home.classmates.length > 0} social={social} locked={locked} />}
           </IndividualTasks>
         </div>
@@ -135,7 +139,7 @@ export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult
       {a && r ? (
         <div className={'hw-row hw-complete' + (onStarGame ? ' hw-playable' : '')}>
           <span id="hw-done">{book || broken ? shortTitle(a.title) : topics.map((t) => t.title).join(' / ')}<small>Tamamladın</small></span>
-          {onStarGame && <button type="button" className="btn purple" aria-describedby="hw-done" onClick={onStarGame}><Icon name="play" size={22} />Yıldızı yakala</button>}
+          {onStarGame && <button type="button" className="btn purple" aria-describedby="hw-done" onClick={onStarGame}><Icon name="play" size={22} />Buzda Gol</button>}
           <button type="button" className="btn blue" aria-describedby="hw-done" onClick={onShowResult}>Cevaplarıma bak</button>
         </div>
       ) : a && broken ? <p className="hw-problem" role="status">Bu ödev açılamadı. Öğretmenine haber ver.</p>

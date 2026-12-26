@@ -15,7 +15,7 @@ export async function saveRound(token: string, assignmentId: string, picks: numb
   return api.reviewRound(token, assignmentId, [...picks])
 }
 
-/** 26 Aralık oyununda bazı turlarda dört seçenek var. Tur sınırını ve anahtarı sunucu da denetler. */
+/** Buzda Gol oyununda bazı turlarda dört seçenek var. Tur sınırını ve anahtarı sunucu da denetler. */
 export async function saveStarRound(token: string, assignmentId: string, picks: number[]): Promise<RankRow[]> {
   if (!token || token === PREVIEW_TOKEN || api.mode !== 'canli') return []
   if (!api.starRound) throw new Error('OYUN_YOK')
@@ -24,4 +24,10 @@ export async function saveStarRound(token: string, assignmentId: string, picks: 
   const rows = await api.starRound(token, assignmentId, [...picks])
   if (!Array.isArray(rows) || rows.filter(r => r?.mine === true).length !== 1) throw new Error('SIRALAMA_YOK')
   return rows
+}
+
+/** Yalnız giriş yapan öğrencinin sınıfı. Sonuç veya yıldız istemciden gönderilmez. */
+export async function readIcePrizes(token: string) {
+  if (!token || token === PREVIEW_TOKEN || api.mode !== 'canli' || !api.icePrizes) return null
+  return api.icePrizes(token)
 }

@@ -1,0 +1,125 @@
+.ice-honours {
+  container-type: inline-size;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: .65rem .85rem;
+  border: 1px solid #bad1dc;
+  border-radius: 16px;
+  background: #f5fbfd;
+  color: #19384c;
+  overflow-wrap: anywhere;
+}
+
+.ice-honours-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .15rem .8rem;
+}
+
+.ice-honours .ice-honours-title,
+.home-campus .ice-honours .ice-honours-title {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.25;
+  letter-spacing: normal;
+}
+
+.ice-honours-header p,
+.ice-honours-rule,
+.ice-honours-empty {
+  margin: 0;
+  color: #375568;
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
+.ice-honours-rule { margin-top: .25rem; }
+
+.ice-honours-header time {
+  font-weight: 700;
+}
+
+.ice-honours > .ice-prize-strip,
+.ice-honours-results,
+.ice-honours-empty {
+  margin-top: .45rem;
+}
+
+.ice-honours .ice-prize-strip .ice-prize-item {
+  gap: .25rem;
+  padding: .22rem .12rem;
+  background: #fff;
+}
+
+.ice-honours .ice-prize-strip .ice-prize-label {
+  line-height: 1.2;
+}
+
+.ice-honours-results,
+.ice-honours-names {
+  padding: 0;
+  list-style: none;
+}
+
+.ice-honours-results {
+  display: grid;
+  gap: .35rem;
+  margin-bottom: 0;
+}
+
+.ice-honours-rank {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  align-items: center;
+  gap: .15rem .65rem;
+  padding: .25rem .4rem;
+  border-radius: 9px;
+  background: #eaf4f8;
+  font-size: .875rem;
+  line-height: 1.4;
+}
+
+.ice-honours-award {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+}
+
+.ice-honours-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .23rem .38rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.ice-honours-names > li {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.ice-honours-names > li:not(:only-child) {
+  padding: .08rem .38rem;
+  border: 1px solid #bfd7e0;
+  border-radius: .55rem;
+  background: #fff;
+}
+
+@container (max-width: 26rem) {
+  .ice-honours-rank {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ice-honours-names {
+    padding-inline-start: .35rem;
+  }
+}
+
+@container (max-width: 15rem) {
+  .ice-honours .ice-prize-strip .ice-prize-item {
+    flex-direction: column;
+    text-align: center;
+  }
+}

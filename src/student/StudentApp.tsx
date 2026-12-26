@@ -20,7 +20,8 @@ import { WeekClock } from '../review/WeekClock'
 import { ReviewHomework } from '../review/ReviewHomework'
 import { ReviewGame } from '../review/Game'
 import { StarGame } from '../review/StarGame'
-import { useGameClosing } from '../review/useGameClosing'
+import { useIceContest } from '../review/useGameClosing'
+import { readIcePrizes } from '../review/scores'
 import { completeStarResult, isStarSet, submitForStarGame } from '../review/starAccess'
 import { reviewItems } from '../review/ReviewBank'
 import { PREVIEW_TOKEN, StudentPreviewContext, useStudentPreview, type PreviewContext } from './previewContext'
@@ -64,10 +65,10 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
   const [home, setHome] = useState<StudentHome | null>(null)
   const [result, setResult] = useState<SubmitResult | null>(null)
   const [reviewHome, setReviewHome] = useState<StudentHome | null>(null)
+  const [rejectedStarSet, setRejectedStarSet] = useState<string | null>(null)
   const [starSet, setStarSet] = useState<StudentHome['assignment']>(null)
   const currentSet = home?.assignment
   const currentGrade = home?.me.grade
-  const starClosed = useGameClosing(!preview && api.mode === 'canli' && starSet === currentSet ? currentSet?.closes_at : undefined)
   useEffect(() => {
     if (!currentSet || !currentGrade) return
     let current = true
@@ -101,7 +102,7 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
   const clearSession = useCallback(() => {
     activeToken.current = null
     requests.reset(null)
-    setResult(null); setReviewHome(null); setStarSet(null); setFresh(false)
+    setResult(null); setReviewHome(null); setStarSet(null); setRejectedStarSet(null); setFresh(false)
     mediaDrafts.clear()
     setOpening(null)
     setTok(null); setHome(null); setChosen(null); setErr(''); setScreen('pick')
@@ -114,6 +115,22 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
     clearSession()
     void studentApi.studentLogout(token).catch(() => undefined)
   }, [clearSession, previewExit, requests, studentApi, token])
+
+  const targetStarSet = screen === 'star' ? reviewHome?.assignment : starSet === currentSet ? currentSet : null
+  const targetClosesAt = targetStarSet?.closes_at
+  const liveIceToken = !preview && api.mode === 'canli' && api.icePrizes ? token : null
+  const { prizes: icePrizes, closed: iceClosed, checking: iceChecking, resultsPending } = useIceContest({
+    token: liveIceToken,
+    read: readIcePrizes,
+    active: !!home && (screen === 'home' || screen === 'star' || (screen === 'result' && !!targetClosesAt)),
+    targetClosesAt,
+    onSessionExpired: logout,
+  })
+
+  const starClosed = iceClosed || (!!rejectedStarSet && rejectedStarSet === targetStarSet?.id)
+  const deadlineRejected = useCallback(() => {
+    if (activeToken.current === token && reviewHome?.assignment) setRejectedStarSet(reviewHome.assignment.id)
+  }, [reviewHome, token])
 
   usePresence(preview || !home ? null : token, logout)
 
@@ -257,7 +274,7 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
             showHome(completed)
             setReviewHome(completed)
             setResult(completed.my_result); setFresh(true)
-            setScreen(completeStarResult(assignment.questions, completed.my_result) ? 'star' : 'result')
+            setScreen(!starClosed && completeStarResult(assignment.questions, completed.my_result) ? 'star' : 'result')
           } else {
             const r = await send()
             if (!requests.current(token)) return
@@ -269,8 +286,9 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
     )
   if (screen === 'star' && reviewHome?.assignment)
     return <StarGame key={reviewHome.assignment.id} me={reviewHome.me} assignmentId={reviewHome.assignment.id}
-      closesAt={reviewHome.assignment.closes_at} token={preview || api.mode === 'demo' ? null : token} onSessionExpired={logout} onExit={() => setScreen('result')} />
-  const launchStar = !starClosed && home.assignment && starSet === home.assignment && completeStarResult(home.assignment.questions, home.my_result)
+      closesAt={reviewHome.assignment.closes_at} token={preview || api.mode === 'demo' ? null : token}
+      closed={starClosed} checking={iceChecking} icePrizes={icePrizes} onDeadlineRejected={deadlineRejected} onSessionExpired={logout} onExit={() => setScreen('result')} />
+  const launchStar = !starClosed && !iceChecking && home.assignment && starSet === home.assignment && completeStarResult(home.assignment.questions, home.my_result)
     ? () => { setReviewHome(home); setResult(home.my_result); setFresh(false); setScreen('star') }
     : undefined
   if (screen === 'game' && reviewHome?.assignment)
@@ -311,6 +329,8 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
       onRetry={refresh}
       mediaDrafts={mediaDrafts}
       lastOpening={opening}
+      icePrizes={icePrizes}
+      icePending={resultsPending}
       onStarGame={launchStar}
       onStart={start}
       onShowResult={showResult}
