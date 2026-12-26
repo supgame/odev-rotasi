@@ -102,6 +102,7 @@ function readDemo(raw: string | null): DB | undefined {
         !db.sessions || typeof db.sessions !== 'object' || Array.isArray(db.sessions) ||
         !db.fails || typeof db.fails !== 'object' || Array.isArray(db.fails) ||
         (db.tasks !== undefined && !Array.isArray(db.tasks))) return
+    db.teacher = db.teacher === true
     return db
   } catch { /* Geçersiz deneme kaydı ilk açılış gibi ele alınır. */ }
 }
@@ -143,11 +144,12 @@ function load(persistChanges = true): DB {
         // İkinci kopya sığmadığında sağlam v1 yerinde kalır. Bozuk v2'yi
         // ancak oturumları temizlenmiş sınıfı güvenle kaydettikten sonra kaldır.
         if (current !== null && localStorage.getItem(KEY) === current && localStorage.getItem(LEGACY_KEY) === fallback) {
-          // Tam kotada bozuk kopyanın alanını aç. Boş işaret temizleme
-          // tamamlanana kadar eski sekmenin oturumlarını geçersiz tutar.
-          localStorage.setItem(KEY, '')
-          localStorage.setItem(LEGACY_KEY, JSON.stringify(db))
+          // Önce eski kayıttan yalnız oturumları çıkar. PIN yenilemesi
+          // yer gerektirebilir, onu bozuk kopyanın alanı açılınca kaydet.
+          const clean = { ...readDemo(fallback), sessions: {}, teacher: undefined }
+          localStorage.setItem(LEGACY_KEY, JSON.stringify(clean))
           localStorage.removeItem(KEY)
+          save(db)
         } else if (changed) save(db)
       }
     } else if (changed) save(db)

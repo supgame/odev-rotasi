@@ -535,3 +535,29 @@ test('tek kopyalık alanda bozuk yeni kayıttan eski sınıfa güvenli dönüş 
   assert.equal((await api.home(token)).me.id, Ali)
   await fails(state(ali), 'OTURUM_YOK')
 })
+
+test('tam kota ve tek karakter bozuk v2 ile eski eksik PIN, oturumlar kapandıktan sonra yenilenir', async t => {
+  const { Ali } = await demo()
+  const legacy = 'odevrotasi_demo_v1'
+  const original = db()
+  original.sessions = {}
+  original.teacher = true
+  original.students.find(s => s.id === Ali).pin = null
+  data.set(legacy, JSON.stringify(original))
+  data.set(key, '{')
+  const limit = legacy.length + data.get(legacy).length + key.length + 1
+  t.mock.method(globalThis.localStorage, 'setItem', (k, v) => {
+    const size = [...data].reduce((sum, [name, value]) => name === k ? sum : sum + name.length + value.length, 0)
+    if (size + k.length + v.length > limit) throw new DOMException('Kota', 'QuotaExceededError')
+    data.set(k, v)
+  })
+  const first = await api.roster('DOGANLI')
+  assert.ok(first.students.find(s => s.id === Ali).has_pin)
+  const saved = JSON.parse(data.get(legacy))
+  const pin = saved.students.find(s => s.id === Ali).pin
+  assert.match(pin, /^[1-9][0-9]{4}$/)
+  assert.equal(saved.teacher, false)
+  assert.deepEqual(saved.sessions, {})
+  assert.equal(data.has(key), false)
+  assert.equal((await api.tStudents()).find(s => s.id === Ali).pin, pin)
+})
