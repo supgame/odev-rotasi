@@ -7,6 +7,7 @@ import { report, useVisit } from './activity'
 import { Modal } from '../ui/Modal'
 import { topicsFor } from './topics'
 import { useProgress } from './useProgress'
+import { localDraftKey, questionDraftScope } from './draftScope'
 import { markOpened, topicKey } from './homework'
 import { PREVIEW_TOKEN, useStudentPreview, type DraftStore } from './previewContext'
 import { matchMotionWeek } from '../motion/IntegrationWeek'
@@ -22,10 +23,11 @@ const PEEK = 180
 
 // Taslak: sayfa yenilenir ya da çocuk çıkarsa işaretlediği cevaplar telefonda kalır.
 type Draft = { answers: Record<string, number>; i: number }
-const draftKey = (studentId: string, assignmentId: string) => `odev-rotasi:taslak:${studentId}:${assignmentId}`
+// r2 cevapları aynı assignment.id kullansa da eski q1…q40 taslağından ayrı kalır.
+// Eski anahtar biçimini korumak, mevcut kayıtları taşımadan olduğu yerde bırakır.
 export function loadDraft(studentId: string, a: A, store?: DraftStore): Draft | null {
   try {
-    const raw = (store ?? localStorage).getItem(draftKey(studentId, a.id))
+    const raw = (store ?? localStorage).getItem(localDraftKey(studentId, a.id, questionDraftScope(a.questions)))
     if (!raw) return null
     const d = JSON.parse(raw) as Draft
     // Öğretmen soruyu değiştirdiyse artık var olmayan soru/şık cevaplarını at.
@@ -38,11 +40,11 @@ export function loadDraft(studentId: string, a: A, store?: DraftStore): Draft | 
     return { answers, i: Math.min(Math.max(0, d.i | 0), a.questions.length - 1) }
   } catch { return null }
 }
-function saveDraft(studentId: string, assignmentId: string, d: Draft, store?: DraftStore) {
-  try { (store ?? localStorage).setItem(draftKey(studentId, assignmentId), JSON.stringify(d)) } catch { /* boş */ }
+function saveDraft(studentId: string, assignmentId: string, d: Draft, store?: DraftStore, scope: 'r2' | 'legacy' = 'legacy') {
+  try { (store ?? localStorage).setItem(localDraftKey(studentId, assignmentId, scope), JSON.stringify(d)) } catch { /* boş */ }
 }
-export function clearDraft(studentId: string, assignmentId: string, store?: DraftStore) {
-  try { (store ?? localStorage).removeItem(draftKey(studentId, assignmentId)) } catch { /* boş */ }
+export function clearDraft(studentId: string, assignmentId: string, store?: DraftStore, scope: 'r2' | 'legacy' = 'legacy') {
+  try { (store ?? localStorage).removeItem(localDraftKey(studentId, assignmentId, scope)) } catch { /* boş */ }
 }
 
 const SYNC_TEXT: Record<string, string> = {
@@ -63,8 +65,9 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
   const qs = assignment.questions
   const preview = useStudentPreview(token)
   const drafts = trialDrafts ?? preview?.drafts
+  const draftScope = questionDraftScope(assignment.questions)
   // Önizleme ve deneme taslağı sunucuya hiç yazılmaz (null).
-  const sync = useProgress(preview || trialDrafts ? null : token, assignment.id, seed)
+  const sync = useProgress(preview || trialDrafts ? null : token, assignment.id, seed, draftScope)
   const [draft] = useState(() => loadDraft(seed, assignment, drafts))
   const [answers, setAnswers] = useState<Record<string, number>>(draft?.answers ?? {})
   const topics = topicsFor(assignment)
@@ -81,6 +84,7 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
   })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [changed, setChanged] = useState(false)
   const [ask, setAsk] = useState<'send' | null>(null)
   const motion = useMemo(() => matchMotionWeek(assignment), [assignment])
   useVisit(token ?? PREVIEW_TOKEN, ['homework_open', assignment.id])
@@ -109,13 +113,13 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
 
   useEffect(() => {
     if (Object.keys(answers).length) {
-      saveDraft(seed, assignment.id, { answers, i }, drafts)
+      saveDraft(seed, assignment.id, { answers, i }, drafts, draftScope)
       hasSavedDraft.current = true
     } else if (hasSavedDraft.current) {
-      clearDraft(seed, assignment.id, drafts)
+      clearDraft(seed, assignment.id, drafts, draftScope)
       hasSavedDraft.current = false
     }
-  }, [answers, i, seed, assignment.id, drafts])
+  }, [answers, i, seed, assignment.id, drafts, draftScope])
 
   // Yerel geri yükleme dahil her cevap değişiminde tam harita; fark yoksa istek çıkmaz.
   const { update: syncUpdate, flush: syncFlush } = sync
@@ -183,7 +187,15 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
     sending.current = true
     syncFlush()
     setAsk(null); setBusy(true); setErr(''); setMood('happy')
-    try { await onSubmit(answers); clearDraft(seed, assignment.id, drafts) } catch (e) { setErr(errText(e)); setBusy(false); sending.current = false }
+    try {
+      await onSubmit(answers)
+      clearDraft(seed, assignment.id, drafts, draftScope)
+    } catch (e) {
+      if (e instanceof Error && e.message === 'ODEV_SURUMU_DEGISTI') setChanged(true)
+      else setErr(errText(e))
+      setBusy(false)
+      sending.current = false
+    }
   }
 
   return (
@@ -230,6 +242,10 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
         </section>
       </div>}
 
+      {changed && <p className="q-inline-error" role="alert">
+        Bu ödevin başka bir sürümüne başladın. Buradaki cevaplar gönderilmedi.{' '}
+        <button type="button" className="link" onClick={() => window.location.reload()}>Kayıtlı sürümü aç</button>
+      </p>}
       {err && <p className="q-inline-error" role="status">{err}</p>}
       <div className="q-nav">
         <button className="btn ghost" disabled={busy || prev < 0} onClick={() => setI(prev)} aria-label="Geri"><Icon name="back" size={24} /></button>

@@ -52,7 +52,7 @@ test('Teslim yanıtı kaybolursa taslak, farklı oturum, ödev veya tür kabul e
 })
 
 test('İki oyunun soru sayısı, seçenek sınırları ve anahtarları sunucu ile aynı', () => {
-  const sql = readFileSync('supabase/migrations/0050_yildiz_oyunu.sql', 'utf8')
+  const sql = readFileSync('supabase/migrations/0053_odev_surumu.sql', 'utf8')
   for (const grade of [3, 4]) {
     const rounds = bank[grade]
     assert.equal(rounds.length, 6)
@@ -125,4 +125,17 @@ test('Buzda Gol kupası, ekranda ve profilde gösterilen yıldız sayıları', a
     assert.equal(prizeName(invalid), '')
     assert.equal(prizeStars(invalid), 0)
   }
+})
+
+if (publicSets) test('Başka cihazda ödev sürümü değiştiğinde eski gönderi yeni taslağın üzerine yazılmaz', async () => {
+  const latest = home(publicSets[3])
+  const stale = home(publicSets[3].map(q => ({ ...q, id: 'eski-' + q.id })))
+  let count = 0
+  await assert.rejects(submitForStarGame(stale, async () => {
+    count++
+    throw Error('CEVAP_GECERSIZ')
+  }, async () => latest), /ODEV_SURUMU_DEGISTI/)
+  assert.equal(count, 1)
+  assert.equal(latest.my_result, null)
+  assert.equal(latest.me.stars, 2)
 })

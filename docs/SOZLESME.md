@@ -137,3 +137,9 @@ Maçların ödev koşulu, lig kaydı, haftalık sınırı veya sınıf sandığ�
 Sıralı öğrenci kilitleri, kabul ve sonuç anında bakiye denetimi ve aynı işlemde iki ters hareket kullanılır. `odev_private.mangala_transfers` tablosu maç başına en fazla bir kazanç ve bir kayıp kabul eder. Tablo ve özel bakiye işlevleri istemciye kapalıdır. Tahta silinse de kazanılan veya kaybedilen yıldızlar korunur. Deneme verisi bir kez `odevrotasi_demo_v2` anahtarına taşınır. Web Locks destekleyen tarayıcılarda deneme sekmeleri aynı yazma kilidini paylaşır.
 
 Doğrulama için geçici PostgreSQL kümesinde `bash scripts/pg-mangala-race.sh` ve arayüz için `node --test scripts/{mangala-demo,mangala-practice,oturum,planli-odev}-test.mjs` çalıştırılır.
+
+## Aynı atamada düzeltilmiş sorular · 27 Aralık
+
+0053 kurulumu kendiliğinden ödev yayımlamaz. Yetkili sürüm geçişinde öğrenci satırları önce sabit sırada kilitlenir, sonra hedef atamalar kilitlenir. Mevcut teslim ve taslak sahipleri yalnız özel şemada ilk sürüme bağlanır. Atama kimliği, takvim, yanıtlar, bakiye ve oyun puanları korunur. İlk sorular öğretmene açık `previous_questions` alanında durur. Yeni soruların kimlikleri `r2-q1` ile `r2-q40` arasındadır. Öğretmen sonuçları ve soru oranları sürüme göre ayrıdır.
+
+Etkin ödevde yeni kaydı bulunmayan çocuk, aynı cihazdaki çevrimdışı ilk taslağına devam edebilir. Öğrencinin gördüğü soru alanları her iki sürümde kimlik, tür, metin ve seçeneklerle sınırlıdır. Sunucu ilk geçerli kayıtta doğru sürümü kullanır. Yeni taslağın üzerine eski sekmeden kayıt yapılamaz. İki paket aynı atama ve tek teslim kuralını paylaşır. Buzda Gol için iki paket imzası da geçerlidir. 4. sınıfın grafik turunda dört seçenek vardır.

@@ -1,3 +1,4 @@
+import { questionDisplay } from '../student/questionDisplay'
 // Öğretmen > Sonuçlar > Cevapları incele: bir öğrencinin cevaplarını tek tek, öğrencinin gördüğü biçimde gösterir.
 // Salt okunur: hiçbir şey kaydetmez, cevabı değiştirmez.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
@@ -48,7 +49,7 @@ function QuestionView({ q, row, item, order, grade }: {
   return (
     <div className={'res-rq res-classic v-' + row.verdict} data-key={keyAt >= 0 ? keyAt : undefined}>
       <section aria-label="Öğrencinin gördüğü soru">
-        <p className="q-text big">{q.text}</p>
+        <p className="q-text big">{questionDisplay(q.text, row.no - 1).text}</p>
         {q.type !== 'open' && (
           <div className={'options' + (q.type === 'tf' ? ' tf' : '')} role="list">
             {order.map((orig, d) => (
@@ -110,8 +111,8 @@ function AnswerLines({ row, q, item, order }: { row: ReviewRow; q: Question | un
   )
 }
 
-export function AnswerReviewDialog({ student, result, assignment, onClose }: {
-  student: TStudent; result: StudentResult; assignment: TAssignment; onClose: () => void
+export function AnswerReviewDialog({ student, result, assignment, versionLabel, onClose }: {
+  student: TStudent; result: StudentResult; assignment: TAssignment; versionLabel?: string; onClose: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -188,7 +189,7 @@ export function AnswerReviewDialog({ student, result, assignment, onClose }: {
       onClick={(e) => { if (e.target === ref.current) ref.current?.close() }}>
       <div className="res-dlg-in">
         <header className="res-dlg-head">
-          <h2 id={titleId}>{student.display_name}</h2>
+          <h2 id={titleId}>{student.display_name}{versionLabel && ` · ${versionLabel}`}</h2>
           <span className="res-dlg-status">{STATUS_TEXT[result.status]}</span>
           <button type="button" className="btn small res-close" onClick={() => ref.current?.close()}>Kapat</button>
         </header>

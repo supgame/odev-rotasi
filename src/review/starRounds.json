@@ -6,28 +6,28 @@
       "answer": 2,
       "why": "Atkının yerini soruyor.",
       "variants": [
-        {"text": "Patenlerimi kapının yanına bıraktım□", "options": ["?", "!", "."], "answer": 2, "why": "Patenleri nereye bıraktığını anlatıyor."},
+        {"text": "Defterime yazdım. “Patenlerimi kapının yanına bıraktım□”", "options": ["?", "!", "."], "answer": 2, "why": "Patenleri nereye bıraktığımı not ettim."},
         {"text": "Eyvah, boya kutusu devrildi□", "options": [".", "?", "!"], "answer": 2, "why": "Boya kutusunun devrilmesine telaşlanıyor."},
-        {"text": "Pembe kaplumbağa uçurtmasını nereye bağladı□", "options": ["!", ".", "?"], "answer": 2, "why": "Uçurtmanın bağlandığı yeri soruyor."},
-        {"text": "Minik robot yaprakları renklerine göre diziyor□", "options": ["!", "?", "."], "answer": 2, "why": "Robotun ne yaptığını anlatıyor."},
+        {"text": "Efe uçurtmasını nereye bağladı□", "options": ["!", ".", "?"], "answer": 2, "why": "Efe’nin uçurtmayı bağladığı yer soruluyor."},
+        {"text": "Ece sakince anlattı. “Robot yaprakları renklerine göre diziyor□”", "options": ["!", "?", "."], "answer": 2, "why": "Ece robotun ne yaptığını bildiriyor."},
         {"text": "Yaşasın, kâğıttan uçağım uçtu□", "options": ["?", ".", "!"], "answer": 2, "why": "Uçağın uçmasına çok seviniyor."},
         {"text": "Maçın ilk golünü kim attı□", "options": ["!", ".", "?"], "answer": 2, "why": "Golü atanın adını öğrenmek istiyor."},
-        {"text": "Kedim pencerenin önünde uyuyor□", "options": ["!", "?", "."], "answer": 2, "why": "Kedinin nerede uyuduğunu bildiriyor."}
+        {"text": "Ali sakince yanıtladı. “Kedim pencerenin önünde uyuyor□”", "options": ["!", "?", "."], "answer": 2, "why": "Ali kedisinin nerede uyuduğunu bildiriyor."}
       ]
     },
     {
-      "text": "Buz çatlayınca bağırdı. “Hemen geri çekil□”",
+      "text": "Buz çatladı. Ece arkadaşına bağırdı. “Hemen geri çekil□”",
       "options": ["?", "!", "."],
       "answer": 1,
-      "why": "Tehlike anında arkadaşını uyarıyorsun.",
+      "why": "Ece, arkadaşını tehlikeye karşı uyarıyor.",
       "variants": [
         {"text": "Kapıda şöyle yazıyor. “Pist saat beşte açılır□”", "options": ["!", ".", "?"], "answer": 1, "why": "Duyuru açılış saatini bildiriyor."},
         {"text": "Sahanın yolunu bilmiyorsun. “Buradan mı gideceğim□”", "options": ["!", "?", "."], "answer": 1, "why": "Hangi yoldan gideceğini öğrenmek istiyorsun."},
-        {"text": "Top cama doğru uçuyor. Kaleci bağırdı. “Başını eğ□”", "options": ["?", "!", "."], "answer": 1, "why": "Kaleci arkadaşını çarpma tehlikesine karşı uyarıyor."},
-        {"text": "Gezi defterimde şu satır var. “Köprü ahşaptan yapılmış□”", "options": ["!", ".", "?"], "answer": 1, "why": "Köprünün neyden yapıldığını bildiriyorsun."},
+        {"text": "Top Ali’nin başına doğru geliyor. Kaleci bağırdı. “Başını eğ□”", "options": ["?", "!", "."], "answer": 1, "why": "Kaleci, top Ali’ye çarpmasın diye onu uyarıyor."},
+        {"text": "Gezi defterime yazdım. “Köprü ahşaptan yapılmış□”", "options": ["!", ".", "?"], "answer": 1, "why": "Köprünün hangi malzemeden yapıldığını bildiriyorum."},
         {"text": "Bilet almak istiyorsun. “Boş yer var mı□”", "options": [".", "?", "!"], "answer": 1, "why": "Görevliden yanıt bekliyorsun."},
         {"text": "Ali buza basacak. Ece haykırdı. “Dur, orası kaygan□”", "options": [".", "!", "?"], "answer": 1, "why": "Ece, Ali düşmesin diye ona sesleniyor."},
-        {"text": "Maç raporunda şöyle yazıyor. “İki takım da üç gol attı□”", "options": ["?", ".", "!"], "answer": 1, "why": "Yalnızca maçın sonucunu kaydediyorsun."}
+        {"text": "Maç sonucunu defterime yazdım. “İki takım da üç gol attı□”", "options": ["?", ".", "!"], "answer": 1, "why": "Takımların kaç gol attığını bildiriyorum."}
       ]
     },
     {
@@ -38,11 +38,11 @@
       "variants": [
         {"text": "Kuşu dinlerken gözleri parladı. “Ne güzel ötüyor□”", "options": ["!", "?", "."], "answer": 0, "why": "Kuşun sesini çok beğeniyor. Yanıt beklemiyor."},
         {"text": "Göle baktı, ağzı açık kaldı. “Ne kadar büyük bu göl□”", "options": ["!", ".", "?"], "answer": 0, "why": "Gölün büyüklüğü onu çok şaşırtıyor."},
-        {"text": "Saati durmuştu. “Molaya ne kadar kaldı□”", "options": ["?", ".", "!"], "answer": 0, "why": "Molaya kalan süreyi öğrenmek istiyor."},
+        {"text": "Ece’nin saati durmuştu. Arkadaşına döndü. “Molaya ne kadar kaldı□”", "options": ["?", ".", "!"], "answer": 0, "why": "Ece molaya kaç dakika kaldığını öğrenmek istiyor."},
         {"text": "“Bu havuz ne kadar derin□” “İki metre.”", "options": ["?", "!", "."], "answer": 0, "why": "Derinliği bildiren bir yanıt isteniyor."},
-        {"text": "Dibine bakınca ürperdi. “Ne kadar derin bu havuz□”", "options": ["!", ".", "?"], "answer": 0, "why": "Derinliği görünce korkuyor. Ölçüsünü sormuyor."},
-        {"text": "Ağaç boyunu geçti. “Vay, ne çabuk büyüdü□”", "options": ["!", ".", "?"], "answer": 0, "why": "Ağacın hızla büyümesine şaşırıyor."},
-        {"text": "Haritada yolu bulamadı. “Göl buradan ne kadar uzakta□”", "options": ["?", ".", "!"], "answer": 0, "why": "Göle kadar olan yolu öğrenmek istiyor."}
+        {"text": "Havuzun dibini görünce şaşkınlıkla haykırdı. “Ne kadar derin bu havuz□”", "options": ["!", ".", "?"], "answer": 0, "why": "Havuzun derinliğine şaşırıyor. Kimseden ölçü istemiyor."},
+        {"text": "Fidan, Efe’nin boyunu geçti. Efe şaşırdı. “Ne çabuk büyüdü□”", "options": ["!", ".", "?"], "answer": 0, "why": "Efe fidanın büyümesine şaşırıyor. Bir süre sormuyor."},
+        {"text": "Haritada gölü bulamadı. “Göl buradan ne kadar uzakta□”", "options": ["?", ".", "!"], "answer": 0, "why": "Gölün ne kadar uzakta olduğunu öğrenmek istiyor."}
       ]
     },
     {
@@ -51,12 +51,12 @@
       "answer": 2,
       "why": "Sözü heyecanla haykırması güçlü duyguyu gösteriyor.",
       "variants": [
-        {"text": "Buz pistinin açıldığını ajandasına not etti. “Pist açıldı□”", "options": ["?", "!", "."], "answer": 2, "why": "Ajandaya sakin bir bilgi yazıyor."},
+        {"text": "Ece defterine not aldı. “Buz pisti bugün açıldı□”", "options": ["?", "!", "."], "answer": 2, "why": "Ece pistin açıldığı günü kaydetti."},
         {"text": "Arkadaşlarına coşkuyla seslendi. “Kupayı aldık□”", "options": ["?", ".", "!"], "answer": 2, "why": "Kupayı aldıkları için coşkuyla sesleniyor."},
         {"text": "Spiker sakin bir sesle sonucu okudu. “Maç bitti□”", "options": ["?", "!", "."], "answer": 2, "why": "Spiker maçın bittiğini bildiriyor."},
         {"text": "Görevliye boş koltuğu gösterdi. “Buraya oturabilir miyim□”", "options": ["!", ".", "?"], "answer": 2, "why": "Oturmak için izin istiyor."},
         {"text": "Kayıp kedisini görünce sevinçle haykırdı. “Seni buldum□”", "options": ["?", ".", "!"], "answer": 2, "why": "Kediyi bulmanın sevinciyle haykırıyor."},
-        {"text": "Gözlem defterine yazdı. “İlk çiçek bugün açtı□”", "options": ["!", "?", "."], "answer": 2, "why": "Gözlem günü kayda geçiriliyor."},
+        {"text": "Ece gözlem defterine yazdı. “İlk çiçek bugün açtı□”", "options": ["!", "?", "."], "answer": 2, "why": "Ece çiçeğin açıldığı günü bildiriyor."},
         {"text": "Kapalı kutuyu salladı. “İçinde ne var□”", "options": [".", "!", "?"], "answer": 2, "why": "İçindekini merak ediyor ve yanıt bekliyor."}
       ]
     },
@@ -64,14 +64,14 @@
       "text": "“Patenler kimin□” “Onlar ablamın.”",
       "options": [".", "?", "!"],
       "answer": 1,
-      "why": "İkinci söz patenlerin kime ait olduğunu yanıtlıyor.",
+      "why": "İlk kişi patenlerin kime ait olduğunu öğrenmek istiyor.",
       "variants": [
         {"text": "“Süre doldu mu?” Ece sakince yanıtladı. “İki dakika var□”", "options": ["?", ".", "!"], "answer": 1, "why": "İkinci söz kalan süreyi bildiriyor."},
         {"text": "“Nasıl bir maçtı?” “Ne müthiş bir maçtı□” diye haykırdı.", "options": ["?", "!", "."], "answer": 1, "why": "İkinci söz yanıt aramıyor, coşku taşıyor."},
         {"text": "“Çorbayı nasıl buldun□” “Tadı çok güzel.”", "options": ["!", "?", "."], "answer": 1, "why": "İkinci söz, önceki soruyu yanıtlıyor."},
         {"text": "“Otobüs nerede?” Ali sakince yanıtladı. “Okulun önünde□”", "options": ["!", ".", "?"], "answer": 1, "why": "Otobüsün bulunduğu yer bildiriliyor."},
         {"text": "“Çamın dalında ne var□” “Yavru bir sincap.”", "options": ["!", "?", "."], "answer": 1, "why": "İkinci söz, görülen şeyin ne olduğunu açıklıyor."},
-        {"text": "“Bu kutu çok hafif.” “Aman, ötekini tek başına kaldırma□”", "options": ["?", "!", "."], "answer": 1, "why": "İkinci kişi arkadaşını tehlikeye karşı uyarıyor."},
+        {"text": "“Bu kutu hafif.” “Aman, ötekini tek başına kaldırma□” diye bağırdı.", "options": ["?", "!", "."], "answer": 1, "why": "İkinci kişi arkadaşını güçlü bir sesle uyarıyor."},
         {"text": "“Takımda kaç kişi var□” “Altı kişi var.”", "options": ["!", "?", "."], "answer": 1, "why": "Yanıtta takımın kaç kişi olduğu açıklanıyor."}
       ]
     },
@@ -84,7 +84,7 @@
         {"text": "“Harika, kar yağıyor□” Sonra defterine yazdı. “Bugün kar yağdı□”", "options": ["! .", ". !", ". .", "! !"], "answer": 0, "why": "Önce coşkuyla söylüyor, sonra bilgi veriyor."},
         {"text": "“Bu kalem kaç lira□” “Beş lira.” “Ne kadar ucuz□”", "options": ["? !", "? ?", "! !", "! ?"], "answer": 0, "why": "Önce fiyatı soruyor, sonra şaşırıyor."},
         {"text": "“Yaşasın, gol oldu□” “Şimdi kaç golümüz var□”", "options": ["! ?", "! !", "? ?", "? !"], "answer": 0, "why": "Gol sevinci ve ardından sayı sorusu var."},
-        {"text": "Tabelada “Sıra bizde□” yazıyor. Ece haykırdı. “Sahaya koşun□”", "options": [". !", "! !", "! .", ". ."], "answer": 0, "why": "Tabelada bilgi var. Sonra coşkuyla sesleniliyor."},
+        {"text": "Panoda “Maç üçte başlar□” yazıyor. Ece haykırdı. “Sahaya koşun□”", "options": [". !", "! !", "! .", ". ."], "answer": 0, "why": "İlk söz saati bildiriyor. İkincisinde Ece arkadaşlarına yüksek sesle sesleniyor."},
         {"text": "“Eyvah, vapur gitti□” Görevli sakince “Bir vapur daha var□” dedi.", "options": ["! .", ". !", ". .", "! !"], "answer": 0, "why": "Önce telaş, sonra sakin bir bilgi var."},
         {"text": "“Kaç dakika kaldı□” “Bir dakika.” “Eyvah, süre bitiyor□”", "options": ["? !", "! !", "? ?", "! ?"], "answer": 0, "why": "Önce süre soruluyor, ardından telaş duyuluyor."},
         {"text": "“Dikkat, top geliyor□” “Top sana çarptı mı□”", "options": ["! ?", "! !", "? ?", "? !"], "answer": 0, "why": "İlki ani bir uyarı, ikincisi yanıt isteyen söz."}
@@ -93,35 +93,35 @@
   ],
   "4": [
     {
-      "text": "Hangi simgeyi grafiğe 1 kez çizmelisin?",
+      "text": "Her simge bir gözlem. Hangi simgeyi 1 kez görüyorsun?",
       "options": ["rain", "sun", "snow"],
       "answer": 1,
       "why": "Güneş simgesi 1 kez görünüyor.",
       "weather": ["snow", "rain", "snow", "snow", "rain", "sun"],
       "variants": [
-        {"text": "Hangi simgeyi grafiğe 3 kez çizmelisin?", "options": ["rain", "sun", "snow"], "answer": 1, "why": "Güneş simgesi 3 kez görünüyor.", "weather": ["sun", "snow", "sun", "rain", "sun", "rain"]},
-        {"text": "Hangi simgeyi grafiğe 2 kez çizmelisin?", "options": ["cloud", "sun", "rain"], "answer": 1, "why": "Güneş simgesi 2 kez görünüyor.", "weather": ["sun", "cloud", "cloud", "rain", "sun", "cloud"]},
-        {"text": "Hangi simgeyi grafiğe 1 kez çizmelisin?", "options": ["snow", "cloud", "rain"], "answer": 1, "why": "Bulut simgesi 1 kez görünüyor.", "weather": ["snow", "rain", "cloud", "rain", "snow", "rain"]},
-        {"text": "Hangi simgeyi grafiğe 2 kez çizmelisin?", "options": ["snow", "cloud", "rain"], "answer": 1, "why": "Bulut simgesi 2 kez görünüyor.", "weather": ["snow", "cloud", "rain", "snow", "snow", "cloud"]},
-        {"text": "Hangi simgeyi grafiğe 3 kez çizmelisin?", "options": ["sun", "snow", "rain"], "answer": 1, "why": "Kar simgesi 3 kez görünüyor.", "weather": ["rain", "rain", "snow", "snow", "sun", "snow"]},
-        {"text": "Hangi simgeyi grafiğe 1 kez çizmelisin?", "options": ["rain", "snow", "sun"], "answer": 1, "why": "Kar simgesi 1 kez görünüyor.", "weather": ["sun", "sun", "rain", "snow", "sun", "rain"]},
-        {"text": "Hangi simgeyi grafiğe 3 kez çizmelisin?", "options": ["snow", "sun", "cloud"], "answer": 1, "why": "Güneş simgesi 3 kez görünüyor.", "weather": ["snow", "sun", "cloud", "sun", "sun", "cloud"]}
+        {"text": "Her simge bir gözlem. Hangi simgeyi 3 kez görüyorsun?", "options": ["rain", "sun", "snow"], "answer": 1, "why": "Güneş simgesi 3 kez görünüyor.", "weather": ["sun", "snow", "sun", "rain", "sun", "rain"]},
+        {"text": "Her simge bir gözlem. Hangi simgeyi 2 kez görüyorsun?", "options": ["cloud", "sun", "rain"], "answer": 1, "why": "Güneş simgesi 2 kez görünüyor.", "weather": ["sun", "cloud", "cloud", "rain", "sun", "cloud"]},
+        {"text": "Her simge bir gözlem. Hangi simgeyi 1 kez görüyorsun?", "options": ["snow", "cloud", "rain"], "answer": 1, "why": "Bulut simgesi 1 kez görünüyor.", "weather": ["snow", "rain", "cloud", "rain", "snow", "rain"]},
+        {"text": "Her simge bir gözlem. Hangi simgeyi 2 kez görüyorsun?", "options": ["snow", "cloud", "rain"], "answer": 1, "why": "Bulut simgesi 2 kez görünüyor.", "weather": ["snow", "cloud", "rain", "snow", "snow", "cloud"]},
+        {"text": "Her simge bir gözlem. Hangi simgeyi 3 kez görüyorsun?", "options": ["sun", "snow", "rain"], "answer": 1, "why": "Kar simgesi 3 kez görünüyor.", "weather": ["rain", "rain", "snow", "snow", "sun", "snow"]},
+        {"text": "Her simge bir gözlem. Hangi simgeyi 1 kez görüyorsun?", "options": ["rain", "snow", "sun"], "answer": 1, "why": "Kar simgesi 1 kez görünüyor.", "weather": ["sun", "sun", "rain", "snow", "sun", "rain"]},
+        {"text": "Her simge bir gözlem. Hangi simgeyi 3 kez görüyorsun?", "options": ["snow", "sun", "cloud"], "answer": 1, "why": "Güneş simgesi 3 kez görünüyor.", "weather": ["snow", "sun", "cloud", "sun", "sun", "cloud"]}
       ]
     },
     {
-      "text": "Grafiğe kaç güneş simgesi çizmelisin?",
+      "text": "Her gözlem için bir simge çizsen grafikte kaç güneş simgesi olur?",
       "options": ["2", "3", "4", "1"],
       "answer": 0,
       "why": "Güneş sayısı 2. Her simge bir gözlemi gösterir.",
       "weather": ["rain", "cloud", "cloud", "cloud", "sun", "sun"],
       "variants": [
-        {"text": "Grafiğe kaç yağmur simgesi çizmelisin?", "options": ["4", "3", "1", "2"], "answer": 0, "why": "Yağmur sayısı 4. Her simge bir gözlemi gösterir.", "weather": ["rain", "snow", "rain", "rain", "sun", "rain"]},
-        {"text": "Grafiğe kaç güneş simgesi çizmelisin?", "options": ["1", "2", "3", "4"], "answer": 0, "why": "Güneş sayısı 1. Her simge bir gözlemi gösterir.", "weather": ["cloud", "cloud", "snow", "snow", "cloud", "sun"]},
-        {"text": "Grafiğe kaç güneş simgesi çizmelisin?", "options": ["3", "4", "2", "1"], "answer": 0, "why": "Güneş sayısı 3. Her simge bir gözlemi gösterir.", "weather": ["sun", "snow", "snow", "sun", "sun", "rain"]},
-        {"text": "Grafiğe kaç kar simgesi çizmelisin?", "options": ["2", "3", "1", "4"], "answer": 0, "why": "Kar sayısı 2. Her simge bir gözlemi gösterir.", "weather": ["rain", "snow", "snow", "cloud", "rain", "rain"]},
-        {"text": "Grafiğe kaç yağmur simgesi çizmelisin?", "options": ["4", "1", "3", "2"], "answer": 0, "why": "Yağmur sayısı 4. Her simge bir gözlemi gösterir.", "weather": ["rain", "rain", "rain", "sun", "rain", "cloud"]},
-        {"text": "Grafiğe kaç kar simgesi çizmelisin?", "options": ["1", "4", "2", "3"], "answer": 0, "why": "Kar sayısı 1. Her simge bir gözlemi gösterir.", "weather": ["sun", "cloud", "cloud", "snow", "sun", "cloud"]},
-        {"text": "Grafiğe kaç kar simgesi çizmelisin?", "options": ["3", "4", "1", "2"], "answer": 0, "why": "Kar sayısı 3. Her simge bir gözlemi gösterir.", "weather": ["cloud", "cloud", "snow", "rain", "snow", "snow"]}
+        {"text": "Her gözlem için bir simge çizsen grafikte kaç yağmur simgesi olur?", "options": ["4", "3", "1", "2"], "answer": 0, "why": "Yağmur sayısı 4. Her simge bir gözlemi gösterir.", "weather": ["rain", "snow", "rain", "rain", "sun", "rain"]},
+        {"text": "Her gözlem için bir simge çizsen grafikte kaç güneş simgesi olur?", "options": ["1", "2", "3", "4"], "answer": 0, "why": "Güneş sayısı 1. Her simge bir gözlemi gösterir.", "weather": ["cloud", "cloud", "snow", "snow", "cloud", "sun"]},
+        {"text": "Her gözlem için bir simge çizsen grafikte kaç güneş simgesi olur?", "options": ["3", "4", "2", "1"], "answer": 0, "why": "Güneş sayısı 3. Her simge bir gözlemi gösterir.", "weather": ["sun", "snow", "snow", "sun", "sun", "rain"]},
+        {"text": "Her gözlem için bir simge çizsen grafikte kaç kar simgesi olur?", "options": ["2", "3", "1", "4"], "answer": 0, "why": "Kar sayısı 2. Her simge bir gözlemi gösterir.", "weather": ["rain", "snow", "snow", "cloud", "rain", "rain"]},
+        {"text": "Her gözlem için bir simge çizsen grafikte kaç yağmur simgesi olur?", "options": ["4", "1", "3", "2"], "answer": 0, "why": "Yağmur sayısı 4. Her simge bir gözlemi gösterir.", "weather": ["rain", "rain", "rain", "sun", "rain", "cloud"]},
+        {"text": "Her gözlem için bir simge çizsen grafikte kaç kar simgesi olur?", "options": ["1", "4", "2", "3"], "answer": 0, "why": "Kar sayısı 1. Her simge bir gözlemi gösterir.", "weather": ["sun", "cloud", "cloud", "snow", "sun", "cloud"]},
+        {"text": "Her gözlem için bir simge çizsen grafikte kaç kar simgesi olur?", "options": ["3", "4", "1", "2"], "answer": 0, "why": "Kar sayısı 3. Her simge bir gözlemi gösterir.", "weather": ["cloud", "cloud", "snow", "rain", "snow", "snow"]}
       ]
     },
     {
@@ -141,51 +141,51 @@
       ]
     },
     {
-      "text": "Her kutu bir gözlem. Bu gözlemleri hangi grafik gösteriyor?",
-      "options": ["bars:cloud,rain,sun:321", "bars:cloud,rain,sun:312", "bars:cloud,rain,sun:222"],
+      "text": "Her kutu bir gözlem. Her türü ayrı say. Hangi grafik üç sayıyı da doğru gösteriyor?",
+      "options": ["bars:cloud,rain,sun:321", "bars:cloud,rain,sun:312", "bars:cloud,rain,sun:114", "bars:cloud,rain,sun:132"],
       "answer": 1,
-      "why": "3 bulut, 1 yağmur, 2 güneş.",
+      "why": "Bulut 3, yağmur 1, güneş 2. Her sütunda o kadar kutu olmalı.",
       "weather": ["cloud", "sun", "cloud", "cloud", "sun", "rain"],
       "variants": [
-        {"text": "Her kutu bir gözlem. Bu gözlemleri hangi grafik gösteriyor?", "options": ["bars:snow,cloud,rain:123", "bars:snow,cloud,rain:114", "bars:snow,cloud,rain:213"], "answer": 1, "why": "1 kar, 1 bulut, 4 yağmur.", "weather": ["cloud", "rain", "rain", "rain", "rain", "snow"]},
-        {"text": "Her kutu bir gözlem. Bu gözlemleri hangi grafik gösteriyor?", "options": ["bars:sun,rain,cloud:231", "bars:sun,rain,cloud:222", "bars:sun,rain,cloud:312"], "answer": 1, "why": "2 güneş, 2 yağmur, 2 bulut.", "weather": ["rain", "cloud", "cloud", "sun", "rain", "sun"]},
-        {"text": "Her kutu bir gözlem. Bu gözlemleri hangi grafik gösteriyor?", "options": ["bars:rain,sun,snow:411", "bars:rain,sun,snow:321", "bars:rain,sun,snow:312"], "answer": 1, "why": "3 yağmur, 2 güneş, 1 kar.", "weather": ["sun", "rain", "snow", "rain", "rain", "sun"]},
-        {"text": "Her kutu bir gözlem. Bu gözlemleri hangi grafik gösteriyor?", "options": ["bars:sun,cloud,rain:123", "bars:sun,cloud,rain:213", "bars:sun,cloud,rain:222"], "answer": 1, "why": "2 güneş, 1 bulut, 3 yağmur.", "weather": ["cloud", "sun", "rain", "rain", "sun", "rain"]},
-        {"text": "Her kutu bir gözlem. Bu gözlemleri hangi grafik gösteriyor?", "options": ["bars:cloud,sun,snow:321", "bars:cloud,sun,snow:411", "bars:cloud,sun,snow:312"], "answer": 1, "why": "4 bulut, 1 güneş, 1 kar.", "weather": ["snow", "sun", "cloud", "cloud", "cloud", "cloud"]},
-        {"text": "Her kutu bir gözlem. Bu gözlemleri hangi grafik gösteriyor?", "options": ["bars:cloud,snow,rain:321", "bars:cloud,snow,rain:231", "bars:cloud,snow,rain:222"], "answer": 1, "why": "2 bulut, 3 kar, 1 yağmur.", "weather": ["snow", "snow", "snow", "rain", "cloud", "cloud"]},
-        {"text": "Her kutu bir gözlem. Bu gözlemleri hangi grafik gösteriyor?", "options": ["bars:sun,cloud,rain:213", "bars:sun,cloud,rain:114", "bars:sun,cloud,rain:123"], "answer": 1, "why": "1 güneş, 1 bulut, 4 yağmur.", "weather": ["sun", "cloud", "rain", "rain", "rain", "rain"]}
+        {"text": "Her kutu bir gözlem. Her türü ayrı say. Hangi grafik üç sayıyı da doğru gösteriyor?", "options": ["bars:snow,cloud,rain:114", "bars:snow,cloud,rain:123", "bars:snow,cloud,rain:222", "bars:snow,cloud,rain:213"], "answer": 1, "why": "Kar 1, bulut 2, yağmur 3. Her sütunda o kadar kutu olmalı.", "weather": ["cloud", "cloud", "rain", "rain", "rain", "snow"]},
+        {"text": "Her kutu bir gözlem. Her türü ayrı say. Hangi grafik üç sayıyı da doğru gösteriyor?", "options": ["bars:sun,rain,cloud:213", "bars:sun,rain,cloud:222", "bars:sun,rain,cloud:123", "bars:sun,rain,cloud:132"], "answer": 1, "why": "Güneş 2, yağmur 2, bulut 2. Her sütunda o kadar kutu olmalı.", "weather": ["rain", "cloud", "cloud", "sun", "rain", "sun"]},
+        {"text": "Her kutu bir gözlem. Her türü ayrı say. Hangi grafik üç sayıyı da doğru gösteriyor?", "options": ["bars:rain,sun,snow:312", "bars:rain,sun,snow:321", "bars:rain,sun,snow:123", "bars:rain,sun,snow:141"], "answer": 1, "why": "Yağmur 3, güneş 2, kar 1. Her sütunda o kadar kutu olmalı.", "weather": ["sun", "rain", "snow", "rain", "rain", "sun"]},
+        {"text": "Her kutu bir gözlem. Her türü ayrı say. Hangi grafik üç sayıyı da doğru gösteriyor?", "options": ["bars:sun,cloud,rain:222", "bars:sun,cloud,rain:213", "bars:sun,cloud,rain:114", "bars:sun,cloud,rain:123"], "answer": 1, "why": "Güneş 2, bulut 1, yağmur 3. Her sütunda o kadar kutu olmalı.", "weather": ["cloud", "sun", "rain", "rain", "sun", "rain"]},
+        {"text": "Her kutu bir gözlem. Her türü ayrı say. Hangi grafik üç sayıyı da doğru gösteriyor?", "options": ["bars:cloud,sun,snow:321", "bars:cloud,sun,snow:312", "bars:cloud,sun,snow:114", "bars:cloud,sun,snow:132"], "answer": 1, "why": "Bulut 3, güneş 1, kar 2. Her sütunda o kadar kutu olmalı.", "weather": ["snow", "sun", "snow", "cloud", "cloud", "cloud"]},
+        {"text": "Her kutu bir gözlem. Her türü ayrı say. Hangi grafik üç sayıyı da doğru gösteriyor?", "options": ["bars:cloud,snow,rain:213", "bars:cloud,snow,rain:231", "bars:cloud,snow,rain:132", "bars:cloud,snow,rain:141"], "answer": 1, "why": "Bulut 2, kar 3, yağmur 1. Her sütunda o kadar kutu olmalı.", "weather": ["snow", "snow", "snow", "rain", "cloud", "cloud"]},
+        {"text": "Her kutu bir gözlem. Her türü ayrı say. Hangi grafik üç sayıyı da doğru gösteriyor?", "options": ["bars:sun,cloud,rain:222", "bars:sun,cloud,rain:213", "bars:sun,cloud,rain:114", "bars:sun,cloud,rain:123"], "answer": 1, "why": "Güneş 2, bulut 1, yağmur 3. Her sütunda o kadar kutu olmalı.", "weather": ["sun", "cloud", "sun", "rain", "rain", "rain"]}
       ]
     },
     {
-      "text": "Son gözlemi atlarsan grafiğe kaç kar simgesi çizersin?",
+      "text": "En sağdaki simgeyi sayma. Geriye kaç kar simgesi kalır?",
       "options": ["4", "2", "3", "1"],
       "answer": 2,
-      "why": "Son simge kar. Kalan beşinde 3 kar var.",
+      "why": "Kalan 5 simge içinde 3 kar simgesi var.",
       "weather": ["rain", "snow", "sun", "snow", "snow", "snow"],
       "variants": [
-        {"text": "Son gözlemi atlarsan grafiğe kaç güneş simgesi çizersin?", "options": ["0", "2", "1", "3"], "answer": 2, "why": "Son simge güneş. Kalan beşinde 1 güneş var.", "weather": ["rain", "cloud", "sun", "rain", "rain", "sun"]},
-        {"text": "İlk ve son gözlemi atlarsan kaç kar simgesi çizersin?", "options": ["2", "1", "0", "3"], "answer": 2, "why": "Başta bulut, sonda kar var. Ortada 0 kar kalır.", "weather": ["cloud", "rain", "cloud", "rain", "cloud", "snow"]},
-        {"text": "İlk gözlemi atlarsan grafiğe kaç yağmur simgesi çizersin?", "options": ["3", "0", "2", "1"], "answer": 2, "why": "İlk simge yağmur. Kalan beşinde 2 yağmur var.", "weather": ["rain", "snow", "cloud", "rain", "cloud", "rain"]},
-        {"text": "İlk ve son gözlemi atlarsan kaç bulut simgesi çizersin?", "options": ["0", "3", "1", "2"], "answer": 2, "why": "Başta bulut, sonda bulut var. Ortada 1 bulut kalır.", "weather": ["cloud", "sun", "cloud", "sun", "rain", "cloud"]},
-        {"text": "İlk ve son gözlemi atlarsan kaç yağmur simgesi çizersin?", "options": ["1", "3", "2", "0"], "answer": 2, "why": "Başta yağmur, sonda bulut var. Ortada 2 yağmur kalır.", "weather": ["rain", "rain", "snow", "rain", "snow", "cloud"]},
-        {"text": "Son gözlemi atlarsan grafiğe kaç güneş simgesi çizersin?", "options": ["0", "3", "2", "1"], "answer": 2, "why": "Son simge güneş. Kalan beşinde 2 güneş var.", "weather": ["sun", "cloud", "snow", "cloud", "sun", "sun"]},
-        {"text": "İlk ve son gözlemi atlarsan kaç bulut simgesi çizersin?", "options": ["1", "3", "2", "0"], "answer": 2, "why": "Başta bulut, sonda bulut var. Ortada 2 bulut kalır.", "weather": ["cloud", "snow", "cloud", "rain", "cloud", "cloud"]}
+        {"text": "En sağdaki simgeyi sayma. Geriye kaç güneş simgesi kalır?", "options": ["0", "2", "1", "3"], "answer": 2, "why": "Kalan 5 simge içinde 1 güneş simgesi var.", "weather": ["rain", "cloud", "sun", "rain", "rain", "sun"]},
+        {"text": "En soldaki ve en sağdaki simgeyi sayma. Geriye kaç kar simgesi kalır?", "options": ["2", "1", "0", "3"], "answer": 2, "why": "Kalan 4 simge içinde hiç kar simgesi yok.", "weather": ["cloud", "rain", "cloud", "rain", "cloud", "snow"]},
+        {"text": "En soldaki simgeyi sayma. Geriye kaç yağmur simgesi kalır?", "options": ["3", "0", "2", "1"], "answer": 2, "why": "Kalan 5 simge içinde 2 yağmur simgesi var.", "weather": ["snow", "snow", "cloud", "rain", "cloud", "rain"]},
+        {"text": "En soldaki ve en sağdaki simgeyi sayma. Geriye kaç bulut simgesi kalır?", "options": ["0", "3", "1", "2"], "answer": 2, "why": "Kalan 4 simge içinde 1 bulut simgesi var.", "weather": ["cloud", "sun", "cloud", "sun", "rain", "cloud"]},
+        {"text": "En soldaki ve en sağdaki simgeyi sayma. Geriye kaç yağmur simgesi kalır?", "options": ["1", "3", "2", "0"], "answer": 2, "why": "Kalan 4 simge içinde 2 yağmur simgesi var.", "weather": ["rain", "rain", "snow", "rain", "snow", "cloud"]},
+        {"text": "En sağdaki simgeyi sayma. Geriye kaç güneş simgesi kalır?", "options": ["0", "3", "2", "1"], "answer": 2, "why": "Kalan 5 simge içinde 2 güneş simgesi var.", "weather": ["sun", "cloud", "snow", "cloud", "sun", "sun"]},
+        {"text": "En soldaki ve en sağdaki simgeyi sayma. Geriye kaç bulut simgesi kalır?", "options": ["1", "3", "2", "0"], "answer": 2, "why": "Kalan 4 simge içinde 2 bulut simgesi var.", "weather": ["cloud", "snow", "cloud", "rain", "cloud", "cloud"]}
       ]
     },
     {
-      "text": "Bir yağmur yerine kar çizdin. Yağmur ve kar sayın sırayla kaç?",
+      "text": "Bir yağmur simgesi yerine kar çizsen kaç yağmur, kaç kar simgesi olur?",
       "options": ["2, 2", "3, 2", "2, 1", "3, 1"],
       "answer": 0,
-      "why": "Yağmur 3 → 2, kar 1 → 2.",
+      "why": "Yağmur bir azalır, kar bir artar. Sonuçta 2 yağmur ve 2 kar var.",
       "weather": ["cloud", "rain", "rain", "rain", "snow", "cloud"],
       "variants": [
-        {"text": "Bir kar yerine güneş çizdin. Güneş ve kar sayın sırayla kaç?", "options": ["3, 1", "4, 0", "3, 0", "4, 1"], "answer": 0, "why": "Kar 2 → 1, güneş 2 → 3.", "weather": ["sun", "snow", "rain", "sun", "rain", "snow"]},
-        {"text": "Bir kar yerine bulut çizdin. Bulut ve kar sayın sırayla kaç?", "options": ["2, 1", "3, 1", "3, 0", "2, 0"], "answer": 0, "why": "Kar 2 → 1, bulut 1 → 2.", "weather": ["snow", "sun", "snow", "sun", "sun", "cloud"]},
-        {"text": "Bir yağmur yerine kar çizdin. Yağmur ve kar sayın sırayla kaç?", "options": ["2, 3", "3, 3", "2, 2", "3, 2"], "answer": 0, "why": "Yağmur 3 → 2, kar 2 → 3.", "weather": ["rain", "rain", "snow", "snow", "rain", "sun"]},
-        {"text": "Bir yağmur yerine bulut çizdin. Yağmur ve bulut sayın sırayla kaç?", "options": ["1, 4", "1, 5", "0, 5", "0, 4"], "answer": 0, "why": "Yağmur 2 → 1, bulut 3 → 4.", "weather": ["rain", "rain", "cloud", "cloud", "cloud", "sun"]},
-        {"text": "Bir güneş yerine yağmur çizdin. Yağmur ve güneş sayın sırayla kaç?", "options": ["3, 1", "3, 2", "2, 2", "2, 1"], "answer": 0, "why": "Güneş 2 → 1, yağmur 2 → 3.", "weather": ["rain", "cloud", "rain", "cloud", "sun", "sun"]},
-        {"text": "Bir güneş yerine yağmur çizdin. Yağmur ve güneş sayın sırayla kaç?", "options": ["2, 2", "1, 2", "2, 3", "1, 3"], "answer": 0, "why": "Güneş 3 → 2, yağmur 1 → 2.", "weather": ["sun", "cloud", "sun", "rain", "cloud", "sun"]},
-        {"text": "Bir yağmur yerine kar çizdin. Yağmur ve kar sayın sırayla kaç?", "options": ["2, 3", "1, 4", "2, 4", "1, 3"], "answer": 0, "why": "Yağmur 3 → 2, kar 2 → 3.", "weather": ["rain", "snow", "snow", "rain", "rain", "sun"]}
+        {"text": "Bir kar simgesi yerine güneş çizsen kaç güneş, kaç kar simgesi olur?", "options": ["3, 1", "4, 0", "3, 0", "4, 1"], "answer": 0, "why": "Kar bir azalır, güneş bir artar. Sonuçta 3 güneş ve 1 kar var.", "weather": ["sun", "snow", "rain", "sun", "rain", "snow"]},
+        {"text": "Bir kar simgesi yerine bulut çizsen kaç bulut, kaç kar simgesi olur?", "options": ["2, 1", "3, 1", "3, 0", "2, 0"], "answer": 0, "why": "Kar bir azalır, bulut bir artar. Sonuçta 2 bulut ve 1 kar var.", "weather": ["snow", "sun", "snow", "sun", "sun", "cloud"]},
+        {"text": "Bir yağmur simgesi yerine kar çizsen kaç yağmur, kaç kar simgesi olur?", "options": ["2, 3", "3, 3", "2, 2", "3, 2"], "answer": 0, "why": "Yağmur bir azalır, kar bir artar. Sonuçta 2 yağmur ve 3 kar var.", "weather": ["rain", "rain", "snow", "snow", "rain", "sun"]},
+        {"text": "Bir yağmur simgesi yerine bulut çizsen kaç yağmur, kaç bulut simgesi olur?", "options": ["1, 4", "1, 5", "0, 5", "0, 4"], "answer": 0, "why": "Yağmur bir azalır, bulut bir artar. Sonuçta 1 yağmur ve 4 bulut var.", "weather": ["rain", "rain", "cloud", "cloud", "cloud", "sun"]},
+        {"text": "Bir güneş simgesi yerine yağmur çizsen kaç yağmur, kaç güneş simgesi olur?", "options": ["3, 1", "3, 2", "2, 2", "2, 1"], "answer": 0, "why": "Güneş bir azalır, yağmur bir artar. Sonuçta 3 yağmur ve 1 güneş var.", "weather": ["rain", "cloud", "rain", "cloud", "sun", "sun"]},
+        {"text": "Bir güneş simgesi yerine yağmur çizsen kaç yağmur, kaç güneş simgesi olur?", "options": ["2, 2", "1, 2", "2, 3", "1, 3"], "answer": 0, "why": "Güneş bir azalır, yağmur bir artar. Sonuçta 2 yağmur ve 2 güneş var.", "weather": ["sun", "cloud", "sun", "rain", "cloud", "sun"]},
+        {"text": "Bir yağmur simgesi yerine kar çizsen kaç yağmur, kaç kar simgesi olur?", "options": ["2, 3", "1, 4", "2, 4", "1, 3"], "answer": 0, "why": "Yağmur bir azalır, kar bir artar. Sonuçta 2 yağmur ve 3 kar var.", "weather": ["rain", "snow", "snow", "rain", "rain", "sun"]}
       ]
     }
   ]

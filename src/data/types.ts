@@ -100,6 +100,7 @@ export interface TAssignment {
   opens_at: string
   closes_at: string
   questions: Question[]
+  previous_questions?: Question[] | null
 }
 export interface TSubmission {
   result_items?: { id: string; given: number | null; answer: number; ok: boolean; teacherAccepted?: boolean; explanation?: string }[]
@@ -189,7 +190,7 @@ export interface Api {
   tDeleteStudent(id: string): Promise<void>
   tResetPin(id: string): Promise<void>
   tAssignments(): Promise<TAssignment[]>
-  tSaveAssignment(a: Omit<TAssignment, 'id'> & { id?: string }): Promise<void>
+  tSaveAssignment(a: Omit<TAssignment, 'id' | 'previous_questions'> & { id?: string }): Promise<void>
   tDeleteAssignment(id: string): Promise<void>
   tSubmissions(assignmentId: string): Promise<TSubmission[]>
   tAddPaper(assignmentId: string, studentId: string, correct: number): Promise<void>

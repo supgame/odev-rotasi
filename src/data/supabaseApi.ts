@@ -1,9 +1,20 @@
 // Canlı mod: SOZLESME.md'deki RPC'ler ve öğretmen için RLS'li tablolar.
 import { createClient } from '@supabase/supabase-js'
+import { resumeOfflineDraft } from '../student/draftScope.ts'
 import { uuid } from './requestId.ts'
 import { recordingCount, taskMediaFromClips, validateTaskPayload } from './taskMedia.ts'
 import type { ActivityStudent } from './activity'
 import type { Api, Gender, IcePrizes, PreviewSnapshot, Question, ReviewRankRow, RosterStudent, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TSubmission } from './types'
+
+function withDeviceDraft(home: StudentHome) {
+  const a = home.assignment as (StudentHome['assignment'] & { resume_questions?: Question[] }) | null
+  if (home.my_result || !a?.resume_questions) return home
+  const { resume_questions, ...assignment } = a
+  try {
+    assignment.questions = resumeOfflineDraft(home.me.id, a.id, a.questions, resume_questions, localStorage)
+  } catch { /* Depolamaya izin verilmemiş olabilir. */ }
+  return { ...home, assignment }
+}
 
 export function makeSupabaseApi(url: string, anonKey: string, classCode: string): Api {
   const sb = createClient(url, anonKey) // öğretmen (oturumlu)
@@ -106,12 +117,12 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     async home(token) {
       const args = { p_token: token }
       const response = await pub.rpc('student_home_with_schedule', args)
-      if (!response.error) return response.data as StudentHome
+      if (!response.error) return withDeviceDraft(response.data as StudentHome)
       if (response.error.code !== 'PGRST202') throw new Error(response.error.message)
 
       // 0033 kurulmadıysa eski öğrenci ekranını ve varsa 0030'dan açılışı al.
       const home = await srpc<StudentHome>('student_home', args)
-      if (home.assignment) return home
+      if (home.assignment) return withDeviceDraft(home)
       const { data, error } = await pub.rpc('next_assignment_open', args).abortSignal(AbortSignal.timeout(4000))
       if (error?.message === 'OTURUM_YOK') throw new Error(error.message)
       if (!error && (data === null || (typeof data === 'string' && Number.isFinite(Date.parse(data))))) {
@@ -187,10 +198,21 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     async tDeleteStudent(id) { must(await sb.from('students').delete().eq('id', id)) },
     async tResetPin(id) { await rpc('teacher_reset_pin', { p_student_id: id }) },
     async tAssignments() {
-      return must(await sb.from('assignments').select('id,grade,title,opens_at,closes_at,questions').eq('class_id', await classId()).order('opens_at', { ascending: false })) as TAssignment[]
+      const cid = await classId()
+      const fields = 'id,grade,title,opens_at,closes_at,questions'
+      const withHistory = await sb.from('assignments').select(`${fields},previous_questions`)
+        .eq('class_id', cid).order('opens_at', { ascending: false })
+      if (withHistory.error?.code !== '42703' && withHistory.error?.code !== 'PGRST204') {
+        return must(withHistory) as TAssignment[]
+      }
+      return must(await sb.from('assignments').select(fields)
+        .eq('class_id', cid).order('opens_at', { ascending: false })) as TAssignment[]
     },
     async tSaveAssignment(a) {
-      const row = { ...a, class_id: await classId() }
+      const row = {
+        id: a.id, grade: a.grade, title: a.title, opens_at: a.opens_at, closes_at: a.closes_at,
+        questions: a.questions, class_id: await classId(),
+      }
       if (a.id) must(await sb.from('assignments').update(row).eq('id', a.id))
       else must(await sb.from('assignments').insert(row))
     },

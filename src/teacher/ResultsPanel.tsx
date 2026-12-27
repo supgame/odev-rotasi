@@ -1,9 +1,10 @@
+import { questionDisplay } from '../student/questionDisplay'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar } from '../avatar/Avatar'
 import { InitialsBadge } from '../ui/InitialsBadge'
 import { api } from '../data/api'
 import { errText, type TAssignment, type TProgress, type TStudent, type TSubmission, type TeacherTask } from '../data/types'
-import { choiceCount, isChoiceCorrect, isOpenQuestion } from '../motion/IntegrationWeek'
+import { choiceCount, isOpenQuestion } from '../motion/IntegrationWeek'
 import { OpenAnswers } from './WorkbookImport'
 import {
   PROGRESS_ERR_TEXT, STATUS_TEXT, buildResult, classifyProgressError,
@@ -11,6 +12,7 @@ import {
   type ProgressErr, type StudentResult,
 } from './resultsProgress'
 import { AnswerReviewDialog } from './AnswerReview'
+import { VERSION_LABEL, assignmentChoiceStats, questionVersion } from './assignmentVersions'
 import { resultChoices } from './resultChoices'
 import { IndividualResults } from './IndividualResults'
 import { IndividualTaskForm, ManageTasks } from './IndividualTasks'
@@ -227,18 +229,24 @@ function CommonResults({ a, students, now }: { a: TAssignment; students: TStuden
   const progErr = cur?.progErr ?? null
   const rows = useMemo(() => students.filter((s) => s.grade === a.grade), [students, a.grade])
   const results = useMemo(() => {
-    const m = new Map<string, StudentResult>()
-    if (!a || !subs) return m
+    const m = new Map<string, StudentResult & { version: ReturnType<typeof questionVersion> }>()
+    if (!subs) return m
     for (const s of rows) {
-      m.set(s.id, buildResult(a.questions, s.id, subs.find((x) => x.student_id === s.id), prog?.find((x) => x.student_id === s.id)))
+      const sub = subs.find(x => x.student_id === s.id)
+      const draft = prog?.find(x => x.student_id === s.id)
+      const version = questionVersion(a, sub, draft)
+      const questions = version === 'previous' ? a.previous_questions ?? a.questions : a.questions
+      m.set(s.id, { ...buildResult(questions, s.id, sub, draft), version })
     }
     return m
   }, [a, rows, subs, prog])
 
-  const hasOpen = !!a?.questions.some(isOpenQuestion)
+  const versioned = !!a.previous_questions?.length
+  const hasOpen = a.questions.some(isOpenQuestion)
   const choices = a ? choiceCount(a.questions) : 0
   const totalOf = (sub: TSubmission) => hasOpen ? choices : sub.total
-  const online = (subs ?? []).filter((s) => s.source === 'online')
+  const online = useMemo(() => (subs ?? []).filter(s => s.source === 'online'), [subs])
+  const questionStats = useMemo(() => assignmentChoiceStats(a, online, results), [a, online, results])
   const done = subs ? rows.filter((s) => subs.some((x) => x.student_id === s.id)).length : 0
   const inProgress = [...results.values()].filter((r) => r.status === 'devam' || r.status === 'gonderilmedi').length
   const closed = !!a && Date.parse(a.closes_at) < now
@@ -247,6 +255,8 @@ function CommonResults({ a, students, now }: { a: TAssignment; students: TStuden
   const loading = !cur
   const openStudent = openId ? rows.find((s) => s.id === openId) : undefined
   const openResult = openId ? results.get(openId) : undefined
+  const previousQuestions = openResult?.version === 'previous' ? a.previous_questions : null
+  const reviewAssignment = previousQuestions ? { ...a, questions: previousQuestions } : a
 
   async function addPaper(s: TStudent) {
     if (!a || !subsReady || paperBusy) return
@@ -318,6 +328,7 @@ function CommonResults({ a, students, now }: { a: TAssignment; students: TStuden
                   </div>
 
                   {r && r.status !== 'yok' && <p className="res-line">{rosterLine(r)}{r.stars !== null && r.status !== 'kagit' ? ` · +${r.stars} yıldız` : ''}</p>}
+                  {versioned && r?.version && r.status !== 'yok' && <p className="hint">{VERSION_LABEL[r.version]}</p>}
                   {r?.draftAt && <p className="hint res-time">Son taslak: {timeText(r.draftAt, now)}</p>}
                   {r?.status === 'gonderilmedi' && <p className="hint">Tüm sorular yanıtlı ama henüz gönderilmedi.</p>}
                   {r?.status === 'yok' && progressUnknown && <p className="hint">Taslak durumu okunamadı, çalışmış olabilir.</p>}
@@ -351,19 +362,24 @@ function CommonResults({ a, students, now }: { a: TAssignment; students: TStuden
             })}
           </ul>
           {err && <p role="alert" className="err">{err}</p>}
-          {openStudent && openResult && <AnswerReviewDialog key={openStudent.id} student={openStudent} result={openResult} assignment={a} onClose={() => setOpenId('')} />}
-          {online.length > 0 && (
+          {openStudent && openResult && <AnswerReviewDialog key={openStudent.id} student={openStudent} result={openResult}
+            assignment={reviewAssignment} versionLabel={versioned && openResult.version ? VERSION_LABEL[openResult.version] : undefined}
+            onClose={() => setOpenId('')} />}
+          {questionStats.length > 0 && (
             <>
               <h3>Soru soru doğru oranı (online)</h3>
+              {versioned && <p className="hint">Her sürümün doğru oranı, o sürümü teslim eden öğrenciler üzerinden hesaplanır.</p>}
               <ol className="qstats">
-                {a.questions.filter((q) => !isOpenQuestion(q)).map((q) => {
-                  const ok = online.filter((s) => isChoiceCorrect(q, s.answers[q.id]) ||
-                    results.get(s.student_id)?.rows.some(r => r.id === q.id && r.teacherAccepted)).length
-                  const pct = Math.round((ok / online.length) * 100)
+                {questionStats.map(({ no, version, question, correct, total }) => {
+                  const pct = Math.round((correct / total) * 100)
                   return (
-                    <li key={q.id} className={pct < 50 ? 'low' : ''}>
-                      <span>{q.text}{pct < 50 && <b> · tekrar et</b>}</span>
-                      <span className="meter green"><div style={{ width: Math.max(4, pct) + '%' }} /></span>
+                    <li key={question.id} className={pct < 50 ? 'low' : ''}>
+                      <span>
+                        {versioned && <b>{no}. soru · {VERSION_LABEL[version]} ({correct}/{total}) · </b>}
+                        {questionDisplay(question.text, no - 1).text}
+                        {pct < 50 && <b> · tekrar et</b>}
+                      </span>
+                      <span className="meter green"><div style={{ width: pct + '%' }} /></span>
                       <b>%{pct}</b>
                     </li>
                   )

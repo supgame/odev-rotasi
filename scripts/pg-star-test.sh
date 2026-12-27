@@ -46,7 +46,7 @@ if src.is_file():
 else:
     bank = {g: [dict(id=f'q{i}', type='mc', text=f'Sınıf {g}, soru {i}', options=['A','B','C']) for i in range(1,41)] for g in ('3','4')}
     print("Yapay 40 + 40 soru, yalnız geçici SQL kopyalarında yapay imzalar")
-sql = mig.read_text()
+sql = pathlib.Path('supabase/migrations/0053_odev_surumu.sql').read_text()
 for g in ('3','4'):
     assert len(bank[g]) == 40 and len(rounds[g]) == 6
     sizes, keys = [[int(n) for n in seq.split(',')] for seq in re.search(
@@ -75,6 +75,9 @@ for p in (mig,full):
         g,h = line.split('|')
         sql,n = re.subn(f"when {g} then '[0-9a-f]{{64}}'",f"when {g} then '{h}'",sql)
         assert n == 1
+        if p == full:
+            sql,n = re.subn(rf"(when {g} then array\[')[0-9a-f]{{64}}'", rf"\g<1>{h}'", sql)
+            assert n == 1
     (tmp/p.name).write_text(sql)
 PY
   mig="$tmp/${mig##*/}"
@@ -105,7 +108,11 @@ SQL
     fi
   fi
   sql "$db" -f "$tmp/fixture.sql" -f supabase/tests/yildiz_veri.sql
-  if [[ $db == yukselt ]]; then sql "$db" -f "$mig"; fi
+  if [[ $db == yukselt ]]; then
+    # Tarihsel 0050 ve 0052, 4. sınıfın grafik turunda üç seçenek kullanır.
+    sql "$db" -c "update t.bank set game = game #- '{3,options,3}' where grade=4"
+    sql "$db" -f "$mig"
+  fi
   if [[ ${ICE_TEST:-0} == 1 ]]; then
     source scripts/pg-ice-awards-test.sh
     continue

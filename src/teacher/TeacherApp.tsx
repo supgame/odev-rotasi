@@ -333,7 +333,7 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
   const [loadingFile, setLoadingFile] = useState(false)
   const [imported, setImported] = useState<Question[] | null>(null)
   const review = imported ?? (init.grade && init.questions && reviewItems(init.grade, init.questions) ? init.questions : null)
-  const locked = workbook || !!review || (!!f.id && sent > 0)
+  const locked = workbook || !!review || (!!f.id && (!!init.previous_questions?.length || sent > 0))
   const parsed = workbook || review ? { questions: [], errors: [] } : parseQuestions(f.text)
   // Normal soru metnine dönüştürmek eşleştirmeleri ve özgün kimlikleri kaybettirir.
   async function readReview(file: File) {
@@ -387,7 +387,7 @@ function AssignmentForm({ init, onDone }: { init: Partial<TAssignment> & { text:
       </div>}
       {locked && !workbook && !review && (
         <div className="panel lock-note">
-          <p><b>{sent} öğrenci bu ödevi gönderdi, sorular kilitli.</b> Başlığı ve tarihleri değiştirebilirsin. Soruları değiştirirsen eski cevaplar yanlış sayılır.</p>
+          <p><b>{init.previous_questions?.length ? 'İki sürümdeki yanıtları korumak için sorular kilitli.' : `${sent} öğrenci bu ödevi gönderdi, sorular kilitli.`}</b> Başlığı ve tarihleri değiştirebilirsin.</p>
           <button className="btn blue" onClick={() => setF({ ...f, id: undefined, title: f.title + ' (kopya)' })}>Kopyasını yeni ödev yap</button>
         </div>
       )}
