@@ -60,11 +60,11 @@
   },
   "clothes_football": {
     "skinRef": 184,
-    "body": "held/football-body.webp",
+    "body": "held/tailored/football-body-v1.webp",
     "skinMask": "held/football-skin-mask.webp",
     "front": "held/football-front.webp",
     "frontSkinMask": "held/football-skin-mask.webp",
-    "clothMask": "held/football-cloth-mask.webp",
+    "clothMask": "held/tailored/football-cloth-mask-v1.webp",
     "clothRef": 49.6387
   },
   "clothes_astronaut": {
@@ -106,11 +106,11 @@
   },
   "clothes_winter_coat": {
     "skinRef": 184,
-    "body": "held/winter_coat-body.webp",
+    "body": "held/tailored/winter_coat-body-v1.webp",
     "skinMask": "held/winter_coat-skin-mask.webp",
     "front": "held/winter_coat-front.webp",
     "frontSkinMask": "held/winter_coat-skin-mask.webp",
-    "clothMask": "held/winter_coat-cloth-mask.webp",
+    "clothMask": "held/tailored/winter_coat-cloth-mask-v1.webp",
     "clothRef": 64.9358
   },
   "clothes_knit_sweater": {
@@ -131,7 +131,7 @@
   },
   "clothes_raincoat": {
     "skinRef": 184,
-    "body": "held/raincoat-body.webp",
+    "body": "held/tailored/raincoat-body-v1.webp",
     "skinMask": "held/raincoat-skin-mask.webp",
     "front": "held/raincoat-front.webp",
     "frontSkinMask": "held/raincoat-skin-mask.webp",

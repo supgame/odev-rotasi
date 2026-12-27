@@ -1,0 +1,67 @@
+.av-art, .av-paint, .av-rotor {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.av-art { aspect-ratio: 1; width: 100%; top: 0; left: 0; }
+.av-paint, .av-rotor { inset: 0; width: 100%; height: 100%; }
+.av-paint {
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
+.av-illustration .av-art { width: 90%; left: 5%; top: 5%; }
+.av-product .av-art {
+  left: 50%; top: 50%;
+  width: var(--product-scale, 100%); height: var(--product-scale, 100%);
+  transform: translate(-50%, var(--product-y, -50%));
+}
+.av-background-preview { position: relative; overflow: hidden; }
+.av-blades { transform-origin: 0 0; animation: av-blade-spin 2.65s linear infinite; }
+@keyframes av-blade-spin { to { transform: rotate(360deg); } }
+.av-rotor-air { animation: av-air .9s ease-out both; }
+@keyframes av-air { 0%, 100% { opacity: 0; } 32% { opacity: 1; } }
+.avatar[data-av-motion='off'] *,
+.avatar[data-av-motion='off'] *::before,
+.avatar[data-av-motion='off'] *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+@supports not ((mask-image: url("")) or (-webkit-mask-image: url(""))) {
+  .av-paint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-art:not([data-cloth-active="true"]) :is(.av-blades,.av-rotor-air) { animation: none; }
+  /* Şapkada ve baskıda yumuşak ışık, pervanede küçük bir salınım.
+     Kumaşın dokunma tepkisi yalnız bir kez oynar. */
+  .av-art[data-cloth-active="true"] :is(.av-blades, [data-hat-motion], [class^="fa-"]) {
+    animation-name: av-soft-light;
+    animation-duration: 5.6s;
+    animation-timing-function: ease-in-out;
+  }
+  .av-art[data-cloth-active="true"] [data-hat-motion="blink"] {
+    animation-name: av-soft-eye;
+  }
+  .av-art[data-cloth-active="true"] .av-blades {
+    animation-name: av-soft-blades;
+  }
+  .av-art[data-cloth-active="true"] [data-hat-motion="tap"] {
+    animation: av-air 1.15s ease-in-out both;
+  }
+  .av-art[data-cloth-active="true"] .fabric-art .fa-tap-odd {
+    animation: av-soft-odd .82s ease-in-out;
+  }
+  .av-art[data-cloth-active="true"] .fabric-art .fa-tap-even {
+    animation: av-soft-even .82s ease-in-out;
+  }
+}
+@keyframes av-soft-light { 50% { opacity: .79; } }
+@keyframes av-soft-eye { 50% { opacity: .98; } }
+@keyframes av-soft-blades {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(8deg); }
+}
+@keyframes av-soft-odd { 47% { opacity: .64; } }
+@keyframes av-soft-even { 47% { opacity: .64; } }

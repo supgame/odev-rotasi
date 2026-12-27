@@ -379,7 +379,6 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 /* Dirseklerin altındaki arkadaşın yüzü görünür kalsın. */
 .avatar.scene-sport .av-pet { z-index: 2; }
 .avatar.scene-sport.with-pet:not(.bare) .av-scene { translate: 0 -0.9%; }
-.av-placeholder { position: absolute; width: 46%; height: 52%; top: 25%; left: 27%; border-radius: 47% 47% 44% 44%; opacity: .34; }
 .avatar.with-pet .av-bg { inset: 4% 2% 1%; border-radius: 40% 40% 22% 22% / 30% 30% 17% 17%; border: 1px solid #29254d34; box-shadow: none; }
 /* Sahne kartın içinde kalsın: çocuk + hayvan alttan sabit küçülür, kafa ve saç çerçeveden taşmaz (5 Ara 2026). */
 .av-frame, .av-scene { position: absolute; inset: 0; }
@@ -416,12 +415,12 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 /* dokununca zıpla, arkadaşı da zıplasın, kalpler uçsun */
 .avatar { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 :is(button, a) .avatar { pointer-events: none; }
-.avatar.tap .av-body { animation: kidjump .6s cubic-bezier(.3,1.5,.5,1); }
-.avatar.tap .av-pet { animation: petjump .7s cubic-bezier(.3,1.5,.5,1) .08s; }
+.avatar.tap .av-body { animation: kidjump .6s cubic-bezier(.3,1.5,.5,1) forwards; }
+.avatar.tap .av-pet { animation: petjump .7s cubic-bezier(.3,1.5,.5,1) .08s forwards; }
 .avatar:is(.scene-head,.scene-hug,.scene-shoulder,.scene-peek) .av-body,
 .avatar:is(.scene-head,.scene-hug,.scene-shoulder,.scene-peek) .av-pet { animation: none; }
 .avatar:is(.scene-head,.scene-hug,.scene-shoulder,.scene-peek) .av-head { transform: none; }
-.avatar.tap:is(.scene-head,.scene-hug,.scene-shoulder,.scene-peek) .av-stage { animation: kidjump .6s cubic-bezier(.3,1.5,.5,1); }
+.avatar.tap:is(.scene-head,.scene-hug,.scene-shoulder,.scene-peek) .av-stage { animation: kidjump .6s cubic-bezier(.3,1.5,.5,1) forwards; }
 @keyframes kidjump { 0% { transform: scale(1.04, .94); } 40% { transform: translateY(-9%) scale(.97, 1.04); } 100% { transform: none; } }
 @keyframes petjump { 0% { transform: scale(1.1, .85); } 45% { transform: translateY(-28%) rotate(-10deg); } 100% { transform: none; } }
 .av-hearts { position: absolute; left: 0; right: 0; top: 0; height: 0; z-index: 3; pointer-events: none; }
@@ -453,7 +452,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--purple); }
 @keyframes nodA { 30% { transform: translateY(5px) rotate(-3deg); } 60% { transform: translateY(-2px); } }
 @keyframes nodB { 30% { transform: translateY(5px) rotate(3deg); } 60% { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) {
-  .peeker, .peek-nod, .world .sun, .world .cloud, .avatar, .avatar *, .confetti i, .pulse, .logo-badge, .loading::after { animation: none !important; }
+  .peeker, .peek-nod, .world .sun, .world .cloud, .avatar, .avatar :not(.av-art[data-cloth-active="true"] *, .av-world[data-active="true"] *), .confetti i, .pulse, .logo-badge, .loading::after { animation: none !important; }
   .world .cloud { left: 12%; }
 }
 .avatar.bounce { animation: bounce 2.4s ease-in-out infinite; }
@@ -657,7 +656,7 @@ input.mini { width: 74px; padding: .25rem .4rem; }
 @keyframes companion-sniff { 21%, 57% { transform: scaleX(.97); } 40%, 75% { transform: scaleX(1.013); } }
 
 .av-held-companion { scale: var(--held-pet-facing, 1) 1; animation: held-petidle 3.4s ease-in-out infinite; }
-.avatar.scene-held.tap .av-pet.av-held-companion:not(.av-react-chick) { animation: held-petjump .7s cubic-bezier(.3,1.5,.5,1) .08s; }
+.avatar.scene-held.tap .av-pet.av-held-companion:not(.av-react-chick) { animation: held-petjump .7s cubic-bezier(.3,1.5,.5,1) .08s forwards; }
 @keyframes held-petidle {
   0%, 100% { transform: scale(1, 1); }
   50% { transform: scale(1.02, .97) translateY(1%); }

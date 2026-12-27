@@ -21,6 +21,19 @@ from uyarla import (  # noqa: E402
 )
 
 SHORT = {'tshirt', 'overalls', 'striped_tee', 'football', 'dress', 'princess', 'plaid_shirt'}
+# Elimde için ayrı çizilmiş yakalar. Forma ve montun kumaş boyası maskeleri
+# yeni yakaları izler. Yağmurluğun gri astarı özgün maskesini kullanır.
+TAILORED_LAYERS = {
+    'football': {
+        'body': 'held/tailored/football-body-v1.webp',
+        'clothMask': 'held/tailored/football-cloth-mask-v1.webp',
+    },
+    'winter_coat': {
+        'body': 'held/tailored/winter_coat-body-v1.webp',
+        'clothMask': 'held/tailored/winter_coat-cloth-mask-v1.webp',
+    },
+    'raincoat': {'body': 'held/tailored/raincoat-body-v1.webp'},
+}
 SKIN_REF = 184
 SCALE_X, SCALE_Y = .244, .216
 NECK_X, NECK_Y = 252, 276
@@ -196,8 +209,12 @@ def make_poses(selected=None):
     for item in catalog:
         if selected is not None and item['id'] not in selected and item['id'].removeprefix('clothes_') not in selected:
             continue
-        torso, skin, tint, cloth_ref = garment_layers(item, body, neck, arms, hands)
         prefix = GARMENTS[item['id']]['src']
+        tailored = TAILORED_LAYERS.get(prefix, {})
+        for path in tailored.values():
+            if not (AV / path).is_file():
+                raise FileNotFoundError(AV / path)
+        torso, skin, tint, cloth_ref = garment_layers(item, body, neck, arms, hands)
         front = torso.copy()
         # The alpha in the common body stays intact, so a moving item can
         # uncover the grip. The front pixels always come from that same body.
@@ -217,6 +234,7 @@ def make_poses(selected=None):
             save_mask(tint, OUT / path)
             entry['clothMask'] = f'held/{path}'
             entry['clothRef'] = cloth_ref
+        entry.update(tailored)
         result[item['id']] = entry
     poses_path = OUT / 'poses.json'
     if selected and poses_path.exists():

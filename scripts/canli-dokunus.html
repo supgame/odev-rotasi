@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ödev Rotası · Dokunurken süren hareket</title>
+    <style>
+      body { margin: 0; background: #f5f2e9; color: #193d3c; font: 600 15px/1.4 system-ui,sans-serif }
+      main { display: grid; justify-content: center; grid-template-columns: repeat(auto-fit, 266px); gap: 12px; padding: 10px }
+      figure { margin: 0; text-align: center; padding: 10px 3px; border-radius: 16px; background: #fffdf6 }
+      figure > .avatar { margin: 0 auto }
+      figcaption, output { display: block; margin: .4em 0 }
+      output { font-size: 13px; min-height: 58px; color: #27594c }
+      output[data-result="kopuk"] { color: #9a281f }
+    </style>
+    <script type="module">
+      // Yalnız geliştirme belgesinde, işletim sisteminden bağımsız normal hareket deneyi.
+      if (new URLSearchParams(location.search).has('normal')) {
+        const original = window.matchMedia.bind(window)
+        const query = '(prefers-reduced-motion: reduce)'
+        const regular = '(prefers-reduced-motion: no-preference)'
+        window.matchMedia = q => original(q === query ? 'not all' : q === regular ? 'all' : q)
+        const apply = () => {
+          for (const sheet of document.styleSheets) for (const rule of sheet.cssRules) {
+            if (rule instanceof CSSMediaRule && rule.conditionText === query) rule.media.mediaText = 'not all'
+            if (rule instanceof CSSMediaRule && rule.conditionText === regular) rule.media.mediaText = 'all'
+          }
+        }
+        new MutationObserver(apply).observe(document.head, { childList: true, subtree: true })
+        apply()
+      }
+      // Soğuk ilk dokunma. Tepki dosyaları normal tepki süresinden
+      // uzun bekletilir, portre hazır olduktan sonra ilk oyunu kaçırmamalı.
+      if (new URLSearchParams(location.search).has('agir')) {
+        const Original = window.Image
+        const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')
+        window.Image = function (...args) {
+          const image = new Original(...args)
+          Object.defineProperty(image, 'src', {
+            get() { return src.get.call(image) },
+            set(value) {
+              if (/\/(book-turn|camera-flash|gift-confetti|boat-splash)\.svg$/.test(value)) {
+                document.body.dataset.waiting = String(Number(document.body.dataset.waiting || 0) + 1)
+                window.setTimeout(() => src.set.call(image, value), 1700)
+              } else src.set.call(image, value)
+            }
+          })
+          return image
+        }
+      }
+      await import('./canli-dokunus.tsx')
+    </script>
+  </head>
+  <body><main></main></body>
+</html>

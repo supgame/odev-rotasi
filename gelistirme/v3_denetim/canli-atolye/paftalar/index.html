@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Ödev Rotası · Görünüm albümü</title>
+  <style>
+    * { box-sizing: border-box }
+    :root { color: #153f3d; background: #f2eee4; font: 500 16px/1.5 system-ui, sans-serif }
+    body { margin: 0 }
+    header { background: #103f3e; color: #fff9e6 }
+    .inner, main { max-width: 1488px; margin: auto; padding: 18px clamp(12px, 2vw, 24px) }
+    .inner, .tools, .media, .page { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+    .inner, .tools { justify-content: space-between }
+    h1 { font-size: clamp(21px, 3vw, 30px); letter-spacing: -.03em; margin: 0 }
+    h1 small { color: #fbce6b; font-size: .67em; letter-spacing: .01em; margin-right: .5em }
+    a { color: #12534d; font-weight: 700; text-underline-offset: .2em }
+    .media a, .tools a, select {
+      display: inline-flex; justify-content: center; align-items: center; min-height: 44px;
+      padding: 8px 14px; border-radius: 12px; font: inherit; font-weight: 680;
+      text-decoration: none; border: 1px solid #97ada4; color: #164542; background: #fffdf7;
+    }
+    .media a { background: #155a55; color: #fff9e6; border-color: #588581 }
+    .media a:first-child { color: #183c39; border-color: #ffd679; background: #ffd679 }
+    .tools a:hover, .media a:hover, select:hover { box-shadow: 0 0 0 2px #209284 }
+    .media a:focus-visible, :focus-visible { outline: 3px solid #128bbb; outline-offset: 3px }
+    .media a:focus-visible { outline-color: #fff }
+    .page { gap: 7px }
+    select { min-width: 0; max-width: 100%; padding-right: 5px }
+    #label { font-size: 15px; font-weight: 650; color: #496563; margin: 0 }
+    figure { margin: 0 -6px; max-width: 1440px }
+    figure img { display: block; width: 100%; height: auto }
+    figure a { display: block }
+    ol { columns: 3 17em; padding-left: 1.7em }
+    li { break-inside: avoid; margin-right: 1em }
+    li a { display: inline-flex; align-items: center; min-height: 44px }
+    summary { cursor: pointer; padding: 14px 0; font-weight: 800 }
+    details { border-top: 1px solid #afbab1 }
+    [hidden] { display: none !important }
+    @media (max-width: 840px) {
+      .tools { align-items: flex-start }
+      .page { width: 100%; display: grid; grid-template-columns: 1fr 1fr }
+      .page select { grid-column: 1/-1; grid-row: 1; width: 100%; padding-inline: 8px }
+      #label { order: 1; width: 100% }
+      figure { margin-inline: -12px }
+    }
+    @media (max-width: 640px) {
+      h1 small { display: block }
+      .media { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: .9rem; width: 100% }
+      .media a { padding: 7px; text-align: center; text-wrap: balance }
+    }
+    @media (max-width: 18em) {
+      .media { grid-template-columns: minmax(0, 1fr) }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <h1><small>Ödev Rotası</small> Görünüm albümü</h1>
+      <nav class="media" aria-label="Video ve oyun">
+        <a href="vitrin.mp4" aria-label="Vitrini izle, hareketli 98 ürün, 30 saniye">Vitrin · 30 sn</a>
+        <a href="satranc.mp4" aria-label="Satrancı izle, 30 saniye">Satranç · 30 sn</a>
+        <a id="board" href="satranc.jpg">Satranç tahtası</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section id="viewer" aria-label="Pafta" hidden>
+      <div class="tools">
+        <div class="page">
+          <a id="prev" href="#04">← Önceki</a>
+          <select id="pick" aria-label="Pafta seç"></select>
+          <a id="next" href="#06">Sonraki →</a>
+        </div>
+        <p id="label" role="status"></p>
+        <a id="full" href="05-kiyafetler.jpg">Tam boy aç ↗</a>
+      </div>
+      <p id="error" role="alert" hidden>Görsel açılamadı. Alttaki listeden yeniden seçebilirsin.</p>
+      <figure><a id="source" href="05-kiyafetler.jpg"><img id="photo" alt="" width="1440"></a></figure>
+    </section>
+    <details open>
+      <summary>24 pafta · 638 görünüm</summary>
+      <nav aria-label="Tüm paftalar"><ol id="index">
+        <li><a href="01-elimde-yakalar.jpg">Elimde · Yaka ayrıntıları · 20 görünüm</a></li>
+        <li><a href="02-elimde.jpg">Elimde · 28 görünüm</a></li>
+        <li><a href="03-kucagimda.jpg">Kucağımda · 28 görünüm</a></li>
+        <li><a href="04-portre.jpg">Portreler · 37 görünüm</a></li>
+        <li><a href="05-kiyafetler.jpg">Dükkân · Kıyafetler · 37 görünüm</a></li>
+        <li><a href="07-temas.jpg">Temas · 28 görünüm</a></li>
+        <li><a href="08-uzanma.jpg">Uzanma · 28 görünüm</a></li>
+        <li><a href="09-omzumda.jpg">Omzumda · 28 görünüm</a></li>
+        <li><a href="10-avucumda.jpg">Avucumda · 28 görünüm</a></li>
+        <li><a href="11-yanimda.jpg">Yanımda · 37 görünüm</a></li>
+        <li><a href="12-gol-1.jpg">Gol sevinci · 1 · 37 görünüm</a></li>
+        <li><a href="13-gol-2.jpg">Gol sevinci · 2 · 37 görünüm</a></li>
+        <li><a href="14-gol-3.jpg">Gol sevinci · 3 · 37 görünüm</a></li>
+        <li><a href="15-gol-4.jpg">Gol sevinci · 4 · 37 görünüm</a></li>
+        <li><a href="16-sapkalar-1.jpg">Dükkân · Şapkalar 1–20 · 20 görünüm</a></li>
+        <li><a href="17-sapkalar-2.jpg">Dükkân · Şapkalar 21–40 · 20 görünüm</a></li>
+        <li><a href="18-sapkalar-3.jpg">Dükkân · Şapkalar 41–60 · 20 görünüm</a></li>
+        <li><a href="19-sac-sapka-1.jpg">Saç ve şapka · 1–20 · 20 görünüm</a></li>
+        <li><a href="20-sac-sapka-2.jpg">Saç ve şapka · 21–40 · 20 görünüm</a></li>
+        <li><a href="21-sac-sapka-3.jpg">Saç ve şapka · 41–60 · 20 görünüm</a></li>
+        <li><a href="22-arka-planlar.jpg">Arka planlar · 20 görünüm</a></li>
+        <li><a href="23-ilk-gorunum.jpg">İlk görünüm · 23 görünüm</a></li>
+        <li><a href="24-ucurtma.jpg">Elimde · Uçurtma · 10 görünüm</a></li>
+        <li><a href="25-hareketli-desenler.jpg">Hareketli desenler · 18 görünüm</a></li>
+      </ol></nav>
+    </details>
+    <p>Çocuk görünümlerinin özgün boyutu 260 pikseldir. Ürün ve arka planlar dükkândaki kartlarda gösterilir.
+      Pozlara uygun 28 kıyafet var. Portre, Yanımda ve gol sevinçlerinde ayrıca 9 takım forması bulunur.</p>
+  </main>
+  <script>
+    const byId = id => document.getElementById(id)
+    const portrait = matchMedia('(orientation: portrait)')
+    function boardPhoto() {
+      byId('board').href = portrait.matches ? 'satranc-telefon.jpg' : 'satranc.jpg'
+    }
+    boardPhoto()
+    portrait.addEventListener?.('change', boardPhoto)
+    const list = Array.from(document.querySelectorAll('#index a'))
+    const code = index => String(index + 1).padStart(2, '0')
+    const pick = byId('pick'), photo = byId('photo')
+    list.forEach((link, i) => {
+      const title = link.textContent.replace(/ · \d+ görünüm$/, '').replace('Dükkân · ', '')
+      pick.add(new Option(code(i) + ' · ' + title, code(i)))
+    })
+    function show() {
+      const selected = /^#\d{2}$/.test(location.hash) ? Number(location.hash.slice(1)) - 1 : -1
+      const i = list[selected] ? selected : 4
+      const link = list[i]
+      pick.value = code(i)
+      byId('prev').href = '#' + code((i + list.length - 1) % list.length)
+      byId('next').href = '#' + code((i + 1) % list.length)
+      byId('error').hidden = true
+      byId('full').href = byId('source').href = photo.src = link.href
+      photo.alt = link.textContent + '. Tam boy aç.'
+      byId('label').textContent = code(i) + ' / ' + list.length + '  ·  ' + link.textContent.split(' · ').at(-1)
+    }
+    photo.onerror = () => { byId('error').hidden = false }
+    pick.onchange = () => { location.hash = pick.value }
+    window.addEventListener('hashchange', show)
+    show()
+    document.querySelector('details').open = false
+    byId('viewer').hidden = false
+  </script>
+</body>
+</html>

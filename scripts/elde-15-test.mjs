@@ -1,5 +1,5 @@
 // node --test scripts/elde-15-test.mjs
-// Piksel testi için UYUM_CANVAS ya da npm install --prefix /tmp/odev-uyum @napi-rs/canvas@1.2.1
+// Piksel testi için npm ci yeterlidir. Özel Canvas kurulumu için UYUM_CANVAS verilebilir.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -95,6 +95,11 @@ test('Uçurtma ipi makaradan ayrılır ve saç varyantlarında uçurtmanın bağ
     assert.deepEqual(points[0], [270, 428])
     assert.deepEqual(points.at(-1), [kite.pivot[0] * 512 + (kite.place?.[0] ?? 0), kite.pivot[1] * 512])
     assert.match(heldStringPath(kite.string), /^M 270 428 (C [\d. ]+){3}$/)
+    const [left, top, w, h] = kite.string.bridge
+    const overSleeve = points.filter(([x]) => x > 277 && x < 365)
+    assert.ok(overSleeve.length && overSleeve.every(([x, y]) =>
+      y < 417 && x > left && x < left + w && y > top && y < top + h
+    ), 'İp makaranın üstünden çıkmalı ve manşetin içinde kaybolmamalı.')
     assert.ok(points.every(([x, y]) => x > 0 && x < 512 && y > 0 && y < 512), hair)
   }
   assert.deepEqual(heldArt('kite'), base)
@@ -123,7 +128,7 @@ test('Öğrenci avatarı her katalog nesnesini kıyafetin ayrı el çizimiyle se
 
 test('25 kıyafette nesneler her iki el maskesine değer ve temas gölgeleri parmaklarda kalır', async () => {
   const { createCanvas, loadImage } =
-    (await import(process.env.UYUM_CANVAS ?? '/tmp/odev-uyum/node_modules/@napi-rs/canvas/index.js')).default
+    (await import(process.env.UYUM_CANVAS ?? '@napi-rs/canvas')).default
   const pixels = new Map()
   const size = 512
   const rgba = (ctx) => ctx.getImageData(0, 0, size, size).data

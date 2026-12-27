@@ -97,10 +97,14 @@ export function heldKind(id?: string): HeldKind | undefined {
   return id?.startsWith('held_') && key && Object.hasOwn(art, key) ? key as HeldKind : undefined
 }
 
-/** Uçurtma ipinin elden sonrası (512'lik kid tuvali, px): arkadaşın solundan boşlukla yükselir. */
-const KITE_STRING_RISE: [number, number][] = [[350, 466], [372, 464], [384, 446], [398, 425], [374, 300]]
+/** İp makaranın tepesinden çıkar. Parmak ve manşet çizgisini izlerse küçük
+ * portrede kaybolur. Kolun üstünde yay çizip arkadaşın solundan yükselir. */
+const KITE_STRING_RISE: [number, number][] = [
+  [270, 428], [283, 388], [307, 403], [332, 409],
+  [356, 415], [381, 414], [387, 388], [397, 344], [376, 290],
+]
 /** Yükselen ip giysinin ve arka saçın önünde kalır; ön saç yine örter. */
-const KITE_STRING_BRIDGE: [number, number, number, number] = [334, 250, 90, 230]
+const KITE_STRING_BRIDGE: [number, number, number, number] = [258, 250, 166, 230]
 
 export function heldArt(kind: HeldKind, hair?: string): HeldArt {
   const base = art[kind] as HeldArt
@@ -108,7 +112,6 @@ export function heldArt(kind: HeldKind, hair?: string): HeldArt {
   // Hacimli saçın yanında uçurtmanın sol köşesini aç. Makara elde kalır.
   const dx = hair === 'hair_afro' ? 40 : hair === 'hair_curly_long' ? 27 : 0
   const path: [number, number][] = [
-    ...base.string.path.slice(0, 4),
     ...KITE_STRING_RISE.map(([x, y]): [number, number] => [x / 512, y / 512]),
     [base.pivot[0] + dx / 512, base.pivot[1]],
   ]

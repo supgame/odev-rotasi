@@ -1,14 +1,16 @@
-"""İki pilotun 512 px gövdelerini, malzeme/örtüşme maskelerini ve manifestini paketle."""
+"""İki pilotu .check/v2-pilot/av içinde yeniden kur. Güncel katalog korunur."""
 from pathlib import Path
 from statistics import median
 import json
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
-from v2_hayvan import pack_pet
+from v2_hayvan import pack_pet, PILOT_OUTPUT
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / 'kaynak/v2'
-OUT = HERE.parents[1] / 'public/av/pose/v2'
+# Bu ilk pilot yalnız tişört ve kapüşonluyu biliyor. Güncel pozlar, hayvanlar
+# ve tek tek çizilmiş diğer giysilerle aynı klasöre yazılmamalı.
+OUT = PILOT_OUTPUT
 SIZE = (512, 512)
 
 # Orijinal ImageGen PNG'sinden sahneye ölçek ve sol üst ofset.
@@ -124,7 +126,7 @@ def build():
             front = body.copy()
             front.putalpha(ImageChops.multiply(body.getchannel('A'), front_mask))
             body, skin, cloth, front = (register(i, scale, x, y) for i in (body, skin, cloth, front))
-            pet = pack_pet(animal, stem, rect)
+            pet = pack_pet(animal, stem, rect, output=OUT)
             if pose == 'palm':
                 # Ağırlık gölgesi doğrudan avuca düşer, ön parmak gölgeyi örter.
                 left, top, width, height = pet['rect']
@@ -155,3 +157,4 @@ def build():
 
 if __name__ == '__main__':
     build()
+    print(OUT / 'manifest.json')

@@ -68,6 +68,72 @@ export const GOAL_HEAD_CLIP = 'M0 0H512V325H292V365H220V325H0Z'
 export const YILDIZ_HEAD_CLIP = 'M0 0H512V325H290V346H222V325H0Z'
 export const GOAL_ARMS_REF = 190
 
+// Kol ağzındaki renk dolgularının açıkta kalan uçları, 512 kaynak tuvali.
+const YAMAL_INNER_CLIP = ' M167 326V345H174Q186 342 195 335L198 331V326Z M313 327V334Q321 341 333 346H344V327Z'
+const GARMENT_CLIP: Record<string, string> = {
+  icardi: 'M0 0H512V512H0Z M73 333V347Q85 346 93 349Q103 351 111 346V333Z' +
+    ' M400 333V346Q408 351 418 349Q426 346 439 347V333Z',
+  trossard: 'M0 0H512V512H0Z M86 333V351H99Q107 355 113 356Q117 356 121 352V333Z' +
+    ' M390 333V352Q395 356 399 357Q405 357 411 352H426V333Z',
+  yamal: 'M0 0H512V356H369Q365 360 356 366Q371 373 382 383H512V512H0V383H128Q137 373 150 363Q143 358 139 354H0Z' + YAMAL_INNER_CLIP,
+  yildiz: 'M0 0H512V393H457C452 398 450 407 442 413C432 420 421 422 413 424Q411 426 417 427H512V512' +
+    'H0V427H89Q95 426 94 424C87 422 74 419 66 412C60 406 58 399 54 393H0Z',
+}
+
+// Bu Trossard çizimlerinde omuz çizgisi yamanın alt kenarına kadar çıkar.
+const TROSSARD_SHALLOW_CLIP = 'M0 0H512V512H0Z M86 340V350H99Q104 352 109 351Q113 350 117 347V340Z' +
+  ' M395 341V347Q400 352 403 352Q407 354 413 352H426V341Z'
+const TROSSARD_SHALLOW_SLEEVES = new Set([
+  'clothes_chef', 'clothes_denim_jacket', 'clothes_dinosaur', 'clothes_doctor',
+  'clothes_dress', 'clothes_firefighter', 'clothes_knight', 'clothes_knit_sweater',
+  'clothes_pajama', 'clothes_pirate', 'clothes_plaid_shirt', 'clothes_princess',
+  'clothes_raincoat', 'clothes_superhero', 'clothes_vest', 'clothes_winter_coat',
+])
+
+// Bu kol ağızlarının alt kenarında ortak çizimin dışa dönen uçları kalır.
+const TROSSARD_LOWER_CLIP = ' M0 419V448H129Q123 445 116 443Q105 441 102 436Q100 427 94 419Z' +
+  ' M413 419Q407 427 404 436Q401 441 390 443Q383 445 377 448H512V419Z'
+const TROSSARD_HOOKED_SLEEVES = new Set([
+  'clothes_astronaut', 'clothes_blazer', 'clothes_collared_sweater', 'clothes_hoodie', 'clothes_tracksuit',
+])
+
+// Kolun alt kenarı dirsekten koltuk altına döner, özgün manşet üst kenarı yerinde kalır.
+const TROSSARD_LEFT_HEM = '142 442C133 430 116 432 110 407'
+const TROSSARD_RIGHT_HEM = '399 408C395 431 380 433 370 442'
+const TROSSARD_SHORT_SLEEVE_CLIP = ` M0 407V448H145L${TROSSARD_LEFT_HEM}Z M${TROSSARD_RIGHT_HEM}L367 448H512V408Z`
+const TROSSARD_SHORT_SLEEVE_HEM = `M${TROSSARD_LEFT_HEM} M${TROSSARD_RIGHT_HEM}`
+const TROSSARD_SHORT_SLEEVES = new Set([
+  'clothes_football', 'clothes_overalls', 'clothes_striped_tee',
+])
+
+// Yamal'da y=362 ve y=368 için sol ve sağ omuzun dış çizgileri.
+const YAMAL_SLEEVE_EDGES: Record<string, [number, number, number, number]> = {
+  clothes_chef: [142, 139, 147, 143],
+  clothes_denim_jacket: [139, 136, 146, 141],
+  clothes_dinosaur: [138, 135, 146, 141],
+  clothes_doctor: [137, 132, 143, 139],
+  clothes_knit_sweater: [137, 133, 145, 141],
+  clothes_raincoat: [138, 137, 146, 143],
+  clothes_superhero: [137, 135, 147, 143],
+  clothes_vest: [137, 135, 145, 141],
+}
+function yamalClip([left, leftEnd, right, rightEnd]: [number, number, number, number]) {
+  return `M0 0H512V356H376Q${512 - right} 359 ${512 - right} 362` +
+    `Q${512 - right} 365 ${512 - rightEnd} 368L382 372H512V512H0V372H123` +
+    `L${leftEnd} 368Q${left} 365 ${left} 362Q${left} 358 130 354H0Z` + YAMAL_INNER_CLIP
+}
+
+// Yıldız'ın dar kol çizimlerinde dolgu ile özgün kol ucu daha erken ayrılır.
+const YILDIZ_NARROW_CLIP = 'M0 0H512V391H442C438 398 432 405 423 410Q405 418 391 426H512V512' +
+  'H0V425H108Q111 423 110 421Q103 415 91 409C80 403 76 396 70 391H0Z'
+const YILDIZ_NARROW_SLEEVES = new Set([
+  'clothes_chef', 'clothes_dress', 'clothes_firefighter', 'clothes_pajama',
+  'clothes_pirate', 'clothes_plaid_shirt', 'clothes_superhero', 'clothes_vest',
+])
+
+// Formanın içine işlenmiş kumaş önkolun üstte kalan iki ince şeridi.
+const YILDIZ_JERSEY_CLIP = 'M0 0H512V512H0Z M100 327V343H138L159 333V327Z M354 327V335L374 343H414V327Z'
+
 type GoalGarment = Pick<Part, 'src' | 'mask' | 'ref'>
 type GarmentDye = Pick<Part, 'color' | 'metallic'>
 const GARMENTS: Record<string, Record<string, GoalGarment>> = clothes
@@ -80,12 +146,36 @@ export function goalBody(goal: string, clothesId: string | undefined, skin: stri
     return skin ? { src, color: skin, ref: GOAL_ARMS_REF } : { src }
   }
   const art = GARMENTS[goal][clothesId ?? 'clothes_tshirt'] ?? GARMENTS[goal].clothes_tshirt
-  // İlk Yıldız pozunda beyaz içlik formaya aittir. Diğer giysilerde aynı ellerin ten rengi önkollu çizimi kullanılır.
-  const bareArms = goal === 'yildiz' && !jersey
+  // Yıldız'ın önkolları, saç ve şal katmanlarının önündeki ellerle aynı çizimdedir.
+  const bareArms = goal === 'yildiz'
   const garment = art.mask && dye?.color ? { ...art, ...dye } : { src: art.src }
+  // Temel tişört kendi yumuşak birleşim çizgisini içerir.
+  let sourceClip = art === GARMENTS[goal].clothes_tshirt ? undefined : GARMENT_CLIP[goal]
+  if (clothesId && goal === 'yamal' && YAMAL_SLEEVE_EDGES[clothesId]) {
+    sourceClip = yamalClip(YAMAL_SLEEVE_EDGES[clothesId])
+  }
+  if (goal === 'yamal' && clothesId === 'clothes_knight') {
+    sourceClip = 'M0 0H512V512H0Z' + YAMAL_INNER_CLIP
+  }
+  if (clothesId && goal === 'trossard' && TROSSARD_SHALLOW_SLEEVES.has(clothesId)) {
+    sourceClip = TROSSARD_SHALLOW_CLIP
+  }
+  if (goal === 'trossard' && sourceClip && clothesId && TROSSARD_HOOKED_SLEEVES.has(clothesId)) {
+    sourceClip += TROSSARD_LOWER_CLIP
+  }
+  const shortSleeves = goal === 'trossard' && clothesId && TROSSARD_SHORT_SLEEVES.has(clothesId)
+  if (sourceClip && shortSleeves) {
+    sourceClip += TROSSARD_SHORT_SLEEVE_CLIP
+  }
+  if (clothesId && bareArms && YILDIZ_NARROW_SLEEVES.has(clothesId)) {
+    sourceClip = YILDIZ_NARROW_CLIP
+  }
+  const jerseyPart = jersey ? { src: `goal/${goal}/${jersey}.webp`, ...(bareArms && { sourceClip: YILDIZ_JERSEY_CLIP }) } : undefined
   return {
-    garment: jersey ? { src: `goal/${goal}/${jersey}.webp` } : garment,
+    garment: jerseyPart ?? (sourceClip ? {
+      ...garment, sourceClip, ...(shortSleeves && { sourceHem: TROSSARD_SHORT_SLEEVE_HEM }),
+    } : garment),
     arms: tinted(bareArms ? 'arms_ten' : 'arms'),
-    neck: tinted(bareArms ? 'neck_star' : 'neck'),
+    neck: tinted(bareArms && !jersey ? 'neck_star' : 'neck'),
   }
 }

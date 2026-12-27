@@ -1,0 +1,190 @@
+.fabric-art {
+  display: block;
+  pointer-events: none;
+}
+
+/* The placement viewport bounds the embroidery throughout its motion. */
+.fabric-art .fabric-motif {
+  overflow: hidden;
+}
+
+.fabric-art [class^="fa-"] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.fabric-art .fa-tide { animation: fa-tide 5.4s ease-in-out infinite; }
+.fabric-art .fa-buoy { animation: fa-buoy 4.2s ease-in-out infinite; }
+.fabric-art .fa-rocket { animation: fa-rocket 4.6s ease-in-out infinite; }
+.fabric-art .fa-exhaust { animation: fa-exhaust 1.65s ease-in-out infinite; }
+.fabric-art .fa-bolt { animation: fa-bolt 4.6s ease-in-out infinite; }
+.fabric-art .fa-wings { animation: fa-wings 4.6s ease-in-out infinite; }
+.fabric-art .fa-blossom { animation: fa-blossom 4.8s ease-in-out infinite; }
+.fabric-art .fa-sprig { animation: fa-sprig 4.3s ease-in-out infinite; transform-origin: bottom; }
+.fabric-art .fa-aurora { animation: fa-aurora 6s ease-in-out infinite; }
+.fabric-art .fa-snow { animation: fa-snow 5s ease-in-out infinite; }
+.fabric-art .fa-fox { animation: fa-fox 4.9s ease-in-out infinite; transform-origin: bottom; }
+.fabric-art .fa-checkers { animation: fa-checkers 4.2s ease-in-out infinite; }
+.fabric-art .fa-running-stitch { animation: fa-running-stitch 4.5s linear infinite; }
+.fabric-art .fa-knight { animation: fa-knight 3.9s ease-in-out infinite; }
+.fabric-art .fa-tulip { animation: fa-tulip 5.1s ease-in-out infinite; transform-origin: bottom; }
+.fabric-art .fa-paper-plane { animation: fa-paper-plane 4.8s ease-in-out infinite; }
+.fabric-art .fa-sprint { animation: fa-sprint 3.6s ease-in-out infinite; }
+.fabric-art .fa-compass { animation: fa-compass 4.9s ease-in-out infinite; }
+.fabric-art .fa-cloud { animation: fa-cloud 6.2s ease-in-out infinite; }
+.fabric-art .fa-book-left { animation: fa-book-left 4.7s ease-in-out infinite; transform-origin: right; }
+.fabric-art .fa-book-right { animation: fa-book-right 4.7s ease-in-out infinite; transform-origin: left; }
+.fabric-art .fa-acorn { animation: fa-acorn 5.1s ease-in-out infinite; transform-origin: top; }
+.fabric-art .fa-comet { animation: fa-comet 3.8s ease-in-out infinite; }
+.fabric-art .fa-ball { animation: fa-ball 3.8s ease-in-out infinite; }
+.fabric-art .fa-flag { animation: fa-flag 3.5s ease-in-out infinite; transform-origin: left; }
+.fabric-art .fa-planet { animation: fa-planet 5.9s ease-in-out infinite; }
+.fabric-art .fa-bee { animation: fa-bee 4.2s ease-in-out infinite; }
+.fabric-art .fa-bee-wing { animation: fa-bee-wing 1.6s ease-in-out infinite; transform-origin: bottom; }
+
+.fabric-art .fa-tap-odd { animation: fa-tap-odd .78s ease-out; }
+.fabric-art .fa-tap-even { animation: fa-tap-even .78s ease-out; }
+
+@keyframes fa-tide {
+  48% { transform: translate(8px, -5px) scaleY(1.15); }
+}
+
+@keyframes fa-buoy {
+  54% { transform: translate(4px, -7px); opacity: .66; }
+}
+
+@keyframes fa-rocket {
+  52% { transform: translate(6px, -4px) rotate(5deg); }
+}
+
+@keyframes fa-exhaust {
+  50% { transform: scale(1.22); opacity: .66; }
+}
+
+@keyframes fa-bolt {
+  28% { opacity: .48; }
+  64% { opacity: 1; transform: translateY(-4px); }
+}
+
+@keyframes fa-wings {
+  61% { transform: scale(1.05, .88) translateY(-4px); }
+}
+
+@keyframes fa-blossom {
+  20% { transform: rotate(-9deg) scale(.78); }
+  65% { transform: rotate(6deg) scale(1.08); }
+}
+
+@keyframes fa-sprig {
+  50% { transform: rotate(-11deg) scaleY(.85); }
+}
+
+@keyframes fa-aurora {
+  52% { transform: translate(9px, -4px) scaleY(1.19); opacity: .65; }
+}
+
+@keyframes fa-snow {
+  53% { transform: translateY(7px) rotate(24deg); }
+}
+
+@keyframes fa-fox {
+  46% { transform: scaleY(.91) rotate(-4deg); }
+}
+
+@keyframes fa-checkers {
+  58% { transform: translateX(-13px); }
+}
+
+@keyframes fa-running-stitch {
+  to { stroke-dashoffset: -18; }
+}
+
+@keyframes fa-knight {
+  24% { transform: translate(-3px, 1px) rotate(-5deg); }
+  56% { transform: translate(5px, -2.5px) rotate(5deg); }
+}
+
+@keyframes fa-tulip {
+  42% { transform: rotate(-8deg) scale(.94, 1.08); }
+  72% { transform: rotate(5deg) scale(1.06, 1); }
+}
+
+@keyframes fa-paper-plane {
+  28% { transform: translate(-2px, 2px) rotate(-5deg); }
+  62% { transform: translate(4px, -4px) rotate(5deg); }
+}
+
+@keyframes fa-sprint {
+  58% { transform: translate(12px, -4px) scaleX(1.08); opacity: .72; }
+}
+
+@keyframes fa-compass {
+  32% { transform: rotate(-27deg); }
+  65% { transform: rotate(16deg); }
+}
+
+@keyframes fa-cloud {
+  55% { transform: translate(4px, -3px); }
+}
+
+@keyframes fa-book-left {
+  48% { transform: skewY(9deg) scaleX(.73); }
+}
+
+@keyframes fa-book-right {
+  57% { transform: skewY(-9deg) scaleX(.8); }
+}
+
+@keyframes fa-acorn {
+  32% { transform: rotate(12deg); }
+  69% { transform: rotate(-8deg); }
+}
+
+@keyframes fa-comet {
+  61% { opacity: .58; transform: translateX(8px) scaleX(1.12); }
+}
+
+@keyframes fa-ball {
+  61% { transform: translate(6px, -4px) rotate(26deg); }
+}
+
+@keyframes fa-flag {
+  49% { transform: skewY(-9deg) scaleX(.93); }
+}
+
+@keyframes fa-planet {
+  54% { transform: translateY(3px) rotate(-10deg); }
+}
+
+@keyframes fa-bee {
+  40% { transform: translate(-3px, 3px) rotate(-7deg); }
+  72% { transform: translate(2px, -3px) rotate(7deg); }
+}
+
+@keyframes fa-bee-wing {
+  42% { transform: scaleY(.61) skewX(13deg); }
+}
+
+/* Dokunma uçuşun herhangi bir anına gelebilir. Her iki tepki de
+   nakışın o anda kapladığı alanın içinde kalır. */
+@keyframes fa-tap-odd {
+  0%, 100% { transform: scale(1); }
+  28% { transform: scale(.82); }
+  66% { transform: scale(.98); }
+}
+
+@keyframes fa-tap-even {
+  0%, 100% { transform: scale(1); }
+  28% { transform: scale(.82); }
+  66% { transform: scale(.98); }
+}
+
+[data-cloth-active='false'] .fabric-art [class^="fa-"] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-art:not([data-cloth-active="true"]) .fabric-art [class^="fa-"] {
+    animation: none;
+  }
+}

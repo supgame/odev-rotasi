@@ -1,7 +1,7 @@
-"""v2 pozlarına (kucak `cradle` = tavşan hug, avuç `palm` = civciv side) bütün kıyafetleri türetir.
+"""İlk v2 kıyafetlerine ait arşiv aracı. Ayrı çizilmiş avuç katmanlarını korur.
 
-Görsel üretim aracı yok: yalnız mevcut çizimler (tişört/kapüşonlu poz katmanları +
-`public/av/clothes/*.webp`) numpy/scipy/PIL ile işlenir. Tek komut, her şeyi yeniden üretir:
+Yeni çizimler gelistirme/v3_denetim/canli-atolye/dugme ve yaka klasörlerindedir.
+Eski işlemi yalnız bu çizimlerin dışındaki kıyafetlere uygular:
 
     gelistirme/.venv/bin/python gelistirme/avatar_uretim/v2_kiyafet/uyarla.py            # hepsi
     gelistirme/.venv/bin/python gelistirme/avatar_uretim/v2_kiyafet/uyarla.py knight palm # süzgeç
@@ -42,6 +42,7 @@ AV = ROOT / 'public/av'
 POSE = AV / 'pose/v2'
 SRC = HERE / 'kaynak'  # tişört/kapüşonlu pozlarının özgün (düzeltilmemiş) maskeleri
 DEBUG = HERE / 'ara'
+PALM_ART = {'raincoat', 'plaid_shirt', 'pajama', 'vest', 'blazer', 'chef', 'denim_jacket', 'doctor'}
 
 # Poz başına ayarlar. band: dış hat eşlemesinin ölçüldüğü satırlar (taban başına);
 # arm: ayaktaki çizimde karşılığı olmayan bükük kol bölgesi (çokgen, 512 px), tabandan boyanır;
@@ -564,7 +565,8 @@ def garment_ref(gid: str):
 
 def main(only: list[str]):
     mpath = POSE / 'manifest.json'
-    manifest = json.loads(mpath.read_text())
+    original = mpath.read_text()
+    manifest = json.loads(original)
     DEBUG.mkdir(exist_ok=True)
     for pose, pc in POSES.items():
         if only and any(o in POSES for o in only) and pose not in only:
@@ -573,6 +575,9 @@ def main(only: list[str]):
         names = [o for o in only if o not in POSES]
         for gid, cfg in GARMENTS.items():
             if names and gid not in names and cfg['src'] not in names:
+                continue
+            if cfg['src'] == 'football' or (pose == 'palm' and cfg['src'] in PALM_ART):
+                print(f'{pose} {gid}: ayrı çizim korundu')
                 continue
             if not (AV / f"clothes/{cfg['src']}.webp").is_file() and not names:
                 continue
@@ -612,7 +617,8 @@ def main(only: list[str]):
             if garment_ref(gid):
                 preview(entry, DEBUG / f'{stem}-kirmizi.png', (200, 50, 50), (120, 72, 45))
             print(f'{pose} {gid}: yazıldı')
-    mpath.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n')
+    if manifest != json.loads(original):
+        mpath.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n')
 
 
 if __name__ == '__main__':

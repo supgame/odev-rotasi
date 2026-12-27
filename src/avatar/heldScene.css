@@ -1,5 +1,7 @@
 /* Arkadaş eldeki eşyanın katmanıyla aynı sırada, ondan sonra çizilir: kol ve ip onu bölmez. */
 .avatar.scene-held :is(.av-held-companion, .av-held-pet-encounter) { z-index: 3; }
+/* Arka ip (0), çocuğun resmi (1), eldeki nesne ve ip köprüsü (3). */
+.avatar.scene-held .av-head { z-index: 1; }
 
 .av-held-perch { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 
@@ -23,6 +25,12 @@
   stroke: #704c31;
   stroke-width: 2.4;
   filter: drop-shadow(0 .7px .55px #fff4cb);
+}
+
+.avatar .av-held-string-front path {
+  stroke: #673e27;
+  stroke-width: 2.85;
+  filter: drop-shadow(0 1px 1px #fff4cb) drop-shadow(0 -1px .55px #fff4cb);
 }
 
 .av-held-top, .av-held-burst, .av-held-shade, .av-held-touch, .av-held-touch-shadow {

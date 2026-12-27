@@ -83,12 +83,21 @@ for (const [pose, entries] of Object.entries(manifest)) {
         assert.ok(i > sp.kid.findIndex((p) => p.sourceClip) && i > 0, label)
         assert.ok(sp.kid.slice(i + 1, -1).some((p) => p.src.startsWith('hat/')), label)
         const arms = sp.kid.at(-1)
-        assert.equal(arms.src, jersey ? jerseyArms : armSrc, label)
+        assert.equal(arms.src, armSrc, label)
         assert.equal(arms.color, item(variant.skin).raw.color, label)
         assert.equal(arms.ref, 190, label)
         assert.equal(arms.mask, undefined, label)
+        const { sourceClip, sourceHem, ...original } = sp.garment
+        if ((jersey && pose !== 'yildiz') || template === 'clothes_tshirt') assert.equal(sourceClip, undefined, label)
+        else assert.match(sourceClip, /^M0 0H512V.*Z$/, label)
+        const short = ['clothes_overalls', 'clothes_football', 'clothes_striped_tee']
+        if (pose === 'trossard' && short.includes(garment.id)) {
+          // Manşetlerin iki dikişi kesilen kenarları baştan sona izlemeli.
+          assert.match(sourceHem, /^M142 442C[\d ]+110 407 M399 408C[\d ]+370 442$/, label)
+          for (const curve of sourceHem.slice(1).split(' M')) assert.ok(sourceClip.includes(curve), label)
+        } else assert.equal(sourceHem, undefined, label)
         if (garment.raw.tintable === false) {
-          assert.deepEqual(sp.garment, { src: art.src }, label)
+          assert.deepEqual(original, { src: art.src }, label)
         } else {
           assert.ok(art.mask && art.ref > 0, label)
           assert.equal(sp.garment.mask, art.mask, label)
@@ -132,7 +141,7 @@ for (const [pose, entries] of Object.entries(manifest)) {
     }
     for (const src of jerseys) assert.ok(rasters.get(src)[4 * (510 * SIDE + 256) + 3] > 150, src)
     if (pose === 'yildiz') {
-      // 04061bd sürümünün özgün elleri. Formada önkol içliği giysiye aittir.
+      // İki özgün varlık da korunur. Maç formasında da ten önkolu en üste gelir.
       const fingerprint = src => createHash('sha256').update(readFileSync(new URL(src, AV))).digest('hex')
       assert.equal(fingerprint(jerseyArms), '510b11712eb8a43690fbe1a379b0be23a9a6ac13f1edf205f528fbd1acd7b589')
       assert.equal(fingerprint(armSrc), 'd9b1fa7bfb4be5a9d35b2bb254301d056432a7f80fb79beb4880412df9bf089c')

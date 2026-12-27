@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import type { IcePrizes, StudentHome } from '../data/types'
 import { Avatar } from '../avatar/Avatar'
+import { SurpriseButton } from '../avatar/motion/SurpriseButton'
+import { useLargePortraitSize } from './portraitSize'
 import { questionDisplay } from './questionDisplay'
 import { report, useVisit } from './activity'
 import { Icon, Logo, StarCount } from '../ui/Icon'
@@ -10,6 +12,7 @@ import { loadDraft } from './Quiz'
 import { useSocial } from './useSocial'
 import { GameNotice } from './GameNotice'
 import { MangalaLobby } from './MangalaLobby'
+import { ChessEntrance } from '../chess/ChessEntrance'
 import { Classmates } from './Classmates'
 import { topicsFor } from './topics'
 import { customReward } from './reward'
@@ -54,7 +57,7 @@ function useOpening(home: StudentHome, saved: Opening | null, locked: boolean, o
   return { shown, retry }
 }
 
-export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowResult, onPractice, onStarGame, onShop, onLogout, token, mediaDrafts, icePrizes = null, icePending = false, lastOpening = null }: {
+export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowResult, onPractice, onStarGame, onShop, shopButton, onLogout, token, mediaDrafts, icePrizes = null, icePending = false, lastOpening = null }: {
   home: StudentHome
   onBalance: (n: number) => void
   error: string
@@ -64,6 +67,7 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
   onPractice?: () => void
   onStarGame?: () => void
   onShop: () => void
+  shopButton?: Ref<HTMLButtonElement>
   onLogout: () => void
   token: string
   mediaDrafts: Map<string, string>
@@ -84,7 +88,7 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
           <Logo />
           <div className="home-bar-actions">
             <StarCount n={me.stars} />
-            <button type="button" className="home-shop" disabled={locked} onClick={onShop}><Icon name="bag" size={24} />Dükkân</button>
+            <button type="button" className="home-shop" ref={shopButton} disabled={locked} onClick={onShop}><Icon name="bag" size={24} />Dükkân</button>
           </div>
         </div>
       </header>
@@ -96,6 +100,7 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
           <IndividualTasks key={token} token={token} studentId={me.id} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
             <CommonTasks token={token} home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} onPractice={onPractice} onStarGame={onStarGame} />
             {!preview && <IceHonours prizes={icePrizes} pending={icePending} />}
+            <ChessEntrance me={me} token={token} locked={locked} />
             {!preview && <MangalaLobby onRefresh={onRetry} hasClassmates={home.classmates.length > 0} social={social} locked={locked} />}
           </IndividualTasks>
         </div>
@@ -209,6 +214,8 @@ function Scheduled({ at, topics }: { at: string; topics?: string[] }) {
 
 // Sandık sınıfın ilerlemesini her zaman gösterir. Ödül metnini öğretmen seçer.
 function Corner({ home, token }: { home: StudentHome; token: string }) {
+  const [pulse, setPulse] = useState(0)
+  const portrait = useLargePortraitSize()
   const { me, goal: g, assignment: a, my_result: r } = home
   const [all, setAll] = useState(false)
   const reward = customReward(g.reward)
@@ -219,7 +226,8 @@ function Corner({ home, token }: { home: StudentHome; token: string }) {
     <section className="home-corner" aria-labelledby="home-corner-title">
       <div className="corner-stage">
         <h2 id="home-corner-title">Köşem</h2>
-        <Avatar animal={me.animal} equipped={me.equipped} seed={me.id} gender={me.gender} size={260} pet interactive onPlay={(kind) => report(token, [kind])} />
+        <Avatar animal={me.animal} equipped={me.equipped} seed={me.id} gender={me.gender} size={portrait} pet interactive pulse={pulse} onPlay={(kind) => report(token, [kind])} />
+        <SurpriseButton background={me.equipped.bg} onPlay={() => setPulse(n => n + 1)} />
       </div>
 
       <div className={'corner-goal' + (pct >= 100 ? ' full' : '')}>

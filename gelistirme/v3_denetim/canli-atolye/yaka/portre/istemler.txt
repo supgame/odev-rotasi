@@ -1,0 +1,13 @@
+Girdi: Üç normal WebP'nin 430×240+41+272 kırpımı, #777777 ile birleştirilmiş. Her kıyafete ayrı düzenleme çağrısı.
+
+Ortak istem:
+This is a precise localized 2D illustration restoration, not a redesign. Edit the supplied cropped registered production layer. Preserve exact frame, proportion, silhouette, garment scale, placement, hem, sleeve shapes, texture, highlights and colors. Entire object must stay registered to reference. Do not zoom or reframe. Background is exactly uniform matte gray #777777 and should stay that way. No head, body, new clothing, text or new details. Preserve the existing crew neck rim width but smooth its two sides into elegantly continuous curved arcs from shoulders down to lower center. Preserve the reference original art.
+
+football:
+The edit target is the graphite football jersey with two white shoulder bands. There are two narrow and visible T-shaped spikes in the existing crew neck, mirrored left and right where the rim turns down, and a single stray brown hairline on each side. Remove those four little artificial pinches only. Let the crew collar curve smoothly through where the artificial peaks were. Match the near-black palette, outline and grey collar shading. Keep the shoulders, two white bands, sleeve hems, and the whole chest exactly as given.
+
+overalls:
+The edit target is the blue denim Salopet layered on an orange shirt. Two vertical distortion columns make small T-shaped spikes on both collar sides, each denim bib top edge, and each central pocket line. Smooth out the small peaks, restoring the original horizontal or curving seam line through the two columns. Keep the pocket, denim threads, buckles, left and right straps, stitching, sleeve outlines and original garment exactly intact. Keep the soft center arc of the orange shirt neckline and give its two sides elegant smooth natural curves. Keep the orange and denim color appearance identical.
+
+striped_tee:
+The edit target is the cream and forest-green striped T-shirt. Two thin vertical distortion columns create small upward triangular peaks on the shirt collar and each stripe, visible at about 40% and 59% across the image. Remove those paired saw teeth. Reconnect each stripe through both columns with the same gentle curve as the nearby original stripe, no abrupt kinks or steps. Keep the exact number and thickness of alternating broad cream and forest-green stripes, the crew-collar arc and all original shading, folds and sleeves. Each stripe should naturally curve gently across the chest and turn naturally onto both sleeves. Smooth the small angular nicks on the collar edges into one collar. Keep the hem and shoulder outline unmodified.

@@ -12,6 +12,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageOps
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(__file__).resolve().parent / 'kaynak' / 'v2'
 OUTPUT = ROOT / 'public' / 'av' / 'pose' / 'v2'
+PILOT_OUTPUT = ROOT / '.check/v2-pilot/av/pose/v2'
 SIZE = 512
 
 
@@ -70,7 +71,7 @@ def _separate(animal):
     return image, fixed, detail, pivot
 
 
-def pack_pet(animal, stem, target_rect):
+def pack_pet(animal, stem, target_rect, *, output=None):
     """Fit alpha bbox inside left/top/width/height; write full 512 RGBA WebPs.
 
     Returns manifest-friendly paths plus pixel pivot and the actual fitted bbox.
@@ -82,14 +83,15 @@ def pack_pet(animal, stem, target_rect):
     scale = min(width / (box[2] - box[0]), height / (box[3] - box[1]))
     fitted = (round((box[2] - box[0]) * scale), round((box[3] - box[1]) * scale))
     offset = (round(left + (width - fitted[0]) / 2), round(top + height - fitted[1]))
-    OUTPUT.mkdir(parents=True, exist_ok=True)
+    output = OUTPUT if output is None else output
+    output.mkdir(parents=True, exist_ok=True)
     paths = {}
     for name, layer in [('pet', fixed), ('detail', detail)]:
         canvas = Image.new('RGBA', (SIZE, SIZE))
         crop = layer.crop(box).resize(fitted, Image.Resampling.LANCZOS)
         canvas.alpha_composite(crop, offset)
         filename = f'{stem}-{name}.webp'
-        canvas.save(OUTPUT / filename, lossless=True, method=6)
+        canvas.save(output / filename, lossless=True, method=6)
         paths[name] = f'pose/v2/{filename}'
     return {
         **paths,
@@ -100,11 +102,17 @@ def pack_pet(animal, stem, target_rect):
     }
 
 
-if __name__ == '__main__':
+def main(argv=None):
     import argparse
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=f'Pilot katmanlarını {PILOT_OUTPUT} altında üretir.')
     parser.add_argument('animal', choices=['chick', 'rabbit'])
     parser.add_argument('stem')
     parser.add_argument('rect', nargs=4, type=float)
-    args = parser.parse_args()
-    print(json.dumps(pack_pet(args.animal, args.stem, args.rect), indent=2))
+    args = parser.parse_args(argv)
+    if not args.stem or Path(args.stem).name != args.stem or args.stem in {'.', '..'}:
+        parser.error('Dosya gövdesi klasör içermemeli.')
+    print(json.dumps(pack_pet(args.animal, args.stem, args.rect, output=PILOT_OUTPUT), indent=2))
+
+
+if __name__ == '__main__':
+    main()

@@ -8,6 +8,7 @@ kontrol/imagegen_ham içindedir.
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -21,6 +22,7 @@ ROOT = HERE.parents[1]
 AV = ROOT / 'public/av'
 OUT = AV / 'pose/reach'
 RAW = HERE / 'kontrol/imagegen_ham'
+TSHIRT_HEM = ROOT / 'gelistirme/v3_denetim/canli-atolye/temas/birlestir.mjs'
 sys.path.insert(0, str(ROOT / 'gelistirme/avatar_uretim/v2_kiyafet'))
 from uyarla import (  # noqa: E402
     GARMENTS, XX, YY, albedo_pattern, blur, box_mask, dye, flat_color, load, lum,
@@ -481,7 +483,10 @@ def build_garments(name, config, items, selected=None):
         rgb = body[..., :3]*(1-fabric[..., None]) + textile*fabric[..., None]
         out = np.dstack([rgb, alpha])
         prefix = f'reach-{name}-{key}'
-        save_rgba(out, OUT / f'{prefix}-body.webp')
+        body_path = OUT / f'{prefix}-body.webp'
+        tailored_hem = name == 'low' and key == 'tshirt'
+        if not tailored_hem:
+            save_rgba(out, body_path)
         save_mask(sm, OUT / f'{prefix}-skin-mask.webp')
         entry = {
             'body': f'pose/reach/{prefix}-body.webp',
@@ -491,6 +496,12 @@ def build_garments(name, config, items, selected=None):
             save_mask(cm * fabric, OUT / f'{prefix}-cloth-mask.webp')
             entry['clothMask'] = f'pose/reach/{prefix}-cloth-mask.webp'
             entry['clothRef'] = 85 if key == 'tshirt' else item['ref']
+        if tailored_hem:
+            # Temas tişörtünün eteği bu poz için ayrı çizilen ImageGen katmanından gelir.
+            subprocess.run(
+                ['node', str(TSHIRT_HEM), '--output', str(body_path), '--mask-dir', str(OUT)],
+                check=True,
+            )
         registered[item['layer']] = entry
     wrist = pos['wrist']
     a, b = [[round(v, 2) for v in point] for point in wrist]

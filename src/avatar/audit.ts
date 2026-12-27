@@ -3,7 +3,7 @@
 // her maske de bütün renkleriyle bir kez (G7) denetlenir.
 //
 // Kontroller (akış A, 29 Kas 2026): her birleşim, <Avatar>'ın gerçek sahne yerleşimiyle (DOM'dan bir kez ölçülür,
-// sahne × Elimde başına önbellek) 256 px "sahne tuvaline" çizilir. Çocuk katmanı sceneParts().kid'den, kol/el
+// sahne yerleşimi başına önbellek) 256 px "sahne tuvaline" çizilir. Çocuk katmanı sceneParts().kid'den, kol/el
 // sceneParts().heldPose veya temas katmanlarından, hayvan/eşya görselleri olduğu gibi gelir. Anlam ayrımı boyama farkıyla yapılır: aynı birleşim
 // ten (ve saç) rengi değiştirilerek bir kez daha çizilir, değişen pikseller o malzemedir. Böylece çizim kodu
 // değişse de kontroller "nerede ten, nerede saç, hangi katman üstte" sorusunu çıktının kendisinden yanıtlar.
@@ -14,6 +14,10 @@ import type { Equipped } from '../data/types'
 import { ITEMS, MANIFEST, SPECIES } from './catalog'
 import { compose, type Part } from './render'
 import { Avatar, availablePoses, sceneParts } from './Avatar'
+import { sportOf } from './goal'
+import { hatBox } from './motion/regions'
+import { rotor, rotorBase } from './motion/surface'
+import { SIDE_HEAD_CLIP } from './sideHeadClip'
 
 const ids = (slot: string) => ITEMS.filter((i) => i.slot === slot).map((i) => i.id)
 export const HAIRS = ids('hair')
@@ -145,11 +149,16 @@ export const KINDS: Record<string, string> = {
 // ---- Sahne yerleşimi (gerçek <Avatar> DOM'undan) ---------------------------------------------------
 const Z = 256
 type Region = (x: number, y: number) => boolean
-interface LayerBox {
-  kind: 'kid' | 'grip' | 'contact' | 'img'
-  src: string; x: number; y: number; w: number; h: number
+interface LayerGeometry {
+  x: number; y: number; w: number; h: number
+  affine?: { matrix: DOMMatrixReadOnly; w: number; h: number }
+}
+interface LayerBox extends LayerGeometry {
+  kind: 'kid' | 'grip' | 'contact' | 'gesture' | 'rotor' | 'cord' | 'img'
+  src: string
+  subtractMask?: string
   clip: Uint8Array // Z×Z: bu katmanın görünebildiği pikseller (çerçeve kırpması)
-  item: boolean; pet: boolean
+  item: boolean; pet: boolean; pointHand?: boolean
 }
 interface Layout { layers: LayerBox[]; panel: Uint8Array; visible: Uint8Array; statics: Map<number, Uint8ClampedArray> }
 
@@ -179,8 +188,8 @@ function rounded(el: Element, ox: number, oy: number): Region {
     [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius])
 }
 
-function insetClip(el: Element, ox: number, oy: number): Region {
-  const inset = /^inset\(([^)]+)\)$/.exec(getComputedStyle(el).clipPath)?.[1]
+function insetClip(value: string, r: DOMRect, ox: number, oy: number): Region {
+  const inset = /^inset\(([^)]+)\)$/.exec(value)?.[1]
   if (!inset) return () => true
   const sides = (value: string) => {
     const [a, b = a, c = a, d = b] = value.trim().split(/\s+/)
@@ -188,28 +197,32 @@ function insetClip(el: Element, ox: number, oy: number): Region {
   }
   const [offsets, radii = '0px'] = inset.split(' round ')
   const [horizontal, vertical = horizontal] = radii.split('/')
-  const r = el.getBoundingClientRect()
   const [top, right, bottom, left] = sides(offsets).map((value, i) => length(value, i % 2 ? r.width : r.height))
   const ys = sides(vertical)
+  // inset() yüzdeleri referans kutusuna göre çözülür. Köşeler çıkan
+  // dikdörtgene sığmıyorsa roundedBox onları son boyuta göre küçültür.
   return roundedBox(r.left - ox + left, r.top - oy + top, r.width - left - right, r.height - top - bottom,
-    sides(horizontal).map((value, i) => `${value} ${ys[i]}`))
+    sides(horizontal).map((value, i) => `${length(value, r.width)}px ${length(ys[i], r.height)}px`))
 }
 
-/** Sahne kırpması: clip-path, köşe yuvarlaması ve hayvansız sahnede maske. */
+/** Tek atanın kesme alanı. Köşe yuvarlaması yalnız overflow kesiyorsa içeriği kırpar. */
 function clipRegion(el: Element, ox: number, oy: number): Region {
-  const c = el.closest('.av-clip')
-  if (!c) {
-    const v2 = el.closest('.av-v2')
-    return v2 ? insetClip(v2, ox, oy) : () => true
+  const cs = getComputedStyle(el)
+  const r = el.getBoundingClientRect()
+  if (el.hasAttribute('data-av-side-head-clip') && cs.clipPath.startsWith('url(')) {
+    const path = new Path2D(SIDE_HEAD_CLIP)
+    const g = document.createElement('canvas').getContext('2d')!
+    return (x, y) => g.isPointInPath(path,
+      (x + .5 + ox - r.left) / r.width, (y + .5 + oy - r.top) / r.height)
   }
-  const outer = rounded(c, ox, oy), inset = insetClip(c, ox, oy)
-  const box = (x: number, y: number) => outer(x, y) && inset(x, y)
-  const cs = getComputedStyle(c) as CSSStyleDeclaration & { webkitMaskImage?: string }
+  const inset = insetClip(cs.clipPath, r, ox, oy)
+  const overflow = cs.overflowX === 'visible' && cs.overflowY === 'visible' ? undefined : rounded(el, ox, oy)
+  const box: Region = overflow ? (x, y) => overflow(x, y) && inset(x, y) : inset
   const m = cs.maskImage || cs.webkitMaskImage || ''
   const e = /radial-gradient\((?:ellipse )?([\d.]+)% ([\d.]+)% at ([\d.]+)% ([\d.]+)%/.exec(m)
   const l = /linear-gradient\(rgb\(0, 0, 0\) ([\d.]+)%/.exec(m)
   if (!e && !l) return box
-  const r = c.getBoundingClientRect(), x0 = r.left - ox, y0 = r.top - oy
+  const x0 = r.left - ox, y0 = r.top - oy
   return (x, y) => {
     if (!box(x, y)) return false
     const u = (x + 0.5 - x0) / r.width * 100, v = (y + 0.5 - y0) / r.height * 100
@@ -230,15 +243,120 @@ function image(url: string) {
   return p
 }
 
+type PaintLevel = { element: Element; z: number }
+
+function paintLevel(element: Element, cs: CSSStyleDeclaration): PaintLevel | undefined {
+  const positioned = cs.position !== 'static' && cs.zIndex !== 'auto'
+  if (positioned || cs.position === 'fixed' || cs.position === 'sticky'
+    || cs.transform !== 'none' || cs.translate !== 'none' || cs.rotate !== 'none' || cs.scale !== 'none'
+    || cs.filter !== 'none' || cs.clipPath !== 'none' || cs.maskImage !== 'none'
+    || cs.isolation === 'isolate' || Number(cs.opacity) < 1) {
+    return { element, z: positioned ? Number(cs.zIndex) : 0 }
+  }
+}
+
+function comparePaintOrder(a: PaintLevel[], b: PaintLevel[]): number {
+  // Bir bağlamın bütün içeriği, kardeş bağlamla kendi z-index'i ve DOM sırasıyla yarışır.
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    if (a[i].element === b[i].element) continue
+    return a[i].z - b[i].z
+      || (a[i].element.compareDocumentPosition(b[i].element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+  }
+  return a.length - b.length
+}
+
+function layerGeometry(
+  el: HTMLImageElement | SVGSVGElement, styles: CSSStyleDeclaration[], r: DOMRect, ox: number, oy: number,
+): LayerGeometry {
+  const [own] = styles
+  const matrix = new DOMMatrix()
+  for (const cs of styles) {
+    if (cs.transform === 'none' && cs.rotate === 'none' && cs.scale === 'none') continue
+    const local = new DOMMatrix()
+    if (cs.rotate !== 'none') local.rotateSelf(parseFloat(cs.rotate))
+    if (cs.scale !== 'none') {
+      const [sx, sy = sx] = cs.scale.split(' ').map((value) => length(value, 1))
+      local.scaleSelf(sx, sy)
+    }
+    if (cs.transform !== 'none') local.multiplySelf(new DOMMatrix(cs.transform))
+    matrix.preMultiplySelf(local)
+  }
+
+  // DOMRect kutunun gerçek konumunu verir. Doğrusal bölümden her köşenin
+  // ofsetini hesaplayınca pivotlar ve çeviriler için ayrıca CSS yerleşimi çözülmez.
+  const { a, b, c, d } = matrix
+  const fit = el instanceof HTMLImageElement && own.objectFit === 'contain'
+    ? el.naturalWidth / el.naturalHeight : 0
+  if (Math.abs(b) < 1e-8 && Math.abs(c) < 1e-8 && a > 0 && d > 0) {
+    const w = fit ? Math.min(r.width, r.height * fit * a / d) : r.width
+    const h = fit ? Math.min(r.height, r.width / fit * d / a) : r.height
+    return { x: r.left - ox + (r.width - w) / 2, y: r.top - oy + (r.height - h) / 2, w, h }
+  }
+
+  const width = parseFloat(own.width), height = parseFloat(own.height)
+  const w = fit ? Math.min(width, height * fit) : width
+  const h = fit ? Math.min(height, width / fit) : height
+  const left = (width - w) / 2, top = (height - h) / 2
+  matrix.e = r.left - ox - Math.min(0, a * width) - Math.min(0, c * height) + a * left + c * top
+  matrix.f = r.top - oy - Math.min(0, b * width) - Math.min(0, d * height) + b * left + d * top
+  return {
+    x: matrix.e + Math.min(0, a * w) + Math.min(0, c * h),
+    y: matrix.f + Math.min(0, b * w) + Math.min(0, d * h),
+    w: Math.abs(a * w) + Math.abs(c * h), h: Math.abs(b * w) + Math.abs(d * h),
+    affine: { matrix, w, h },
+  }
+}
+
+function svgSource(el: SVGSVGElement) {
+  const svg = el.cloneNode(true) as SVGSVGElement
+  // Yerleşim canvas'ta uygulanır. SVG kendi kimlikleri ve başvurularıyla
+  // bağımsız bir görsel olarak çözüldüğünde gradyanlar ve kesmeler korunur.
+  svg.removeAttribute('style')
+  if (el.matches('.av-held-string')) {
+    const path = el.querySelector('path')!
+    const cs = getComputedStyle(path)
+    const copy = svg.querySelector('path')!
+    // İp CSS ile boyanır. Bağımsız SVG'ye yolu ve görünümünü birlikte aktar.
+    for (const property of ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'filter']) {
+      copy.style.setProperty(property, cs.getPropertyValue(property))
+    }
+  }
+  svg.setAttribute('width', String(svg.viewBox.baseVal.width))
+  svg.setAttribute('height', String(svg.viewBox.baseVal.height))
+  return 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(svg))
+}
+
 const layouts = new Map<string, Promise<Layout>>()
 type SP = ReturnType<typeof sceneParts>
 const spOf = (s: Scene, eq: Equipped) => sceneParts(s.animal, eq, 'denetim', null, s.pet)
+function rotorBox(eq: Equipped, sp: SP) {
+  if (eq.hat !== 'hat_propeller') return undefined
+  const parts = sp.splitKid?.upper ?? sp.kid
+  const hub = parts.find((p) => p.src === rotor)
+  return hub ? hatBox(hub, parts[0]?.stage) : undefined
+}
 function layoutOf(s: Scene, eq: Equipped, sp: SP): Promise<Layout> {
-  const key = `${s.id}|${sp.mode}|${sp.item ?? ''}`
+  // Kip etiketi tek başına yeterli değil: normal yan görünüm ve forma aynı
+  // etikette olsa da farklı kırpma, iç sahne kayması ve çocuk kutusu kullanır.
+  const key = JSON.stringify([s.id, sp.p?.id, sp.pose, sp.mode, sp.kidBox, !!sportOf(eq),
+    sp.sideHeadClip, sp.bond?.gesture, sp.bond?.gesture === 'point' ? sp.skin : undefined,
+    !!sp.buddy, !!sp.cradle, !!sp.pilot, !!sp.contactSleeve,
+    sp.encounter?.box, sp.contact && [sp.contact.x, sp.contact.y, sp.contact.size], sp.item, sp.held?.place,
+    sp.held?.string, sp.heldCordOcclusion, rotorBox(eq, sp)])
   let p = layouts.get(key)
-  if (!p) { p = measureLayout(s, eq, sp); layouts.set(key, p) }
+  if (!p) {
+    p = measureLayout(s, eq, sp).catch((error) => { layouts.delete(key); throw error })
+    layouts.set(key, p)
+  }
   return p
 }
+
+/** Denetimin kullandığı katman geometrisini yerel tarayıcı testine de açar. */
+export function comboLayout(combo: Combo) {
+  const scene = SC.get(combo.scene)!
+  return layoutOf(scene, combo.eq, spOf(scene, combo.eq))
+}
+
 async function measureLayout(s: Scene, eq: Equipped, sp: SP): Promise<Layout> {
   const host = document.createElement('div')
   host.style.cssText = `position:fixed;left:-${Z * 4}px;top:0;width:${Z}px;height:${Z}px;pointer-events:none;contain:layout`
@@ -246,13 +364,20 @@ async function measureLayout(s: Scene, eq: Equipped, sp: SP): Promise<Layout> {
   const root = createRoot(host)
   root.render(createElement(Avatar, { animal: s.animal, equipped: eq, seed: 'denetim', size: Z, pet: s.pet, alive: false }))
   try {
-    const need = [sp.pilot ? '.av-v2 img' : sp.cradle ? '.av-illustration img' : '.av-kid',
-      ...(sp.encounter ? ['.av-encounter img'] : sp.mode === 'temas' ? ['.av-contact'] : []),
-      ...(sp.held ? ['.av-held-front'] : [])]
+    const need = [sp.pilot ? '.av-v2 img' : sp.cradle ? '.av-illustration img' : '.av-kid']
+    if (!sp.pilot && !sp.cradle && sp.p) {
+      need.push(sp.bond || sp.buddy ? '.av-bond' : sp.encounter ? '.av-encounter img'
+        : sp.contact ? '.av-contact' : '.av-pet, .av-encounter img')
+    }
+    if (sp.bond && sp.bond.gesture !== 'lean' && sp.bond.gesture !== 'perch') need.push('svg.av-bond-gesture')
+    if (rotorBox(eq, sp)) need.push('svg.av-rotor')
+    if (sp.held) need.push('.av-held-front')
     const t0 = performance.now()
     for (;;) {
-      const imgs = [...host.querySelectorAll('img')]
-      if (need.every((q) => host.querySelector(q)) && imgs.every((i) => i.complete && i.naturalWidth > 0)) break
+      const scene = host.querySelector('.av-scene')
+      if (scene && getComputedStyle(scene).visibility === 'visible'
+        && need.every((q) => scene.querySelector(q))
+        && [...scene.querySelectorAll('img')].every((i) => i.complete && i.naturalWidth > 0)) break
       if (performance.now() - t0 > 8000) throw new Error('yerleşim ölçülemedi: ' + need.join(' '))
       await new Promise((ok) => setTimeout(ok, 25))
     }
@@ -265,44 +390,68 @@ async function measureLayout(s: Scene, eq: Equipped, sp: SP): Promise<Layout> {
     const bg = av.querySelector('.av-bg')
     const panel = toMask(bg ? rounded(bg, ox, oy) : () => true)
     const visible = new Uint8Array(Z * Z)
-    const zOf = (el: Element) => {
-      for (let e: Element | null = el; e && e !== av; e = e.parentElement) {
-        const cs = getComputedStyle(e)
-        if (cs.position !== 'static' && cs.zIndex !== 'auto') return parseInt(cs.zIndex) || 0
+    const frame = av.querySelector('.av-frame')!
+    const frameClip = clipRegion(frame, ox, oy)
+    const masks = new Map<Element, Uint8Array>()
+    const maskOf = (el: Element) => {
+      const container = el.closest('.av-clip, .av-v2') ?? frame
+      let mask = masks.get(container)
+      if (!mask) {
+        const inner = container === frame ? frameClip : clipRegion(container, ox, oy)
+        mask = toMask((x, y) => frameClip(x, y) && inner(x, y))
+        masks.set(container, mask)
+        for (let i = 0; i < mask.length; i++) if (mask[i]) visible[i] = 1
       }
-      return 0
+      return mask
     }
-    const boxes: (LayerBox & { z: number; i: number })[] = []
-    let v2 = false
-    ;[...av.querySelectorAll('img')].forEach((img, i) => {
-      const cs = getComputedStyle(img)
-      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return
-      for (let e = img.parentElement; e && e !== av; e = e.parentElement) if (getComputedStyle(e).display === 'none') return
-      const r = img.getBoundingClientRect()
-      if (r.width < 1 || r.height < 1) return
-      let x = r.left - ox, y = r.top - oy, w = r.width, h = r.height
-      if (cs.objectFit === 'contain' && img.naturalWidth) {
-        const k = Math.min(w / img.naturalWidth, h / img.naturalHeight)
-        const dw = img.naturalWidth * k, dh = img.naturalHeight * k
-        x += (w - dw) / 2; y += (h - dh) / 2; w = dw; h = dh
+    const styles = new Map<Element, CSSStyleDeclaration>()
+    const styleOf = (el: Element) => {
+      let css = styles.get(el)
+      if (!css) { css = getComputedStyle(el); styles.set(el, css) }
+      return css
+    }
+    const boxes: { box: LayerBox; order: PaintLevel[] }[] = []
+    let child = false
+    for (const el of av.querySelectorAll<HTMLImageElement | SVGSVGElement>('img, svg.av-bond-gesture, svg.av-rotor, svg.av-held-string')) {
+      const ancestors: Element[] = []
+      for (let e: Element | null = el; e && e !== av; e = e.parentElement) ancestors.push(e)
+      const computed = ancestors.map(styleOf)
+      const [cs] = computed
+      if (cs.visibility === 'hidden' || computed.some((css) => css.display === 'none' || css.opacity === '0')) continue
+      const r = el.getBoundingClientRect()
+      if (r.width < 1 || r.height < 1) continue
+      const geometry = layerGeometry(el, computed, r, ox, oy)
+      const order = ancestors.flatMap((node, i) => {
+        const level = paintLevel(node, computed[i])
+        return level ? [level] : i === 0 ? [{ element: node, z: 0 }] : []
+      }).reverse()
+      if (el instanceof SVGSVGElement) {
+        const gesture = el.matches('.av-bond-gesture')
+        const cord = el.matches('.av-held-string')
+        const pointHand = gesture && sp.bond?.gesture === 'point'
+        const subtractMask = cord && el.matches('.av-held-string-front')
+          ? /url\("([^"]+)"\)/.exec(cs.maskImage)?.[1] : undefined
+        boxes.push({ order, box: {
+          kind: cord ? 'cord' : gesture ? 'gesture' : 'rotor', src: svgSource(el), ...geometry, clip: maskOf(el),
+          item: gesture && !pointHand, pet: false, pointHand, subtractMask,
+        } })
+        continue
       }
-      const inV2 = !!img.closest('.av-v2')
-      if (inV2 && v2) return // v2'nin üç görseli tek çocuk katmanı olarak çizilir
-      if (inV2) v2 = true
-      const kind: LayerBox['kind'] = img.classList.contains('av-kid') || inV2 || img.closest('.av-illustration') ? 'kid'
-        : img.classList.contains('av-held-front') ? 'grip' : img.classList.contains('av-contact') ? 'contact' : 'img'
-      if (img.classList.contains('av-blink')) return
-      const clip = toMask(clipRegion(img, ox, oy))
-      for (let k = 0; k < clip.length; k++) if (clip[k]) visible[k] = 1
-      const item = sp.held?.fixed ? img.classList.contains('av-held-fixed') : img.classList.contains('av-held-object')
-      boxes.push({ kind, src: img.currentSrc || img.src, x, y, w, h, clip, z: zOf(img), i,
-        item, pet: img.classList.contains('av-pet') || !!img.closest('.av-encounter') })
-    })
-    boxes.sort((a, b) => a.z - b.z || a.i - b.i)
-    const layout: Layout = { layers: boxes, panel, visible, statics: new Map() }
-    await Promise.all(boxes.map(async (b, i) => {
-      if (b.kind !== 'img') return
-      layout.statics.set(i, place(b, await image(b.src)))
+      const kind: LayerBox['kind'] = el.classList.contains('av-kid') || el.closest('.av-v2, .av-illustration') ? 'kid'
+        : el.classList.contains('av-held-front') ? 'grip' : el.classList.contains('av-contact') ? 'contact' : 'img'
+      if (el.matches('.av-blink, .av-iris') || (kind === 'kid' && child)) continue
+      if (kind === 'kid') child = true // Ayrılmış çocuk görsellerini sceneParts() zaten birleştirir.
+      const item = sp.held?.fixed ? el.classList.contains('av-held-fixed') : el.classList.contains('av-held-object')
+      boxes.push({ order, box: { kind, src: el.currentSrc || el.src, ...geometry, clip: maskOf(el), item,
+        pet: el.matches('.av-pet, .av-bond') || !!el.closest('.av-encounter') } })
+    }
+    boxes.sort((a, b) => comparePaintOrder(a.order, b.order))
+    const layers = boxes.map(({ box }) => box)
+    const layout: Layout = { layers, panel, visible, statics: new Map() }
+    await Promise.all(layers.map(async (b, i) => {
+      if (b.kind === 'kid' || b.kind === 'grip' || b.kind === 'contact') return
+      const [source, mask] = await Promise.all([image(b.src), b.subtractMask ? image(b.subtractMask) : undefined])
+      layout.statics.set(i, place(b, source, mask))
     }))
     return layout
   } finally {
@@ -311,14 +460,34 @@ async function measureLayout(s: Scene, eq: Equipped, sp: SP): Promise<Layout> {
   }
 }
 
+function drawLayer(g: CanvasRenderingContext2D, b: LayerBox, src: CanvasImageSource, dx = 0, dy = 0) {
+  if (b.affine) {
+    const { matrix, w, h } = b.affine
+    g.save()
+    g.setTransform(matrix)
+    g.drawImage(src, w * dx, h * dy, w, h)
+    g.restore()
+  } else {
+    g.drawImage(src, b.x + b.w * dx, b.y + b.h * dy, b.w, b.h)
+  }
+}
+
 /** Bir görseli katman kutusuna yerleştirip çerçeveyle kırpılmış Z×Z RGBA döndürür. */
-function place(b: LayerBox, src: CanvasImageSource): Uint8ClampedArray {
+function place(b: LayerBox, src: CanvasImageSource, mask?: CanvasImageSource): Uint8ClampedArray {
   const c = document.createElement('canvas'); c.width = c.height = Z
-  const x = c.getContext('2d', { willReadFrequently: true })!
-  x.imageSmoothingQuality = 'high'
-  x.drawImage(src, b.x, b.y, b.w, b.h)
+  const g = c.getContext('2d', { willReadFrequently: true })!
+  g.imageSmoothingQuality = 'high'
+  drawLayer(g, b, src)
+  if (mask) {
+    g.globalCompositeOperation = 'destination-out'
+    drawLayer(g, b, mask)
+  }
+  return clippedPixels(g, b.clip)
+}
+
+function clippedPixels(x: CanvasRenderingContext2D, clip: Uint8Array) {
   const d = x.getImageData(0, 0, Z, Z).data
-  for (let k = 0; k < Z * Z; k++) if (!b.clip[k]) d[k * 4 + 3] = 0
+  for (let k = 0; k < Z * Z; k++) if (!clip[k]) d[k * 4 + 3] = 0
   return d
 }
 const tileCache = new Map<string, Promise<HTMLImageElement>>()
@@ -373,6 +542,37 @@ const isHat = (p: Part) => p.src.startsWith('hat/')
 const isHair = (p: Part) => p.src.startsWith('hair/')
 const stageOf = (ps: Part[]) => ps[0]?.stage
 const withStage = (ps: Part[], k?: number) => (k && ps.length && ps[0].stage !== k ? [{ ...ps[0], stage: k }, ...ps.slice(1)] : ps)
+async function placeKid(b: LayerBox, sp: SP, spinning: boolean, stage?: number) {
+  if (!sp.splitKid) return placeParts(b, withStage(rotorBase(sp.kid, spinning), stage))
+  const { lower, iris, upper, opening, gaze } = sp.splitKid
+  // Ürün bu katmanları ayrı görseller olarak aynı çocuk kutusuna koyar.
+  // Göz açıklığı yerinde kalır, yalnız iris yüzdelik ofsetle kaydırılır.
+  const dpr = typeof devicePixelRatio === 'number' ? Math.min(devicePixelRatio, 3) : 2
+  const n = Math.min(512, Math.max(96, Math.ceil(1.6 * Z * dpr / 64) * 64))
+  const drawTile = (parts: Part[]) => parts.length ? tile(withStage(parts, stage), n) : undefined
+  const [base, eyes, front, mask] = await Promise.all([
+    drawTile(lower), drawTile(iris), drawTile(rotorBase(upper, spinning)),
+    iris.length && opening ? image(`${BASE_URL}av/${opening}`) : undefined,
+  ])
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = Z
+  const g = canvas.getContext('2d', { willReadFrequently: true })!
+  if (base) drawLayer(g, b, base)
+  if (eyes) {
+    const eyeCanvas = document.createElement('canvas')
+    eyeCanvas.width = eyeCanvas.height = Z
+    const eye = eyeCanvas.getContext('2d')!
+    drawLayer(eye, b, eyes, gaze[0] / 100, gaze[1] / 100)
+    if (mask) {
+      eye.globalCompositeOperation = 'destination-in'
+      drawLayer(eye, b, mask)
+    }
+    g.drawImage(eyeCanvas, 0, 0)
+  }
+  if (front) drawLayer(g, b, front)
+  return clippedPixels(g, b.clip)
+}
+
 function gripOf(sp: SP): Part[] {
   if (sp.heldPose) return [sp.heldPose.front]
   if (!sp.grip) return []
@@ -410,7 +610,7 @@ interface Scan {
   sp: SP; layout: Layout; kidIdx: number
   rgba: Uint8ClampedArray; owner: Int8Array
   kid: Uint8ClampedArray; hair: Uint8Array; skin: Uint8Array; kidSkin: Uint8Array; hat: Uint8Array
-  sleeve: Uint8Array; hand: Uint8Array; animal: Uint8Array | null; gripPixels: Uint8ClampedArray | null
+  sleeve: Uint8Array; hand: Uint8Array; armHand: Uint8Array; animal: Uint8Array | null; gripPixels: Uint8ClampedArray | null
   altSkinParts: Part[]
 }
 const scans = new Map<string, Promise<Scan | null>>()
@@ -424,6 +624,12 @@ function scan(s: Scene, eq: Equipped, stage?: number, need = { hair: true, skin:
   }
   return p
 }
+
+/** Yerel tarayıcı testine denetimin gerçek birleşim ve anlam maskelerini verir. */
+export function comboPixels(combo: Combo) {
+  return scan(SC.get(combo.scene)!, combo.eq)
+}
+
 async function doScan(s: Scene, eq: Equipped, forceStage: number | undefined, need: { hair: boolean; skin: boolean }): Promise<Scan | null> {
   const sp = spOf(s, eq)
   if (!sp.kid.length) return null
@@ -431,28 +637,35 @@ async function doScan(s: Scene, eq: Equipped, forceStage: number | undefined, ne
   const kidIdx = layout.layers.findIndex((l) => l.kind === 'kid')
   if (kidIdx < 0) return null
   const kb = layout.layers[kidIdx]
+  const rotorPixels = layout.statics.get(layout.layers.findIndex((layer) => layer.kind === 'rotor'))
+  const spinning = !!rotorPixels
   const k = forceStage ?? stageOf(sp.kid)
-  const kidParts = withStage(sp.kid, k)
-  const alternateSkin = eq.skin === SKIN_ALT ? BASE.skin : SKIN_ALT
-  const alternateHair = eq.hcolor === HAIR_ALT ? BASE.hcolor : HAIR_ALT
-  const alt = (patch: Equipped) => withStage(spOf(s, { ...eq, ...patch }).kid, k)
-  const altSkinParts = need.skin ? alt({ skin: alternateSkin }) : []
+  const skinEq = { ...eq, skin: eq.skin === SKIN_ALT ? BASE.skin : SKIN_ALT }
+  const hairEq = { ...eq, hcolor: eq.hcolor === HAIR_ALT ? BASE.hcolor : HAIR_ALT }
+  const skinScene = need.skin ? spOf(s, skinEq) : undefined
+  const altSkinParts = skinScene ? withStage(skinScene.kid, k) : []
   const grip = gripOf(sp)
   const gi = layout.layers.findIndex((l) => l.kind === 'grip' || l.kind === 'contact')
+  const pointIdx = layout.layers.findIndex((l) => l.pointHand)
+  const pointPixels = layout.statics.get(pointIdx)
+  const pointAlt = pointPixels && skinScene ? layoutOf(s, skinEq, skinScene).then(
+    (alt) => alt.statics.get(alt.layers.findIndex((layer) => layer.pointHand)),
+  ) : undefined
   const encounterIdx = sp.contactBody ? layout.layers.findIndex((l) => l.pet) : -1
   const gripBox = sp.contactSleeve ? kb : layout.layers[gi]
   const sleevePart = sp.contactSleeve ?? sp.grip?.sleeve
   const handPart = sp.heldPose?.front ?? sp.grip?.hand
-  const [kid, kidH, kidS, hatPx, gripPx, gripS, sleevePx, handPx, animalPx] = await Promise.all([
-    placeParts(kb, kidParts),
-    need.hair ? placeParts(kb, alt({ hcolor: alternateHair })) : null,
-    need.skin ? placeParts(kb, altSkinParts) : null,
-    sp.kid.some(isHat) ? placeParts(kb, withStage(sp.kid.filter(isHat), k)) : null,
+  const [kid, kidH, kidS, hatPx, gripPx, gripS, sleevePx, handPx, animalPx, pointS] = await Promise.all([
+    placeKid(kb, sp, spinning, k),
+    need.hair ? placeKid(kb, spOf(s, hairEq), spinning, k) : null,
+    skinScene ? placeKid(kb, skinScene, spinning, k) : null,
+    sp.kid.some(isHat) ? placeParts(kb, withStage(rotorBase(sp.kid.filter(isHat), spinning), k)) : null,
     grip.length && gi >= 0 ? placeParts(layout.layers[gi], grip) : null,
-    grip.length && gi >= 0 && need.skin && !sp.contactSleeve ? placeParts(layout.layers[gi], gripOf(spOf(s, { ...eq, skin: alternateSkin }))) : null,
+    grip.length && gi >= 0 && skinScene && !sp.contactSleeve ? placeParts(layout.layers[gi], gripOf(skinScene)) : null,
     sleevePart && gripBox ? placeParts(gripBox, [sleevePart]) : null,
     handPart && gripBox ? placeParts(gripBox, [handPart]) : null,
     sp.contact && gi >= 0 ? placeParts(layout.layers[gi], [{ src: sp.contact.pet }]) : layout.statics.get(encounterIdx),
+    pointAlt,
   ])
   // Katmanları sırayla birleştir; her pikselin en üstteki (görünen) sahibi.
   const L = layout.layers.length
@@ -473,15 +686,30 @@ async function doScan(s: Scene, eq: Equipped, forceStage: number | undefined, ne
   }
   const skin = new Uint8Array(Z * Z)
   const kidSkin = kidS ? changed(kid, kidS, 40) : new Uint8Array(Z * Z)
+  const hand = handPx ? alphaMask(handPx) : new Uint8Array(Z * Z)
+  const armHand = pointPixels ? hand.slice() : hand
+  const hat = hatPx ? alphaMask(hatPx, 100) : new Uint8Array(Z * Z)
+  if (rotorPixels) {
+    for (let q = 0; q < Z * Z; q++) if (rotorPixels[q * 4 + 3] >= 100) hat[q] = 1
+  }
   for (let q = 0; q < Z * Z; q++) if (kidSkin[q] && owner[q] === kidIdx) skin[q] = 1
   if (gripPx && gripS) { const m = changed(gripPx, gripS, 40); for (let q = 0; q < Z * Z; q++) if (m[q] && owner[q] === gi) skin[q] = 1 }
+  if (pointPixels) {
+    const pointSkin = pointS ? changed(pointPixels, pointS, 40) : undefined
+    for (let q = 0; q < Z * Z; q++) {
+      if (owner[q] !== kidIdx) hand[q] = 0
+      if (owner[q] !== pointIdx) continue
+      hand[q] = 1
+      if (pointSkin?.[q]) skin[q] = 1
+    }
+  }
   return {
     sp, layout, kidIdx, rgba, owner, kid,
     hair: kidH ? changed(kid, kidH, 36) : new Uint8Array(Z * Z),
     skin, kidSkin,
-    hat: hatPx ? alphaMask(hatPx, 100) : new Uint8Array(Z * Z),
+    hat,
     sleeve: sleevePx ? alphaMask(sleevePx) : new Uint8Array(Z * Z),
-    hand: handPx ? alphaMask(handPx) : new Uint8Array(Z * Z),
+    hand, armHand,
     animal: animalPx ? alphaMask(animalPx) : null,
     gripPixels: gripPx,
     altSkinParts,
@@ -690,11 +918,40 @@ export const T = {
   hairCut: 12, hairCutNew: 8, tenYama: 28, line: 4, top: 1500, frameCut: 6,
 }
 
+/** Görünen katmanı ve onun altında kalan anatomiyi ayrı sayar. */
+export function contactOverlap(
+  { owner, kidIdx, kidSkin, hair, sleeve, armHand }: Pick<Scan, 'owner' | 'kidIdx' | 'kidSkin' | 'hair' | 'sleeve' | 'armHand'>,
+  { armIdx, animalIdx, pointIdx, pointPixels, animalInContact, faceBottom }: {
+    armIdx: number; animalIdx: number; pointIdx: number; pointPixels?: Uint8ClampedArray
+    animalInContact: Uint8Array | null; faceBottom: number
+  },
+) {
+  let overHair = 0, overFace = 0, overArm = 0
+  if (animalIdx < 0) return { overHair, overFace, overArm }
+  for (let q = 0; q < owner.length; q++) {
+    const top = owner[q]
+    const arm = armIdx >= 0 && (sleeve[q] || armHand[q]) && (armIdx !== kidIdx || !hair[q])
+    const point = pointIdx > kidIdx && (pointPixels?.[q * 4 + 3] ?? 0) >= 128
+    // Çocuk kompozitinin içindeki saç ve kolun sırası, tek sahipten çıkarılamaz.
+    if (hair[q] && ((arm && armIdx > kidIdx && top === armIdx) || (point && top === pointIdx))) overHair++
+    if (animalIdx <= kidIdx || top !== animalIdx) continue
+    // Eski temas görselinde hayvanla kol aynı katmanda, fakat kol önde.
+    if (animalInContact && (!animalInContact[q] || (arm && armIdx === animalIdx))) continue
+    const y = Math.floor(q / Z)
+    if (kidSkin[q] && y < faceBottom && !(arm && armIdx === kidIdx)) overFace++
+    if ((arm && armIdx < animalIdx) || (point && pointIdx < animalIdx)) overArm++
+  }
+  return { overHair, overFace, overArm }
+}
+
 async function checkBody(a: Scan, scene: Scene, eq: Equipped, f: Finding[], m: Record<string, number>) {
   const { sp, owner, kidIdx, kid, kidSkin, skin, hair, hat, sleeve, hand, animal, layout } = a
   const { panel, layers } = layout
   const gi = layers.findIndex((l) => l.kind === 'grip' || l.kind === 'contact')
+  const point = layers.findIndex((l) => l.pointHand)
   const armIdx = sp.contactSleeve ? kidIdx : gi
+  const pet = layers.findIndex((l) => l.pet)
+  const animalIdx = (sp.bond || sp.contactBody) && pet >= 0 ? pet : sp.contact ? gi : -1
 
   // Görünen giysi siluetinde, panelin içindeki düz uç. Panelin kırptığı kenarları dışarıda tut.
   if (sp.cradle && !sp.pilot) {
@@ -706,15 +963,17 @@ async function checkBody(a: Scan, scene: Scene, eq: Equipped, f: Finding[], m: R
   }
 
   const separateArm = gi >= 0 || !!sp.contactBody
-  const anatomy = (separateArm || sp.cradle || sp.pilot) ? bodySkin(kidSkin) : null
-  if (sp.garment && sp.p && !sp.held && anatomy?.face) {
+  const bodyPose = separateArm || sp.cradle || sp.pilot
+  const anatomy = (bodyPose || animalIdx >= 0) ? bodySkin(kidSkin) : null
+  if (bodyPose && sp.garment && sp.p && !sp.held && anatomy?.face) {
     const standing = await standingSleeve(sp.garment)
     m.standingSleeve = standing.coverage
     let visibleHand = 0, visibleSleeve = 0, difference = 0
     if (armIdx >= 0) for (let q = 0; q < Z * Z; q++) {
-      if (owner[q] !== armIdx || (sp.contactSleeve && hair[q])) continue
-      const visibleSkin = sp.contactBody ? sleeve[q] && skin[q] : hand[q] && skin[q]
-      if (sleeve[q] && !visibleSkin) visibleSleeve++
+      const onPoint = point >= 0 && owner[q] === point
+      if (!onPoint && (owner[q] !== armIdx || (sp.contactSleeve && hair[q]))) continue
+      const visibleSkin = (onPoint || !sp.contactBody ? hand[q] : sleeve[q]) && skin[q]
+      if (!onPoint && sleeve[q] && !visibleSkin) visibleSleeve++
       if (!visibleSkin) continue
       visibleHand++
       const channel = q * 4
@@ -737,8 +996,8 @@ async function checkBody(a: Scan, scene: Scene, eq: Equipped, f: Finding[], m: R
     }
   }
 
-  let outsideArm = 0, outsideDepth = 0, overHair = 0, overFace = 0
-  if (gi >= 0 || sp.contactBody) {
+  let outsideArm = 0, outsideDepth = 0
+  if (gi >= 0 || sp.contactBody || animalIdx >= 0) {
     if (gi >= 0 && !sp.contactBody) {
       const solid = (q: number) => owner[q] === gi && sleeve[q] === 1 && !hand[q] && !animal?.[q]
       const gap = (q: number) => !sleeve[q] && !hand[q] && !animal?.[q] && layers[gi].clip[q] === 1
@@ -749,19 +1008,24 @@ async function checkBody(a: Scan, scene: Scene, eq: Equipped, f: Finding[], m: R
 
     for (let q = Math.round(Z * 0.54) * Z; q < Z * Z; q++) {
       const y = (q / Z) | 0
-      if (owner[q] === armIdx && sleeve[q] && !hand[q] && !(sp.contactSleeve && hair[q]) && y > Z * 0.89 && !panel[q]) {
+      if (armIdx >= 0 && owner[q] === armIdx && sleeve[q] && !hand[q] && !(sp.contactSleeve && hair[q]) && y > Z * 0.89 && !panel[q]) {
         outsideArm++
         let boundary = q
         while (boundary >= 0 && !panel[boundary]) boundary -= Z
         if (boundary >= 0) outsideDepth = Math.max(outsideDepth, (q - boundary) / Z)
       }
-      if (owner[q] !== gi) continue
-      if (animal && hair[q] && (sleeve[q] || hand[q])) overHair++
-      if (animal?.[q] && !sleeve[q] && !hand[q] && kidSkin[q] && y < (anatomy?.jaw ?? 0) - 7) overFace++
     }
     if (outsideArm >= 22) f.push({ kind: 'cerceve-disi', value: outsideArm, note: `${outsideArm} px manşet panelin alt kenarının dışında` })
-    if (overHair >= 45 || overFace >= 55) f.push({ kind: 'hayvan-katman', value: Math.max(overHair, overFace), note: `temas kolu saçın ${overHair} pikselini, hayvan yüzün ${overFace} pikselini kapatıyor` })
-    Object.assign(m, { outsideArm, outsideDepth, overHair, overFace })
+    const overlap = contactOverlap(a, {
+      armIdx, animalIdx, pointIdx: point, pointPixels: layout.statics.get(point),
+      animalInContact: sp.contact && animalIdx === gi ? animal : null, faceBottom: (anatomy?.jaw ?? 0) - 7,
+    })
+    const { overHair, overFace, overArm } = overlap
+    if (overHair >= 45 || overFace >= 55 || overArm >= 180) {
+      f.push({ kind: 'hayvan-katman', value: Math.max(overHair, overFace, overArm),
+        note: `temas kolu/el saçın ${overHair}, hayvan yüzün ${overFace} ve kol/el bölgesinin ${overArm} pikselini kapatıyor` })
+    }
+    Object.assign(m, { outsideArm, outsideDepth }, overlap)
   }
 
   if (sp.cradle || sp.pilot) {
@@ -779,10 +1043,11 @@ async function checkBody(a: Scan, scene: Scene, eq: Equipped, f: Finding[], m: R
   if (!itemPixels) return
   const itemMask = alphaMask(itemPixels, 90)
   const handArea = dilate(hand, 4)
+  const gestureItem = layers[item].kind === 'gesture'
   let visible = 0, touching = 0
   for (let q = 0; q < Z * Z; q++) {
     if (owner[q] === item) visible++
-    if (itemMask[q] && handArea[q]) touching++
+    if (itemMask[q] && handArea[q] && (!gestureItem || owner[q] === item)) touching++
   }
   m.handNear = touching
   if (visible >= 12 && touching < 9) {

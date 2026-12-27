@@ -91,7 +91,12 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
     setHome(h => h && h.me.stars !== stars ? { ...h, me: { ...h.me, stars } } : h)
   }, [token])
 
-  const openShop = () => setScreen('shop')
+  const shopButton = useRef<HTMLButtonElement>(null)
+  const returnFromShop = useRef(false)
+  const openShop = () => {
+    returnFromShop.current = true
+    setScreen('shop')
+  }
 
   const showHome = useCallback((saved: StudentHome) => {
     setHome(saved)
@@ -104,6 +109,7 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
     requests.reset(null)
     setResult(null); setReviewHome(null); setStarSet(null); setRejectedStarSet(null); setFresh(false)
     mediaDrafts.clear()
+    returnFromShop.current = false
     setOpening(null)
     setTok(null); setHome(null); setChosen(null); setErr(''); setScreen('pick')
   }, [mediaDrafts, requests])
@@ -160,7 +166,12 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
     return () => requests.reset(null)
   }, [previewExit, requests])
   useEffect(() => { if (token) refresh() }, [token, refresh])
-  useEffect(() => { window.scrollTo(0, 0) }, [screen])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    if (screen !== 'home' || !returnFromShop.current) return
+    returnFromShop.current = false
+    shopButton.current?.focus()
+  }, [screen])
 
   if (!previewExit && screen === 'pick') return <PickName onPick={(s) => { setChosen(s); setScreen('pin') }} />
   if (!previewExit && screen === 'pin' && chosen)
@@ -302,7 +313,7 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
         ? () => { setReviewHome(resultHome); setFresh(false); setScreen('game') } : launchStar} />
   }
   if (screen === 'shop')
-    return <Shop home={home} token={token!} onBack={() => {
+    return <Shop key={home.me.id} home={home} token={token!} onBack={() => {
       refresh()
       setScreen('home')
     }}
@@ -335,7 +346,7 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
       onStart={start}
       onShowResult={showResult}
       onPractice={onPractice}
-      onShop={openShop}
+      onShop={openShop} shopButton={shopButton}
       onLogout={logout}
       token={token!}
     />

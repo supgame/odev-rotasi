@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ödev Rotası · Nakış kenarları</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+      * { box-sizing: border-box }
+      body { margin: 0; font: 650 16px/1.35 system-ui,sans-serif; background: #efeee5; color: #193d3c }
+      main { margin: 0 auto; max-width: 1180px; padding: 15px }
+      h1 { font-size: 22px; margin: 0 }
+      p { margin: .35em 0 1em; font-size: 14px }
+      section { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px }
+      figure { margin: 0; background: #fffdf8; padding: 10px; border-radius: 15px }
+      figcaption, small { display: block; text-align: center; line-height: 1.4 }
+      small { font-size: 12px }
+      canvas { display: block; height: auto; width: 100%; max-width: 218px; margin: auto; border-radius: 6px }
+      .pass { color: #1c6444 }
+      .fail { color: #9a281f; background: #ffe3ce }
+      .source { position: absolute; left: -300px; width: 190px; pointer-events: none; top: 0 }
+      .source * { animation-play-state: paused !important }
+      @media (max-width: 690px) { section { grid-template-columns: repeat(2,minmax(0,1fr)) } }
+    </style>
+  </head>
+  <body><main id="root"></main><script type="module" src="./canli-nakis.tsx"></script></body>
+</html>

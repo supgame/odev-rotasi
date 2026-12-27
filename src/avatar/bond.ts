@@ -51,8 +51,13 @@ const BONDS: Readonly<Partial<Record<string, Bond>>> = {
 
 export const bondFor = (petId: string) => BONDS[petId]
 
+const POINT_WRIST_EDGE = 'V389L429 410L434 424'
+
 /** Parmakta çizimin açık eli bilekten (409,390 - 426,411) kesilir; gövde kırpma yoluna eklenir. */
-export const cutHand = (clip: string) => clip.replace('L512 260V512', 'L512 260V340H412V389L429 410L434 424H512V512')
+export const cutHand = (clip: string) => clip.replace('L512 260V512', `L512 260V340H412${POINT_WRIST_EDGE}H512V512`)
+
+/** Orta uzanma çiziminde kol ile bilek kesiminin ortak alanı. */
+export const POINT_FOREARM_CLIP = `M344.41 339.91L368.98 353.31L380.46 371.06L389.53 383.80L412 373.44${POINT_WRIST_EDGE}H473.11V462.86H344.41L330.33 421.99L331.44 394.51L336.13 364.70Z`
 
 export interface Buddy {
   /** ÇOCUK KUTUSUNUN sol üstüne göre kayma ve genişlik (avatar kenarına oran):

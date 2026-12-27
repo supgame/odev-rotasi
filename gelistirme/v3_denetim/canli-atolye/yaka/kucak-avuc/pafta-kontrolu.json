@@ -1,0 +1,55 @@
+{
+  "student": 260,
+  "comparisons": [
+    {
+      "stem": "cradle",
+      "title": "Açık ten · lacivert",
+      "changed": 861
+    },
+    {
+      "stem": "cradle",
+      "title": "Buğday ten · beyaz",
+      "changed": 710
+    },
+    {
+      "stem": "cradle",
+      "title": "Koyu ten · mint",
+      "changed": 949
+    },
+    {
+      "stem": "cradle",
+      "title": "Esmer ten · kırmızı",
+      "changed": 887
+    },
+    {
+      "stem": "cradle",
+      "title": "Koyu ten · sarı · civciv",
+      "changed": 920
+    },
+    {
+      "stem": "palm",
+      "title": "Açık ten · lacivert",
+      "changed": 1324
+    },
+    {
+      "stem": "palm",
+      "title": "Buğday ten · beyaz",
+      "changed": 1000
+    },
+    {
+      "stem": "palm",
+      "title": "Koyu ten · mint",
+      "changed": 1321
+    },
+    {
+      "stem": "palm",
+      "title": "Esmer ten · kırmızı",
+      "changed": 1292
+    },
+    {
+      "stem": "palm",
+      "title": "Koyu ten · sarı · civciv",
+      "changed": 1311
+    }
+  ]
+}

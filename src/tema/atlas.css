@@ -278,7 +278,7 @@ a, .link { color: var(--teal-d); }
 .shop-refresh .shop-sections { background: var(--paper); border: var(--line); border-radius: 14px; box-shadow: none; padding: 4px; }
 .shop-refresh .shop-sections button { font-family: var(--display); color: var(--ink-2); border-radius: 10px; }
 .shop-refresh .shop-sections button:hover { background: var(--paper-2); }
-.shop-refresh .shop-sections button[aria-pressed="true"] { background: var(--teal); color: #fffaf0; box-shadow: 2px 2.5px 0 var(--mustard); text-shadow: none; }
+.shop-refresh .shop-sections button[aria-pressed="true"] { background: var(--teal); color: #fff; box-shadow: 2px 2.5px 0 var(--mustard); text-shadow: none; }
 .shop-refresh :is(.shop-categories, .shop-face-options) button { border: var(--line); border-radius: 99px; background: var(--paper); box-shadow: none; font-weight: 700; }
 .shop-refresh :is(.shop-categories, .shop-face-options) button:active { transform: translateY(1px); box-shadow: none; }
 .shop-refresh :is(.shop-categories, .shop-face-options) button[aria-pressed="true"] { background: var(--mustard); color: var(--ink); box-shadow: 2px 2.5px 0 var(--tomato); }

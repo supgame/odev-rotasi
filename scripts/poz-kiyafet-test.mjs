@@ -104,8 +104,18 @@ test('Dükkân: Pozlar bağımsız sekme, Arkadaşım altında poz yok, hayvans�
   assert.match(shop, /filterable/) // Pozlar cinsiyet filtresiyle boşalmaz
   assert.match(shop, /disabled=\{value !== 'all' && !available\.some/) // boş filtre seçilemez
   assert.match(shop, /: 'all'\n/) // seçili filtre boşsa Tümü'ne dönülür
+})
+
+test('Dört dükkân bölümü ayrı düğmelerdir, büyük yazıda dar satıra sıkışmaz', () => {
+  const shop = read('src/student/Shop.tsx')
+  const groups = shop.slice(shop.indexOf('const SECTIONS:'), shop.indexOf('const CATALOG'))
+  assert.deepEqual([...groups.matchAll(/\{ name: '([^']+)', categories:/g)].map(m => m[1]),
+    ['Giyin', 'Görünüşüm', 'Pozlar', 'Arkadaşım'])
+  const menu = shop.match(/<nav className="shop-sections"[^>]*>([\s\S]*?)<\/nav>/)?.[1]
+  assert.match(menu, /SECTIONS\.map\([\s\S]*<button[\s\S]*aria-pressed=\{section === index\}[\s\S]*\{group\.name\}/)
   const css = read('src/student/shop.css')
-  assert.match(css, /repeat\(4, minmax\(0, 1fr\)\)/)
+  assert.match(css, /:is\(\.shop-sections,[^)]+\)\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap/)
+  assert.match(css, /:is\(\.shop-sections,[^)]+\) button\s*\{[^}]*flex:\s*1 1 0;[^}]*min-inline-size:\s*min-content/)
 })
 
 test('0032: gol sevinci ile normal kıyafet birbirini silmez, 0029 değişmedi', () => {

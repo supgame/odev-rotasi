@@ -1,0 +1,23 @@
+.av-placeholder.av-waiting-star {
+  position: absolute;
+  inset: 36% auto auto 36%;
+  display: block;
+  width: 28%;
+  height: 28%;
+  pointer-events: none;
+}
+
+.av-waiting-star .av-waiting-star__face {
+  transform-box: view-box;
+  animation: av-waiting-star-rise 1.6s ease-in-out 2;
+}
+
+@keyframes av-waiting-star-rise {
+  50% { transform: translateY(-3%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-waiting-star .av-waiting-star__face {
+    animation: none;
+  }
+}

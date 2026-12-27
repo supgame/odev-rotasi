@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <title>Ödev Rotası · Canlı görünümler</title>
+    <style>
+      html body{margin:0;min-width:0;padding:0;color:#193d3c;background:#f2eee4;font:650 16px/1.4 system-ui,sans-serif}
+      .sheet{width:1440px;margin:auto;padding:22px 26px 26px;box-sizing:border-box;background:#f2eee4}
+      .sheet-top{display:flex;align-items:center;gap:24px;justify-content:space-between;padding:0 6px 18px}
+      .sheet-top b{font-size:24px;letter-spacing:-.04em}
+      .sheet-top span{color:#506562}
+      .sheet-grid{display:grid;gap:12px;grid-template-columns:repeat(5,1fr)}
+      .sheet-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px 0 12px;background:#fffdf6;border-radius:21px;box-shadow:0 1px 0 #d4d8c9}
+      .sheet-cell > span{max-width:260px;text-align:center;font-size:15px;line-height:1.35}
+      .sheet-cell > span small{color:#627570;margin-inline-end:8px;font-weight:650}
+      .sheet-cell .av-background-preview{width:248px;height:212px;border-radius:16px}
+      .sheet-cell .av-product{width:210px}
+      .sheet[data-still="true"] *{animation-play-state:paused !important;transition:none !important}
+    </style>
+  </head>
+  <body><div id="root"></div><script type="module" src="./canli-pafta.tsx"></script></body>
+</html>

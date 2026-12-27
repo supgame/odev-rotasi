@@ -1,5 +1,5 @@
 // node --test scripts/arkadas-elde-test.mjs — elde eşya varken arkadaş: tam gövde, önde, aynı zeminde, tutarlı boyda.
-// Tarayıcı ve ağ gerekmez. Piksel ölçümü için UYUM_CANVAS ya da npm install --prefix /tmp/odev-uyum @napi-rs/canvas@1.2.1
+// Tarayıcı ve ağ gerekmez. Piksel ölçümü için npm ci yeterlidir. Özel Canvas kurulumu için UYUM_CANVAS verilebilir.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -12,7 +12,7 @@ import { build } from 'vite'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const { createCanvas, loadImage, DOMMatrix, Path2D, Image } =
-  (await import(process.env.UYUM_CANVAS ?? '/tmp/odev-uyum/node_modules/@napi-rs/canvas/index.js')).default
+  (await import(process.env.UYUM_CANVAS ?? '@napi-rs/canvas')).default
 globalThis.document = { createElement: () => createCanvas(1, 1) }
 Object.assign(globalThis, { DOMMatrix, Path2D })
 globalThis.Image = class extends Image {
@@ -113,20 +113,29 @@ test('Eşyasız dokunuş, forma ve gol sahnesi eskisi gibi', () => {
 const N = 400
 const alpha = (canvas) => {
   const data = canvas.getContext('2d').getImageData(0, 0, N, N).data
-  return Uint8Array.from({ length: N * N }, (_, i) => data[i * 4 + 3])
+  const plane = new Uint8Array(N * N)
+  for (let i = 0; i < plane.length; i++) plane[i] = data[i * 4 + 3]
+  return plane
 }
 const files = new Map()
 const image = (src) => {
   if (!files.has(src)) files.set(src, readFile(join(root, 'public', src)).then(loadImage))
   return files.get(src)
 }
+// Her tepki karesinden yalnız alfa kopyası kalır. Görsel hazır olduktan
+// sonra çizim ve okuma tek adımda biter, aynı tuval tekrar kullanılabilir.
+const petCanvas = createCanvas(N, N)
 async function petPlane(pet, held, src) {
   const at = scene(pet, { ...REPORTED, held }).heldPet
-  const canvas = createCanvas(N, N), g = canvas.getContext('2d')
+  const frame = await image(src ?? (at.src.startsWith('/') ? at.src : '/av/' + at.src))
+  const g = petCanvas.getContext('2d')
   const w = at.width * N, x = at.left * N, y = (1 - at.bottom) * N - w
+  g.clearRect(0, 0, N, N)
+  g.save()
   if (at.flipX) { g.translate(2 * x + w, 0); g.scale(-1, 1) }
-  g.drawImage(await image(src ?? (at.src.startsWith('/') ? at.src : '/av/' + at.src)), x, y, w, w)
-  return alpha(canvas)
+  g.drawImage(frame, x, y, w, w)
+  g.restore()
+  return alpha(petCanvas)
 }
 const inKid = async (s, paint) => {
   const canvas = createCanvas(N, N), g = canvas.getContext('2d')

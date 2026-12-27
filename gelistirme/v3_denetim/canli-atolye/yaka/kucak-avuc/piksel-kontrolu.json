@@ -1,0 +1,40 @@
+{
+  "cradle": {
+    "changed": {
+      "body": 5916,
+      "cloth-mask": 3600,
+      "skin-mask": 870
+    },
+    "bounds": [
+      165,
+      269,
+      308,
+      360
+    ],
+    "interior_alpha": 433,
+    "junction_alpha": 814,
+    "edge_outside_junctions": 0,
+    "outside_matte": 0,
+    "white_stripes": 0,
+    "front": 0
+  },
+  "palm": {
+    "changed": {
+      "body": 5952,
+      "cloth-mask": 3138,
+      "skin-mask": 683
+    },
+    "bounds": [
+      132,
+      266,
+      269,
+      352
+    ],
+    "interior_alpha": 367,
+    "junction_alpha": 892,
+    "edge_outside_junctions": 0,
+    "outside_matte": 0,
+    "white_stripes": 0,
+    "front": 0
+  }
+}

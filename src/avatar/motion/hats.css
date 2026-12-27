@@ -1,0 +1,150 @@
+.hat-art {
+  display: block;
+  pointer-events: none;
+}
+
+.hat-art [data-hat-motion] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hat-art [data-hat-motion='gleam'] {
+  opacity: .28;
+  animation: hat-art-gleam 5.8s ease-in-out infinite;
+}
+
+.hat-art [data-hat-motion='stitch'] {
+  stroke-dasharray: 15 85;
+  opacity: .4;
+  animation: hat-art-stitch 5.8s linear infinite;
+}
+
+.hat-art [data-hat-motion='ear-trail'] {
+  opacity: .58;
+  animation: hat-art-ear-trail 5.4s ease-in-out infinite;
+}
+
+.hat-art [data-hat-motion='blink'] {
+  animation: hat-art-blink 7.8s ease-in-out infinite;
+}
+
+.hat-art [data-hat-motion='gaze'] {
+  animation: hat-art-gaze 7.8s ease-in-out infinite;
+}
+
+.hat-art [data-hat-motion='bloom'] {
+  opacity: .55;
+  animation: hat-art-bloom 5.8s ease-in-out infinite;
+}
+
+.hat-art [data-hat-motion='plane'] {
+  animation: hat-art-plane 5.6s ease-in-out infinite;
+}
+
+.hat-art [data-hat-motion='wave'] {
+  opacity: .85;
+  animation: hat-art-wave 5.4s ease-in-out infinite;
+}
+
+.hat-art [data-hat-motion='lens'] {
+  opacity: .25;
+  animation: hat-art-lens 6s ease-in-out infinite;
+}
+
+.hat-art [data-hat-motion='steam'] {
+  opacity: .65;
+  transform-origin: center bottom;
+  animation: hat-art-steam 5.9s ease-in-out infinite;
+}
+
+.hat-art [data-hat-motion='flame'] {
+  transform-origin: center bottom;
+  animation: hat-art-flame 4.8s ease-in-out infinite;
+}
+
+.hat-art [data-hat-motion='tap'] {
+  opacity: 0;
+  animation: hat-art-tap .86s ease-out both;
+}
+
+@keyframes hat-art-gleam {
+  0%, 25%, 100% { opacity: .22; transform: scale(.72); }
+  40% { opacity: 1; transform: scale(1.13); }
+  55% { opacity: .38; transform: scale(.83); }
+}
+
+@keyframes hat-art-stitch {
+  0% { opacity: 0; stroke-dashoffset: 15; }
+  15%, 70% { opacity: .95; }
+  95%, 100% { opacity: 0; stroke-dashoffset: -100; }
+}
+
+@keyframes hat-art-ear-trail {
+  0%, 25% { opacity: 0; transform: scale(.6); }
+  39% { opacity: .98; }
+  78%, 100% {
+    opacity: 0;
+    transform: translate(var(--hat-trail-x), var(--hat-trail-y)) scale(.76);
+  }
+}
+
+@keyframes hat-art-blink {
+  0%, 27%, 31%, 67%, 70%, 100% { transform: scaleY(1); }
+  29%, 68.5% { transform: scaleY(.085); }
+}
+
+@keyframes hat-art-gaze {
+  0%, 12%, 69%, 100% { transform: translate(0); }
+  20%, 36% { transform: translate(5px, -2px); }
+  48%, 61% { transform: translate(-5px, -1px); }
+}
+
+@keyframes hat-art-bloom {
+  0%, 22%, 100% { opacity: .28; transform: scale(.63); }
+  45%, 53% { opacity: .98; transform: scale(1); }
+  72% { opacity: .42; transform: scale(.78); }
+}
+
+@keyframes hat-art-plane {
+  0%, 20%, 100% { transform: translate(0); }
+  46%, 61% { transform: translate(2px, -3px) rotate(-8deg); }
+  79% { transform: translate(-2px, 1px) rotate(4deg); }
+}
+
+@keyframes hat-art-wave {
+  0%, 100% { transform: translate(-4px, 1px) scaleY(.74); opacity: .58; }
+  50% { transform: translate(4px, -1px) scaleY(1.15); opacity: 1; }
+}
+
+@keyframes hat-art-lens {
+  0%, 25%, 100% { opacity: .18; transform: translateX(-8px); }
+  49% { opacity: .88; }
+  73% { opacity: .14; transform: translateX(9px); }
+}
+
+@keyframes hat-art-steam {
+  0%, 100% { opacity: .34; transform: scale(.86); }
+  52% { opacity: 1; transform: translateY(-4px) scale(1.08); }
+}
+
+@keyframes hat-art-flame {
+  0%, 100% { transform: scale(.82, .9) rotate(-7deg); }
+  48% { transform: scale(1.05, 1.22) rotate(7deg); }
+  73% { transform: scale(.91, 1.04) rotate(-4deg); }
+}
+
+@keyframes hat-art-tap {
+  0% { opacity: 0; transform: scale(.34); }
+  23% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: 0; transform: scale(.88); }
+}
+
+:is([data-cloth-active='false'] .hat-art, .hat-art[data-cloth-active='false']) [data-hat-motion] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-art:not([data-cloth-active="true"]) .hat-art [data-hat-motion] {
+    animation: none;
+  }
+}

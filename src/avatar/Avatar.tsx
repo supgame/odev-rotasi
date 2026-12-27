@@ -1,12 +1,19 @@
 // Avatar = ImageGen katmanları (saç arkası, temel, ifade, kıyafet, saç önü, şapka, gözlük) canvas'ta birleşir + yanında hayvan + arka plan.
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Equipped, Gender } from '../data/types'
 import { WILD } from './wild'
 import './wild.css'
 import { BG } from './bg'
+import { Scene } from './worlds/Scene'
+import { Starter } from './worlds/Starter'
+import { ArtLayer } from './motion/ArtLayer'
+import { PrincessLining } from './motion/PrincessLining'
+import { WaitingStar } from './motion/WaitingStar'
+import { rotorBase } from './motion/surface'
+import { useReducedMotion, useSurprise, useVisible } from './motion/movement'
 import { fx, ITEMS, MANIFEST, SPECIES, type CatalogItem, type ItemSlot, type Raw, type Species } from './catalog'
 import { printedDye, type Print } from './prints'
-import { compose, composed, type Part } from './render'
+import { compose, composed, loadDrawing, type Part } from './render'
 import { headParts, headTop } from './head'
 import { cradleFor, cradleParts, type CradleShape } from './companionCradle'
 import { COMPANION_ACTIONS, CONTACT_KID_BOX, ENCOUNTER_KID_BOX, clothColor, contactFor, contactLayoutFor, contactParts, gripLayers, placedContact, posedContact, type ContactLayout } from './companionContact'
@@ -16,9 +23,10 @@ import { HeldScene } from './HeldScene'
 import { encounterFor, hasV2CradleCompanion, poseV2For, poseV2Parts, type PoseV2Selection } from './poseV2'
 import { GOAL_HEAD_CLIP, YILDIZ_HEAD_CLIP, goalBody, sportOf } from './goal'
 import './poseV2.css'
-import { BOND_LOOK_X, bondFor, bondRatio, buddyFor, cutHand, type Bond } from './bond'
+import { BOND_LOOK_X, POINT_FOREARM_CLIP, bondFor, bondRatio, buddyFor, cutHand, type Bond } from './bond'
 import { BondGesture } from './BondGesture'
 import './bond.css'
+import { SIDE_HEAD_CLIP } from './sideHeadClip'
 
 export type Mood = 'idle' | 'happy'
 export interface Look { x: number; y: number } // -1..1
@@ -140,8 +148,9 @@ export function stageFor(parts: Part[]): number | undefined {
   return top < 6 ? (512 - 6) / (512 - top) : undefined
 }
 const staged = (ps: Part[], k?: number) => (k && ps.length ? [{ ...ps[0], stage: k }, ...ps.slice(1)] : ps)
-// Reserve the same head box for every hat, including the wizard's 6px tip.
-const SOLO_SCALE = 1.2
+// Aynı tepe payıyla yaka ve omuzu da göster. Örgüler ve eşarp takılıyken
+// desenin yeri yuvarlak çerçevenin altında kalmasın.
+const SOLO_SCALE = 1.08
 const SOLO_TOP = 0.045 - 6 / 512 * SOLO_SCALE
 
 /** Baskılı kıyafet kendi kalıbının (raw.template) parçalarını kullanır, rengi baskıyla birlikte taşınır. */
@@ -283,11 +292,12 @@ export function layers(eq: Equipped, seed: string, mood?: Mood, cradle?: CradleS
   const eyeAt = gazeEyes ? mid.indexOf(eyeDraw as Part) : -1
   const movingMid = eyeAt < 0 ? mid : [...mid.slice(0, eyeAt),
     { src: eyeStyle!.empty as string, sourceColumns: openColumns }, ...mid.slice(eyeAt + 1 + irisFix.length * 3)]
-  // Uzun ön bukleler bileği örtmesin. Her kıyafetin kendi çiziminden yalnız
-  // uzanan kolu öne al. İşaret parmağı için ayrı çizilen eli burada yineleme.
-  const extended = contactArm && !friend?.cut && hairItem &&
-    ['hair_curly_long', 'hair_wavy_long', 'hair_straight_long', 'hair_braids', 'hair_bangs_long'].includes(hairItem.id)
-    ? [{ ...contactArm.body, sourceClip: contactArm.arm.sourceClip }] : []
+  // Uzun ön saç bileği örtmesin. İşaret pozunda öne alınan kol, ayrı elin
+  // birleştiği çizgide biter ve kıyafetin kendi ten ve kumaş maskelerini taşır.
+  const extended = contactArm && hairItem && (
+    ['hair_curly_long', 'hair_wavy_long', 'hair_straight_long', 'hair_braids', 'hair_bangs_long'].includes(hairItem.id) ||
+    (friend?.cut && hairItem.id === 'hair_half_up')
+  ) ? [{ ...contactArm.body, sourceClip: friend?.cut ? POINT_FOREARM_CLIP : contactArm.arm.sourceClip }] : []
   const upper = contactArm
     ? [contactArm.body, ...front, ...extended]
     : [...P(garment), ...front, ...P(goalLayers?.arms)]
@@ -367,13 +377,19 @@ export function sceneOf(animal: string, eq: Equipped, sd: string, gender: Gender
   const encounter = p && !bond && !plain && !legacyPose && (!held || pose === 'shoulder') ? encounterFor(p.id, pose) : undefined
   const contact = p && !bond && !plain && !held && !pilot ? contactFor(p.id, pose) : undefined
   const contactLayout = bond ? armLayout(bond) : p && !plain && !legacyPose && !held && !pilot ? contactLayoutFor(p.id, pose) : undefined
-  return { p, pose, cradle, item, held, pilot, contact, encounter, contactLayout, bond, buddy, glance, goal: sport?.goal }
+  const sideHeadClip = frame && !legacyPose && !!p && pose === 'side' && !plain && !item &&
+    !pilot && !cradle && !contact && !contactLayout && !encounter && !bond && !WILD[p.id]
+  return { p, pose, cradle, item, held, pilot, contact, encounter, contactLayout, bond, buddy, glance, goal: sport?.goal, sideHeadClip }
 }
 
 /** Denetim: sahnenin çocuk katmanları tek liste halinde (v2 ise taban + ayrıntı + ön). */
 export function sceneParts(animal: string, eq: Equipped, sd: string, gender?: Gender | null, showPet = true, legacyPose = false) {
   const s = sceneOf(animal, eq, sd, gender, true, showPet, legacyPose)
-  const L = layers(eq, sd, undefined, s.cradle, gender, s.pilot, s.contactLayout, s.item)
+  const watched = s.buddy ?? s.glance
+  const friend = s.bond ?? watched
+  const L = layers(eq, sd, undefined, s.cradle, gender, s.pilot, s.contactLayout, s.item,
+    watched ? [Math.round(BOND_LOOK_X * 5.12), Math.round(watched.lookY * 5.12)] : undefined,
+    friend && { calm: true, cut: s.bond?.gesture === 'point' })
   const mode = L.goal ? 'gol' : s.pilot ? 'v2' : s.cradle ? 'kucak' : s.held ? 'elimde' : (s.contact || L.contactArm) ? 'temas' : s.p ? 'yanimda' : 'portre'
   const kid: Part[] = L.heldKid ?? (s.pilot && L.pilot ? [...L.pilot.base, ...L.pilot.detail, ...L.pilot.accessory, ...L.pilot.front] : L.all)
   const contact = placedContact(s.contact, L.contactArm ? s.contactLayout : undefined)
@@ -384,6 +400,11 @@ export function sceneParts(animal: string, eq: Equipped, sd: string, gender?: Ge
   const kidBox = kidBoxFor(s.p, s.pose, s.item, !!L.contactArm, s.contactLayout, sportOf(eq), s.bond)
   return {
     ...s, contact, mode, kid, grip, contactSleeve: L.contactArm?.arm, contactBody: L.contactArm?.body,
+    // Durağan bakışın pikselleri de arkadaşın konumuna bağlı.
+    splitKid: !s.pilot && !s.cradle && !s.held && friend && L.moving
+      ? { lower: L.lower, iris: L.iris, upper: L.upper, opening: L.eyeOpen ?? V?.eyes?.open,
+          gaze: [BOND_LOOK_X, friend.lookY] as [number, number] }
+      : undefined,
     contactFlesh: L.contactArm?.hand,
     garment: L.garment, skin: L.skin, kidBox, encounter: fitEncounter(s.encounter, s.pose, kidBox, L.contactArm ? s.contactLayout : undefined),
     heldKid: L.heldKid ?? kid, heldPose: L.heldPose, heldObject: s.held, heldKind: s.item,
@@ -396,19 +417,48 @@ export function sceneParts(animal: string, eq: Equipped, sd: string, gender?: Ge
 }
 
 /** Katman listesini birleştirip görsel döndürür: hazırsa hemen, değilse çizilince. */
-function useComp(ps: Part[], px: number, retainPrevious = true) {
+function useComp(ps: Part[], px: number, retainPrevious = true, look?: string) {
   const n = Math.min(512, Math.max(96, Math.ceil(px / 64) * 64))
   const key = ps.length ? n + JSON.stringify(ps) : ''
-  const [state, setState] = useState<{ key: string; uri?: string }>({ key, uri: ps.length ? composed(ps, n) : undefined })
+  const [state, setState] = useState(() => ({ key, look, uri: ps.length ? composed(ps, n) : undefined }))
   useEffect(() => {
     let live = true
     if (!ps.length) return
-    compose(ps, n).then((uri) => live && setState({ key, uri })).catch(() => {})
+    compose(ps, n).then((uri) => live && setState({ key, look, uri })).catch(() => {})
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
+  }, [key, look])
   if (!ps.length) return undefined
-  return state.key === key ? state.uri ?? composed(ps, n) : composed(ps, n) ?? (retainPrevious ? state.uri : undefined)
+  return (state.key === key ? state.uri : undefined) ?? composed(ps, n) ??
+    (retainPrevious && state.look === look ? state.uri : undefined)
+}
+
+// Eşya ve eller aynı karede gelsin. Küçük sayfa, flaş, konfeti ve su
+// çizimlerini de önceden yükle. İlk dokunmanın süresi ağda geçmesin.
+function useHeldReady(art: ReturnType<typeof heldArt> | undefined, flower: boolean) {
+  const item = art?.item, fixed = art?.fixed, top = art?.top, page = art?.page, burst = art?.burst
+  const [ready, setReady] = useState<string>()
+  useEffect(() => {
+    if (!item) return
+    let live = true
+    const parts = [item, fixed, top, flower && 'held/bouquet.svg']
+    let retry: number | undefined
+    async function prepare(again: boolean) {
+      try {
+        await Promise.all([
+          ...parts.map(path => path && loadDrawing(path)),
+          // Süs dosyasındaki hata kullanılır durumdaki eşyayı gizlemesin.
+          ...[page, burst].map(path => path && loadDrawing(path).catch(() => undefined)),
+        ])
+        if (live) setReady(item)
+      } catch {
+        if (live && !again) retry = window.setTimeout(() => void prepare(true), 650)
+      }
+    }
+    void prepare(false)
+    return () => { live = false; window.clearTimeout(retry) }
+  }, [item, fixed, top, page, burst, flower])
+  return !item || ready === item
 }
 
 /** Kart kenarından bakarken (çerçevesiz avatar): görselin ne kadarı kartın üstünde kalsın. */
@@ -418,32 +468,66 @@ export function peekMetrics(size: number) {
 
 const EX = 0.62 // gözün en fazla kayması: görsel genişliğinin yüzdesi (512'de ~3 px)
 
-export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = false, look, mood, frame = true, pet, alive, interactive = false, onPlay, legacyPose = false }: {
+export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = false, look, mood, frame = true, pet, alive, interactive = false, onPlay, pulse = 0, legacyPose = false }: {
   animal: string; equipped?: Equipped; seed?: string; gender?: Gender | null; size?: number; bounce?: boolean; look?: Look; mood?: Mood; frame?: boolean
   /** Yanında hayvanı göster (varsayılan: çerçeveli ve 96 piksel veya daha büyük). */ pet?: boolean
   /** Bakınma + göz kırpma + nefes (varsayılan: büyük avatarlarda; listelerde kapalı kalır). */ alive?: boolean
   /** Profil ve büyük ayna gibi kendi düğmesine yer olan sahneler. */ interactive?: boolean
   onPlay?: (kind: 'pet' | 'avatar') => void
+  /** Ana sahne, ayna veya kombin ekranında yeniden oynatılan küçük tepki. */ pulse?: number
   /** Gallery comparison with the previous contact artwork. */ legacyPose?: boolean
 }) {
   const eq = equipped ?? {}
   const sd = seed ?? animal
-  const { p, pose, cradle, item, held, pilot, contact: baseContact, encounter, contactLayout, bond, buddy, glance } = sceneOf(animal, eq, sd, gender, frame, (pet ?? size >= 96) && frame, legacyPose)
+  const sideHeadClipId = useId()
+  const { p, pose, cradle, item, held, pilot, contact: baseContact, encounter, contactLayout, bond, buddy, glance, sideHeadClip } = sceneOf(animal, eq, sd, gender, frame, (pet ?? size >= 96) && frame, legacyPose)
   const wild = p && !bond ? WILD[p.id] : undefined
   const action = interactive && p && (bond ?? wild ?? encounter?.reaction ?? pilot?.reaction ?? ((baseContact || cradle) && COMPANION_ACTIONS[p.id]))
-  const live = !pilot && !cradle && (alive ?? size >= 100)
   const root = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotion()
+  const detailed = frame && size >= 128 && !legacyPose
+  const animated = detailed && (alive ?? true)
+  // Gülümseme ve göz kırpma aynı sahneye aittir. Ürün, renk, arkadaş
+  // veya poz değişirse önceki görüntü ve tek seferlik tepkiler taşınmaz.
+  const outfit = JSON.stringify([eq, sd, gender, p?.id, pose, item, size, frame, legacyPose])
+  const [playing, setPlaying] = useState<{ key: string; motion: boolean; outfit: string } | null>(null)
+  if (playing && playing.outfit !== outfit) setPlaying(null)
+  // Görüş alanından çıkınca o dokunuşun tepkisi sonlansın.
+  const onScreen = useVisible(root, animated, () => {
+    if (detailed && playing) setPlaying(null)
+  })
+  const active = onScreen
+  const spinning = detailed && eq.hat === 'hat_propeller'
+  const canLook = !pilot && !cradle && (alive ?? size >= 100)
+  const live = canLook && (!frame || (!reduced && (!detailed || onScreen)))
+  const [touch, setTouch] = useState(0)
   const [tap, setTap] = useState(0)
-  const [playing, setPlaying] = useState<{ key: string; motion: boolean } | null>(null)
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
   const companionKey = (p?.id ?? '') + ':' + pose
-  const isPlaying = tap > 0 && playing?.key === companionKey
-  const heldPlaying = tap > 0 && item !== undefined && playing?.key === item
+  const allowMotion = !detailed || onScreen
+  const reply = playing?.outfit === outfit ? playing : null
+  const playingMotion = allowMotion && !reduced && !!reply?.motion
+  const isPlaying = tap > 0 && reply?.key === companionKey
+  const heldPlaying = tap > 0 && item !== undefined && reply?.key === item
+  // Gövdeyi yeniden kurmak şapkayı ve nakışı iki kez başa sarar. Yalnız
+  // yinelenen dokunuşa ait gövde tepkisini, devam eden süsleri koruyarak başlat.
+  useLayoutEffect(() => {
+    if (tap < 2 || !playingMotion) return
+    for (const el of root.current?.querySelectorAll('.av-stage, .av-body, .av-blink, .av-pet') ?? []) {
+      for (const animation of el.getAnimations?.() ?? []) {
+        if ('animationName' in animation && /^(kidjump|petjump|held-petjump|held-pet-peep|companion-\w+|av-bond-lean-(kid|eyes))$/.test(String(animation.animationName))) {
+          animation.currentTime = 0
+          animation.play()
+        }
+      }
+    }
+  }, [tap, playingMotion])
   const play = (key: string) => {
     onPlay?.(key === companionKey && p ? 'pet' : 'avatar')
-    const motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    setPlaying({ key, motion })
+    const motion = allowMotion && !reduced
+    if (active) setTouch(n => n + 1)
+    setPlaying({ key, motion, outfit })
     setTap((t) => t + 1)
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setTap(0), key === 'football' ? 1350 : 1000)
@@ -458,7 +542,8 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
     watched && !look ? [Math.round(BOND_LOOK_X * 5.12), Math.round(watched.lookY * 5.12)] : undefined,
     friend && { calm: true, cut: bond?.gesture === 'point' })
   const contact = placedContact(baseContact, L.contactArm ? contactLayout : undefined)
-  const uriPilotBase = useComp(L.pilot?.base ?? [], px, false)
+  const pilotBase = rotorBase(L.pilot?.base ?? [], spinning)
+  const uriPilotBase = useComp(pilotBase, px, false)
   const uriPilotDetail = useComp(L.pilot?.detail ?? [], px, false)
   const uriPilotReactionDetail = useComp(L.pilot?.reactionDetail ?? [], px, false)
   const uriPilotAccessory = useComp(L.pilot?.accessory ?? [], px, false)
@@ -466,19 +551,26 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   const pilotReady = !!(pilot && uriPilotBase && uriPilotDetail &&
     (!L.pilot?.accessory.length || uriPilotAccessory) && (!L.pilot?.front.length || uriPilotFront))
   // Arkadaşlı sahnede durağan avatarın da irisi ona bakar.
-  const split = (live || !!friend) && L.moving && !held
-  const uriCradle = useComp(cradle ? L.all : [], px)
-  const uriAll = useComp(split || cradle || held ? [] : L.all, px)
-  const uriLow = useComp(split ? L.lower : [], px)
-  const uriIris = useComp(split ? L.iris : [], px)
-  const uriUp = useComp(split ? L.upper : [], px)
-  const uriBlink = useComp(live && L.blink.length ? (split ? L.blink : [...L.blink, ...L.blinkCover]) : [], px)
+  // Ekrana geri dönerken göz katmanlarını yeniden yükleme.
+  const split = (canLook || !!friend) && L.moving && !held
+  const all = rotorBase(L.all, spinning)
+  const upper = rotorBase(L.upper, spinning)
+  const heldKid = rotorBase(L.heldKid ?? [], spinning)
+  const uriCradle = useComp(cradle ? all : [], px, true, outfit)
+  const uriAll = useComp(split || cradle || held ? [] : all, px, true, outfit)
+  const uriLow = useComp(split ? L.lower : [], px, true, outfit)
+  const uriIris = useComp(split ? L.iris : [], px, true, outfit)
+  const uriUp = useComp(split ? upper : [], px, true, outfit)
+  const splitReady = !!(uriLow && (!L.iris.length || uriIris) && (!L.upper.length || uriUp))
+  const uriBlink = useComp(live && L.blink.length ? (split ? L.blink : [...L.blink, ...L.blinkCover]) : [], px, true, outfit)
   const uriContact = useComp(contact && !encounter
     ? L.contactArm ? [{ src: contact.pet }] : contactParts(contact, L.skin, L.garment)
-    : [], px)
-  const uriHeldKid = useComp(held && L.heldKid ? L.heldKid : [], px)
-  const uriHeldFront = useComp(held && L.heldPose ? [L.heldPose.front] : [], px)
+    : [], px, true, outfit)
+  const uriHeldKid = useComp(held ? heldKid : [], px, true, outfit)
+  const uriHeldFront = useComp(held && L.heldPose ? [L.heldPose.front] : [], px, false)
   const uriHeldCordOcclusion = useComp(held ? L.heldCordOcclusion : [], px, false)
+  const heldReady = useHeldReady(held, item === 'flower')
+  const completeHands = heldReady && uriHeldKid && uriHeldFront && (!L.heldCordOcclusion?.length || uriHeldCordOcclusion)
 
   // Bakış çocukta kalır. Temas katmanı, elle temas noktasını korur.
   const hasLook = !!look
@@ -515,7 +607,11 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
     }
     if (!befriended) gaze(0)
     t = window.setTimeout(step, 600 + Math.random() * 1200)
-    return () => { window.clearTimeout(t); ts.forEach((x) => window.clearTimeout(x)) }
+    return () => {
+      window.clearTimeout(t)
+      ts.forEach((x) => window.clearTimeout(x))
+      if (el.isConnected) el.classList.remove('blinking')
+    }
   }, [live, hasLook, befriended, pose, p])
 
   const lookVars: CSSProperties = look
@@ -561,7 +657,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   const perch = held && p?.id === 'parrot' ? heldPetVisual?.visible : undefined
   const contactStyle = contact ? { left: contact.x * size, top: contact.y * size, width: contact.size * size } : undefined
   const contactImage = uriContact && <img key={isPlaying ? tap : 0}
-    className={`av-contact${isPlaying && playing?.motion && action && p?.id !== 'cat' ? ` av-react-${p?.id}` : ''}`}
+    className={`av-contact${isPlaying && playingMotion && action && p?.id !== 'cat' ? ` av-react-${p?.id}` : ''}`}
     src={uriContact} style={contactStyle} alt={p?.name ?? ''} draggable={false} />
   const heldStyle = held ? { ...kidStyle, height: kidBox.size * size } : undefined
   const heldTargetStyle = held?.target ? {
@@ -581,6 +677,9 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   })
   // Yakın portrede hayvan çerçeveden taşar: dokunma alanı görünür çerçevenin içiyle sınırlı.
   const closeReach = !!L.contactArm && pose === 'reach' && ['trex', 'horse', 'unicorn'].includes(p?.id ?? '')
+  // Temas kolu yana uzandığı için çocuğun başı sola kayar. İç sahnenin
+  // %90'lık sınırına göre saç kesme. Görünümü dış kartın kenarı bitirir.
+  const clipAtFrame = frame && (closePet || !!L.contactArm || !!bond)
   const inFrame = ([x, y, w, h]: [number, number, number, number]): [number, number, number, number] => {
     const left = Math.max(x, 0.02), top = Math.max(y, 0.04)
     return [left, top, Math.max(0, Math.min(x + w, 0.98) - left), Math.max(0, Math.min(y + h, 0.99) - top)]
@@ -591,7 +690,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   const sx = (x: number) => 256 + (x - 256) * k, sy = (y: number) => 512 - (512 - y) * k
   const pivot = pilot ? [sx(pilot.reaction.pivot[0]), sy(pilot.reaction.pivot[1])] : [0, 0]
   const accessoryPivot = pilot?.reaction.accessoryPivot
-  const animatePilot = isPlaying && playing?.motion && action
+  const animatePilot = isPlaying && playingMotion && action
   const pilotTarget = pilotReady && pilot ? {
     inset: 'auto',
     left: `${sx(pilotRect?.[0] ?? pilot.reaction.pivot[0] - 48) / 512 * 100}%`,
@@ -601,20 +700,53 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
   } : undefined
   const cls = [
     'avatar', bond ? 'scene-bond' : '', frame ? '' : 'bare', bounce ? 'bounce' : '', mood === 'happy' ? 'happy' : '',
-    live ? 'alive' : '', (isPlaying && !action && !encounter && !bond) || heldPlaying ? 'tap' : '', p ? 'with-pet' : '',
+    live ? 'alive' : '', playingMotion && ((isPlaying && !action && !encounter && !bond) || heldPlaying) ? 'tap' : '', p ? 'with-pet' : '',
     p && `scene-${pose}`, contact || L.contactArm || held ? 'scene-contact' : '', held ? 'scene-held' : '',
     item === 'kite' ? 'scene-kite' : '',
     L.goal ? 'scene-goal' : '', sporty ? 'scene-sport' : '',
     pilotReady ? 'scene-v2' : '',
   ].filter(Boolean).join(' ')
   const h = hash(sd)
+  const reaction = useSurprise(active, pulse + touch, outfit)
+  const artParts = pilotReady ? pilotBase : cradle ? all : held ? heldKid : split ? upper : all
+  const hasPortrait = pilot ? pilotReady : cradle ? !!uriCradle : held ? !!completeHands : split ? splitReady : !!uriAll
+  const art = detailed && hasPortrait
+    ? <ArtLayer key={outfit} parts={artParts} hat={eq.hat} clothes={currentId(eq, 'clothes', sd, gender)}
+        cover={held ? { art: held, hand: L.heldPose?.front.src }
+          : pilotReady && L.pilot ? { overlays: [L.pilot.detail, L.pilot.reactionDetail, L.pilot.accessory, L.pilot.front].filter(ps => ps.length) } : undefined}
+        bottom={pilotReady || cradle ? 1 : Math.min(1, ((p ? .98 : .945) - kidBox.y) / kidBox.size)}
+        roundedFrame={frame && !sporty && !pilotReady && !cradle ? {
+          ...kidBox,
+          edge: !p ? 'portrait' : clipAtFrame ? 'outer' : held && item !== 'football' ? 'encounter' : 'ordinary',
+          motion: bond?.gesture === 'lean' ? 'lean'
+            : bond || contact || L.contactArm || held ? 'still'
+              : p && ['head', 'hug', 'shoulder', 'peek'].includes(pose) ? 'stage' : 'free',
+        } : undefined}
+        style={pilotReady || cradle ? undefined : kidStyle} active={active} spinning={spinning} pulse={reaction} />
+    : null
   return (
-    <div ref={root} className={cls} style={{ width: size, height: size, ['--breath-delay' as string]: `-${h % 3000}ms`, ...lookVars }} onPointerDown={action || (interactive && held) ? undefined : () => play(held && item ? item : companionKey)}>
-      {frame && <div className="av-bg" style={{ background: BG[eq.bg ?? 'none'] ?? BG.none }} />}
-      <div className="av-frame" style={frame && (closePet || closeReach || bond) ? { overflow: 'clip' } : undefined}><div className="av-scene">
+    <div ref={root} className={cls} data-av-motion={frame && !allowMotion ? 'off' : undefined} style={{ width: size, height: size, ['--breath-delay' as string]: `-${h % 3000}ms`, ...lookVars }} onPointerDown={event => {
+      if (!hasPortrait || event.button !== 0) return
+      if (action || (interactive && held)) {
+        // Düğme kendi tepkisini verir. Yüze veya çevreye dokunmak ise
+        // arkadaşın ayrı oyununu tetiklemeden sahneyi ve giysiyi canlandırır.
+        if (active && !(event.target as Element).closest('button')) setTouch(n => n + 1)
+      } else play(held && item ? item : companionKey)
+    }}>
+      {frame && <div className="av-bg" style={{ background: BG[eq.bg ?? 'none'] ?? BG.none }}>
+        {eq.bg ? size >= 96 && <Scene id={eq.bg} active={active} pulse={reaction} />
+          : detailed && <Starter active={active} pulse={reaction} kite={item === 'kite'} />}
+      </div>}
+      {sideHeadClip && <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
+        <defs><clipPath id={sideHeadClipId} clipPathUnits="objectBoundingBox"><path d={SIDE_HEAD_CLIP} /></clipPath></defs>
+      </svg>}
+      <div className="av-frame" style={clipAtFrame ? { overflow: 'clip' } : undefined}>
+      {frame && !hasPortrait && <WaitingStar />}
+      <div className="av-scene" style={hasPortrait ? undefined : { visibility: 'hidden' }}>
       {pilotReady ? (
         <div className="av-stage av-v2" role="img" aria-label={p ? `${p.name} tutan çocuk` : undefined}>
           <img src={uriPilotBase} alt="" draggable={false} />
+          {art}
           <img key={isPlaying ? tap : 0} src={isPlaying && action && uriPilotReactionDetail ? uriPilotReactionDetail : uriPilotDetail} alt="" draggable={false}
             className={animatePilot ? `av-v2-${pilot.reaction.type}` : undefined}
             style={{ transformOrigin: `${pivot[0] / 512 * 100}% ${pivot[1] / 512 * 100}%`, ['--av-nose-shift' as string]: `${1.5 / 512 * 100}%` }} />
@@ -625,18 +757,20 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
           {uriPilotFront && <img src={uriPilotFront} alt="" draggable={false} />}
         </div>
       ) : cradle ? (
-        <div key={isPlaying ? tap : 0} className={`av-stage av-illustration${isPlaying && playing?.motion && action ? ` av-react-${p?.id}` : ''}`}>
+        <div className={`av-stage av-illustration${isPlaying && playingMotion && action ? ` av-react-${p?.id}` : ''}`}>
           {uriCradle && <img src={uriCradle} alt={p ? `Kucağında ${p.name.toLocaleLowerCase('tr-TR')} tutan çocuk` : ''} draggable={false} />}
+          {art}
         </div>
       ) : (
-        <div style={frame && (closePet || closeReach || bond) ? { overflow: 'visible', clipPath: 'none' } : undefined} className={frame ? `av-clip${L.contactArm ? ' av-clip-encounter' : ''}` : 'av-free'}>
+        <div style={clipAtFrame ? { overflow: 'visible', clipPath: 'none' }
+          : sideHeadClip ? { overflow: 'visible', clipPath: `url("#${sideHeadClipId}")` } : undefined}
+          className={frame ? 'av-clip' : 'av-free'} data-av-side-head-clip={sideHeadClip || undefined}>
           <div className="av-stage">
             {L.contactArm && contactLayout && grounded && !closeReach && <span className="av-companion-ground" aria-hidden="true"
               style={{ left: `${contactLayout.ground[0]}%`, bottom: `${contactLayout.ground[1]}%`, width: `${contactLayout.ground[2]}%` }} />}
-            <div className="av-body" key={tap ? 'b' + tap : 'b'}>
+            <div className="av-body">
               <div className="av-head">
-                {frame && !(held ? uriHeldKid : uriAll || uriLow) && <span className="av-placeholder" style={{ background: skinColor(eq, sd, gender) }} />}
-                {split ? (
+                {split ? splitReady && (
                   <>
                     {uriLow && <img className="av-kid" src={uriLow} alt="" draggable={false} style={kidStyle} />}
                     {uriIris && <div className="av-eyes" style={eyeBox}><img className="av-iris" src={uriIris} alt="" draggable={false} /></div>}
@@ -649,40 +783,41 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
                     {live && uriBlink && <img className="av-kid av-blink" src={uriBlink} alt="" draggable={false} style={kidStyle} />}
                   </>
                 )}
+                {art}
               </div>
               {held && item && heldStyle && <HeldScene key={heldPlaying ? tap : 0} art={held} kind={item} front={uriHeldFront}
-                cordOcclusion={uriHeldCordOcclusion} style={heldStyle} playing={heldPlaying} />}
+                cordOcclusion={uriHeldCordOcclusion} style={heldStyle} playing={heldPlaying && allowMotion && (playingMotion || reduced)} />}
             </div>
             {!L.contactArm && grounded && !closePet && <span className="av-companion-ground" aria-hidden="true"
               style={held && heldPetVisual ? { left: `${(heldPetVisual.visible[0] + heldPetVisual.visible[2] / 2) * 100}%`, bottom: `${(1 - heldPetVisual.visible[1] - heldPetVisual.visible[3]) * 100}%`, width: `${heldPetVisual.visible[2] * 100}%` }
                 : { left: sporty ? '84.5%' : '83%', bottom: contact || sporty ? '3.5%' : '7%' }} />}
-            {bond && (split ? uriUp : uriAll) && <BondGesture gesture={bond.gesture} at={bond.prop} skin={L.skin} playing={!!(isPlaying && playing?.motion)}
+            {bond && (split ? uriUp : uriAll) && <BondGesture gesture={bond.gesture} at={bond.prop} skin={L.skin} playing={!!(isPlaying && playingMotion)}
               key={isPlaying ? 'g' + tap : 'g'} style={{ ...kidStyle, height: kidBox.size * size }} />}
             {perch && <HeldPerch visible={perch} />}
             {buddyBox && p ? <img key={isPlaying || heldPlaying ? tap : 0}
-              className={`av-bond ${p.id === 'eagle' ? '' : 'av-encounter-behind'} av-bond-${p.id}${(isPlaying || heldPlaying) && playing?.motion ? ' av-bond-playing' : ''}`}
+              className={`av-bond ${p.id === 'eagle' ? '' : 'av-encounter-behind'} av-bond-${p.id}${(isPlaying || heldPlaying) && playingMotion ? ' av-bond-playing' : ''}`}
               src={AV(`bond/${p.id}.webp`)} alt={p.name} draggable={false}
               style={{ left: buddyBox.x * size, top: buddyBox.y * size, width: buddyBox.w * size, transformOrigin: '50% 100%' }} />
             : bond && p ? <img key={isPlaying ? tap : 0}
-              className={`av-bond av-bond-front av-bond-${bond.gesture}${isPlaying && playing?.motion ? ' av-bond-playing' : ''}`}
+              className={`av-bond av-bond-front av-bond-${bond.gesture}${isPlaying && playingMotion ? ' av-bond-playing' : ''}`}
               src={AV(`bond/${p.id}.webp`)} alt={p.name} draggable={false}
               style={{ left: bond.x * size, top: bond.y * size, width: bond.w * size, transformOrigin: `${(bond.touch[0] - bond.x) * size}px ${(bond.touch[1] - bond.y) * size}px` }} />
-            : encounterLayout ? <div key={isPlaying ? tap : 0} className={`av-encounter${contactLayout?.petBehind ? ' av-encounter-behind' : ''}${isPlaying && playing?.motion && action ? ' av-encounter-playing' : ''}`}
+            : encounterLayout ? <div key={isPlaying ? tap : 0} className={`av-encounter${contactLayout?.petBehind ? ' av-encounter-behind' : ''}${isPlaying && playingMotion && action ? ' av-encounter-playing' : ''}`}
               style={boxStyle(encounterLayout.box)}>
               <img src={AV(encounterLayout.rest)} alt={p?.name ?? ''} draggable={false} />
               {action && encounterLayout.reaction.frames.map((src) => <img key={src} src={AV(src)} alt="" draggable={false} />)}
             </div> : contact ? contactImage : p && (
-              heldPetReaction && heldPetVisual ? <div key={heldPlaying ? tap : 0} className={`av-encounter av-held-pet-encounter${heldPetRim ? ' av-held-pet-rim' : ''}${heldPlaying && playing?.motion ? ' av-encounter-playing' : ''}`}
+              heldPetReaction && heldPetVisual ? <div key={heldPlaying ? tap : 0} className={`av-encounter av-held-pet-encounter${heldPetRim ? ' av-held-pet-rim' : ''}${heldPlaying && playingMotion ? ' av-encounter-playing' : ''}`}
                 style={{ ...boxStyle([heldPetVisual.left, 1 - heldPetVisual.bottom - heldPetVisual.width, heldPetVisual.width]), ['--held-u' as string]: `${size / 512}px` }}>
                 <img src={AV(heldPetReaction.rest)} alt={p.name} draggable={false} />
                 {heldPetReaction.frames.map((src) => <img key={src} src={AV(src)} alt="" draggable={false} />)}
-              </div> : <img key={wild && isPlaying ? tap : 0} className={`av-pet pose-side${wild ? ' av-wild wild-' + p.id + (isPlaying && playing?.motion ? ' wild-' + wild.effect : '') : ''}${held ? ' av-held-companion' : ''}${heldPlaying && playing?.motion && heldPetMotion ? ` ${heldPetMotion}` : ''}`}
+              </div> : <img key={wild && isPlaying ? tap : 0} className={`av-pet pose-side${wild ? ' av-wild wild-' + p.id + (isPlaying && playingMotion ? ' wild-' + wild.effect : '') : ''}${held ? ' av-held-companion' : ''}${heldPlaying && playingMotion && heldPetMotion ? ` ${heldPetMotion}` : ''}`}
                 src={heldPetVisual?.src ?? fx(p.id)} alt={p.name} title={p.name} draggable={false} style={heldPetStyle} />
             )}
           </div>
         </div>
       )}
-      {wild && action && isPlaying && <svg key={tap} className="av-wild-burst" style={held && heldPetVisual ? { right: '3%', width: '24%', bottom: `${(1 - heldPetVisual.visible[1]) * 100}%` } : undefined} viewBox="0 0 100 80" aria-hidden="true" fill="none" stroke="#fffbd8" strokeWidth="3">
+      {wild && action && isPlaying && playingMotion && <svg key={tap} className="av-wild-burst" style={held && heldPetVisual ? { right: '3%', width: '24%', bottom: `${(1 - heldPetVisual.visible[1]) * 100}%` } : undefined} viewBox="0 0 100 80" aria-hidden="true" fill="none" stroke="#fffbd8" strokeWidth="3">
         {wild.effect === 'howl' ? <path d="M32 35q-10-8-5-19M22 42Q4 26 16 7M45 22l9-4v16a6 5 0 1 1-3-4V12l14-5v19a6 5 0 1 1-3-4V12l-8 3" /> :
           wild.effect === 'spark' ? <path fill="#ffb739" stroke="#fff3a9" d="m15 19 4 12 11 3-11 3-4 12-3-12-11-3 11-3zM44 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM3 7l6 6m23 10 4-5"/> :
           wild.effect === 'soar' ? <path d="M7 57q21 6 28-8M1 45q20 5 25-10m53 20q17-9 9-29M70 44q11-9 9-17"/> :
@@ -698,7 +833,7 @@ export function Avatar({ animal, equipped, seed, gender, size = 96, bounce = fal
         style={heldTargetStyle} onClick={() => play(item)} aria-label={HELD_ACTION[item]} title={HELD_ACTION[item]} />}
       </div></div>
       {isPlaying && action && <span key={tap} className="av-companion-reply" style={friend || closePet || closeReach ? { top: friend ? '6%' : '7%', fontSize: Math.min(14, size * .075) } : undefined} role="status">{action.reply}</span>}
-      {isPlaying && !action && !bond && <span className="av-hearts" key={tap} aria-hidden><i>💖</i><i>✨</i><i>💛</i></span>}
+      {isPlaying && playingMotion && !action && !bond && <span className="av-hearts" key={tap} aria-hidden><i>💖</i><i>✨</i><i>💛</i></span>}
     </div>
   )
 }
@@ -713,12 +848,31 @@ function HeldPerch({ visible: [x, y, w, h] }: { visible: [number, number, number
   </svg>
 }
 
-function ProductLayer({ layer, kind }: { layer: Part; kind: 'hat' | 'clothes' | 'glasses' | 'costume' }) {
-  const src = useComp([layer], 320)
+function BackgroundCard({ id }: { id: string }) {
+  const root = useRef<HTMLDivElement>(null)
+  const active = useVisible(root)
+  return <div ref={root} className="av-background-preview" style={{ background: BG[id] ?? BG.none }}>
+    <Scene id={id} active={active} />
+  </div>
+}
+
+function ProductLayer({ layer, kind, id }: { layer: Part; id?: string; kind: 'hat' | 'clothes' | 'glasses' | 'costume' }) {
+  const root = useRef<HTMLDivElement>(null)
+  const visible = useVisible(root, !!id)
+  const spinning = id === 'hat_propeller'
+  // Düz tişörtün ana çizimindeki iki kol konturu çocuğun kolu üstünde
+  // kalır. Tek başına raf kartında kol ağzından sonrasını kırp.
+  const product = kind === 'clothes' && layer.src === 'clothes/tshirt.webp'
+    ? { ...layer, sourceClip: 'M0 0H512V477H385L361 512H151L125 477H0Z' } : layer
+  const layers = rotorBase([product], spinning)
+  const src = useComp(layers, layer.src === 'hat/party.webp' ? 512 : 320, false)
   const base = AV(layer.src)
   const fit = useProductFit(src ?? base, kind)
-  return <div className={`av-product av-product-${kind}`}>
+  return <div ref={root} className={`av-product av-product-${kind}`}>
+    {layer.src === 'clothes/princess-card.webp' && <PrincessLining color={layer.color} />}
     <img src={src ?? base} alt="" draggable={false} style={fit} />
+    {id && src && (visible || spinning) && <ArtLayer parts={layers} active={visible} style={fit} pulse={0} small
+      hat={kind === 'hat' ? id : undefined} clothes={kind !== 'hat' ? id : undefined} spinning={spinning} />}
   </div>
 }
 
@@ -766,32 +920,33 @@ export function ItemPreview({ id, slot, animal, equipped, seed, gender }: { id: 
     if (wild) return <div className="wild-habitat" style={{ background: BG[wild.bg] }}><img src={fx(sp.id)} alt="" /></div>
     return <div className="pet-preview"><img src={fx(sp.id)} alt="" /></div>
   }
-  if (slot === 'bg') return <div className="av-background-preview" style={{ background: BG[id] ?? BG.none }} />
+  if (slot === 'bg') return <BackgroundCard id={id} />
   const eq: Equipped = { ...equipped, [slot]: id }
   const raw = ITEM.get(id)?.raw
   if (slot === 'hat' || slot === 'glasses') {
     const layer = part(raw, null, raw?.color)
-    if (layer) return <ProductLayer layer={layer} kind={slot} />
+    if (layer) return <ProductLayer layer={layer} kind={slot} id={slot === 'hat' ? id : undefined} />
   }
   if (slot === 'clothes' && raw?.cardSvg) {
     // Takım forması kartı: hazır SVG, boyanmaz (goal.ts).
     return <div className="av-product av-product-jersey"><img src={AV(raw.cardSvg)} alt="" draggable={false} /></div>
   }
   if (slot === 'clothes' || slot === 'ccolor') {
+    const design = slot === 'ccolor' ? 'clothes_tshirt' : id
     const color = slot === 'ccolor' ? ITEM.get(id) : fabricDye(raw, pick(equipped, 'ccolor', seed, gender))
     const garment = slot === 'ccolor' ? ITEM.get('clothes_tshirt')?.raw : raw
     if (garment?.card) {
       const card = clothesPart(garment.card, color)
-      if (card) return <ProductLayer layer={card} kind="costume" />
+      if (card) return <ProductLayer id={design} layer={card} kind="costume" />
     }
     const layer = clothesPart(garment, color)
     if (layer && id === 'clothes_dinosaur') {
       return <ProductLayer layer={{ src: 'clothes/dinosaur-card.webp' }} kind="costume" />
     }
     if (layer && id === 'clothes_superhero') {
-      return <ProductLayer layer={{ ...layer, src: 'clothes/superhero-card.webp', mask: 'clothes/superhero-card-mask.webp', ref: 58 }} kind="costume" />
+      return <ProductLayer id={design} layer={{ ...layer, src: 'clothes/superhero-card.webp', mask: 'clothes/superhero-card-mask.webp', ref: 58 }} kind="costume" />
     }
-    if (layer) return <ProductLayer layer={layer} kind="clothes" />
+    if (layer) return <ProductLayer id={design} layer={layer} kind="clothes" />
   }
   if (slot === 'held') {
     // Raf, spor pozunda da hangi eşyanın seçildiğini göstermeli. Yalnız kartın kopyasını değiştir.

@@ -1,6 +1,7 @@
 /* Öğrenci ana sayfası: seçim ekranındaki kampüs dili (kağıt, lacivert, deniz yeşili, mercan). */
 .page.kampus.home-campus { overflow-wrap: anywhere; }
-.home-campus .home-bar-actions { display: flex; flex: none; align-items: center; gap: .85rem; white-space: nowrap; }
+.home-campus .kampus-bar-inner { flex-wrap: wrap; }
+.home-campus .home-bar-actions { display: flex; flex: none; flex-wrap: wrap; max-width: 100%; align-items: center; gap: .85rem; white-space: nowrap; margin-inline-start: auto; }
 .home-campus .home-bar-actions .star-count { background: #233f59; box-shadow: none; padding: 5px 11px; }
 .home-campus .home-shop { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .9rem; border: 0; border-radius: 13px; background: var(--kampus-paper); color: var(--ink); font: 800 1rem/1 var(--display); }
 .home-campus .home-shop:disabled, .home-campus .home-leave:disabled { opacity: .5; cursor: not-allowed; }
@@ -42,7 +43,7 @@
 .home-campus .hw-preparation h3 { display: flex; align-items: center; gap: .45rem; font-size: 1.08rem; }
 .home-campus .hw-preparation p { margin: .3rem 0 0; font-size: 1rem; line-height: 1.45; text-wrap: pretty; }
 .home-campus .hw-soon > time { flex: none; color: var(--group); font-weight: 800; white-space: nowrap; }
-.home-campus .hw-common { container-type: inline-size; }
+.home-campus .hw-group { container: home-tasks / inline-size; }
 .home-campus .hw-playable { flex-wrap: wrap; }
 .home-campus .hw-playable > span { flex-basis: 100%; }
 @container (max-width: 420px) {
@@ -65,8 +66,9 @@
 .home-campus .corner-stage {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  padding: 2.9rem .5rem .9rem;
+  padding: 2.9rem 0 .9rem;
   background: linear-gradient(#eff8f530, #fff8df55), url('../tema/okul.webp') 79% center / cover #c8e3e7;
 }
 .home-campus .corner-stage h2 { position: absolute; top: .85rem; left: 1rem; font-size: 1.3rem; }
@@ -108,6 +110,7 @@
   .page.home-campus .kampus-bar-inner, .home-campus .home-bar-actions { gap: .5rem; }
   .home-campus .home-bar-actions .star-count { padding: 5px 7px; font-size: 1rem; }
   .home-campus .home-shop { padding: 0 .55rem; gap: .2rem; font-size: .95rem; }
+  .home-campus .hw-group { padding-inline: min(.9rem, 15px); }
   .home-campus .hw-row { flex-wrap: wrap; }
   .home-campus .hw-row > .btn { max-width: 100%; margin-inline-start: auto; }
 }
@@ -117,11 +120,39 @@
   .page.home-campus .kampus-bar .logo-badge { width: 1.8em; height: 1.8em; }
 }
 @media (max-width: 349px) {
+  .home-campus .home-hello { font-size: clamp(1.5rem, 17vw, 2rem); text-wrap: balance; }
   .home-campus .hw-group h2 { font-size: 1.12rem; gap: .45rem; }
   .home-campus .home-shop .ic { display: none; }
   .home-campus .hw-row:not(.hw-complete) > .btn { min-width: 72px; padding-inline: .7rem; }
+}
+/* Başlık için tek sözcüklük yer kalmadığında düğmeyi alt satıra taşı. */
+@container home-tasks (width < 16rem) {
+  .home-campus .hw-group .hw-row:has(> span) {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 10px;
+  }
+  .home-campus .hw-group .hw-row > .btn {
+    width: 100%; max-width: 100%; padding-inline: 8px; font-size: 1.05rem; text-wrap: balance;
+  }
+  .home-campus .hw-soon > time { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   .home-campus .hw-alert { animation: none; }
 }
 .home-campus .home-privacy { max-width: 42rem; margin: 1.5rem auto .3rem; padding-inline: 1rem; color: #405b63; text-align: center; font-size: .9rem; }
+
+.home-campus .corner-stage .av-surprise { margin-top: 12px; max-width: calc(100% - 16px); }
+.home-campus .corner-stage .av-spark { max-width: 100%; text-wrap: balance; }
+.home-campus .home-corner { container: home-corner / inline-size; }
+@container home-corner (width < 15rem) {
+  .home-campus .corner-stage .av-spark { padding-inline: 10px; }
+  .home-campus .corner-goal { margin-inline: 8px; padding: 10px; gap: 10px; }
+  .home-campus .corner-done { padding-inline: 10px; }
+  .home-campus .corner-done li { grid-template-columns: auto minmax(0,1fr); row-gap: .25rem; }
+  .home-campus .corner-done .corner-title { grid-area: 1 / 1 / 2 / -1; }
+  .home-campus .corner-done li small { white-space: normal; text-align: end; }
+}
+@container home-corner (width < 10rem) {
+  .home-campus .corner-goal { flex-direction: column; }
+  .home-campus .corner-goal > div { width: 100%; }
+  .home-campus .home-corner h3 { font-size: 1rem; letter-spacing: -.025em; }
+}

@@ -1,0 +1,16 @@
+Girdi: Her bir WebP'nin #777777 düz fon üzerine birleştirilmiş 350×231+81+275 kırpımı. Dört farklı kaynak için dört yerleşik ImageGen çağrısı.
+
+Ortak istem:
+Precise inpainting of this exact registered image asset for a 2D illustrated kid avatar. The image fills the same canvas at the same x/y position, preserve exact aspect ratio, dimensions, framing, left and right boundaries, gray surround and crop. Only revise cloth. Copy pose and geometry precisely: retain every pixel of neck and arms, original sleeve hem and stripes, seam positions, fingers, skin tone and outline. The right edge of the current pose is cropped; keep exact crop. Keep highlights and shadows faithful, no redraw of the character and no decorations. Match the existing rendering style.
+
+football ek istemi:
+Repair the black football jersey collar at its two creases near x40% and x60%: remove the two paired angular T-shaped notches and reshape the inner and outer edges into one smoothly curved crew neckline. Keep the outer and inner boundary of the skin neck exact, especially the brown outline, and put the new dark athletic crew collar against the original skin. Smooth the fabric contours just beside the neck and below it, keep the charcoal color, collar width, white shoulder stripe edges and original positions. In particular, the collar is a regular curved crew band, with the upper front edge softly hugging the original attached neck. Keep all material outside this narrow collar untouched.
+
+striped_tee ek istemi:
+Repair just the green-and-cream striped tee. There are two small matched triangular spikes at approximately 40% and 59% of the image width, repeated on the sides of the collar and each stripe in the chest region. Remove the spikes, redraw continuous, gently curved stripes exactly along the original stripes' average path and keep original stripe widths, count, color and folds. Preserve the forest green/cream stripe directions at the sleeves. Keep original skin and brown ink contour of the exact attached neck, make a clean narrow cream crew band immediately below it. Preserve the whole arm and sleeve, with clothing touching the exact existing outlines at the sleeves and skin.
+
+reach-low ek istemi:
+The right forearm stretches horizontally on the low pose, preserve it.
+
+reach-mid ek istemi:
+The right forearm turns up on the mid pose, preserve it.

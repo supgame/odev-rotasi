@@ -127,11 +127,11 @@ test('Gol pozu: baş, kıyafet, saç önü ve tene boyalı kollar doğru sırada
       assert.equal(sp.held, undefined)
       if (showPet) assert.equal(sp.pose, 'side')
       const kid = sp.kid
-      const bare = goal === 'yildiz' && clothes === 'clothes_tshirt'
+      const starNeck = goal === 'yildiz' && clothes === 'clothes_tshirt'
       const body = kid.findIndex((p) => p.src === `goal/${goal}/${file}.webp`)
-      const armFile = bare ? 'arms_ten' : 'arms'
+      const armFile = goal === 'yildiz' ? 'arms_ten' : 'arms'
       const arms = kid.findIndex((p) => p.src === `goal/${goal}/${armFile}.webp`)
-      const clip = bare ? A.YILDIZ_HEAD_CLIP : A.GOAL_HEAD_CLIP
+      const clip = starNeck ? A.YILDIZ_HEAD_CLIP : A.GOAL_HEAD_CLIP
       const head = kid.findIndex((p) => p.sourceClip === clip)
       assert.ok(head >= 0 && body > head && arms === kid.length - 1, `${goal} ${clothes}`)
       assert.equal(kid[arms].ref, 190)
@@ -195,7 +195,7 @@ test('Kenan ilk gol sevinciyle yeniden sahnede ve aynada, forma ile şapka korun
     const eq = Object.freeze({ ...KID, pose: id, hat: 'hat_crown', clothes: 'clothes_jersey_yildiz' })
     const sp = A.sceneParts(animal, eq, 'x', 'erkek')
     assert.equal(sp.mode, 'gol')
-    assert.equal(sp.kid.at(-1).src, 'goal/yildiz/arms.webp')
+    assert.equal(sp.kid.at(-1).src, 'goal/yildiz/arms_ten.webp')
     assert.ok(sp.kid.some(p => p.src === 'goal/yildiz/yildiz.webp'))
     assert.ok(sp.kid.some(p => p.src === 'goal/yildiz/neck.webp'))
     assert.ok(sp.kid.some(p => p.src.startsWith('hat/')))

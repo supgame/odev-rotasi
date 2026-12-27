@@ -1,0 +1,245 @@
+.av-world {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.av-world__image,
+.av-world__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.av-world__image {
+  display: block;
+  object-fit: cover;
+}
+
+.av-world__motion,
+.av-world__reaction {
+  transform-box: fill-box;
+  transform-origin: var(--world-origin, center);
+}
+
+.av-world__motion {
+  animation: var(--world-motion) var(--world-duration) ease-in-out var(--world-phase) infinite both;
+}
+
+.av-world[data-active="false"] :is(.av-world__motion, .av-world__reaction, .av-world__line) {
+  animation-play-state: paused;
+}
+
+.av-world[data-active="false"] .av-world__reaction {
+  visibility: hidden;
+}
+
+@keyframes world-twinkle {
+  0%, 100% { opacity: .52; transform: scale(.77); }
+  55% { opacity: 1; transform: scale(1.12); }
+}
+
+@keyframes world-orbit {
+  24% { transform: translate(var(--world-x), var(--world-y)) rotate(-9deg); }
+  63% { transform: translate(calc(.55 * var(--world-x)), calc(.27 * var(--world-y))) rotate(7deg); }
+}
+
+@keyframes world-swim {
+  47% { transform: translate(var(--world-x), var(--world-y)) rotate(6deg); }
+  67% { transform: translate(calc(.64 * var(--world-x)), calc(.65 * var(--world-y))) rotate(-1deg); }
+}
+
+@keyframes world-rise {
+  0% { opacity: .32; }
+  20% { opacity: .92; }
+  60% { opacity: .8; transform: translate(calc(-.35 * var(--world-x)), calc(.72 * var(--world-y))); }
+  100% { opacity: .02; transform: translate(var(--world-x), var(--world-y)) scale(.77); }
+}
+
+@keyframes world-hover {
+  0%, 100% { opacity: .61; }
+  44% { opacity: 1; transform: translate(var(--world-x), var(--world-y)); }
+  75% { opacity: .45; transform: translate(calc(.21 * var(--world-x)), calc(.51 * var(--world-y))); }
+}
+
+@keyframes world-snow {
+  0% { opacity: .58; }
+  26%, 64% { opacity: .96; }
+  54% { transform: translate(calc(.2 * var(--world-x)), calc(.52 * var(--world-y))) rotate(28deg); }
+  100% { opacity: .02; transform: translate(var(--world-x), var(--world-y)) rotate(78deg); }
+}
+
+@keyframes world-glide {
+  0%, 100% { transform: rotate(-2deg); }
+  43% { transform: translate(var(--world-x), var(--world-y)) rotate(5deg); }
+  68% { transform: translate(calc(.7 * var(--world-x)), calc(.6 * var(--world-y))) rotate(-1deg); }
+}
+
+@keyframes world-shimmer {
+  0%, 100% { opacity: .55; }
+  45% { opacity: 1; transform: scale(1.08); }
+  66% { opacity: .74; }
+}
+
+@keyframes world-bob {
+  0%, 100% { transform: rotate(-4deg); }
+  49% { transform: translateY(var(--world-y)) rotate(4deg); }
+}
+
+@keyframes world-beam {
+  0%, 100% { opacity: .26; transform: rotate(-7deg) scaleX(.48); }
+  50% { opacity: .88; transform: rotate(8deg); }
+}
+
+@keyframes world-wave {
+  0%, 100% { opacity: .61; }
+  48% { opacity: 1; transform: translate(var(--world-x), var(--world-y)) scaleX(1.18); }
+}
+
+@keyframes world-ember {
+  0% { opacity: .4; transform: scale(.7); }
+  26%, 49% { opacity: .98; }
+  43% { transform: translate(calc(.6 * var(--world-x)), calc(.43 * var(--world-y))) rotate(24deg); }
+  100% { opacity: 0; transform: translate(var(--world-x), var(--world-y)) scale(.37) rotate(75deg); }
+}
+
+@keyframes world-leaf {
+  0% { opacity: .62; }
+  50% { opacity: 1; transform: translate(calc(.47 * var(--world-x)), calc(.43 * var(--world-y))) rotate(-54deg); }
+  100% { opacity: 0; transform: translate(var(--world-x), var(--world-y)) rotate(114deg); }
+}
+
+@keyframes world-flutter {
+  21% { transform: translate(calc(.35 * var(--world-x)), calc(.77 * var(--world-y))) scaleX(.8) rotate(-12deg); }
+  58% { transform: translate(var(--world-x), var(--world-y)) rotate(6deg); }
+  78% { transform: translate(calc(.58 * var(--world-x)), calc(.4 * var(--world-y))) scaleX(.75) rotate(9deg); }
+}
+
+@keyframes world-sway {
+  0%, 100% { transform: rotate(-9deg); }
+  47% { transform: rotate(9deg); }
+}
+
+@keyframes world-kite {
+  0%, 100% { transform: rotate(-5deg); }
+  44% { transform: translate(var(--world-x), var(--world-y)) rotate(9deg); }
+  68% { transform: translate(calc(.84 * var(--world-x)), calc(.6 * var(--world-y))) rotate(-9deg); }
+}
+
+@keyframes world-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes world-spin-back {
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes world-march {
+  22% { transform: translate(calc(.35 * var(--world-x)), calc(.35 * var(--world-y))) rotate(-9deg); }
+  53% { transform: translate(var(--world-x), var(--world-y)) rotate(7deg); }
+  80% { transform: translate(calc(.52 * var(--world-x)), calc(.48 * var(--world-y))) rotate(-4deg); }
+}
+
+@keyframes world-chalk {
+  28% { transform: translate(var(--world-x), var(--world-y)) rotate(12deg); }
+  51% { transform: translate(calc(.9 * var(--world-x)), calc(.58 * var(--world-y))) rotate(-6deg); }
+}
+
+@keyframes world-roll {
+  51% { transform: translateX(var(--world-x)) rotate(135deg); }
+}
+
+@keyframes world-mist {
+  0%, 100% { opacity: .55; }
+  52% { opacity: .9; transform: translateX(var(--world-x)); }
+}
+
+@keyframes world-coin {
+  0%, 100% { transform: scaleX(1) rotate(-7deg); }
+  36% { transform: scaleX(.53) translateY(-1.5px) rotate(5deg); }
+  65% { transform: scaleX(1) translateY(-3px) rotate(8deg); }
+}
+
+.av-world__reaction {
+  opacity: 0;
+  animation: var(--world-reaction) 1.48s ease-in-out both;
+}
+
+.av-world__line {
+  stroke-dasharray: 1;
+  animation: world-draw-line .73s ease-out both;
+}
+
+@keyframes world-reaction-cross {
+  0% { opacity: 0; transform: scale(.81); }
+  17%, 68% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--world-x), var(--world-y)) rotate(-7deg); }
+}
+
+@keyframes world-reaction-dash {
+  0% { opacity: 0; transform: scale(.63); }
+  14%, 65% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--world-x), var(--world-y)); }
+}
+
+@keyframes world-reaction-bloom {
+  0% { opacity: 0; transform: scale(.37); }
+  25% { opacity: 1; transform: scale(1.15); }
+  60% { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.16); }
+}
+
+@keyframes world-reaction-lift {
+  0% { opacity: 0; transform: scale(.65); }
+  18%, 66% { opacity: 1; }
+  48% { transform: translate(calc(.34 * var(--world-x)), calc(.69 * var(--world-y))) rotate(-7deg); }
+  to { opacity: 0; transform: translate(var(--world-x), var(--world-y)) rotate(12deg); }
+}
+
+@keyframes world-reaction-tumble {
+  0% { opacity: 0; transform: rotate(-22deg) scale(.8); }
+  18%, 68% { opacity: 1; }
+  56% { transform: translate(calc(.7 * var(--world-x)), calc(.47 * var(--world-y))) rotate(20deg); }
+  to { opacity: 0; transform: translate(var(--world-x), var(--world-y)) rotate(65deg); }
+}
+
+@keyframes world-reaction-draw {
+  0%, 100% { opacity: 0; }
+  22%, 72% { opacity: 1; }
+}
+
+@keyframes world-draw-line {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+.av-starter-flight { animation: av-paper-loop 1.72s ease-in-out both; }
+@keyframes av-paper-loop {
+  0% { transform: translate(8px,67px) rotate(-45deg) scale(.4); opacity: 0; }
+  18% { transform: translate(13px,40px) rotate(-68deg) scale(1.2); opacity: 1; }
+  48% { transform: translate(30px,12px) rotate(-9deg) scale(1.45); }
+  70% { transform: translate(57px,9px) rotate(22deg) scale(1.25); opacity: 1; }
+  100% { transform: translate(93px,40px) rotate(62deg) scale(.3); opacity: 0; }
+}
+
+/* Sistem daha az hareket istediğinde her öge kendi yerinde ışıldar.
+   Sürprizler de çocuğun arkasındaki kendi yerlerinde belirir. */
+@media (prefers-reduced-motion: reduce) {
+  .av-world .av-world__motion {
+    animation-name: world-soft-light;
+    animation-duration: max(5s, var(--world-duration));
+  }
+  .av-world .av-world__reaction { animation-name: world-reaction-draw; }
+  .av-world .av-world__line { animation: none; }
+  .av-world .av-starter-flight {
+    transform: translate(21px, 28px) rotate(-16deg);
+    animation-name: world-reaction-draw;
+  }
+}
+@keyframes world-soft-light {
+  0%, 100% { opacity: .64; }
+  52% { opacity: 1; }
+}

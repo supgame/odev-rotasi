@@ -1,0 +1,376 @@
+/* Tahta, kulüp ve dersler aynı klavye odağını ve kâğıt/yeşim paletini paylaşır. */
+dialog.or-club, dialog.or-promote {
+  --club-dark: #103b39; --club-green: #116954; --club-warm: #fdce71;
+  --club-line: #d6dac8; --club-muted: #435f58;
+  color: #153832; background: #fffcf2; border: 1px solid #e9dfb9;
+  padding: 0; width: min(590px, calc(100% - 26px)); max-width: none;
+  margin: auto; max-height: calc(100dvh - 26px);
+  border-radius: 26px; box-shadow: 0 28px 75px #0e252559; overflow: hidden;
+  font-size: 1rem; line-height: 1.4; text-align: start;
+}
+dialog.or-club::backdrop, dialog.or-promote::backdrop { background: rgb(9 31 38 / .7); backdrop-filter: blur(3px); }
+body:has(.or-club[open]) { overflow: hidden; }
+dialog.or-club[open] { display: flex; flex-direction: column; }
+dialog.or-club { overflow: clip; container: chess-club / inline-size; }
+dialog.or-club[data-board="true"] { width: min(970px, calc(100% - 26px)); height: min(824px, 100dvh - 26px); }
+.or-club[data-board="true"] .or-content { scrollbar-gutter: stable; scrollbar-width: thin; }
+.or-club :where(button:not(.or-chess-board-square),summary), .or-promote button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem; max-width: 100%;
+  min-height: 44px; border: 1px solid transparent; border-radius: 13px; margin: 0;
+  padding: .5rem .8rem; color: var(--club-dark); background: transparent; cursor: pointer;
+  box-shadow: none; font: 800 1rem/1.25 var(--display); text-align: center;
+  touch-action: manipulation;
+}
+.or-club :where(button:not(.or-chess-board-square),summary):focus-visible, .or-promote button:focus-visible {
+  outline: 3px solid #1665ad; outline-offset: 2px;
+}
+.or-club button:disabled { opacity: .47; cursor: default; }
+.or-club button svg { flex: none; }
+.or-club button.or-primary {
+  background: var(--club-green); border: 1px solid #0e5847; color: #fff;
+  box-shadow: 0 3px 0 #084636; letter-spacing: .005em;
+}
+.or-club button.or-secondary, .or-promote button.or-secondary {
+  border-color: #b8c9bd; background: #fffff9;
+}
+.or-club button.or-text { color: var(--club-muted); font-size: .93rem; }
+.or-club button.or-primary:hover:not(:disabled) { background: #0b5141; }
+.or-club button.or-primary:active:not(:disabled) { box-shadow: none; translate: 0 2px; }
+.or-club button:is(.or-text,.or-secondary):hover:not(:disabled), .or-promote button:hover { background: #e5f1e6; }
+.or-club-head {
+  padding: 10px 17px; display: flex; align-items: center; flex-wrap: wrap; gap: 7px; color: #fff9da;
+  container: club-title / inline-size;
+  background: radial-gradient(ellipse at 70% 115%, #24736077, transparent 65%), var(--club-dark);
+}
+.or-club .or-club-head h2 { flex: 1 1 0; color: inherit; font-size: clamp(1.18rem, 4.7vw, 1.55rem); min-width: 0; overflow-wrap: anywhere; line-height: 1.15; margin: 0 auto 0 .25rem; outline: none; }
+.or-club button.or-small { flex: none; padding: 0; width: 44px; color: inherit; background: #ffffff14; border-color: #ffffff30; border-radius: 50%; }
+.or-club button.or-small:hover { background: #ffffff33; }
+.or-club button.or-small:focus-visible { outline-color: var(--club-warm); }
+.or-content { position: relative; padding: clamp(16px, 3vw, 24px); overflow-y: auto; min-height: 0; overscroll-behavior: contain; overflow-wrap: anywhere; }
+.or-content h3 { margin: 0; font-size: clamp(1.15rem, 3.7vw, 1.35rem); line-height: 1.17; }
+.or-content :is(small,p) { line-height: 1.38; }
+.or-content small { font-size: .86rem; color: var(--club-muted); }
+.or-warning, .or-replace { background: #fff0cd; color: #633816; border-radius: 14px; padding: 12px; margin: 0 0 12px; }
+.or-save-wait { background: #fff0cd; color: #633816; padding: 14px; overflow: auto; flex: none; max-height: 65dvh; }
+.or-save-wait p { margin: 0 0 10px; font-weight: 750; }
+.or-save-wait > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.or-save-wait + .or-content { opacity: .72; }
+.or-replace { margin: 12px 0 0; }
+.or-replace > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: .7rem; }
+.or-resume, .or-route-top { display: flex; align-items: center; gap: 10px; justify-content: space-between; background: #e1f0dc; border-radius: 18px; padding: 13px; margin: 0 0 16px; }
+.or-resume small { display: block; }
+.or-resume button, .or-route-top button { flex: none; }
+.or-explore, .or-rivals {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+}
+.or-explore { margin: 0 0 20px; padding-bottom: 17px; border-bottom: 1px dashed #c6c9b3; }
+.or-explore button {
+  display: flex; flex-direction: column; gap: 3px; padding: 9px 3px; border: 1px solid #ccdacc;
+  border-radius: 17px; background: #edf5e9; font-size: .99rem; text-wrap: balance;
+}
+.or-explore button:nth-child(2) { background: #f4ecfa; border-color: #ddcdec; color: #5a3f7c; }
+.or-explore button:nth-child(3) { background: #fff0c6; border-color: #eddaa0; color: #6a4210; }
+.or-explore button > span { display: grid; place-items: center; width: 38px; height: 35px; }
+.or-explore button small { font: inherit; font-size: .86rem; color: inherit; }
+.or-explore button:hover, .or-rivals button:hover { border-color: currentColor; }
+.or-toggle { display: flex; gap: 3px; padding: 4px; border-radius: 16px; background: #eeeade; margin: 12px 0 16px; }
+.or-toggle button { flex: 1; min-width: 0; padding-inline: 3px; }
+.or-toggle button[aria-pressed="true"] { color: white; background: var(--club-green); }
+.or-rivals button { position: relative; flex-direction: column; padding: 9px 3px; gap: 1px; border-radius: 18px; border: 2px solid #e4e1d5; background: #fffefa; }
+.or-rivals button[aria-pressed="true"], .or-sides button[aria-pressed="true"], .or-piece-row button[aria-pressed="true"] {
+  border-color: var(--club-green); background: #e5f5e7;
+}
+.or-rivals img { width: clamp(65px, 17vw, 90px); aspect-ratio: 1; object-fit: contain; }
+.or-rivals b { font-size: 1.12rem; }
+.or-rivals button span { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; border-radius: 50%; padding: 3px; background: var(--club-green); color: white; }
+.or-rival-note { margin: .55rem 0 .9rem; text-align: center; color: var(--club-muted); font-size: .96rem; }
+.or-sides { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+.or-sides > b { margin-right: auto; }
+.or-sides button { border: 2px solid #d9ddce; padding: .25rem .85rem; gap: 3px; }
+.or-sides .or-chess-piece { width: 31px; height: 31px; }
+.or-start { width: 100%; margin-top: 15px !important; min-height: 51px !important; font-size: 1.14rem !important; }
+.or-fine { font-size: .86rem; text-align: center; color: var(--club-muted); margin: 16px 0 0; text-wrap: pretty; }
+.or-pair { text-align: center; padding: 20px 7px; }
+.or-pair > div { display: flex; justify-content: center; margin-bottom: 14px; }
+.or-pair .or-chess-piece { width: 80px; height: 80px; }
+.or-pair p { max-width: 24rem; margin: .65rem auto; }
+.or-map { display: grid; gap: 18px; }
+.or-map .or-route-top { margin: 0; }
+.or-route-top p { font-size: .93rem; margin: .1rem 0 0; }
+.or-route-top b { font-size: 1.17rem; }
+.or-chapter h3 { display: flex; align-items: center; gap: 6px; margin-bottom: 9px; }
+.or-chapter h3 svg { color: #ae7320; }
+.or-chapter h3 small { color: var(--club-green); margin-inline-start: auto; }
+.or-chapter > div { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.or-chapter button { text-align: start; justify-content: start; border-color: #dddacb; padding: .48rem .55rem; font-size: .95rem; background: #fff; }
+.or-chapter button span {
+  display: grid; place-items: center; width: 26px; height: 26px; flex: none;
+  border-radius: 50%; background: #ebeedf; color: var(--club-dark); font-size: .86rem;
+}
+.or-chapter button[data-done="true"] { background: #f1f8ee; border-color: #bdd7c0; }
+.or-chapter button[data-done="true"] span { background: var(--club-green); color: white; }
+.or-chapter button:hover { border-color: var(--club-green); }
+.or-mini { background: #f4edfa; padding: 14px; border-radius: 19px; color: #493665; }
+.or-mini h3 { color: inherit; }
+.or-mini p { font-size: .96rem; margin: 5px 0 11px; }
+.or-mini > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.or-mini button { color: #493665; background: #fffcf6; border-color: #d7c7e5; padding: 9px 6px; }
+.or-mini button:first-child { background: #ffefbe; border-color: #e5ce90; color: #69451a; }
+.or-mini button:hover { border-color: currentColor; }
+.or-mini button .or-chess-piece { width: 34px; height: 34px; }
+@media (max-width: 420px) {
+  .or-mini { padding: 12px; }
+  .or-mini button { flex-direction: column; gap: 3px; font-size: .94rem; }
+}
+
+/* Telefonda sabit görev üstte kalır. Değişen metinler karelerin altında açılır. */
+.or-play {
+  display: grid; grid-template-columns: minmax(0, 1.52fr) minmax(282px, 1fr); grid-template-rows: auto 1fr;
+  grid-template-areas: 'board message' 'board tools'; align-items: start; gap: 15px 22px;
+}
+.or-table { grid-area: board; min-width: 0; width: 100%; max-width: min(565px, max(350px, 100dvh - 244px)); justify-self: center; }
+.or-player { display: flex; align-items: center; gap: 8px; padding: 3px 5px; min-height: 46px; color: #45635c; }
+.or-player:first-child { margin-bottom: 5px; }
+.or-player:last-child { margin-top: 5px; }
+.or-player > :is(img,svg) { width: 34px; height: 34px; object-fit: contain; }
+.or-player[data-current="true"] { color: var(--club-dark); }
+.or-player i { margin-inline-start: auto; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #16735d; box-shadow: 0 0 0 4px #e3f1d4; }
+.or-taken { display: flex; justify-content: end; flex: 1; min-width: 0; margin: 0 4px 0 10px; }
+.or-taken svg.or-chess-piece { flex: 0 1 23px; min-width: 0; width: 23px; height: 27px; margin-left: -8px; }
+.or-feedback { grid-area: message; background: #ecf2e4; color: #163b35; border-radius: 17px; padding: 16px; }
+.or-feedback[data-good="true"] { background: #fff0bf; box-shadow: inset 0 0 0 1px #d8af4e; }
+.or-feedback[data-alert="true"] { background: #feebd3; color: #803f1c; }
+.or-feedback h3 { font-size: clamp(1.12rem, 3.8vw, 1.37rem); text-wrap: pretty; }
+.or-feedback p { font-size: 1rem; margin: .45rem 0 0; text-wrap: pretty; }
+.or-feedback small { display: block; margin-bottom: 6px; font-weight: 800; }
+.or-actions { grid-area: tools; display: grid; min-width: 0; gap: 12px; }
+.or-aim { min-width: 0; }
+.or-mini-aim { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.or-mini-aim > div:last-child { text-align: center; }
+.or-mini-aim strong { display: block; font: 800 1.13rem/1.16 var(--display); font-variant-numeric: tabular-nums; }
+.or-response { grid-area: auto; min-width: 0; }
+.or-response[data-alert="true"] { order: -1; }
+.or-response[data-advice="true"] { scroll-margin-block-end: 5px; }
+.or-response[data-empty="true"] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.or-response p:first-child { margin-top: 0; }
+.or-response:has(> h3) { align-content: center; }
+.or-game[data-aim="false"] { grid-template-rows: auto; grid-template-areas: 'board tools'; }
+.or-game .or-actions button { overflow-wrap: anywhere; }
+.or-game-keys { display: none; margin: 0; font-size: .9rem; color: var(--club-dark); }
+.or-game:has(.or-chess-board-square:focus-visible) .or-game-keys { display: block; }
+.or-game:has(.or-response[data-alert="true"]) .or-game-keys { display: none; }
+.or-tools { display: flex; gap: 6px; }
+.or-tools button { flex: 1; min-width: 0; padding: .65rem 2px; border-color: #cad7c7; flex-direction: column; background: white; font-size: .94rem; gap: 4px; }
+.or-tools button[aria-disabled="true"] { opacity: .47; cursor: wait; }
+.or-tools button:hover:not(:disabled, [aria-disabled="true"]), .or-turn-line button:hover:not(:disabled) { background: #fff1cc; }
+.or-history { display: grid; gap: 7px; }
+.or-turn-line { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; padding: 8px 5px; align-items: center; border-radius: 14px; background: #f0eddf; }
+.or-turn-line > div { text-align: center; }
+.or-turn-line small, .or-turn-line b { display: block; }
+.or-turn-line b { font-size: .96rem; }
+.or-turn-line button { padding: 0; border-radius: 12px; background: #fffcf4; }
+.or-actions details { font-size: .95rem; }
+.or-actions summary { display: list-item; text-align: start; padding: 10px 3px; }
+.or-piece-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 13px; }
+.or-piece-row button { padding: .45rem .1rem; flex-direction: column; gap: 2px; font-size: .9rem; background: #fffdf4; border: 2px solid #dce1d6; }
+.or-piece-row button .or-chess-piece { width: 36px; height: 36px; }
+.or-guide .or-feedback { container: chess-guide / inline-size; }
+.or-guide-call { font-weight: 800; }
+dialog.or-promote {
+  container: chess-promotion / inline-size;
+  width: min(460px, calc(100% - 25px)); padding: 18px; text-align: center;
+  overflow: auto; overflow-wrap: anywhere; overscroll-behavior: contain;
+}
+.or-promote h3 { margin: 0; text-wrap: balance; }
+.or-promote > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 18px 0; }
+.or-promote > div button { flex-direction: column; padding: 7px 0; border: 1px solid var(--club-line); }
+.or-promote > div svg { width: min(80%, 68px); height: auto; aspect-ratio: 1; }
+@container chess-promotion (width < 14em) {
+  .or-promote > div { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-block: 12px; }
+  .or-promote > div svg { width: 44px; }
+}
+@media (min-width: 460px) and (max-height: 480px) {
+  dialog.or-promote { width: min(560px, 100% - 20px); padding: 10px 12px; max-height: calc(100dvh - 12px); }
+  .or-promote h3 { font-size: 1.06rem; line-height: 1.15; }
+  .or-promote > div { grid-template-columns: repeat(4,minmax(0,1fr)); margin-block: 10px; gap: 6px; }
+  .or-promote > div svg { width: 42px; }
+  .or-promote button.or-secondary { padding-block: 5px; }
+}
+.or-promote button.or-secondary { width: 100%; }
+@media (max-width: 760px) {
+  dialog.or-club[data-board="true"] { width: min(565px, calc(100% - 12px)); }
+  .or-play { grid-template-columns: minmax(0,1fr); grid-template-areas: 'message' 'board' 'tools'; gap: 11px; }
+  .or-game[data-aim="false"] { grid-template-rows: auto auto; grid-template-areas: 'board' 'tools'; }
+  .or-game .or-tools > button:first-child:has(span) { flex-grow: 1.35; }
+  .or-table { max-width: min(510px, max(315px, 100dvh - 334px)); }
+  .or-player { min-height: 33px; padding: 1px 6px; font-size: .92rem; }
+  .or-player > :is(img,svg) { width: 30px; height: 30px; }
+  .or-player :is(.avatar) { scale: .82; margin: -2px; }
+  .or-tools button { flex-direction: row; padding-block: 7px; }
+  .or-feedback { padding: 10px 13px; }
+  .or-feedback h3 { font-size: 1.06rem; }
+  .or-feedback p { font-size: .93rem; margin-top: 3px; }
+  .or-feedback small { margin-bottom: 3px; }
+  .or-piece-row { grid-template-columns: repeat(6, 1fr); gap: 3px; margin-bottom: 10px; }
+  .or-piece-row button { font-size: .78rem; }
+  .or-piece-row button .or-chess-piece { width: 30px; height: 30px; }
+  .or-club-head { padding-block: 7px; }
+  .or-actions { gap: 9px; }
+}
+@media (max-width: 520px) {
+  dialog.or-club, dialog.or-club[data-board="true"] { width: 100%; max-height: 100dvh; border: none; border-radius: 20px; }
+  dialog.or-club[data-board="true"] { border-radius: 0; height: 100dvh; }
+  .or-club-head { padding: max(6px, env(safe-area-inset-top)) 10px 6px; gap: 4px; }
+  .or-content { padding: 15px 12px max(16px,env(safe-area-inset-bottom)); }
+  .or-club[data-board="true"] .or-content { padding: 10px 9px max(16px,env(safe-area-inset-bottom)); }
+  .or-sides button { padding-inline: 9px; font-size: .96rem; }
+  .or-explore, .or-rivals { gap: 6px; }
+  .or-explore button { font-size: .89rem; line-height: 1.15; }
+  .or-chapter button { font-size: .88rem; gap: 6px; }
+  .or-chapter h3 { font-size: 1.08rem; }
+  .or-board-actions { padding-inline: .25rem; }
+  .or-club .or-rivals b { font-size: 1rem; }
+  .or-route-top { padding: 12px 9px; }
+  .or-route-top p { font-size: .87rem; }
+  .or-resume { padding: 10px; }
+  .or-resume > span { font-size: .93rem; }
+}
+@media (max-width: 360px) {
+  .or-sides { gap: 4px; }
+  .or-sides button { padding-inline: 4px; }
+  .or-chapter button { padding-inline: .3rem; }
+  .or-chapter button span { width: 21px; height: 21px; }
+  .or-piece-row button { font-size: .72rem; }
+  .or-tools button { font-size: .86rem; }
+  .or-explore button { font-size: .84rem; }
+  .or-resume button { font-size: .93rem; padding-inline: .5rem; }
+  .or-club .or-club-head h2 { hyphens: auto; text-wrap: balance; }
+  .or-game .or-tools button:not(:first-child) svg { display: none; }
+}
+
+.or-first-game { margin-bottom: 13px; font-size: .96rem; line-height: 1.38; color: #284c43; }
+.or-first-game strong { color: var(--club-dark); }
+.or-explore[data-intro=true] button:first-child {
+  background: #d4f1de;
+  border-color: #197158;
+  box-shadow: 0 3px 0 #98c7aa;
+}
+.or-explore[data-intro=true] button:first-child small { color: #13563f; }
+@media (max-height: 790px) and (min-width: 600px) {
+  .or-map { gap: 12px; }
+  .or-route-top { padding: 10px 12px; }
+  .or-chapter h3 { margin-bottom: 6px; }
+  .or-chapter > div { row-gap: 5px; }
+  .or-chapter button { padding-block: .32rem; }
+}
+
+/* Küçük telefonlarda mini maçın iki oyuncusunu aynı satıra al.
+   Tahta ve ipucu birlikte okunsun, oyuncu sırası değişince yerleri korunsun. */
+@media (max-width: 479px) and (max-height: 600px) {
+  .or-game:has(.or-mini-aim) {
+    grid-template-rows: repeat(4, auto); gap: 6px;
+    grid-template-areas: 'message' 'players' 'board' 'tools';
+  }
+  .or-game:has(.or-mini-aim) .or-table { display: contents; }
+  .or-game:has(.or-mini-aim) .or-chess-board-frame {
+    grid-area: board; max-width: max(258px, 100dvh - 192px); justify-self: center;
+  }
+  .or-game:has(.or-mini-aim) .or-player {
+    grid-area: players; position: relative; margin: 0; padding: 1px 10px 1px 2px;
+    width: 49%; min-width: 0; gap: 4px; flex-wrap: wrap; justify-self: start;
+  }
+  .or-game:has(.or-mini-aim) .or-player:last-child { justify-self: end; }
+  .or-game:has(.or-mini-aim) .or-player-turn { position: absolute; right: 0; }
+  .or-game .or-tools button:first-child:has(span) svg { display: none; }
+  .or-game .or-response { padding: 6px 10px; }
+  .or-game .or-actions { gap: 6px; }
+  .or-game .or-response[data-advice="true"] h3 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .or-game .or-response[data-advice="true"] p { margin-top: 0; }
+}
+
+/* Yarım ekranda ve yatay telefonda açıklamalar tahtanın yanında kalır. */
+@media (min-width: 700px) and (max-width: 760px), (min-width: 480px) and (max-height: 540px) {
+  dialog.or-club[data-board="true"] {
+    width: min(970px, 100%); height: 100dvh; max-height: 100dvh;
+    border: none; border-radius: 0;
+  }
+  .or-club[data-board="true"] .or-content { padding: 10px 12px; }
+  .or-play, .or-game[data-aim="false"] {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr; grid-template-areas: 'board message' 'board tools';
+    gap: 10px 14px;
+  }
+  .or-game[data-aim="false"] { grid-template-rows: auto; grid-template-areas: 'board tools'; }
+}
+
+/* Kısa yatay telefonda iki oyuncu da sağda. Aşağı kaydırırken kareler
+   aynı yerde kalır. Büyütülmüş yazı için sağ sütun uzayabilir. */
+@media (min-width: 480px) and (max-height: 540px) {
+  .or-club[data-board="true"] .or-club-head { padding: 4px 10px; }
+  .or-club[data-board="true"] .or-content { padding: 8px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); }
+  .or-play, .or-game[data-aim="false"] {
+    grid-template-columns: minmax(0, min(50%, max(222px, 100dvh - 72px))) minmax(0,1fr);
+    gap: 9px 13px;
+  }
+  .or-game { grid-template-rows: auto auto 1fr; grid-template-areas: 'board players' 'board message' 'board tools'; }
+  .or-game[data-aim="false"] { grid-template-rows: auto 1fr; grid-template-areas: 'board players' 'board tools'; }
+  .or-game .or-table { display: contents; }
+  .or-game .or-player { grid-area: players; width: calc(50% - 3px); min-height: 34px; min-width: 0; margin: 0; padding: 1px 4px; gap: 4px; flex-wrap: wrap; }
+  .or-game .or-player:last-child { justify-self: end; }
+  .or-game .or-player > :is(img,svg) { width: 28px; height: 28px; }
+  .or-game .or-player .or-taken { flex-basis: 100%; }
+  .or-game .or-chess-board-frame { grid-area: board; }
+  .or-game .or-chess-board-frame, .or-guide .or-table { position: sticky; top: 0; align-self: start; }
+  .or-game .or-tools button { flex-direction: row; padding: 7px 2px; }
+  .or-game .or-feedback { padding: 10px 13px; }
+  .or-game .or-feedback h3 { font-size: 1.08rem; }
+  .or-club .or-club-head h2 { font-size: 1.17rem; }
+}
+
+.or-club :is(.or-toggle,.or-sides,.or-piece-row) button[aria-pressed=true] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: .2em;
+}
+/* Yazı büyütülüp düğmelere yer kalmadığında başlık kendi satırına geçer. */
+@container club-title (width < 14em) {
+  .or-club .or-club-head h2 {
+    flex: 0 0 100%; order: -1; font-size: 1rem; text-align: center; margin: 0;
+  }
+  .or-club .or-club-head button:first-child { margin-inline-end: auto; }
+  .or-club .or-club-head h2:first-child + button { margin-inline-start: auto; }
+}
+/* Yazı büyüdüğünde taşların ve rakiplerin adlarını tek tek harflere bölme. */
+@container chess-club (width < 19.5em) {
+  .or-explore, .or-rivals, .or-chapter > div { grid-template-columns: minmax(0,1fr); }
+  .or-explore button, .or-rivals button {
+    display: grid; grid-template-columns: auto minmax(0,1fr); justify-items: start;
+    gap: 0 10px; padding: 8px 10px; text-align: start;
+  }
+  .or-explore button span, .or-rivals img { grid-row: 1 / span 2; }
+  .or-rivals button { padding-inline-end: 28px; }
+  .or-rivals img { width: 57px; }
+  .or-resume, .or-route-top, .or-toggle { flex-direction: column; align-items: stretch; }
+  .or-sides { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  .or-sides b { grid-column: 1 / -1; }
+  .or-sides button { flex-direction: column; padding-inline: 3px; }
+  .or-chapter button span { width: max(26px,1.55em); height: max(26px,1.55em); }
+  .or-chapter h3 { flex-wrap: wrap; }
+  .or-chapter h3 small { flex-basis: 100%; }
+}
+@container chess-club (width < 11em) {
+  .or-mini > div { grid-template-columns: minmax(0,1fr); }
+  .or-mini button { flex-direction: row; gap: 8px; }
+}
+@container chess-guide (width < 16.5em) {
+  .or-piece-row { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+}
+@container chess-guide (width < 9.25em) {
+  .or-piece-row { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (forced-colors: active) {
+  .or-club button[aria-pressed=true] { border: 3px double ButtonText; }
+  .or-club button:focus-visible, .or-promote button:focus-visible { outline: 3px solid Highlight; }
+}

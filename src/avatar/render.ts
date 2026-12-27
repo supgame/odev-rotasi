@@ -3,6 +3,7 @@
 //   lum = 0.2126R + 0.7152G + 0.0722B ; dyed = clamp(color * lum / ref) ; out = rgb*(1-m) + dyed*m   (m = maske/255)
 
 import { printAt } from './prints'
+import { paintTrim, surfaceLayer } from './motion/surface'
 
 export type Box = [x: number, y: number, width: number, height: number]
 
@@ -23,6 +24,8 @@ export interface Part {
   sourceColumns?: [number, number] // aynı tuvalde görünen yatay aralık
   /** 512 px kaynak tuvalinde kesim yolu; parçanın ölçek/kaydırmasıyla birlikte taşınır. */
   sourceClip?: string
+  /** Kaynak kırpımıyla aynı koordinatlardaki ince kumaş kenarı. */
+  sourceHem?: string
   /** Keeps an offset iris inside the original eye opening on the source canvas. */
   sourceWindow?: { mask: string; offset: [number, number] }
   /** Yalnız ilk parçada: bütün sahne alt-ortaya sabit bu oranla küçülür (şapka tepesi tuvalde kalsın). */
@@ -87,6 +90,8 @@ function load(path: string): Promise<HTMLImageElement> {
   return p
 }
 
+export { load as loadDrawing }
+
 const hex = (h: string) => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]
 
 function tinted(im: CanvasImageSource, mask: HTMLImageElement | null, part: Part, n: number): HTMLCanvasElement {
@@ -99,10 +104,15 @@ function tinted(im: CanvasImageSource, mask: HTMLImageElement | null, part: Part
     m = x.getImageData(0, 0, n, n).data
     x.clearRect(0, 0, n, n)
   }
+  const [color, print] = part.color!.split(':')
+  let trim: Uint8ClampedArray | undefined
+  if (print && paintTrim(x, part.src, n)) {
+    trim = x.getImageData(0, 0, n, n).data
+    x.clearRect(0, 0, n, n)
+  }
   x.drawImage(im, 0, 0, n, n)
   const d = x.getImageData(0, 0, n, n)
   const p = d.data
-  const [color, print] = part.color!.split(':')
   const dye = hex(color)
   const iris = part.iris ? hex(part.iris) : null
   const k = 1 / Math.max(part.ref ?? 128, 1)
@@ -125,7 +135,7 @@ function tinted(im: CanvasImageSource, mask: HTMLImageElement | null, part: Part
     if (a === 0) continue
     const shine = part.metallic ? Math.max(0, 1 - Math.abs(col + row * 0.45 - 0.83) * 15) : 0
     const l = (0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2]) * k
-    const motif = (print && printAt(print, col * 512, row * 512)) || dye
+    const motif = (print && !(trim && trim[i + 3] > 64) && printAt(print, col * 512, row * 512)) || dye
     p[i] = p[i] * (1 - a) + Math.min(255, motif[0] * l) * a
     p[i + 1] = p[i + 1] * (1 - a) + Math.min(255, motif[1] * l) * a
     p[i + 2] = p[i + 2] * (1 - a) + Math.min(255, motif[2] * l) * a
@@ -258,6 +268,22 @@ function shadeLayer(shade: Shade, hat: HTMLImageElement, on: ShadeOn[], [ox, oy,
 const done = new Map<string, string>()
 const pending = new Map<string, Promise<string>>()
 
+function hemLayer(layer: CanvasImageSource, width: number, height: number, hem: string): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')!
+  ctx.scale(width / 512, height / 512)
+  ctx.strokeStyle = 'rgba(19, 15, 17, .66)'
+  ctx.lineWidth = 3.5
+  ctx.lineCap = 'round'
+  ctx.stroke(new Path2D(hem))
+  ctx.resetTransform()
+  ctx.globalCompositeOperation = 'destination-in'
+  ctx.drawImage(layer, 0, 0)
+  return canvas
+}
+
 /** Katmanları sırayla birleştirip data URI döndürür (n = piksel kenar). Aynı istek tek kez çizilir. */
 export function compose(parts: Part[], n: number): Promise<string> {
   const key = n + '|' + JSON.stringify(parts)
@@ -277,9 +303,9 @@ export function compose(parts: Part[], n: number): Promise<string> {
 }
 
 /** Katmanları bir tuvale çizer (denetim sayfası pikselleri buradan okur). */
-export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement> {
+export async function draw(parts: Part[], n: number, pass?: 'surfaces'): Promise<HTMLCanvasElement> {
   const loaded = await Promise.all(parts.map(async (pt) => ({
-    pt, im: await load(pt.src), mk: pt.mask && pt.color ? await load(pt.mask) : null,
+    pt, im: await load(pt.src), mk: pt.mask && (pt.color || pass) ? await load(pt.mask) : null,
     dyes: await Promise.all((pt.dyes ?? []).map(async (dye) => ({ dye, mask: await load(dye.mask) }))),
     cuts: await Promise.all((pt.cut ?? []).map(async (cut) => ({ cut, im: await load(cut.src) }))),
     windowMask: pt.sourceWindow ? await load(pt.sourceWindow.mask) : null,
@@ -306,7 +332,9 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
       if (s) x.drawImage(s, 0, 0, n, n)
     }
     let layer: CanvasImageSource = im
-    if (pt.color || materialDyes.length) {
+    if (pass === 'surfaces') {
+      layer = surfaceLayer(im, mk, pt, n)
+    } else if (pt.color || materialDyes.length) {
       const dyeKey = JSON.stringify([pt.src, pt.mask, pt.ref, pt.color, pt.metallic, pt.iris, pt.dyes])
       let dyed = dyes.get(dyeKey)
       if (!dyed) {
@@ -318,7 +346,8 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
       dyes.set(dyeKey, dyed)
       layer = dyed
     }
-    const local = pt.clip || pt.clipId || pt.sourceRows || pt.sourceColumns || pt.fabric || pt.sourceClip || pt.flipX
+    const hem = pt.sourceHem && !pass ? pt.sourceHem : undefined
+    const local = pt.clip || pt.clipId || pt.sourceRows || pt.sourceColumns || pt.fabric || pt.sourceClip || pt.flipX || hem
     if (local) x.save()
     const curves = typeof pt.clip === 'string' ? [pt.clip] : pt.clip ?? []
     const sharedClip = pt.clipId && clips.get(pt.clipId)
@@ -346,7 +375,7 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
     }
     if (pt.fabric) {
       const { crop: [left, top, w, h], center: [cx, cy], width, length, angle } = pt.fabric
-      const sourcePixel = (pt.color || materialDyes.length ? n : im.naturalWidth) / 512
+      const sourcePixel = (pass || pt.color || materialDyes.length ? n : im.naturalWidth) / 512
       x.scale(n / 640, n / 640)
       x.translate(cx, cy)
       x.rotate(angle * Math.PI / 180)
@@ -373,6 +402,12 @@ export async function draw(parts: Part[], n: number): Promise<HTMLCanvasElement>
     } else {
       x.drawImage(layer, ox, oy, size, height)
       if (pt.stronger) x.drawImage(layer, ox, oy, size, height)
+      if (hem) {
+        // Kesim çizginin dış yarısını alır. Dikiş yalnız kumaşın üstüne düşer ve sahnenin alfası değişmez.
+        const edge = hemLayer(layer, layer === im ? im.naturalWidth : n, layer === im ? im.naturalHeight : n, hem)
+        x.globalCompositeOperation = 'source-atop'
+        x.drawImage(edge, ox, oy, size, height)
+      }
     }
     if (local) x.restore()
   }

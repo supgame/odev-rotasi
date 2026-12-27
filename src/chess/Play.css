@@ -1,0 +1,38 @@
+.or-player-turn {
+  flex: none;
+  margin-inline-start: auto;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-inline-end: 8px solid #16735d;
+}
+
+@media (forced-colors: active) {
+  .or-player-turn {
+    forced-color-adjust: none;
+    border-inline-end-color: CanvasText;
+  }
+}
+
+.or-feedback h3[tabindex="-1"]:focus-visible {
+  outline: 3px solid #1665ad;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.or-guide-keys {
+  display: none;
+  margin: .55rem 0 0;
+  color: var(--club-dark);
+  font-size: .9rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.or-guide .or-table:has(.or-chess-board-square:focus-visible) .or-guide-keys {
+  display: block;
+}
+
+@media (forced-colors: active) {
+  .or-feedback h3[tabindex="-1"]:focus-visible { outline-color: Highlight; }
+}

@@ -5,11 +5,6 @@
 .avatar.with-pet.scene-held .av-clip:has(:is(.av-held-toycar, .av-held-kite, .av-held-book, .av-held-flower)) {
   clip-path: inset(0 2% 1% round 0 0 22% 22% / 0 0 15% 15%);
 }
-.av-clip-encounter {
-  /* Kartın alt köşelerini izle, başın üstündeki alanı açık bırak. */
-  border-radius: 0;
-  clip-path: inset(0 2% 1% round 0 0 22% 22% / 0 0 15.27% 15.27%);
-}
 .av-encounter {
   position: absolute;
   z-index: 2;

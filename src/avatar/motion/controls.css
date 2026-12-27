@@ -1,0 +1,11 @@
+.av-surprise { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.av-surprise button {
+  display: inline-flex; justify-content: center; align-items: center; gap: .32em;
+  min-height: 44px; background: #fffdf4; border: 1px solid #c2cec7; box-shadow: 0 2px 0 #19373a26;
+  padding: .45em .8em; border-radius: 100px; font: 800 .93rem/1.2 var(--display); color: #193d40; cursor: pointer;
+}
+.av-surprise button:hover { border-color: #133b39; }
+.av-surprise button:active { transform: translateY(1px); box-shadow: none; }
+.av-surprise button:focus-visible { outline: 3px solid #085da5; outline-offset: 2px; }
+.av-surprise .av-spark { background: #ffda79; border-color: #d09638; }
+.av-surprise svg { width: 19px; height: 19px; stroke-linejoin: round; stroke: currentColor; stroke-linecap: round; stroke-width: 1.8px; fill: none; }

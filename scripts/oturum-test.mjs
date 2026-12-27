@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { setMaxListeners } from 'node:events'
 import test, { after, before } from 'node:test'
-import { act, createElement as h } from 'react'
+import { act, createElement as h, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createServer } from 'vite'
 
@@ -42,6 +43,7 @@ class Node extends EventTarget {
     Object.assign(this, { nodeType: type, nodeName: name, childNodes: [], parentNode: null })
   }
   get ownerDocument() { return globalThis.document }
+  get isConnected() { return this.ownerDocument.contains(this) }
   contains(node) {
     for (let el = node; el; el = el.parentNode) if (el === this) return true
     return false
@@ -61,15 +63,25 @@ class Node extends EventTarget {
 class Element extends Node {
   constructor(tag, ns) {
     super(1, tag.toUpperCase())
-    Object.assign(this, { tagName: this.nodeName, namespaceURI: ns, attrs: new Map(), style: { setProperty() {} } })
+    Object.assign(this, {
+      tagName: this.nodeName, namespaceURI: ns, attrs: new Map(), style: { setProperty() {} },
+      classList: { add() {}, remove() {} }, // Arkadaşı olan avatarın göz kırpma efekti.
+    })
   }
   focus() {}
+  getBoundingClientRect() { return { top: 0, bottom: 0 } }
   showModal() { this.open = true }
   close() { this.open = false; this.dispatchEvent(new Event('close')) }
   scrollTo() {}
   pause() { this.pauseCount = (this.pauseCount ?? 0) + 1 }
   querySelector(tag) {
+    if (tag === '.shop-filters button[aria-pressed="true"]') {
+      const filters = this.childNodes.find(child => child.getAttribute?.('class') === 'shop-filters')
+      return filters?.childNodes.find(child => child.tagName === 'BUTTON' && child.getAttribute('aria-pressed') === 'true')
+    }
+    const attr = /^\[(data-(?:trial|show)-part)="(\w+)"\]$/.exec(tag)
     for (const child of this.childNodes) {
+      if (attr && child.getAttribute?.(attr[1]) === attr[2]) return child
       if (child.tagName === tag.toUpperCase()) return child
       const found = child.querySelector?.(tag)
       if (found) return found
@@ -97,7 +109,7 @@ function tabs(t) {
   })
   const win = Object.assign(new EventTarget(), {
     location: { hash: '#/ogretmen' },
-    document: doc, HTMLIFrameElement: class {}, Image: class {}, Node, scrollTo() {}, setTimeout, clearTimeout, setInterval, clearInterval,
+    document: doc, innerWidth: 1024, HTMLIFrameElement: class {}, Image: class {}, Node, scrollTo() {}, setTimeout, clearTimeout, setInterval, clearInterval,
   })
   doc.defaultView = win
   const global = { document: doc, window: win, HTMLElement: Element, Image: win.Image, IS_REACT_ACT_ENVIRONMENT: true }
@@ -117,6 +129,24 @@ function tabs(t) {
       return {
         text: () => host.textContent,
         find: tag => host.querySelector(tag),
+        portraitWidth(container) {
+          const byClass = (node, name) => {
+            if (node.getAttribute?.('class')?.split(' ').includes(name)) return node
+            for (const child of node.childNodes) {
+              const found = byClass(child, name)
+              if (found) return found
+            }
+          }
+          const parent = byClass(host, container)
+          assert.ok(parent, 'Portre alanı bulunamadı ' + container)
+          const avatar = byClass(parent, 'avatar')
+          assert.ok(avatar, 'Portre bulunamadı ' + container)
+          return Number.parseFloat(avatar.style.width)
+        },
+        async resize(width) {
+          win.innerWidth = width
+          await act(async () => { win.dispatchEvent(new Event('resize')) })
+        },
         hasButton: text => Boolean(button(host, text)),
         disabled: text => button(host, text).getAttribute('disabled') !== null,
         description: text => button(host, text).getAttribute('aria-describedby'),
@@ -132,8 +162,8 @@ function tabs(t) {
           const event = Object.defineProperty(new Event('click'), 'target', { value: target })
           await act(async () => { host.dispatchEvent(event) })
         },
-        async click(text) {
-          const target = button(host, text)
+        async click(text, container = host) {
+          const target = button(container, text)
           assert.ok(target, 'Düğme bulunamadı: ' + text)
           const event = Object.defineProperty(new Event('click'), 'target', { value: target })
           await act(async () => { host.dispatchEvent(event) })
@@ -160,6 +190,175 @@ function studentFixtures(t, social = async () => ({ seen: {}, stars: 0, game: nu
   t.mock.method(api, 'studentTasks', async () => [])
   t.mock.method(api, 'roster', async () => ({ className: 'Test', students: [] }))
 }
+
+test('avatar hareketi görünürlükle durup başlar ve eski dokunuşu yinelemez', async t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'IntersectionObserver')
+  const observers = []
+  globalThis.IntersectionObserver = class {
+    constructor(callback) { this.callback = callback; this.elements = new Set(); observers.push(this) }
+    observe(element) { this.elements.add(element) }
+    unobserve(element) { this.elements.delete(element) }
+    disconnect() { this.elements.clear() }
+    set(element, isIntersecting) { this.callback([{ target: element, isIntersecting }]) }
+  }
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'IntersectionObserver', original)
+    else delete globalThis.IntersectionObserver
+  })
+  const { useVisible, useSurprise } = await vite.ssrLoadModule('/src/avatar/motion/movement.ts')
+  function Probe() {
+    const root = useRef(null)
+    const visible = useVisible(root)
+    const [trigger, setTrigger] = useState(0)
+    const cue = useSurprise(visible, trigger, 'basic')
+    return h('div', { ref: root }, h('output', null, `${visible ? 'running' : 'paused'}:${cue ? 'touch' : 'idle'}`),
+      h('button', { onClick: () => setTrigger(value => value + 1) }, 'Dokun'))
+  }
+  const tab = await tabs(t).open(Probe)
+  const observer = observers[0]
+  const element = [...observer.elements][0]
+  assert.equal(tab.find('output').textContent, 'paused:idle')
+  await act(async () => observer.set(element, true))
+  assert.equal(tab.find('output').textContent, 'running:idle')
+  await tab.click('Dokun')
+  assert.equal(tab.find('output').textContent, 'running:touch')
+
+  document.hidden = true
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')))
+  assert.equal(tab.find('output').textContent, 'paused:idle')
+  document.hidden = false
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')))
+  assert.equal(tab.find('output').textContent, 'running:idle')
+  await act(async () => observer.set(element, false))
+  assert.equal(tab.find('output').textContent, 'paused:idle')
+  await act(async () => observer.set(element, true))
+  assert.equal(tab.find('output').textContent, 'running:idle')
+})
+
+test('avatar hareketi IntersectionObserver yokken başlar ve görünürlük dinleyicisini temizler', async t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'IntersectionObserver')
+  delete globalThis.IntersectionObserver
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'IntersectionObserver', original)
+    else delete globalThis.IntersectionObserver
+  })
+  const { useVisible } = await vite.ssrLoadModule('/src/avatar/motion/movement.ts')
+  function Probe() {
+    const root = useRef(null)
+    const visible = useVisible(root)
+    return h('output', { ref: root }, visible ? 'running' : 'paused')
+  }
+  tabs(t)
+  const host = document.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  const added = t.mock.method(document, 'addEventListener')
+  const removed = t.mock.method(document, 'removeEventListener')
+  await act(async () => root.render(h(Probe)))
+  assert.equal(host.textContent, 'running')
+  assert.ok(added.mock.calls.some(call => call.arguments[0] === 'visibilitychange'))
+  await act(async () => root.unmount())
+  assert.ok(removed.mock.calls.some(call => call.arguments[0] === 'visibilitychange'))
+})
+
+test('satranç girişinde bağlantı hatası odağı korur ve yeniden denenebilir', { timeout: 5000 }, async t => {
+  const { ChessEntrance } = await vite.ssrLoadModule('/src/chess/ChessEntrance.tsx')
+  const browser = tabs(t)
+  const environment = vite.environments.ssr
+  const fetchModule = environment.fetchModule.bind(environment)
+  const attempts = []
+  t.mock.method(environment, 'fetchModule', (url, ...args) => {
+    if (url !== '/src/chess/ChessClub' && url !== '/src/chess/ChessClub.tsx') return fetchModule(url, ...args)
+    const attempt = Promise.withResolvers()
+    attempts.push(attempt)
+    return attempt.promise
+  })
+  t.mock.method(Element.prototype, 'focus', function () { document.activeElement = this })
+  const locked = await browser.open(() => h(ChessEntrance, { me: home.me, token: '', locked: true }))
+  assert.ok(locked.disabled('Satranç oyna'))
+  await locked.click('Satranç oyna')
+
+  const tab = await browser.open(() => h('div', null,
+    h(ChessEntrance, { me: home.me, token: '', locked: false }), h('button', null, 'Başka işlem')))
+  const other = button(document, 'Başka işlem')
+  const trigger = button(other.parentNode, 'Satranç oyna')
+  assert.equal(attempts.length, 0)
+  trigger.focus()
+  await tab.click('Satranç oyna')
+  assert.equal(tab.disabled('Açılıyor…'), false)
+  assert.equal(trigger.getAttribute('aria-disabled'), 'true')
+  await tab.click('Açılıyor…')
+  assert.equal(attempts.length, 1)
+  await act(async () => attempts[0].reject(new Error('503')))
+  assert.equal(document.activeElement, trigger)
+  assert.equal(button(other.parentNode, 'Tekrar dene'), trigger)
+  assert.equal(tab.disabled('Tekrar dene'), false)
+  assert.equal(trigger.getAttribute('aria-disabled'), null)
+  const alert = other.parentNode.childNodes.find(node => node.getAttribute?.('role') === 'alert')
+  assert.equal(alert?.textContent, 'Satranç açılmadı. Bağlantını kontrol et.')
+
+  await tab.click('Tekrar dene')
+  assert.equal(attempts.length, 2)
+  other.focus()
+  await act(async () => attempts[1].reject(new Error('503')))
+  assert.equal(document.activeElement, other)
+  assert.ok(tab.hasButton('Tekrar dene'))
+})
+
+test('geciken satranç odak ayrılıp dönse de açılmaz ve modülü sonraki açılışa saklar', { timeout: 5000 }, async t => {
+  const { ChessEntrance } = await vite.ssrLoadModule('/src/chess/ChessEntrance.tsx')
+  const browser = tabs(t)
+  window.localStorage = storage
+  const environment = vite.environments.ssr
+  const fetchModule = environment.fetchModule.bind(environment)
+  const gate = Promise.withResolvers()
+  let requests = 0
+  t.mock.method(environment, 'fetchModule', async (url, ...args) => {
+    if (url === '/src/chess/ChessClub' || url === '/src/chess/ChessClub.tsx') {
+      requests++
+      await gate.promise
+    }
+    return fetchModule(url, ...args)
+  })
+  t.mock.method(Element.prototype, 'focus', function () { document.activeElement = this })
+  const tab = await browser.open(() => h('div', null,
+    h(ChessEntrance, { me: home.me, token: '', locked: false }),
+    h('button', null, 'Başka işlem'), h('button', null, 'Bir sonraki işlem')))
+  const other = button(document, 'Başka işlem')
+  other.focus()
+  await tab.click('Satranç oyna')
+  assert.ok(tab.hasButton('Açılıyor…'))
+  assert.equal(requests, 1)
+  assert.equal(document.activeElement, other)
+  for (const target of [button(document, 'Bir sonraki işlem'), other]) {
+    target.focus()
+    document.dispatchEvent(Object.defineProperty(new Event('focusin'), 'target', { value: target }))
+  }
+  await act(async () => {
+    gate.resolve()
+    await vite.ssrLoadModule('/src/chess/ChessClub.tsx')
+  })
+  assert.equal(document.activeElement, other)
+  assert.equal(tab.find('dialog'), undefined)
+  assert.ok(tab.hasButton('Satranç oyna'))
+
+  const finishedRequests = requests
+  await tab.click('Satranç oyna')
+  assert.equal(tab.find('dialog')?.open, true)
+  assert.equal(requests, finishedRequests)
+})
+
+test('satranç düğmesi başlangıçta gizli sekmede odak almadan oyunu açabilir', async t => {
+  const { ChessEntrance } = await vite.ssrLoadModule('/src/chess/ChessEntrance.tsx')
+  const browser = tabs(t)
+  window.localStorage = storage
+  document.visibilityState = 'hidden'
+  const tab = await browser.open(() => h('div', null,
+    h(ChessEntrance, { me: home.me, token: '', locked: false }), h('button', null, 'Başka işlem')))
+  document.activeElement = button(document, 'Başka işlem')
+  await tab.click('Satranç oyna')
+  await act(async () => { await vite.ssrLoadModule('/src/chess/ChessClub.tsx') })
+  assert.equal(tab.find('dialog')?.open, true)
+})
 
 test('öğrenci çıkışı RPC beklerken iki sekmeyi temizler; eksik RPC yerel çıkışı geri almaz', async (t) => {
   studentFixtures(t)
@@ -1287,4 +1486,819 @@ for (const inside of [true, false]) test('Yeni davet eski hata düğmesinin oda�
   assert.ok(tab.hasButton('Kabul et'))
   assert.doesNotMatch(tab.text(), /artık açık değil/)
   assert.deepEqual(targets, inside ? ['mangala-notice'] : [])
+})
+
+// Gerçek kulüp bileşeni, iki menü ve kullanıcıya ait olmayan sentetik hamleler.
+// Askıya alınmış kilit ile depolama olayı arasındaki sırayı kendimiz kuruyoruz.
+async function chessTabs(t) {
+  const { default: Club } = await vite.ssrLoadModule('/src/chess/ChessClub.tsx')
+  const browser = tabs(t)
+  const key = 'rota:chess:v1:a'
+  store.clear()
+  const round = crypto.randomUUID()
+  const put = (...moves) => storage.setItem(key, JSON.stringify({
+    match: { round, mode: 'pair', side: 'w', level: 'easy', moves }, sound: true, badges: [],
+  }))
+  const open = () => browser.open(() => h(Club, { me: home.me, onClose() {} }))
+  window.localStorage = storage
+  const gate = Promise.withResolvers()
+  window.navigator = { locks: { request: (_key, run) => gate.promise.then(run) } }
+  return {
+    open, put, read: () => JSON.parse(storage.getItem(key)), release: () => act(async () => gate.resolve()),
+    putRaw: text => storage.setItem(key, text),
+    addBadge: () => storage.setItem(key, JSON.stringify({ ...JSON.parse(storage.getItem(key)), badges: ['piyon'] })),
+    notify: () => browser.changed(key, null, storage.getItem(key)),
+  }
+}
+
+for (const side of ['w', 'b']) test('satranç ilk hamleyi çocuğun sırasına göre anlatır • ' + side, async t => {
+  const browser = await chessTabs(t)
+  const moves = side === 'b' ? ['e2e4'] : []
+  browser.put(...moves)
+  const book = browser.read()
+  browser.putRaw(JSON.stringify({ ...book, match: { ...book.match, mode: 'computer', side } }))
+  const tab = await browser.open()
+  await tab.click('Devam et')
+  assert.match(tab.text(), /Önce bir taşa, sonra işaretli bir kareye dokun/)
+  await tab.click(side === 'b' ? 'e7, Siyah piyon' : 'e2, Beyaz piyon')
+  assert.doesNotMatch(tab.text(), /Önce bir taşa/)
+  await browser.release()
+})
+
+test('satranç menüsü öbür sekmede ilk hamle bekleyen maçı, ilk hamleyi ve devam konumunu alır', async t => {
+  const browser = await chessTabs(t)
+  const menu = await browser.open()
+  assert.ok(!menu.hasButton('Devam et'))
+  browser.put()
+  await browser.notify()
+  assert.ok(menu.hasButton('Devam et'))
+  assert.match(menu.text(), /İlk hamle/)
+  browser.put('e2e4')
+  await browser.notify()
+  assert.match(menu.text(), /1 hamle/)
+  browser.put('e2e4', 'e7e5')
+  await menu.click('Devam et')
+  assert.ok(menu.hasButton('e5, Siyah piyon, son hamle'))
+  browser.put('e2e4', 'e7e5', 'g1f3')
+  await browser.notify()
+  assert.ok(menu.hasButton('e5, Siyah piyon, son hamle'))
+  await menu.click('Kulübe dön')
+  assert.match(menu.text(), /3 hamle/)
+})
+
+test('kayıt sırasında menüye dönüp sesi değiştirmek reddedilen hamlenin uyarısını silmez', async t => {
+  const browser = await chessTabs(t)
+  browser.put('e2e4')
+  const tab = await browser.open()
+  await tab.click('Devam et')
+  await tab.click('c7, Siyah piyon')
+  await tab.click('c5, boş, gidilebilir')
+  assert.ok(tab.hasButton('c5, Siyah piyon, son hamle'))
+  await tab.click('Taş sesi')
+  await tab.click('Kulübe dön')
+  browser.put('e2e4', 'e7e5')
+  await browser.notify()
+  await browser.release()
+  assert.match(tab.text(), /Diğer sekmede maç değişti/)
+  assert.equal(browser.read().sound, false)
+  assert.deepEqual(browser.read().match.moves, ['e2e4', 'e7e5'])
+  await tab.click('Devam et')
+  assert.ok(tab.hasButton('e5, Siyah piyon, son hamle'))
+})
+
+test('diğer sekmenin yeni konumu eski yeni maç onayıyla silinemez', async t => {
+  const browser = await chessTabs(t)
+  browser.put('e2e4')
+  const tab = await browser.open()
+  await tab.click('Yeni maç')
+  assert.ok(tab.hasButton('Yeni maça başla'))
+  await tab.click('Taş sesi')
+  browser.put('e2e4', 'e7e5')
+  await browser.notify()
+  await browser.release()
+  assert.equal(tab.hasButton('Yeni maça başla'), false)
+  assert.ok(tab.hasButton('Yeni maç'))
+  await tab.click('Yeni maç')
+  assert.ok(tab.hasButton('Vazgeç'))
+  assert.deepEqual(browser.read().match.moves, ['e2e4', 'e7e5'])
+})
+
+test('satrançta ses yazımı engelliyken diğer sekmedeki yeni maça devam edilebilir', async t => {
+  const browser = await chessTabs(t)
+  const tab = await browser.open()
+  window.navigator.locks.request = async () => { throw Error('Geçici engel') }
+  await tab.click('Taş sesi')
+  assert.match(tab.text(), /kayıt yapılamadı/)
+  assert.ok(!tab.hasButton('Devam et'))
+  window.navigator.locks.request = async (_key, run) => run()
+  browser.put('d2d4')
+  await browser.notify()
+  assert.ok(tab.hasButton('Devam et'))
+  await tab.click('Devam et')
+  assert.ok(tab.hasButton('d4, Beyaz piyon, son hamle'))
+  await tab.click('d7, Siyah piyon')
+  await tab.click('d5, boş, gidilebilir')
+  assert.equal(browser.read().sound, false)
+  assert.deepEqual(browser.read().match.moves, ['d2d4', 'd7d5'])
+  assert.doesNotMatch(tab.text(), /kayıt yapılamadı/)
+})
+
+for (const failed of [true, false]) test('satranç menüsü beklerken gelen tek bildirimi kaybetmez • ' + (failed ? 'ret' : 'başarı'), async t => {
+  const browser = await chessTabs(t)
+  const tab = await browser.open()
+  const gate = Promise.withResolvers()
+  let committed = false
+  window.navigator.locks.request = async (_key, run) => {
+    const result = failed ? undefined : run()
+    committed = !failed
+    await gate.promise
+    if (failed) throw Error('Geçici engel')
+    return result
+  }
+  await tab.click('Taş sesi')
+  assert.equal(committed, !failed)
+  browser.put('d2d4')
+  browser.addBadge()
+  await browser.notify()
+  assert.ok(!tab.hasButton('Devam et'))
+  await act(async () => gate.resolve())
+  assert.ok(tab.hasButton('Devam et'))
+  assert.match(tab.text(), /1\/18/)
+  assert.equal(tab.text().includes('kayıt yapılamadı'), failed)
+  window.navigator.locks.request = async (_key, run) => run()
+  await tab.click('Devam et')
+  assert.ok(tab.hasButton('d4, Beyaz piyon, son hamle'))
+  await tab.click('d7, Siyah piyon')
+  await tab.click('d5, boş, gidilebilir')
+  assert.deepEqual(browser.read().badges, ['piyon'])
+  assert.equal(browser.read().sound, !failed)
+  assert.deepEqual(browser.read().match.moves, ['d2d4', 'd7d5'])
+})
+
+async function openMarket(t, { load, homeState = {}, account } = {}) {
+  const { Shop } = await vite.ssrLoadModule('/src/student/Shop.tsx')
+  const { ITEMS } = await vite.ssrLoadModule('/src/avatar/catalog.ts')
+  const { StudentPreviewContext, createPreviewContext, PREVIEW_TOKEN } = await vite.ssrLoadModule('/src/student/previewContext.ts')
+  const browser = tabs(t)
+  // Her görünür ürün önizlemesi kendi gözlemcisini oluşturur.
+  setMaxListeners(200, document)
+  let calls = 0
+  const accountCalls = []
+  const unexpectedAccount = Object.fromEntries(['home', 'buy', 'equip', 'equipTogether'].map(name => [name, async () => {
+    accountCalls.push(name)
+    throw new Error('Ücretsiz provada hesap çağrısı yapıldı: ' + name)
+  }]))
+  const context = createPreviewContext({ ...unexpectedAccount, ...account, async shop() {
+    return load ? load(ITEMS, ++calls) : ITEMS
+  } })
+  t.after(() => assert.deepEqual(accountCalls, [], 'Beklenmedik hesap işlemi başlatıldı.'))
+  const result = await browser.open(function Market() {
+    const [saved, setSaved] = useState({ ...home, owned: [], ...homeState })
+    return h(StudentPreviewContext.Provider, { value: context }, h(Shop, {
+      home: saved, token: PREVIEW_TOKEN, onBack() {}, onChange: setSaved,
+    }))
+  })
+  return { ...result, accountCalls }
+}
+
+function productLabel(item) {
+  return item.price === 0 ? 'Tak, ' + item.name : `${item.name}, ${item.price} yıldızla satın al`
+}
+
+function hatShelfPreview(thumb) {
+  return thumb.childNodes.find(child => /\b(?:av-product|avatar)\b/.test(child.getAttribute?.('class') ?? ''))
+}
+
+test('Köşem yalnız Dükkân yolunu gösterir ve şapkalar normal rafta açılır', async t => {
+  studentFixtures(t)
+  api.home.mock.mockImplementation(async () => ({ ...home, owned: [] }))
+  const { ITEMS } = await vite.ssrLoadModule('/src/avatar/catalog.ts')
+  const shop = t.mock.method(api, 'shop', async () => ITEMS)
+  t.mock.method(Element.prototype, 'focus', function () { document.activeElement = this })
+  const browser = tabs(t)
+  setMaxListeners(200, document)
+  const tab = await browser.open(StudentApp)
+
+  assert.doesNotMatch(tab.text(), /Kıyafet Atölyesi|favorilerini seç/i)
+  assert.equal(shop.mock.callCount(), 0)
+  await tab.click('Dükkân')
+
+  assert.equal(shop.mock.callCount(), 1)
+  assert.doesNotMatch(tab.text(), /Kıyafet Atölyesi|favoriye ekle|sonraki kombin/i)
+  assert.ok(tab.hasButton('Aynayı büyüt'))
+  const cards = tab.find('article').parentNode.childNodes
+  assert.ok(cards.length > 1)
+  const thumbs = cards.map(card => card.firstChild)
+  assert.ok(thumbs.every(thumb => thumb.getAttribute('class') === 'item-thumb slot-hat'))
+  assert.ok(thumbs.every(thumb => hatShelfPreview(thumb)?.querySelector('img')))
+
+  await tab.click('Ana sayfa')
+  assert.ok(document.activeElement === button(document, 'Dükkân'))
+  assert.doesNotMatch(tab.text(), /Kıyafet Atölyesi/i)
+})
+
+test('Sonuçtan Dükkân’a girip eve dönünce odak Dükkân düğmesindedir', async t => {
+  studentFixtures(t)
+  api.home.mock.mockImplementation(async () => ({
+    ...home, owned: [], assignment: { id: 'ornek', title: 'Deneme', questions: [] },
+    my_result: { correct: 1, total: 1, stars_earned: 1, items: [] },
+  }))
+  t.mock.method(api, 'shop', async () => [])
+  const browser = tabs(t)
+  t.mock.method(Element.prototype, 'focus', function () { document.activeElement = this })
+  const tab = await browser.open(StudentApp)
+  await tab.click('Cevaplarıma bak')
+  await tab.click('Dükkân')
+  assert.ok(document.activeElement === button(document, 'Ana sayfa'))
+  await tab.click('Ana sayfa')
+  assert.ok(document.activeElement === button(document, 'Dükkân'))
+})
+
+test('Filtre dışındaki prova kartı kalkınca odak seçili filtreye döner, kalan kartta korunur', async t => {
+  const tab = await openMarket(t)
+  let active
+  document.body = document.createElement('body')
+  Object.defineProperty(document, 'activeElement', { get: () => active?.isConnected ? active : document.body })
+  t.mock.method(Element.prototype, 'focus', function () { active = this })
+  for (const removeCard of [false, true]) {
+    await tab.click('Tümü')
+    await tab.click('Çiçek taç ürününü aynada dene')
+    if (removeCard) await tab.click('Ortak')
+    const undo = 'Çiçek taç aynada, geri al'
+    const trigger = button(document, undo)
+    trigger.focus()
+    await tab.click(undo)
+    assert.equal(trigger.isConnected, !removeCard)
+    assert.ok(document.activeElement === (removeCard ? button(document, 'Ortak') : trigger))
+  }
+})
+
+test('Dükkân hata ve boş katalog gösterir, geri dönünce geç yanıt rafları açmaz', async t => {
+  studentFixtures(t)
+  api.home.mock.mockImplementation(async () => ({ ...home, owned: [] }))
+  const { ITEMS } = await vite.ssrLoadModule('/src/avatar/catalog.ts')
+  const first = Promise.withResolvers()
+  const ready = Promise.withResolvers()
+  const late = Promise.withResolvers()
+  let requests = 0
+  t.mock.method(api, 'shop', async () => [first.promise, [], ready.promise, late.promise][requests++])
+  const browser = tabs(t)
+  setMaxListeners(200, document)
+  let active
+  document.body = document.createElement('body')
+  Object.defineProperty(document, 'activeElement', { get: () => active?.isConnected ? active : document.body })
+  t.mock.method(Element.prototype, 'focus', function () { active = this })
+  const tab = await browser.open(StudentApp)
+
+  await tab.click('Dükkân')
+  assert.match(tab.text(), /Raflar diziliyor/)
+  assert.ok(!tab.find('article'))
+  await act(async () => first.reject(new Error('Katalog yüklenemedi')))
+  assert.match(tab.text(), /Rafları yükleyemedik/)
+  await tab.click('Yeniden dene')
+  assert.match(tab.text(), /Dükkânda henüz eşya yok/)
+  assert.ok(!tab.find('article'))
+  button(document, 'Yeniden dene').focus()
+  await tab.click('Yeniden dene')
+  assert.match(tab.text(), /Raflar diziliyor/)
+  assert.equal(button(document, 'Yeniden dene').getAttribute('aria-disabled'), 'true')
+  assert.ok(!tab.find('article'))
+  await act(async () => ready.resolve(ITEMS))
+  assert.ok(hatShelfPreview(tab.find('article').firstChild))
+  assert.ok(document.activeElement === button(document, 'Kız'))
+  await tab.click('Ana sayfa')
+
+  await tab.click('Dükkân')
+  assert.equal(requests, 4)
+  assert.match(tab.text(), /Raflar diziliyor/)
+  await tab.click('Ana sayfa')
+  assert.ok(document.activeElement === button(document, 'Dükkân'))
+  await act(async () => late.resolve(ITEMS))
+  assert.ok(tab.hasButton('Dükkân'))
+  assert.ok(!tab.hasButton('Aynayı büyüt'))
+})
+
+test('Tümü normal raflarda 60 şapka, 18 hareketli kıyafet ve 20 fonu erişilebilir kılar', async t => {
+  const { ITEMS } = await vite.ssrLoadModule('/src/avatar/catalog.ts')
+  const { FABRICS } = await vite.ssrLoadModule('/src/avatar/motion/fabrics.ts')
+  const tab = await openMarket(t, { homeState: { me: { ...home.me, stars: 150 } } })
+  const buttons = node => node.childNodes.flatMap(child => child.tagName === 'BUTTON' ? [child] : buttons(child))
+  await tab.click('Tümü')
+  const hats = ITEMS.filter(item => item.slot === 'hat')
+  const cards = tab.find('article').parentNode.childNodes
+  const hatLabels = cards.flatMap(card => {
+    const controls = buttons(card)
+    const colors = controls.filter(control => control.parentNode.getAttribute('aria-label') === 'Renk seçenekleri')
+    if (colors.length) return colors.map(control => control.getAttribute('aria-label'))
+    const name = card.childNodes[1].textContent
+    const item = hats.find(hat => hat.name === name)
+    assert.ok(item && button(card, productLabel(item)), name)
+    return [name + (item.price ? `, ${item.price} yıldız` : ', sende var')]
+  })
+  assert.equal(hatLabels.length, 60)
+  assert.deepEqual(hatLabels.sort(), hats.map(item => item.name + (item.price ? `, ${item.price} yıldız` : ', sende var')).sort())
+  const variant = hats.find(item => item.id === 'hat_wizard_navy')
+  await tab.click(`${variant.name}, ${variant.price} yıldız`)
+  assert.ok(tab.hasButton(productLabel(variant)))
+  assert.ok(tab.hasButton(variant.name + ' denemesini geri al'))
+
+  await tab.click('Kıyafet')
+  const garments = ITEMS.filter(item => Object.hasOwn(FABRICS, item.id))
+  assert.equal(garments.length, 18)
+  for (const item of garments) {
+    const card = tab.find('article').parentNode.childNodes.find(node => node.childNodes[1].textContent === item.name)
+    assert.ok(card, item.name)
+    assert.ok(card.textContent.includes(FABRICS[item.id]), item.name)
+    if (item.id === 'clothes_tshirt') {
+      assert.ok(card.textContent.includes('Takılı'))
+    } else {
+      assert.ok(button(card, productLabel(item)), item.name)
+      assert.ok(button(card, item.name + ' ürününü aynada dene'), item.name)
+    }
+  }
+  await tab.click('Arkadaşım')
+  await tab.click('Arka plan')
+  const backgrounds = ITEMS.filter(item => item.slot === 'bg')
+  assert.equal(tab.find('article').parentNode.childNodes.length, 20)
+  for (const item of backgrounds) {
+    assert.ok(tab.hasButton(item.name + ' ürününü aynada dene'), item.name)
+    assert.ok(tab.hasButton(productLabel(item)), item.name)
+  }
+})
+
+test('Köşem daralıp genişlerken portreyi sığdırır ve satrancı erişilir tutar', async t => {
+  studentFixtures(t)
+  const tab = await tabs(t).open(StudentApp)
+  for (const [width, expected] of [[375, 260], [280, 202], [319, 202], [320, 260]]) {
+    await tab.resize(width)
+    assert.equal(tab.portraitWidth('corner-stage'), expected)
+    assert.ok(tab.hasButton('Dükkân'))
+    assert.ok(tab.hasButton('Satranç oyna'))
+  }
+})
+
+test('büyük ayna daralıp genişlerken portreyi ve ücretsiz fon denemesini korur', async t => {
+  const tab = await openMarket(t)
+  await tab.click('Arkadaşım')
+  await tab.click('Arka plan')
+  await tab.click('Su altı ürününü aynada dene')
+  await tab.click('Aynayı büyüt')
+  for (const [width, expected] of [[375, 260], [319, 202], [320, 260]]) {
+    await tab.resize(width)
+    assert.equal(tab.portraitWidth('mirror-dialog'), expected)
+    assert.ok(tab.hasButton('Su altı denemesini geri al'))
+    assert.ok(tab.hasButton('Balıkları çağır'))
+  }
+  await tab.click('Kapat')
+  await tab.click('Hepsini geri al')
+  assert.ok(tab.hasButton('Su altı ürününü aynada dene'))
+  assert.ok(!tab.hasButton('Su altı denemesini geri al'))
+})
+
+test('uzun alışveriş onayı başlıktan, kısa onay Vazgeç ile açılır ve iptal ücretsizdir', async t => {
+  const tab = await openMarket(t, { homeState: { me: { ...home.me, stars: 150 } } })
+  await tab.click('Tümü')
+  await tab.click('Kurbağa şapkası ürününü aynada dene')
+  const dialog = tab.find('dialog')
+  assert.equal(dialog.getAttribute('aria-labelledby'), 'purchase-title')
+  const focus = t.mock.method(Element.prototype, 'focus')
+  for (const [height, target] of [[1120, 'H2'], [510, 'BUTTON'], [840, 'H2']]) {
+    Object.assign(dialog, { clientHeight: 510, scrollHeight: height, scrollTop: 120 })
+    const before = focus.mock.callCount()
+    await tab.click('Kurbağa şapkası, 30 yıldızla satın al')
+    assert.ok(dialog.open)
+    assert.match(dialog.textContent, /Kurbağa şapkası alınsın mı\?30 yıldız harcarsın\. 120 yıldızın kalır\./)
+    assert.match(dialog.textContent, /Alınca “Tak” düğmesi görünür\./)
+    const text = dialog.getAttribute('aria-describedby').split(' ')
+      .map(id => dialog.childNodes.find(n => n.getAttribute?.('id') === id)?.textContent)
+    assert.deepEqual(text, ['30 yıldız harcarsın. 120 yıldızın kalır.', 'Alınca “Tak” düğmesi görünür.'])
+    assert.equal(dialog.scrollTop, 0)
+    assert.ok(focus.mock.callCount() > before)
+    const active = focus.mock.calls.at(-1).this
+    assert.equal(active.tagName, target)
+    assert.equal(active.textContent, target === 'H2' ? 'Kurbağa şapkası alınsın mı?' : 'Vazgeç')
+    await tab.click('Vazgeç')
+    assert.equal(dialog.open, false)
+    assert.deepEqual(tab.accountCalls, [])
+    assert.ok(tab.hasButton('Kurbağa şapkası denemesini geri al'))
+  }
+})
+
+test('prova listesi uzayınca dükkân bölümünü, yüz seçimini ve hayvan kısayolunu görünür tutar', async t => {
+  const tab = await openMarket(t)
+  await tab.click('Tümü')
+  await tab.click('Kurbağa şapkası ürününü aynada dene')
+  await tab.click('Kıyafet')
+  await tab.click('Ralli ceketi ürününü aynada dene')
+  await tab.click('Arkadaşım')
+  await tab.click('Arka plan')
+  await tab.click('Su altı ürününü aynada dene')
+  await tab.click('Giyin')
+  assert.match(tab.text(), /Denediklerin3/)
+  window.innerHeight = 568
+  const scrolled = []
+  const watch = (label, top) => {
+    const el = button(document, label)
+    assert.ok(el, label)
+    el.getBoundingClientRect = () => ({ top, bottom: top + 52 })
+    el.scrollIntoView = options => scrolled.push([el.textContent, options.block])
+    return el
+  }
+  watch('Kıyafet', 776)
+  await tab.click('Kıyafet')
+  watch('Gözlük', 100)
+  await tab.click('Gözlük')
+  watch('Görünüşüm', 652)
+  await tab.click('Görünüşüm')
+  watch('Yüz', 776)
+  await tab.click('Yüz')
+  watch('Yanak', 1165)
+  await tab.click('Yanak')
+  assert.deepEqual(scrolled.map(x => x[0]), ['Kıyafet', 'Görünüşüm', 'Yüz', 'Yanak'])
+  watch('Pozlar', 690)
+  await tab.click('Pozlar')
+  const friends = watch('Arkadaşım', 690)
+  const focused = t.mock.method(friends, 'focus')
+  await tab.click('Hayvan seç')
+  assert.equal(focused.mock.callCount(), 1)
+  assert.equal(friends.getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(scrolled.at(-1), ['Arkadaşım', 'center'])
+  assert.ok(tab.hasButton('Kurbağa şapkası denemesini geri al'))
+})
+
+test('raf seçimi görünen düğmeyi taşımaz, sabit menünün altında kalan yeni ürünleri ortaya çıkarır', async t => {
+  const tab = await openMarket(t)
+  await tab.click('Tümü')
+  await tab.click('Kurbağa şapkası ürününü aynada dene')
+  window.innerHeight = 812
+  window.scrollY = 293
+  const moved = t.mock.method(window, 'scrollTo')
+  const positions = {
+    hud: { bottom: -205 }, 'shop-editor': { bottom: 604 }, 'shop-controls': { bottom: 0 },
+    'shop-products': { top: 616 },
+  }
+  t.mock.method(Element.prototype, 'getBoundingClientRect', function () {
+    const name = this.getAttribute('class')?.split(' ').find(c => c in positions)
+    return positions[name] ?? { top: 378, bottom: 432 }
+  })
+  await tab.click('Görünüşüm')
+  await tab.click('Yüz')
+  await tab.click('Yanak')
+  await tab.click('Giyin')
+  assert.equal(moved.mock.callCount(), 0)
+  Object.assign(positions, {
+    hud: { bottom: 62 }, 'shop-editor': { bottom: 450 }, 'shop-products': { top: -396 },
+  })
+  window.scrollY = 903
+  await tab.click('Kıyafet')
+  assert.equal(moved.mock.callCount(), 1)
+  assert.deepEqual(moved.mock.calls[0].arguments, [{ top: 51, behavior: 'instant' }])
+  assert.ok(tab.hasButton('Kurbağa şapkası denemesini geri al'))
+
+  // Masaüstünde aşağı kaydırılmış Saç rafında, Yüz menüyü normal akışa geçirir.
+  window.scrollY = 0
+  await tab.click('Görünüşüm')
+  window.scrollY = 931
+  Object.assign(positions, {
+    'shop-editor': { bottom: 0 }, 'shop-controls': { bottom: -678 }, 'shop-products': { top: -671 },
+  })
+  const face = button(document, 'Yüz')
+  face.getBoundingClientRect = () => {
+    const top = face.getAttribute('aria-pressed') === 'true' ? 152 - window.scrollY : 141
+    return { top, bottom: top + 44 }
+  }
+  moved.mock.mockImplementation(({ top }) => { window.scrollY = top })
+  await tab.click('Yüz')
+  assert.equal(window.scrollY, 11)
+  assert.equal(face.getBoundingClientRect().top, 141)
+})
+
+test('çakışan eşyayı takmaktan vazgeçme formayı, kucak pozunu ve yıldızları korur', async t => {
+  const equipped = { pet: 'pet_dog', pose: 'pose_hug', clothes: 'clothes_jersey_icardi' }
+  const tab = await openMarket(t, { homeState: {
+    me: { ...home.me, equipped, stars: 150 }, owned: [...Object.values(equipped), 'held_kite'],
+  } })
+  const held = button(document, 'Elimde')
+  held.getBoundingClientRect = () => ({ top: 124, bottom: 174 })
+  await tab.click('Elimde')
+  const before = tab.text()
+  await tab.click('Tak, Uçurtma')
+  const dialog = button(document, 'Vazgeç').parentNode.parentNode
+  assert.equal(dialog.open, true)
+  assert.equal(dialog.getAttribute('aria-labelledby'), 'fix-title')
+  const desc = dialog.getAttribute('aria-describedby').split(' ').map(id => dialog.childNodes.find(n => n.getAttribute?.('id') === id)?.textContent)
+  assert.match(desc[0], /Uçurtma takılırsa .*Kucağımda çıkar\./)
+  assert.match(desc[0], /Icardi/i)
+  assert.match(desc[1], /sende kalır/)
+  await tab.click('Vazgeç')
+  assert.equal(dialog.open, false)
+  assert.equal(tab.text(), before)
+  assert.deepEqual(tab.accountCalls, [])
+})
+
+test('iki parçası gizli görünümde Göster düğmesi hangi parçayı getireceğini bildirir', async t => {
+  const equipped = { pet: 'pet_dog', pose: 'pose_hug', clothes: 'clothes_jersey_icardi', held: 'held_football' }
+  const tab = await openMarket(t, { homeState: { me: { ...home.me, equipped }, owned: Object.values(equipped) } })
+  assert.ok(tab.hasButton('Göster, Futbol topu'))
+  assert.ok(tab.hasButton('Göster, Kucağımda'))
+  await tab.click('Göster, Futbol topu', tab.find('aside'))
+  assert.equal(tab.hasButton('Göster, Futbol topu'), false)
+  assert.match(tab.text(), /Futbol topu aynada/)
+  assert.deepEqual(tab.accountCalls, [])
+})
+
+for (const big of [false, true]) for (const name of ['Futbol topu', 'Kucağımda']) {
+  test(`${big ? 'büyük' : 'küçük'} aynada ${name} görününce odak korunur, deneme geri alınabilir`, async t => {
+    const equipped = { pet: 'pet_dog', pose: 'pose_hug', clothes: 'clothes_jersey_icardi', held: 'held_football' }
+    const tab = await openMarket(t, { homeState: { me: { ...home.me, equipped, stars: 150 }, owned: Object.values(equipped) } })
+    const aside = tab.find('aside')
+    const dialog = button(document, 'Kapat').parentNode.parentNode
+    const target = big ? dialog : aside
+    // Tarayıcıda odaklı düğme DOM'dan kalkınca activeElement body olur.
+    let active
+    document.body = document.createElement('body')
+    Object.defineProperty(document, 'activeElement', { get: () => active?.isConnected ? active : document.body })
+    t.mock.method(Element.prototype, 'focus', function () { active = this })
+    if (big) await tab.click('Aynayı büyüt')
+    const show = 'Göster, ' + name
+    button(target, show).focus()
+    await tab.click(show, target)
+    const undo = name + ' denemesini geri al'
+    assert.ok(document.activeElement === button(target, big ? 'Kapat' : undo))
+    const result = name + (name === 'Kucağımda' ? ' pozu' : '') + ' aynada.'
+    assert.ok(target.textContent.includes(result))
+    if (big) {
+      assert.ok(dialog.open)
+      const reset = 'Geri al, ' + name
+      button(dialog, reset).focus()
+      await tab.click(reset, dialog)
+      assert.ok(document.activeElement === button(dialog, show))
+      assert.ok(!dialog.textContent.includes(result))
+      assert.ok(!button(aside, undo))
+      assert.ok(button(dialog, 'Göster, Futbol topu'))
+      assert.ok(button(dialog, 'Göster, Kucağımda'))
+      await tab.click(show, dialog)
+      await tab.click('Kapat', dialog)
+      assert.ok(!dialog.textContent.includes(result))
+    }
+    button(aside, undo).focus()
+    await tab.click(undo, aside)
+    assert.ok(document.activeElement === button(aside, 'Aynayı büyüt'))
+    assert.ok(button(aside, show))
+    assert.deepEqual(tab.accountCalls, [])
+  })
+}
+
+test('renkli şapka ücretsiz denenir, seçilen kimlik ve fiyatla alınır ve Tak ile kullanılır', async t => {
+  const starting = { ...home, me: { ...home.me, stars: 150 }, owned: [] }
+  let saved = starting
+  const writes = []
+  const tab = await openMarket(t, { homeState: starting, account: {
+    async home() { return saved },
+    async buy(_token, id, price) {
+      writes.push(['buy', id, price])
+      saved = { ...saved, owned: [...saved.owned, id], me: { ...saved.me, stars: saved.me.stars - price } }
+    },
+    async equip(_token, slot, id) {
+      writes.push(['equip', slot, id])
+      saved = { ...saved, me: { ...saved.me, equipped: { ...saved.me.equipped, [slot]: id } } }
+    },
+  } })
+  await tab.click('Tümü')
+  await tab.click('Lacivert yıldızlı sihirbaz şapkası, 40 yıldız')
+  assert.ok(tab.hasButton('Lacivert yıldızlı sihirbaz şapkası denemesini geri al'))
+  assert.equal(saved.me.stars, 150)
+  assert.deepEqual(writes, [])
+  await tab.click('Lacivert yıldızlı sihirbaz şapkası, 40 yıldızla satın al')
+  await tab.click('Evet, 40 yıldızla al')
+  assert.deepEqual(writes, [['buy', 'hat_wizard_navy', 40]])
+  assert.equal(saved.me.stars, 110)
+  assert.equal(saved.me.equipped.hat, undefined)
+  assert.ok(tab.hasButton('Tak, Lacivert yıldızlı sihirbaz şapkası'))
+  await tab.click('Tak, Lacivert yıldızlı sihirbaz şapkası')
+  assert.deepEqual(writes, [['buy', 'hat_wizard_navy', 40], ['equip', 'hat', 'hat_wizard_navy']])
+  assert.equal(saved.me.stars, 110)
+  assert.equal(saved.me.equipped.hat, 'hat_wizard_navy')
+  assert.ok(tab.hasButton('Çıkar, Lacivert yıldızlı sihirbaz şapkası'))
+  assert.ok(!tab.hasButton('Lacivert yıldızlı sihirbaz şapkası denemesini geri al'))
+})
+
+function holdChessWrite(failed) {
+  const gate = Promise.withResolvers()
+  window.navigator.locks.request = async (_key, run) => {
+    const result = failed ? undefined : run()
+    await gate.promise
+    if (failed) throw Error('Geçici engel')
+    return result
+  }
+  return () => act(async () => gate.resolve())
+}
+
+async function escapeChess(tab) {
+  const modal = tab.find('dialog')
+  const event = new Event('cancel', { cancelable: true })
+  await act(async () => { if (modal.dispatchEvent(event)) modal.close() })
+}
+
+for (const failed of [true, false]) test('satrançta bekleyen ses sırasında devam etmek doğrudan en güncel tahtayı açar • ' + (failed ? 'ret' : 'başarı'), async t => {
+  const browser = await chessTabs(t)
+  browser.put('e2e4')
+  const tab = await browser.open()
+  const finish = holdChessWrite(failed)
+  await tab.click('Taş sesi')
+  browser.put('e2e4', 'e7e5')
+  await browser.notify()
+  await tab.click('Devam et')
+  assert.ok(!tab.hasButton('e4, Beyaz piyon, son hamle'))
+  await finish()
+  assert.ok(tab.hasButton('e5, Siyah piyon, son hamle'))
+  assert.equal(tab.text().includes('kayıt yapılamadı'), failed)
+})
+
+test('satrançta bekleyen Devam çakışmayı gösterir, oyuncu son kaydı yeni bir tıkla açar', async t => {
+  const browser = await chessTabs(t)
+  browser.put('e2e4')
+  const tab = await browser.open()
+  const other = await browser.open()
+  await tab.click('Devam et')
+  await other.click('Devam et')
+  const finish = holdChessWrite(true)
+  await tab.click('c7, Siyah piyon')
+  await tab.click('c5, boş, gidilebilir')
+  assert.ok(tab.hasButton('c5, Siyah piyon, son hamle'))
+  await tab.click('Kulübe dön')
+
+  window.navigator.locks.request = async (_key, run) => run()
+  await other.click('e7, Siyah piyon')
+  await other.click('e5, boş, gidilebilir')
+  assert.ok(other.hasButton('e5, Siyah piyon, son hamle'))
+  await browser.notify()
+  await tab.click('Devam et')
+  assert.match(tab.text(), /Son konum alınıyor/)
+  await finish()
+
+  assert.match(tab.text(), /Diğer sekmede maç değişti/)
+  assert.doesNotMatch(tab.text(), /kayıt yapılamadı/)
+  assert.match(tab.text(), /Son hamle e7 → e5/)
+  assert.ok(!tab.hasButton('c5, Siyah piyon, son hamle'))
+  assert.deepEqual(browser.read().match.moves, ['e2e4', 'e7e5'])
+  await tab.click('Devam et')
+  assert.ok(tab.hasButton('e5, Siyah piyon, son hamle'))
+})
+
+test('satrançta bozuk disk bildirimi son geçerli maçı menüden ve ses yazımından kaldırmaz', async t => {
+  const browser = await chessTabs(t)
+  browser.put('e2e4')
+  const tab = await browser.open()
+  window.navigator.locks.request = async (_key, run) => run()
+  await tab.click('Devam et')
+  await tab.click('c7, Siyah piyon')
+  await tab.click('c5, boş, gidilebilir')
+  assert.deepEqual(browser.read().match.moves, ['e2e4', 'c7c5'])
+  browser.putRaw('{bozuk')
+  await tab.click('Kulübe dön')
+  await browser.notify()
+
+  assert.ok(tab.hasButton('Devam et'))
+  await tab.click('Taş sesi')
+  assert.equal(browser.read().sound, false)
+  assert.deepEqual(browser.read().match.moves, ['e2e4', 'c7c5'])
+  await tab.click('Devam et')
+  assert.ok(tab.hasButton('c5, Siyah piyon, son hamle'))
+})
+
+for (const rejected of [false, true]) test('satrançta bozuk diskle doğrudan çarpı son maçı saklar • ' + (rejected ? 'ret ve yeniden deneme' : 'başarı'), async t => {
+  const browser = await chessTabs(t)
+  browser.put('e2e4')
+  const tab = await browser.open()
+  window.navigator.locks.request = async (_key, run) => run()
+  await tab.click('Devam et')
+  await tab.click('c7, Siyah piyon')
+  await tab.click('c5, boş, gidilebilir')
+  const saved = browser.read()
+  browser.putRaw('{bozuk')
+
+  const finish = holdChessWrite(rejected)
+  await tab.click('Satrancı kapat')
+  assert.equal(tab.find('dialog').open, true)
+  assert.match(tab.text(), /Kaydın tamamlanıyor/)
+  await finish()
+  if (rejected) {
+    assert.equal(tab.find('dialog').open, true)
+    assert.ok(tab.hasButton('Yeniden dene'))
+    window.navigator.locks.request = async (_key, run) => run()
+    await tab.click('Yeniden dene')
+  }
+  assert.equal(tab.find('dialog').open, false)
+  assert.deepEqual(browser.read(), saved)
+
+  window.navigator.locks.request = async (_key, run) => run()
+  const reopened = await browser.open()
+  await reopened.click('Devam et')
+  assert.ok(reopened.hasButton('c5, Siyah piyon, son hamle'))
+})
+
+test('satranç ilk açılışta bozuk diskten olmayan bir maç üretmez ve yeni maçı kaydeder', async t => {
+  const browser = await chessTabs(t)
+  browser.putRaw('{bozuk')
+  const tab = await browser.open()
+  assert.ok(!tab.hasButton('Devam et'))
+  window.navigator.locks.request = async (_key, run) => run()
+  await tab.click('İki kişi')
+  await tab.click('Maça başla')
+  assert.deepEqual(browser.read().match.moves, [])
+})
+
+for (const waiting of [false, true]) test('satrançta değişen bilgisayar maçı onay bekler • ' + (waiting ? 'bekleyen Devam' : 'menüden Devam'), async t => {
+  const browser = await chessTabs(t)
+  const timer = t.mock.method(window, 'setTimeout')
+  const aiScheduled = () => timer.mock.calls.filter(call => call.arguments[1] === 440).length
+  browser.put('e2e4')
+  const tab = await browser.open()
+  const finish = waiting ? holdChessWrite(false) : undefined
+  if (waiting) await tab.click('Taş sesi')
+  const previous = browser.read()
+  const other = { ...previous, match: { ...previous.match, mode: 'computer', side: 'b', moves: ['e2e4', 'e7e5'] } }
+  browser.putRaw(JSON.stringify(other))
+  await tab.click('Devam et')
+  if (finish) await finish()
+
+  assert.match(tab.text(), /Diğer sekmede maç değişti/)
+  assert.match(tab.text(), /Son hamle e7 → e5/)
+  assert.ok(tab.hasButton('Devam et'))
+  assert.ok(!tab.hasButton('e5, Siyah piyon, son hamle'))
+  assert.deepEqual(browser.read(), other)
+  assert.equal(aiScheduled(), 0)
+  await tab.click('Devam et')
+  assert.ok(tab.hasButton('e5, Siyah piyon, son hamle'))
+  assert.equal(aiScheduled(), 1)
+})
+
+for (const escape of [true, false]) test('satrançta kayıt reddinde ' + (escape ? 'Escape' : 'Vazgeç') + ' odağı ilk çarpıya döndürür', async t => {
+  const browser = await chessTabs(t)
+  browser.put('e2e4')
+  const focus = t.mock.method(Element.prototype, 'focus', function () { document.activeElement = this })
+  const tab = await browser.open()
+  const modal = tab.find('dialog')
+  const close = button(modal, 'Satrancı kapat')
+  const finish = holdChessWrite(true)
+  await tab.click('Taş sesi')
+  // Kimi tarayıcılarda işaretçiyle tıklanan düğme odak almaz.
+  const prior = escape ? close : button(modal, 'Taş sesi')
+  prior.focus()
+  await tab.click('Satrancı kapat')
+  const cancel = button(modal, 'Vazgeç')
+  assert.ok(document.activeElement === cancel)
+  assert.ok(cancel.isConnected)
+
+  await finish()
+  assert.ok(tab.hasButton('Kaydetmeden kapat'))
+  assert.ok(document.activeElement === button(modal, 'Vazgeç'))
+  assert.ok(document.activeElement.isConnected)
+
+  if (escape) await escapeChess(tab)
+  else await tab.click('Vazgeç')
+  assert.equal(modal.open, true)
+  assert.ok(!tab.hasButton('Vazgeç'))
+  assert.ok(focus.mock.calls.at(-1).this === close)
+  assert.ok(document.activeElement === close)
+})
+
+for (const escape of [true, false]) for (const failed of [true, false]) test('satranç çıkışı kaydın sonucunu bekler • ' +
+  (escape ? 'menü Escape' : 'çarpı') + (failed ? ' ret' : ' başarı'), async t => {
+  const browser = await chessTabs(t)
+  browser.put('e2e4')
+  const tab = await browser.open()
+  await tab.click('Devam et')
+  const finish = holdChessWrite(failed)
+  await tab.click('e7, Siyah piyon')
+  await tab.click('e5, boş, gidilebilir')
+  assert.ok(tab.hasButton('e5, Siyah piyon, son hamle'))
+  if (escape) { await tab.click('Kulübe dön'); await escapeChess(tab) }
+  else await tab.click('Satrancı kapat')
+  assert.equal(tab.find('dialog').open, true)
+  await finish()
+  assert.equal(tab.find('dialog').open, failed)
+  if (failed) {
+    assert.match(tab.text(), /kayıt yapılamadı/)
+    assert.ok(tab.hasButton('Kaydetmeden kapat'))
+    window.navigator.locks.request = async (_key, run) => run()
+    await tab.click('Yeniden dene')
+    assert.equal(tab.find('dialog').open, false)
+  }
+  assert.deepEqual(browser.read().match.moves, ['e2e4', 'e7e5'])
+})
+
+test('satrançta vazgeçilen devam ve kapatma geç gelen yazıyla yeniden çalışmaz', async t => {
+  const browser = await chessTabs(t)
+  browser.put('e2e4')
+  const tab = await browser.open()
+  for (const action of ['Devam et', 'Satrancı kapat']) {
+    const finish = holdChessWrite(false)
+    await tab.click('Taş sesi')
+    await tab.click(action)
+    await tab.click('Vazgeç')
+    await finish()
+    assert.ok(tab.find('dialog').open && tab.hasButton('Devam et'))
+  }
 })
