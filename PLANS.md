@@ -39,3 +39,18 @@
 - Gerçek öğrenci hesabı kullanılmadı. Kurmaca hesaplarda 5 ve 5 ile başlayıp kabulde 3 ve 3 kullanılabilir, 33–15 bitişte 7 ve 3, sınıf sandığı 50 olarak doğrulandı. 320, 375, 960 ve 1440 pikselde davet, bakiye, tahta, sonuç ve klavye kontrolleri yapıldı.
 - PostgreSQL temiz kurulum, 0049 ve 0050 üzerine geçiş, tekrar, yetki, sınıf sınırı, oturum, eşzamanlı kabul, alışveriş, son hamle, pes ve iki yönde gelir silme denemeleri geçti. Ortak SQL dosyasındaki 0050 karşılaştırması kendi işlem sonuna kadar yapılır. Ayrı oyun için yapay verili kurulum ve yetki denetimi de geçti.
 - Node toplu kontrolde 365 testin 363’ü geçti. Tam dolu depoda bozuk v2 kaydından geçiş ve eski PIN yenileme dahil 142 ilgili kontrol ayrıca geçti. Harici dosya isteyen iki kontrol dahil yedi hareket testi 18 Aralık öğretmen örnekleriyle ayrıca geçti. Lint hata vermedi. Önceki 25 uyarı ve Vite paket boyutu uyarısı sürüyor. Üretim derlemesi geçti.
+
+## 28 Aralık · Sade Mangala
+
+- Yazılı antrenmanın yerine çocuğun başladığı, bilgisayara karşı tam bir el koy. Arkadaşla oynarken aynı tahta kullanılsın. Yıldız, davet, sıra ve sunucu sözleşmesi korunsun.
+- Dağıtımı, kaleye girişi, iki yakalama türünü ve el sonunda kalan taşların toplanmasını göster. Oynatma sırasında ikinci hamleyi engelle. Çevrimiçinde yalnız doğrulanan hamleleri canlandır.
+- Kural ve oturum denemeleri, küçük ve geniş ekranda görüntü ve hareket, bağımsız inceleme, derleme ve yayın kontrolü. Ödevlere ve öğrenci kayıtlarına dokunma.
+
+### Uygulama ve doğrulama
+
+Bilgisayar ve arkadaş maçı aynı tahtayı kullanıyor. Yalnız dolu alt kuyular sırası geldiğinde seçilebiliyor. Taşlar sırayla dağılıyor, kaleye giriş ve kazanılan taşlar ayrı gösteriliyor. Hareket azaltma tercihinde taşların izlediği yol düzleşiyor. Ekrana kural, ipucu veya görev eklenmedi.
+
+- Arkadaş maçında aynı tahta iki kuyuyla da oluşabiliyorsa onaylı işlemde seçilen kuyu kullanılıyor. Birlikte gelen ek hamlelerde aynı taş aktarımlarını veren diziler oynatılıyor. Güvenle çıkarılamayan eski hamlelerin yerine güncel konum gösteriliyor.
+- Telefonda üst üste gelen çift basamaklı skorlar ve 24 taştan sonraki kale çizimi düzeltildi. 320, 375, 540 ve 1440 pikselde dağıtım, yakalama ve sonuç örnekleri denendi. Kurmaca hesaplarla kapanış 33–15 oldu. Fiziksel cihaz ve gerçek öğrenci hesabı kullanılmadı.
+- Son sürümde 165 oyun, oturum ve yakın akış testi geçti. Geniş kontrolde geçen 471 teste ek olarak, dış dosya isteyen iki test de dahil yedi hareket testi kaynak dosyalarla çalıştı. Yalıtılmış PostgreSQL üzerinde Mangala ve eşzamanlı yıldız işlemleri geçti. Üretim derlemesi ve tip denetimi başarılı. Önceden bulunan 25 lint uyarısı ve paket boyutu uyarısı sürüyor.
+- Veritabanı, ödevler, atamalar ve öğrenci kayıtları değişmedi.

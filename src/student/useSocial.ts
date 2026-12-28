@@ -49,6 +49,7 @@ const messages: Record<string, string> = {
 export function useSocial(token: string | null, locked: boolean, onBalance: (n: number) => void, onExpired: () => void) {
   const [data, setData] = useState<SocialState | null>(null)
   const [busy, setBusy] = useState(false)
+  const [lastMove, setLastMove] = useState<Extract<SocialRequest, { action: 'move' }>>()
   const [failure, setFailure] = useState<{ message: string; game?: string }>()
   const [offline, setOffline] = useState(false)
   const live = useRef(false)
@@ -117,6 +118,9 @@ export function useSocial(token: string | null, locked: boolean, onBalance: (n: 
     try {
       const next = await api.social(token, req)
       if (!live.current) return false
+      if (req.action === 'move' && next.game?.id === req.game && next.game.version === req.version + 1) {
+        setLastMove(req)
+      }
       receive(next)
       return true
     } catch (e) {
@@ -137,6 +141,8 @@ export function useSocial(token: string | null, locked: boolean, onBalance: (n: 
       if (live.current) void refresh()
     }
   }
-  return { data, busy, offline, error: failure?.message ?? '', act, refresh, clear: () => setFailure(undefined) }
+  const confirmedPit = lastMove && data?.game?.id === lastMove.game && data.game.version === lastMove.version + 1
+    ? lastMove.pit : undefined
+  return { data, busy, offline, confirmedPit, error: failure?.message ?? '', act, refresh, clear: () => setFailure(undefined) }
 }
 export type Social = ReturnType<typeof useSocial>

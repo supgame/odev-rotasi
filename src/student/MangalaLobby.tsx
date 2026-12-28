@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { BoardMark } from './GameNotice'
 import { focusGameNotice } from './mangalaFocus'
-import { MangalaPractice } from './MangalaPractice'
+import { Mangala } from './Mangala'
 import { notEnoughMangalaStars } from './mangalaStake'
 import type { Social } from './useSocial'
 import './MangalaLobby.css'
@@ -10,7 +10,7 @@ export function MangalaLobby({ hasClassmates, social, locked, onRefresh }: {
   hasClassmates: boolean; social: Social; locked: boolean; onRefresh: () => Promise<void>
 }) {
   const [refreshing, setRefreshing] = useState(false)
-  const [practice, setPractice] = useState(false)
+  const [solo, setSolo] = useState(false)
   const game = social.data?.game
   const active = game && game.status !== 'finished'
   const lowBalance = !!social.data && social.data.stars < 2
@@ -25,15 +25,13 @@ export function MangalaLobby({ hasClassmates, social, locked, onRefresh }: {
   return <section className="mangala-lobby" aria-labelledby="mangala-title" id="mangala-lobby" tabIndex={-1}>
     <header>
       <BoardMark />
-      <div>
-        <h2 id="mangala-title">Mangala</h2>
-        <p>Arkadaşınla oynarken kazanırsan 2 yıldız alırsın, kaybedersen 2 yıldız verirsin. Tek kişilik antrenman ücretsiz.</p>
-      </div>
+      <h2 id="mangala-title">Mangala</h2>
     </header>
     {!active && lowBalance && <p id="mangala-lobby-balance">{notEnoughMangalaStars}</p>}
-    {social.offline && <p role="status">Bağlantı kesildi. Arkadaşınla oynamak için yeniden bağlanmayı bekle.</p>}
+    {social.offline && <p role="status">Arkadaş maçı için bağlantı gerekiyor.</p>}
     <div className="game-actions">
-      {(active || hasClassmates) && <button type="button"
+      <button type="button" disabled={locked} aria-haspopup="dialog" onClick={() => setSolo(true)}>Bilgisayarla oyna</button>
+      {(active || hasClassmates) && <button type="button" className="quiet"
         aria-describedby={!active && lowBalance ? 'mangala-lobby-balance' : undefined}
         disabled={locked || (!active && (!social.data || social.offline || lowBalance))}
         onClick={choose}>
@@ -43,8 +41,7 @@ export function MangalaLobby({ hasClassmates, social, locked, onRefresh }: {
         setRefreshing(true)
         try { await onRefresh() } finally { setRefreshing(false) }
       }}>{refreshing ? 'Yenileniyor…' : 'Arkadaş listesini yenile'}</button>}
-      <button type="button" className="quiet" disabled={locked} aria-haspopup="dialog" onClick={() => setPractice(true)}>Tek kişilik antrenman</button>
     </div>
-    {practice && !locked && <MangalaPractice onClose={() => setPractice(false)} />}
+    {solo && !locked && <Mangala onClose={() => setSolo(false)} />}
   </section>
 }

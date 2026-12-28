@@ -110,7 +110,7 @@ Yerel doğrulama için `node --test scripts/mangala-demo-test.mjs scripts/oturum
 
 ## 0049 · Mangala Ligi ve antrenman
 
-> Geçmiş sürüm. 0051 ile lig ve haftalık ödül kaldırıldı. Tek kişilik antrenman devam ediyor.
+> Geçmiş sürüm. 0051 ile lig ve haftalık ödül kaldırıldı. Yazılı antrenmanın yerini 28 Aralık’ta bilgisayarla maç aldı.
 
 0048’deki kabul ücreti kalktı. Eski harcamalar saklanır. Yeni davet, kabul ve maç ücretsizdir. Oyuncudan oyuncuya yıldız aktarılmaz. Kimin başladığı, hamle sırası, tek el, bekleme ve süre kuralları aynıdır.
 
@@ -130,7 +130,12 @@ Yeni maçlar aynı sınıftan iki öğrenci arasında oynanır. Davet göndermek
 
 Kazanan kendi yıldızlarını geri alır, kaybedenden 2 yıldız kazanır. Örneğin 5’er yıldızla başlayanların maç sırasında 3’er kullanılabilir yıldızı kalır. Kazanan 7, kaybeden 3 yıldızla bitirir. Onaylayarak vazgeçen kaybeder. Tahtayı kapatmak maçı bitirmez. Beraberlikte veya son hamleden itibaren 24 saat dolunca iki tarafın ayrılan yıldızları serbest kalır. Maç sırasında öğretmenin geri aldığı bir ödül veya kaldırdığı teslim nedeniyle kaybedende 2 yıldız kalmamışsa sonuç gösterilir ve borç yazılmaz. Kazananın kendi kaynağının kalkması aktarımı engellemez.
 
-Maçların ödev koşulu, lig kaydı, haftalık sınırı veya sınıf sandığına etkisi yoktur. Önceki ücretler ve daha önce verilmiş ödüller bakiyede kalır. Eski maçlar başladıkları koşullarla biter ve yıldız değiştirmez. Eski davet için yenisi gerekir. Tek kişilik antrenman ücretsizdir.
+Maçların ödev koşulu, lig kaydı, haftalık sınırı veya sınıf sandığına etkisi yoktur. Önceki ücretler ve daha önce verilmiş ödüller bakiyede kalır. Eski maçlar başladıkları koşullarla biter ve yıldız değiştirmez. Eski davet için yenisi gerekir. Bilgisayarla maç ücretsizdir.
+
+### 28 Aralık · Bilgisayarla oyun ve taş hareketleri
+
+Bilgisayarla oyunda çocuk başlar. İki taraf da aynı dağıtım, tekrar oynama, yakalama ve bitiş kurallarına uyar. Maç pencere kapatılınca biter. Hesaba, yıldızlara ve ödeve yazılmaz. Arkadaş maçı kapatılıp yeniden açılabilir.
+Tahta her hamleyi taşların sırayla bırakılması ve kazanılanların kaleye taşınmasıyla gösterir. Arkadaş maçında sunucu sonucu esastır. Öğrencinin seçtiği kuyu yalnız başarılı yanıtta, aynı oyun ve bir sonraki sürüm için kullanılır. Aynı yanıtta birden fazla hamle gelirse en fazla üç hamle geriye bakılır. Birkaç sıra mümkünse ve her birinde aynı taş aktarımları yapılıyorsa bunlar kurala uygun bir sırada gösterilir. Taşların hangi kuyudan nereye geçtiği kesinleşmiyorsa veya üçten fazla hamle birikmişse son doğrulanmış konuma geçilir.
 
 `supabase/migrations/0051_mangala_yildiz.sql` 0049 üzerine uygulanır. Güncel istemci `student_social` çağrılarında `state2`, `invite2`, `accept2` gibi sürümlü eylemler kullanır. `game.stake` yeni maçta 2, yıldız değiştirmeyen maçta 0’dır. Sadece `state2`, öğrencinin süresi dolan yıldızlı son tahtası hâlâ kayıtlıysa `expired_game` ile kimliğini döndürür. İade bu bildirim okunmasa da geçerlidir. Önceki istemci yıldızlı maç başlatamaz ve oynayamaz.
 

@@ -1,5 +1,8 @@
+import { initialBoard, mangalaMove } from '../student/mangalaRules'
 import type { MangalaGame, Seen, SocialRequest, SocialState } from '../student/socialTypes'
 import { uuid } from './requestId'
+
+export { initialBoard, mangalaMove }
 
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
@@ -26,65 +29,6 @@ function lastSeen(at: number, now: number): Seen {
   if (istanbulDay(at) === istanbulDay(now)) return 'today'
   if (istanbulDay(at) === istanbulDay(now - DAY)) return 'yesterday'
   return 'older'
-}
-
-export function initialBoard() {
-  return [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0]
-}
-
-export interface MangalaMove {
-  board: number[]
-  lastPit: number
-  capture: 'even' | 'empty' | null
-  extraTurn: boolean
-  finished: boolean
-}
-
-/** Taşları artan sırada dağıt. Rakibin hazinesi atlanır. */
-export function mangalaMove(before: number[], host: boolean, pit: number): MangalaMove {
-  const ownStore = host ? 6 : 13
-  const opponentStore = host ? 13 : 6
-  const ownStart = ownStore - 6
-  const opponentStart = opponentStore - 6
-  const owns = (index: number) => index >= ownStart && index < ownStore
-  const opponentOwns = (index: number) => index >= opponentStart && index < opponentStore
-  if (!Number.isInteger(pit) || !owns(pit) || before[pit] <= 0) throw new Error('HAMLE_GECERSIZ')
-
-  const board = [...before]
-  let remaining = board[pit]
-  board[pit] = remaining > 1 ? 1 : 0
-  remaining -= board[pit]
-  let cursor = pit
-  while (remaining > 0) {
-    cursor = (cursor + 1) % 14
-    if (cursor === opponentStore) continue
-    board[cursor]++
-    remaining--
-  }
-  let capture: MangalaMove['capture'] = null
-  if (opponentOwns(cursor) && board[cursor] % 2 === 0) {
-    capture = 'even'
-    board[ownStore] += board[cursor]
-    board[cursor] = 0
-  } else if (owns(cursor) && board[cursor] === 1 && board[12 - cursor] > 0) {
-    capture = 'empty'
-    board[ownStore] += board[cursor] + board[12 - cursor]
-    board[cursor] = board[12 - cursor] = 0
-  }
-
-  const ownEmpty = board.slice(ownStart, ownStore).every(n => n === 0)
-  const opponentEmpty = board.slice(opponentStart, opponentStore).every(n => n === 0)
-  const finished = ownEmpty || opponentEmpty
-  if (finished) {
-    // Kuyularını ilk boşaltan taraf, rakibin kuyularında kalan taşları da alır.
-    const sweepStore = ownEmpty ? ownStore : opponentStore
-    for (let index = 0; index < 14; index++) {
-      if (index === 6 || index === 13) continue
-      board[sweepStore] += board[index]
-      board[index] = 0
-    }
-  }
-  return { board, lastPit: cursor, capture, extraTurn: cursor === ownStore, finished }
 }
 
 const includesPlayer = (game: MangalaGame, id: string) => game.host === id || game.guest === id

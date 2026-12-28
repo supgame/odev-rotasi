@@ -172,6 +172,7 @@ export function GameNotice({ home, social, locked }: { home: StudentHome; social
     {offline && <p role="status">Bağlantı kesildi. Son durum değişmiş olabilir.</p>}
     {boardOpen && <Mangala key={g.id} game={g} me={me} opponent={name} busy={busy}
       error={error || (offline ? 'Bağlantı kesildi. Yeniden bağlanmayı deniyoruz.' : '')}
+      confirmedPit={social.confirmedPit}
       onMove={pit => void act({ action: 'move', game: g.id, pit, version: g.version })}
       onResign={() => void act({ action: 'resign', game: g.id })}
       onClose={() => { clear(); open(null) }} />}

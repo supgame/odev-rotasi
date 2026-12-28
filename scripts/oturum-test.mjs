@@ -1080,6 +1080,77 @@ test('Bağlantı hatası oturumu bozmaz, geç kalan eski etkinlik yanıtı yeni 
   assert.doesNotMatch(tab.text(), /Deniz|Az önce/)
 })
 
+test('Mangala tek kişilik maçta dağıtımı bitirir, ek hamle verir, bilgisayarı bekler ve yeniden başlar', async t => {
+  const { Mangala } = await vite.ssrLoadModule('/src/student/Mangala.tsx')
+  const tab = await tabs(t).open(() => h(Mangala, { onClose() {} }))
+  const dialog = tab.find('dialog')
+  const pending = new Set()
+  t.mock.method(window, 'setTimeout', callback => { pending.add(callback); return callback })
+  t.mock.method(window, 'clearTimeout', callback => pending.delete(callback))
+  Element.prototype.animate = () => ({ cancel() {} })
+  t.after(() => { delete Element.prototype.animate })
+  t.mock.method(Math, 'random', () => 0)
+  const advance = async () => {
+    assert.equal(pending.size, 1)
+    const [next] = pending
+    pending.delete(next)
+    await act(async () => next())
+  }
+  const finishMoves = async () => {
+    for (let i = 0; pending.size && i < 500; i++) await advance()
+    assert.equal(pending.size, 0)
+  }
+  assert.doesNotMatch(dialog.textContent, /antrenman|görev|ısınma|puan|yıldız|nasıl oynanır/i)
+  for (let i = 1; i <= 6; i++) assert.equal(tab.disabled(i + '. kuyun, 4 taş'), false)
+  await tab.click('4. kuyun, 4 taş')
+  assert.ok(tab.disabled('1. kuyun, 4 taş'))
+  assert.ok(tab.hasButton('4. kuyun, 1 taş'))
+  await advance()
+  assert.ok(tab.hasButton('5. kuyun, 5 taş'))
+  assert.ok(tab.hasButton('6. kuyun, 4 taş'))
+  await finishMoves()
+  assert.match(dialog.textContent, /Sıra sende!/)
+  assert.ok(tab.hasButton('6. kuyun, 5 taş'))
+  await tab.click('1. kuyun, 4 taş')
+  await tab.click('Baştan oyna')
+  assert.equal(pending.size, 0)
+  assert.ok(tab.hasButton('4. kuyun, 4 taş'))
+
+  // İki taraf da ilk dolu kuyuyu seçer. Beklerken başka hamle girilemez.
+  for (let n = 0; n < 200 && !tab.hasButton('Tekrar oyna'); n++) {
+    const pit = Array.from({ length: 6 }, (_, i) => i + 1).flatMap(index =>
+      Array.from({ length: 48 }, (_, i) => index + '. kuyun, ' + (i + 1) + ' taş'))
+      .find(label => tab.hasButton(label) && !tab.disabled(label))
+    assert.ok(pit)
+    await tab.click(pit)
+    await finishMoves()
+  }
+  assert.match(dialog.textContent, /Kazandın!|Bilgisayar kazandı|Berabere!/)
+  await tab.click('Tekrar oyna')
+  for (let i = 1; i <= 6; i++) assert.equal(tab.disabled(i + '. kuyun, 4 taş'), false)
+})
+
+for (const pit of [3, 4]) test('Mangala eş sonuçlu son hamlede seçilen kuyunun taşlarını alır • ' + pit, async t => {
+  let game = { ...playing.game, version: 47, board: [0,0,0,3,1,0,14,1,0,0,0,0,0,29] }
+  const { tab } = await socialTab(t, async (_, req) => {
+    if (req.action === 'move') {
+      assert.equal(req.pit, pit)
+      game = { ...game, version: 48, board: [0,0,0,0,0,0,16,0,0,0,0,0,0,32],
+        status: 'finished', reason: 'complete', winner: 'b' }
+    }
+    return { ...playing, game }
+  })
+  Element.prototype.animate = () => ({ cancel() {} })
+  t.after(() => { delete Element.prototype.animate })
+  await tab.click('Tahtayı aç')
+  await tab.click(pit === 3 ? '4. kuyun, 3 taş' : '5. kuyun, 1 taş')
+  assert.ok(tab.hasButton(pit === 3 ? '4. kuyun, 1 taş' : '4. kuyun, 3 taş'))
+  assert.doesNotMatch(tab.find('dialog').textContent, /Kaybettin/)
+  await tab.click('Pencereyi kapat, oyun devam etsin')
+  await tab.click('Sonucu gör')
+  assert.match(tab.find('dialog').textContent, /Kaybettin/)
+})
+
 test('Mangala davetinde yıldız değişimi kabulden önce görünür, ikinci oyuncunun hamlesi kapatıp dönünce korunur', async t => {
   const game = { ...playing.game, status: 'pending', host: 'b', guest: 'a', version: 0 }
   const calls = []
@@ -1093,14 +1164,14 @@ test('Mangala davetinde yıldız değişimi kabulden önce görünür, ikinci oy
     }
     return structuredClone({ ...playing, game })
   })
-  assert.match(tab.text(), /kendi yıldızlarını geri alır, 2 yıldız daha kazanırsın.*ayırdığın 2 yıldız arkadaşına geçer/s)
+  assert.match(tab.text(), /İkiniz de 2 yıldız ayırırsınız.*Kazanan kendi yıldızlarını geri alır, kaybedenden 2 yıldız kazanır.*Pes eden kaybeder.*24 saat hamle yapılmazsa yıldızlar geri döner/s)
   assert.match(tab.text(), /24 saat hamle yapılmazsa/)
   assert.equal(tab.disabled('Kabul et'), false)
   await tab.click('Kabul et')
   await tab.click('1. kuyun, 4 taş')
   assert.deepEqual(calls, [{ action: 'accept', game: 'oyun' }, { action: 'move', game: 'oyun', pit: 7, version: 1 }])
   assert.match(tab.text(), /Deniz oynuyor/)
-  await tab.click('Şimdilik kapat')
+  await tab.click('Pencereyi kapat, oyun devam etsin')
   assert.equal(tab.find('dialog'), undefined)
   await tab.click('Tahtayı aç')
   assert.ok(tab.hasButton('1. kuyun, 1 taş'))
@@ -1165,7 +1236,7 @@ for (const seen of [{}, { b: 'recent' }]) test('yeni arkadaşın profilinde kura
   await act(async () => { window.dispatchEvent(new Event('focus')) })
   await tab.click('Arkadaş listesini yenile')
   await tab.click('Deniz profilini aç')
-  assert.match(tab.find('dialog').textContent, /kendi yıldızlarını geri alır, 2 yıldız daha kazanırsın.*ayırdığın 2 yıldız arkadaşına geçer/s)
+  assert.match(tab.find('dialog').textContent, /İkiniz de 2 yıldız ayırırsınız.*Kazanan kendi yıldızlarını geri alır, kaybedenden 2 yıldız kazanır.*Pes eden kaybeder.*24 saat hamle yapılmazsa yıldızlar geri döner/s)
   const oldFrame = globalThis.requestAnimationFrame
   globalThis.requestAnimationFrame = () => 1
   t.after(() => { if (oldFrame) globalThis.requestAnimationFrame = oldFrame; else delete globalThis.requestAnimationFrame })
@@ -1203,11 +1274,11 @@ for (const [winner, stake, message] of [
   assert.doesNotMatch(tab.find('dialog').textContent, /sıralama|hafta|ödev/i)
 })
 
-test('1 yıldızla antrenman açık, davet ve kabul kapalı, ret açık', async t => {
+test('1 yıldızla bilgisayarla oyun açık, davet ve kabul kapalı, ret açık', async t => {
   let game = null
   const { tab } = await socialTab(t, async () => ({ ...playing, game, stars: 1 }))
   assert.ok(tab.disabled('Arkadaş seç'))
-  assert.ok(!tab.disabled('Tek kişilik antrenman'))
+  assert.ok(!tab.disabled('Bilgisayarla oyna'))
   await tab.click('Deniz profilini aç')
   assert.ok(tab.disabled('Mangala daveti gönder'))
   await tab.click('Kapat')
