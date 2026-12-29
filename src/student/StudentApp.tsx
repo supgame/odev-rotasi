@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, CLASS_CODE } from '../data/api'
+import { makePreviewApi } from '../data/preview'
+import { SHOP_ITEMS } from '../data/shopItems'
+import { testRace } from '../race/model'
 import { questionDisplay } from './questionDisplay'
 import { report, useVisit } from './activity'
-import { errText, type Gender, type RosterStudent, type StudentHome, type SubmitResult } from '../data/types'
+import { errText, type Gender, type RosterStudent, type StudentHome, type SubmitResult, type TestProfile } from '../data/types'
 import { Avatar } from '../avatar/Avatar'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { Quiz } from './Quiz'
@@ -24,7 +27,7 @@ import { useIceContest } from '../review/useGameClosing'
 import { readIcePrizes } from '../review/scores'
 import { completeStarResult, isStarSet, submitForStarGame } from '../review/starAccess'
 import { reviewItems } from '../review/ReviewBank'
-import { PREVIEW_TOKEN, StudentPreviewContext, useStudentPreview, type PreviewContext } from './previewContext'
+import { createPreviewContext, PREVIEW_TOKEN, StudentPreviewContext, useStudentPreview, type PreviewContext } from './previewContext'
 import './student.css'
 
 const TOKEN_KEY = 'odevrotasi_token'
@@ -43,7 +46,18 @@ const mustAsk = (id: string) => { try { return localStorage.getItem(ASK_KEY(id))
 type Screen = 'pick' | 'pin' | 'home' | 'quiz' | 'result' | 'game' | 'star' | 'shop'
 
 export function StudentApp() {
-  return <StudentScreens />
+  const [test, setTest] = useState<PreviewContext | null>(null)
+  if (test) return <StudentPreview context={test} onExit={() => setTest(null)} />
+  return <StudentScreens onTest={profile => {
+    // Sunucu yalnızca deneme hesabının kendi görünümünü döndürür.
+    // Gerçek öğrenci oturumu ya da kalıcı cihaz taslağı oluşturulmaz.
+    const home: StudentHome = {
+      ...profile, classmates: [], past: [], assignment: null, my_result: null,
+      goal: { target: 0, reward: '', current: 0 },
+    }
+    const client = makePreviewApi({ home, tasks: [], practice: null }, SHOP_ITEMS)
+    setTest({ ...createPreviewContext(client), testRace: testRace(home.me.display_name), testLogin: true })
+  }} />
 }
 
 export function StudentPreview({ context, onExit, onPractice, assignmentOnly }: {
@@ -54,7 +68,7 @@ export function StudentPreview({ context, onExit, onPractice, assignmentOnly }: 
   </StudentPreviewContext.Provider>
 }
 
-function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmentOnly?: boolean; previewExit?: () => void; onPractice?: () => void }) {
+function StudentScreens({ previewExit, onPractice, assignmentOnly, onTest }: { onTest?: (profile: TestProfile) => void; assignmentOnly?: boolean; previewExit?: () => void; onPractice?: () => void }) {
   const [token, setTok] = useState(() => previewExit ? PREVIEW_TOKEN : getToken())
   const preview = useStudentPreview(token)
   const studentApi = preview?.client ?? api
@@ -180,6 +194,7 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
         student={chosen}
         onBack={() => setScreen('pick')}
         onDone={(t) => {
+          if (typeof t !== 'string') { onTest?.(t); return }
           if (!chosen.gender) askLater(chosen.id, true)
           activeToken.current = t
           requests.reset(t)
@@ -397,7 +412,7 @@ function PickName({ onPick }: { onPick: (s: RosterStudent) => void }) {
             <h2 id={'grade-' + g}><span>{g}. sınıf</span></h2>
             <div className="name-grid">
               {portraits.filter(({ student }) => student.grade === g).map(({ student: s, color }) => (
-                <button type="button" key={s.id} className="player-card" style={{ ['--pc' as string]: color }} onClick={() => onPick(s)}>
+                <button type="button" key={s.id} className="player-card" aria-label={s.is_test ? `${s.display_name}, ${s.grade}. sınıf, deneme hesabı` : undefined} style={{ ['--pc' as string]: color }} onClick={() => onPick(s)}>
                   <span className="pc-stage">
                     <span className="kampus-initials" aria-hidden="true">{initials(s.display_name)}</span>
                   </span>
@@ -413,8 +428,8 @@ function PickName({ onPick }: { onPick: (s: RosterStudent) => void }) {
 }
 
 // ---------- 2) Şifre ----------
-const PIN_LENGTH = 5
-function PinScreen({ student, onBack, onDone }: { student: RosterStudent; onBack: () => void; onDone: (t: string) => void }) {
+function PinScreen({ student, onBack, onDone }: { student: RosterStudent; onBack: () => void; onDone: (t: string | TestProfile) => void }) {
+  const pinLength = student.is_test ? 4 : 5
   const [pin, setPinState] = useState('')
   const pinRef = useRef('') // hızlı dokunuşlarda (aynı karede iki tuş) rakam kaybolmasın
   const setPin = (v: string) => { pinRef.current = v; setPinState(v) }
@@ -432,14 +447,20 @@ function PinScreen({ student, onBack, onDone }: { student: RosterStudent; onBack
   async function full(p: string) {
     busyRef.current = true
     setBusy(true)
-    try { onDone(await api.login(CLASS_CODE, student.id, p)) } catch (e) { fail(errText(e)) } finally { busyRef.current = false; setBusy(false) }
+    try {
+      const result = await api.login(CLASS_CODE, student.id, p)
+      if (typeof result !== 'string' && (!student.is_test || result.me.id !== student.id || result.me.grade !== student.grade)) {
+        throw new Error('OTURUM_YOK')
+      }
+      onDone(result)
+    } catch (e) { fail(errText(e)) } finally { busyRef.current = false; setBusy(false) }
   }
   function press(d: string) {
-    if (busyRef.current || pinRef.current.length >= PIN_LENGTH) return
+    if (busyRef.current || pinRef.current.length >= pinLength) return
     setErr('')
     const p = pinRef.current + d
     setPin(p)
-    if (p.length === PIN_LENGTH) void full(p) // 5. tuşta istek hemen gider
+    if (p.length === pinLength) void full(p)
   }
   // klavyeyle de girilebilsin (bilgisayardan açan olursa)
   useEffect(() => {
@@ -466,9 +487,9 @@ function PinScreen({ student, onBack, onDone }: { student: RosterStudent; onBack
           </div>
           <div className="kampus-pin-entry">
             <h1 className="say" id="kampus-pin-title">Şifreni gir</h1>
-            <p className="hint pin-hint">Öğretmeninin verdiği {PIN_LENGTH} haneli şifreyi kullan.</p>
-            <div className="pin-slots" role="status" aria-label={`${PIN_LENGTH} rakamdan ${pin.length} tanesi girildi`}>
-              {Array.from({ length: PIN_LENGTH }, (_, i) => <span key={i} className={i < pin.length ? 'on' : ''}>{i < pin.length && <Icon name="star" size={26} />}</span>)}
+            <p className="hint pin-hint">{student.is_test ? `${student.grade}. sınıf · Deneme hesabı · 4 haneli şifre` : `Öğretmeninin verdiği ${pinLength} haneli şifreyi kullan.`}</p>
+            <div className="pin-slots" role="status" aria-label={`${pinLength} rakamdan ${pin.length} tanesi girildi`}>
+              {Array.from({ length: pinLength }, (_, i) => <span key={i} className={i < pin.length ? 'on' : ''}>{i < pin.length && <Icon name="star" size={26} />}</span>)}
             </div>
             <p className={'err pin-err' + (err ? ' has-error' : '')} aria-live="polite">{err}</p>
             <div className="pinpad">

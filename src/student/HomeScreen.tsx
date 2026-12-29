@@ -80,7 +80,7 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
 }) {
   const { me } = home
   const preview = useStudentPreview(token)
-  const race = useMemo<RaceClient>(() => preview ? previewRace(me.display_name) : {
+  const race = useMemo<RaceClient>(() => preview ? preview.testRace ?? previewRace(me.display_name) : {
     request: (action, answers) => api.race(token, action, answers),
     draftKey: 'carpma-29-' + api.mode + '-' + me.id,
   }, [preview, token, me.id, me.display_name])
@@ -94,6 +94,7 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
         <div className="kampus-bar-inner">
           <Logo />
           <div className="home-bar-actions">
+            {preview?.testLogin && <button type="button" className="home-shop" onClick={onLogout}><Icon name="door" size={20} />Çıkış</button>}
             <StarCount n={me.stars} />
             <button type="button" className="home-shop" ref={shopButton} disabled={locked} onClick={onShop}><Icon name="bag" size={24} />Dükkân</button>
           </div>
@@ -103,14 +104,15 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
       <div className="kampus-inner home-grid">
         <div className="home-tasks">
           <h1 className="home-hello">Merhaba {me.display_name}!</h1>
-          {me.grade === 4 && <RaceCard client={race} locked={locked} preview={!!preview} />}
+          {preview?.testLogin && <p className="race-preview">{me.grade}. sınıf · Deneme hesabı. Puanın sınıf sıralamasına girmez, yıldızların değişmez.</p>}
+          {(me.grade === 4 || preview?.testRace) && <RaceCard client={race} locked={locked} preview={!!preview} />}
           {!preview && <GameNotice home={home} social={social} locked={locked} />}
-          <IndividualTasks key={token} token={token} studentId={me.id} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
+          {!preview?.testLogin && <IndividualTasks key={token} token={token} studentId={me.id} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
             <CommonTasks token={token} home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} onPractice={onPractice} onStarGame={onStarGame} />
             {!preview && <IceHonours prizes={icePrizes} pending={icePending} />}
             <ChessEntrance me={me} token={token} locked={locked} />
             {!preview && <MangalaLobby onRefresh={onRetry} hasClassmates={home.classmates.length > 0} social={social} locked={locked} />}
-          </IndividualTasks>
+          </IndividualTasks>}
         </div>
 
         <Corner token={token} home={home} />
@@ -222,6 +224,7 @@ function Scheduled({ at, topics }: { at: string; topics?: string[] }) {
 
 // Sandık sınıfın ilerlemesini her zaman gösterir. Ödül metnini öğretmen seçer.
 function Corner({ home, token }: { home: StudentHome; token: string }) {
+  const testLogin = useStudentPreview(token)?.testLogin
   const [pulse, setPulse] = useState(0)
   const portrait = useLargePortraitSize()
   const { me, goal: g, assignment: a, my_result: r } = home
@@ -238,6 +241,7 @@ function Corner({ home, token }: { home: StudentHome; token: string }) {
         <SurpriseButton background={me.equipped.bg} onPlay={() => setPulse(n => n + 1)} />
       </div>
 
+      {!testLogin && <>
       <div className={'corner-goal' + (pct >= 100 ? ' full' : '')}>
         <Icon name={pct >= 100 ? 'chest-open' : 'chest'} size={48} />
         <div>
@@ -268,6 +272,7 @@ function Corner({ home, token }: { home: StudentHome; token: string }) {
           {done.length > 3 && <button type="button" className="corner-more" aria-expanded={all} onClick={() => { report(token, ['reward']); setAll(!all) }}>{all ? 'Daha az göster' : 'Hepsini göster'}</button>}
         </> : <p className="corner-total">Bitirdiğin ortak ödevler burada görünecek.</p>}
       </div>
+      </>}
     </section>
   )
 }

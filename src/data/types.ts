@@ -25,6 +25,7 @@ export interface RosterStudent {
   grade: 3 | 4
   equipped: Equipped
   has_pin: boolean
+  is_test?: boolean
   gender?: Gender | null
 }
 
@@ -77,6 +78,8 @@ export interface StudentHome {
   goal: { target: number; reward: string; current: number }
 }
 
+export type TestProfile = Pick<StudentHome, 'me' | 'owned'>
+
 export interface ShopItem {
   id: string
   slot: Slot
@@ -91,6 +94,7 @@ export interface TStudent {
   animal: string
   grade: 3 | 4
   pin: string | null
+  is_test?: boolean
   stars: number
   gender: Gender | null
 }
@@ -159,7 +163,7 @@ export interface Api {
   tDeleteTask(taskId: string): Promise<void>
   mode: 'demo' | 'canli'
   roster(classCode: string): Promise<{ className: string; students: RosterStudent[] }>
-  login(classCode: string, studentId: string, pin: string): Promise<string>
+  login(classCode: string, studentId: string, pin: string): Promise<string | TestProfile>
   studentLogout(token: string): Promise<void>
   home(token: string): Promise<StudentHome>
   submit(token: string, assignmentId: string, answers: Record<string, number>): Promise<SubmitResult>

@@ -3,6 +3,7 @@ import type { FormEvent, KeyboardEvent } from 'react'
 import { Icon } from '../ui/Icon'
 import { previewRace } from './model'
 import type { RaceClient, RaceState, Rank } from './model'
+import { starsForRank } from './prizes'
 import { useRace } from './useRace'
 import './race.css'
 
@@ -14,26 +15,54 @@ function timeLabel(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+function PrizeRules({ busy, refresh }: { busy?: boolean; refresh?: () => void }) {
+  return (
+    <div className="race-prize-rules">
+      <div className="race-prize-heading">
+        <strong><Icon name="star" size={22} /> Sıraya göre yıldız ödülü</strong>
+        {refresh && <button className="race-button race-button-secondary" type="button" onClick={refresh} disabled={busy}>Yenile</button>}
+      </div>
+      <dl className="race-prize-tiers">
+        {[1, 2, 3, 4].map(rank => (
+          <div key={rank}>
+            <dt>{rank === 4 ? '4. ve sonrası' : `${rank}. sıra`}</dt>
+            <dd>{starsForRank(rank)} yıldız</dd>
+          </div>
+        ))}
+      </dl>
+      <p>Aynı sıradakilerin yıldız sayısı eşittir. Örneğin iki kişi 1. olursa sonraki kişi 3. olur.</p>
+      <p>Sıralama değişirse ödül de değişebilir.</p>
+    </div>
+  )
+}
+
 function Standings({ rows, busy, error, refresh }: { rows: Rank[] | undefined; busy: boolean; error: string; refresh: () => void }) {
   return (
     <section className="race-standings" aria-label="Yarışma sıralaması">
-      <div className="race-standings-bar">
-        <p>Üst sıralara ödül var.</p>
-        <button className="race-button race-button-secondary" type="button" onClick={refresh} disabled={busy}>Yenile</button>
-      </div>
+      <PrizeRules busy={busy} refresh={refresh} />
       {error && <p className="race-error" role="alert">{error}</p>}
       {rows && rows.length > 0 ? (
-        <table className="race-rank-table" aria-label="Sıralama ve puanlar">
-          <colgroup><col className="race-rank-col" /><col /><col className="race-correct-col" /><col className="race-time-col" /><col className="race-points-col" /></colgroup>
-          <thead><tr><th scope="col">Sıra</th><th scope="col">Öğrenci</th><th scope="col">Doğru</th><th scope="col">Süre</th><th scope="col">Puan</th></tr></thead>
+        <table className="race-rank-table" aria-label="Sıralama, puanlar ve anlık yıldız ödülleri">
+          <colgroup>
+            <col className="race-rank-col" /><col /><col className="race-correct-col" />
+            <col className="race-time-col" /><col className="race-points-col" /><col className="race-stars-col" />
+          </colgroup>
+          <thead><tr>
+            <th scope="col">Sıra</th><th scope="col">Öğrenci</th><th scope="col">Doğru</th>
+            <th scope="col">Süre</th><th scope="col">Puan</th><th scope="col">Yıldız</th>
+          </tr></thead>
           <tbody>
-            {rows.map((row, index) => (
-              <tr key={`${row.rank}-${row.name}-${index}`} className={`${row.rank === 1 ? 'race-first' : ''}${row.mine ? ' race-mine' : ''}`}>
-                <td><span className="race-rank-number">{row.rank}</span></td>
-                <th scope="row">{row.name}{row.mine && <span className="race-mine-badge">Sen</span>}</th>
-                <td>{row.correct}/{TOTAL}</td><td>{timeLabel(row.seconds)}</td><td><strong>{scoreFormat.format(row.points)}</strong></td>
-              </tr>
-            ))}
+            {rows.map((row, index) => {
+              const stars = starsForRank(row.rank)
+              return (
+                <tr key={`${row.rank}-${row.name}-${index}`} className={`${row.rank === 1 ? 'race-first' : ''}${row.mine ? ' race-mine' : ''}`}>
+                  <td><span className="race-rank-number">{row.rank}</span></td>
+                  <th scope="row">{row.name}{row.mine && <span className="race-mine-badge">Sen</span>}</th>
+                  <td>{row.correct}/{TOTAL}</td><td>{timeLabel(row.seconds)}</td><td><strong>{scoreFormat.format(row.points)}</strong></td>
+                  <td><span className={`race-star-count${stars === 0 ? ' race-star-zero' : ''}`}><Icon name="star" size={15} />{stars}</span></td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       ) : rows && !busy && !error ? (
@@ -54,7 +83,7 @@ function StartRules({ busy, start }: { busy: boolean; start: () => void }) {
         <li>Her doğru cevap <strong>1.000 puan</strong>. Kalan her tam saniye <strong>1 puan</strong>.</li>
         <li>Daha çok doğrusu olan öne geçer. Doğru sayısı eşitse hızlı olan öne geçer. Süre de eşitse aynı sırayı paylaşırlar.</li>
       </ul>
-      <p className="race-prize"><Icon name="trophy" size={24} /> Üst sıralara ödül var.</p>
+      <PrizeRules />
       <button type="button" className="race-button race-button-primary race-wide" onClick={start} disabled={busy}>
         {busy ? 'Açılıyor…' : 'Başla'}
         <Icon name="play" size={20} />
@@ -126,24 +155,31 @@ function RacePlay({ data, answer, visible }: { data: RaceState; answer: (n: numb
   )
 }
 
-function MyResult({ row }: { row: Rank | undefined }) {
+function MyResult({ row, preview }: { row: Rank | undefined; preview: boolean }) {
   return (
     <div className="race-result">
       <Icon name="trophy" size={66} />
-      <h3>Yarışma tamamlandı</h3>
+      <h3 tabIndex={-1} aria-label={row ? `Yarışma tamamlandı. ${TOTAL} işlemde ${row.correct} doğru.` : undefined}>Yarışma tamamlandı</h3>
       {row ? (
-        <dl className="race-result-stats">
-          <div><dt>Sıran</dt><dd>{row.rank}.</dd></div>
-          <div><dt>Doğrun</dt><dd>{row.correct}/{TOTAL}</dd></div>
-          <div><dt>Süren</dt><dd>{timeLabel(row.seconds)}</dd></div>
-          <div><dt>Puanın</dt><dd>{scoreFormat.format(row.points)}</dd></div>
-        </dl>
+        <>
+          <dl className="race-result-stats">
+            <div><dt>Sıran</dt><dd>{row.rank}.</dd></div>
+            <div><dt>Doğrun</dt><dd>{row.correct}/{TOTAL}</dd></div>
+            <div><dt>Süren</dt><dd>{timeLabel(row.seconds)}</dd></div>
+            <div><dt>Puanın</dt><dd>{scoreFormat.format(row.points)}</dd></div>
+            <div className="race-result-prize">
+              <dt>{preview ? 'Bu sıranın örnek ödülü' : 'Şu anki ödülün'}</dt>
+              <dd><Icon name="star" size={21} /> {starsForRank(row.rank)} yıldız</dd>
+            </div>
+          </dl>
+          {!preview && <p className="race-result-note">Sıralama değişirse yıldız sayın da değişebilir.</p>}
+        </>
       ) : <p>Derecen sıralamada göründüğünde burada da yer alacak.</p>}
     </div>
   )
 }
 
-function RaceDialog({ client, initialBoard, locked, preview, onClose }: { client: RaceClient; initialBoard: boolean; locked: boolean; preview: boolean; onClose: () => void }) {
+function RaceDialog({ client, initialBoard, locked, preview, onClose, onReset }: { onReset?: () => void; client: RaceClient; initialBoard: boolean; locked: boolean; preview: boolean; onClose: () => void }) {
   const { data, secondsLeft, busy, error, pending, refresh, start, answer } = useRace(client)
   const [board, setBoard] = useState(initialBoard)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -163,7 +199,8 @@ function RaceDialog({ client, initialBoard, locked, preview, onClose }: { client
   }, [])
 
   useEffect(() => {
-    if (isBoard || !live) heading.current?.focus({ preventScroll: true })
+    if (finished && !isBoard) dialog.current?.querySelector('h3')?.focus()
+    else if (isBoard || !live) heading.current?.focus({ preventScroll: true })
   }, [isBoard, live, finished])
 
   return (
@@ -171,10 +208,12 @@ function RaceDialog({ client, initialBoard, locked, preview, onClose }: { client
       <div className="race-dialog-inner">
         <header className="race-dialog-header">
           <span className="race-dialog-emblem"><Icon name={isBoard ? 'chart' : 'trophy'} size={27} /></span>
-          <h2 id={headingId} ref={heading} tabIndex={-1}>{isBoard ? 'Çarpma Kupası Sıralaması' : 'Çarpma Kupası'}</h2>
+          <h2 id={headingId} ref={heading} tabIndex={-1}>{isBoard ? preview ? 'Örnek sıralama' : 'Çarpma Kupası Sıralaması' : 'Çarpma Kupası'}</h2>
           <button type="button" className="race-close" onClick={() => dialog.current?.close()} aria-label="Kapat"><Icon name="x" size={21} /></button>
         </header>
-        {preview && <p className="race-preview">Öğretmen önizlemesi · puanın kaydedilmez.</p>}
+        {preview && <p className="race-preview">{client.practice
+          ? 'Deneme · Sıralama ve yıldızlar örnektir. Hesabına puan veya yıldız eklenmez.'
+          : 'Öğretmen önizlemesi · puanın kaydedilmez.'}</p>}
         {playing && (
           <div className="race-clock-bar">
             <span className={`race-clock${secondsLeft <= 30 ? ' race-clock-low' : ''}`}>
@@ -194,11 +233,17 @@ function RaceDialog({ client, initialBoard, locked, preview, onClose }: { client
         <div hidden={isBoard}>
           {error && <div className="race-feedback"><p className="race-error" role={isBoard ? undefined : 'alert'}>{error}</p><button type="button" className="race-button race-button-secondary" onClick={refresh} disabled={busy}>Yenile</button></div>}
           {!data && !error && <p className="race-status" role="status">Çarpma Kupası yükleniyor…</p>}
+          {preview && client.practice && data && !finished && (
+            <button type="button" className="race-button race-test race-wide" disabled={busy || pending} onClick={() => { client.practice?.fill(); refresh() }}>
+              <Icon name="check" size={18} /> Testi fulle
+            </button>
+          )}
           {data?.state === 'ready' && <StartRules busy={busy} start={start} />}
           {live && <RacePlay key={data.answers.length} data={data} answer={answer} visible={!isBoard} />}
           {playing && !live && !error && <p className="race-status" role="status">Kaydediliyor…</p>}
           {live && pending && !error && <p className="race-saving">Cevaplar kaydediliyor…</p>}
-          {finished && <MyResult row={data.rows.find(row => row.mine)} />}
+          {finished && <MyResult row={data.rows.find(row => row.mine)} preview={preview} />}
+          {finished && onReset && <button type="button" className="race-button race-button-primary race-wide" onClick={onReset}>Yeniden dene</button>}
           <button type="button" className="race-button race-button-secondary race-wide race-view-board" onClick={() => setBoard(true)}>
             <Icon name="chart" size={19} /> Sıralama
           </button>
@@ -211,14 +256,17 @@ function RaceDialog({ client, initialBoard, locked, preview, onClose }: { client
 export function RaceCard({ client, locked, preview }: { client: RaceClient; locked: boolean; preview: boolean }) {
   const [entry, setEntry] = useState<'race' | 'board' | null>(null)
   const headingId = useId()
+  const [attempt, setAttempt] = useState(0)
   return (
     <section className="race-card" aria-labelledby={headingId}>
       <div className="race-card-emblem"><Icon name="trophy" size={84} /></div>
       <div className="race-card-copy">
         <h2 id={headingId}>Çarpma Kupası</h2>
-        <p>20 çarpma işlemi, 5 dakika. Üst sıralara ödül var!</p>
+        <p>20 çarpma işlemi, 5 dakika. {preview ? 'Örnek sıralamayı ve ödülleri gör.' : 'İlk üç sıraya yıldız ödülü.'}</p>
       </div>
       <div className="race-card-actions">
+        {preview && client.practice && <button type="button" className="race-button race-test" disabled={locked} aria-haspopup="dialog"
+          onClick={() => { client.practice?.fill(); setEntry('race') }}><Icon name="check" size={19} /> Testi fulle</button>}
         <button type="button" className="race-button race-button-primary" onClick={() => setEntry('race')} disabled={locked} aria-haspopup="dialog">
           <Icon name={locked ? 'lock' : 'play'} size={21} /> Yarışmaya gir
         </button>
@@ -226,7 +274,11 @@ export function RaceCard({ client, locked, preview }: { client: RaceClient; lock
           <Icon name="chart" size={21} /> Sıralama
         </button>
       </div>
-      {entry && <RaceDialog client={client} initialBoard={entry === 'board'} locked={locked} preview={preview} onClose={() => setEntry(null)} />}
+      {entry && <RaceDialog key={attempt} onReset={preview && client.practice ? () => {
+        client.practice?.reset()
+        setEntry('race')
+        setAttempt(n => n + 1)
+      } : undefined} client={client} initialBoard={entry === 'board'} locked={locked} preview={preview} onClose={() => setEntry(null)} />}
     </section>
   )
 }

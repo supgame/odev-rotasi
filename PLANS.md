@@ -71,3 +71,12 @@ Bilgisayar ve arkadaş maçı aynı tahtayı kullanıyor. Yalnız dolu alt kuyul
 - Geciken okumaya rağmen Başla ve yanıt kaydı doğrudan gönderiliyor. Süre sonunu sunucu kesinleştiriyor. İki sekmenin farklı cevaplarında geri dönülen sorunun kilitlenmesi ve 320 pikselde başlık çakışması giderildi. Üç sorun tekrar sınandı.
 - Geniş taramada 474 test, ayrı öğretmen sürüm testlerinde 4, örnek dosyalı hareket testlerinde 7 test geçti. Düzeltme sonrası ilgili 160 test, tip ve üretim derlemesi geçti. Eski 25 lint uyarısı ve paket boyutu uyarısı sürüyor.
 - Sayaç, sunucunun ölçüm anına göre eşitlenir. Eski bir yanıt geri sayımı uzatamaz. Sıfırda yeni giriş durur. Açık veritabanı okuması sırasında başka bağlantıdan son yanıtın kaydı ayrıca geçti.
+
+## 29 Aralık · Çarpma Kupası, deneme girişi ve ödül görünümü
+
+- İki sınıfta doğrulanmış deneme kimliğine özel dört haneli giriş. Gerçek öğrenci oturumu üretme, diğerlerinin beş haneli kuralını ve geçmişini koru.
+- Yalnız denemede “Testi fulle” ile yirmi işlemi tek dokunuşla çöz. Puan ve yıldızlar gerçek sınıfa yazılmasın.
+- Öğrenci ve öğretmen sıralamalarında her satırın anlık yıldız karşılığını, eşit dereceleri ve kişinin sonucunu göster. Önceki kupadaki 6/4/2 düzeni. Yıldız dağıtımı yok.
+- Canlıda yalnız 3. sınıfta bir deneme kaydı olduğu ve bu hesabın yarışmaya katılmadığı doğrulandı. İki profilin kurulumu özel yönetici işlemiyle yapılır. Öğretmenin giriş hareketleri kaydı korunur.
+- Geçici PostgreSQL üzerinde iki kurulum, tekrar uygulama, PIN kilidi, yarışma, oturum ve eşzamanlılık sınamaları geçti. Sahte veride kurulum ve iki profilin girişi de denendi. 479 genel test geçti. Öğretmen açıkken listeyi okuma yetkisi düzeltildi. Son 174 odaklı test ile üretim derlemesi geçti. Lintte 25 eski uyarı bulunuyor.
+- Chrome’da 320 piksel ve geniş ekranda iki ödül tablosu, giriş, tam puan, yanlış girildikten sonra tamamlama, yeniden deneme ve öğretmen önizlemesi kontrol edildi.

@@ -105,7 +105,23 @@
 .race-facts b { font-size: 1.3rem; line-height: 1; }
 .race-rules ul { margin: .65rem 0; padding-left: 1.25rem; line-height: 1.38; }
 .race-rules li + li { margin-top: .35rem; }
-.race-prize { display: flex; align-items: center; gap: .4rem; margin: .75rem 0; color: #715014; font-weight: 800; }
+.race-prize-rules {
+  margin: .65rem 0;
+  padding: .6rem;
+  border: 1px solid #e4d39c;
+  border-radius: 13px;
+  background: #fff4d5;
+  color: #654612;
+}
+.race-prize-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .35rem .6rem; }
+.race-prize-heading strong { display: inline-flex; align-items: center; gap: .35rem; }
+.race-prize-heading .ic { flex: none; }
+.race-prize-heading .race-button { margin-inline-start: auto; }
+.race-prize-tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; margin: .5rem 0; text-align: center; }
+.race-prize-tiers div { padding: .35rem .12rem; border: 1px solid #e8d7a0; border-radius: 8px; background: #fffdf5; }
+.race-prize-tiers dt { font-size: .76rem; line-height: 1.15; }
+.race-prize-tiers dd { margin: .12rem 0 0; font-size: clamp(.8rem, 3vw, .95rem); font-weight: 800; }
+.race-prize-rules p { margin: .25rem 0 0; font-size: .87rem; line-height: 1.3; }
 .race-view-board { margin-top: .75rem; }
 
 .race-clock-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; margin: 0 0 .5rem; color: var(--race-muted); font-size: .9rem; }
@@ -153,8 +169,6 @@
 .race-panel-title .ic { flex: none; }
 .race-panel-preview { margin-top: .65rem; }
 .race-standings { min-width: 0; margin: 0 0 .75rem; }
-.race-standings-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .35rem .75rem; margin: .25rem 0 .55rem; }
-.race-standings-bar p { margin: 0; color: #715014; font-weight: 800; }
 .race-empty { padding: 1rem .65rem; border: 1px dashed #c8d6c7; border-radius: 12px; color: var(--race-muted); background: #f6f9f1; text-align: center; }
 .race-empty p { margin: .3rem 0 0; }
 .race-rank-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: clamp(.79rem, 2.75vw, 1rem); font-variant-numeric: tabular-nums; }
@@ -162,6 +176,7 @@
 .race-rank-table .race-correct-col { width: clamp(2.65rem, 10vw, 4.5rem); }
 .race-rank-table .race-time-col { width: clamp(2.35rem, 9vw, 4rem); }
 .race-rank-table .race-points-col { width: clamp(2.9rem, 11vw, 5rem); }
+.race-rank-table .race-stars-col { width: clamp(2.55rem, 9vw, 4.25rem); }
 .race-rank-table th, .race-rank-table td { padding: .48rem .18rem; border-bottom: 1px solid var(--race-line); text-align: center; vertical-align: middle; }
 .race-rank-table th:nth-child(2), .race-rank-table th[scope="row"] { text-align: start; }
 .race-rank-table th[scope="row"] { overflow-wrap: anywhere; line-height: 1.25; }
@@ -172,6 +187,10 @@
 .race-first .race-rank-number { background: #f4cc68; color: #48320b; }
 .race-mine-badge { display: table; margin-top: .16rem; padding: .11rem .32rem; border-radius: 6px; background: #205c51; color: #fff; font-size: .76em; }
 
+.race-star-count { display: inline-flex; min-width: 2.05rem; justify-content: center; align-items: center; gap: .1rem; padding: .12rem; border-radius: 7px; background: #ffe6a1; color: #573a09; font-weight: 900; }
+.race-star-zero { background: #ecf0e9; color: var(--race-muted); }
+.race-star-zero .ic { filter: grayscale(1); }
+
 .race-result { margin: .65rem 0 0; padding: .75rem .4rem; border: 1px solid #e4d39c; border-radius: 16px; background: #fff5d6; text-align: center; }
 .race-result h3 { margin: .3rem 0; font-size: clamp(1.25rem, 4.5vw, 1.65rem); }
 .race-result p { margin: .35rem; }
@@ -179,6 +198,10 @@
 .race-result-stats div { padding: .3rem .18rem; border-radius: 8px; background: #fffdf3; }
 .race-result-stats dt { color: var(--race-muted); font-size: clamp(.76rem, 2.8vw, .9rem); }
 .race-result-stats dd { margin: 0; font-size: clamp(.96rem, 3.9vw, 1.25rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+.race-result-stats .race-result-prize { grid-column: 1 / -1; padding-block: .5rem; background: #ffe7a3; }
+.race-result-prize dt { color: #654612; }
+.race-result-prize dd { display: flex; justify-content: center; align-items: center; gap: .22rem; color: #573a09; }
+.race-result-note { color: var(--race-muted); font-size: .87rem; }
 
 @container (width < 23rem) {
   .race-card-emblem { width: 58px; grid-row: auto; align-self: start; }
@@ -198,3 +221,7 @@
   .race-panel { padding: .65rem .4rem; }
   .race-rank-table th, .race-rank-table td { padding-inline: .1rem; }
 }
+
+.race-button.race-test { color: #fff; background: #17645e; border-color: #154e49; box-shadow: 0 2px 0 #0b413a; }
+.race-button.race-test:hover:not(:disabled) { background: #10524d; }
+.race-dialog .race-test { margin-bottom: .55rem; }

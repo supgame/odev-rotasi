@@ -306,3 +306,42 @@ test('kesintide hareket ve çıkış güvenle yinelenir, yetki reddi ve şifre d
   assert.deepEqual(requests[1][1], requests[0][1])
   assert.deepEqual(requests[3][1], requests[2][1])
 })
+
+test('deneme işareti anonim listeden gelir, öğretmen verileri oturumlu kalır, eski deneme şifresi gösterilmez', async t => {
+  const students = ['3-test', '4-test', 'normal'].map((id, i) => ({
+    id, display_name: 'Aynı Ad', grade: i === 0 ? 3 : 4, pin: '83752',
+  }))
+  t.mock.method(globalThis, 'fetch', async (input, init) => {
+    const request = new Request(input, init)
+    const route = new URL(request.url).pathname
+    const auth = request.headers.get('Authorization')
+    if (route === '/auth/v1/token') return Response.json({
+      access_token: 'ogretmen', refresh_token: 'r', expires_in: 3600, token_type: 'bearer', user: { id: 'ogrt' },
+    })
+    if (route === '/auth/v1/logout') return new Response(null, { status: 204 })
+    if (route.endsWith('/roster')) {
+      if (auth !== 'Bearer anon') return Response.json({ message: 'roster yetkisi yok' }, { status: 403 })
+      return Response.json({ students: students.map(({ id }) => ({ id, is_test: id !== 'normal' })) })
+    }
+    if (route.endsWith('/student_login')) {
+      assert.equal(auth, 'Bearer anon')
+      const { p_student_id: id } = await request.json()
+      return Response.json(id === 'normal' ? { token: 'S' } : { test_profile: { me: { id }, owned: [] } })
+    }
+    assert.equal(auth, 'Bearer ogretmen')
+    if (route === '/rest/v1/classes') return Response.json({ id: 'sinif' })
+    if (route === '/rest/v1/students') return Response.json(students)
+    if (route.endsWith('/teacher_star_balances')) return Response.json([{ student_id: 'normal', stars: 7 }])
+    throw Error('Beklenmeyen çağrı')
+  })
+  const client = makeSupabaseApi('https://test.invalid', 'anon', 'TEST')
+  await client.teacherLogin('ogretmen@example.test', 'örnek')
+  try {
+    const list = await client.tStudents()
+    assert.deepEqual(list.map(s => [s.id, !!s.is_test, s.pin, s.stars]), [
+      ['3-test', true, null, 0], ['4-test', true, null, 0], ['normal', false, '83752', 7],
+    ])
+    for (const id of ['3-test', '4-test']) assert.deepEqual(await client.login('TEST', id, '4582'), { me: { id }, owned: [] })
+    assert.equal(await client.login('TEST', 'normal', '83752'), 'S')
+  } finally { await client.teacherLogout() }
+})

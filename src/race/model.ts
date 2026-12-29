@@ -14,6 +14,7 @@ export type Action = 'read' | 'start' | 'save'
 export type RaceClient = {
   request: (action: Action, answers: number[]) => Promise<RaceState>
   draftKey?: string
+  practice?: { fill: () => void; reset: () => void }
 }
 
 export const emptyRace = (rows: Rank[]): RaceState =>
@@ -69,6 +70,30 @@ export function previewRace(name: string): RaceClient {
   const races: DemoRace[] = []
   const people = [{ id: 'sample', grade: 4, display_name: name }]
   return { request: async (action, answers) => demoRace(races, people, 'sample', action, answers, Date.now(), false) }
+}
+
+// Yalnız deneme girişinin belleğinde. Bu kısayollar ağ isteği, token
+// veya gerçek bir kayıt anahtarı alamaz. Puan normal deneme yolundan gelir.
+export function testRace(name: string): RaceClient {
+  const runs: DemoRace[] = []
+  const people = [{ id: 'test', grade: 4, display_name: name }]
+  const act = (action: Action, answers: number[] = []) => demoRace(runs, people, 'test', action, answers)
+  const reset = () => { runs.length = 0 }
+  return {
+    request: async (action, answers) => act(action, answers),
+    practice: {
+      reset,
+      fill() {
+        // Denemede yanlış girilmiş yanıtları da yenile. İki adımın
+        // arasında süre aşımı olmaması için tek zaman örneği kullan.
+        const now = Date.now()
+        if (runs[0]?.finish !== undefined || (runs[0] && now - runs[0].start >= 300_000)) reset()
+        const started = demoRace(runs, people, 'test', 'start', [], now)
+        runs[0].answers = []
+        demoRace(runs, people, 'test', 'save', started.questions.map(([left, right]) => left * right), now)
+      },
+    },
+  }
 }
 
 // Cihazın duvar saati yanlış olabilir. Görülen en kısa dönüş gecikmesi

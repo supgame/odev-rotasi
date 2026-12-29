@@ -4,7 +4,7 @@ import { resumeOfflineDraft } from '../student/draftScope.ts'
 import { uuid } from './requestId.ts'
 import { recordingCount, taskMediaFromClips, validateTaskPayload } from './taskMedia.ts'
 import type { ActivityStudent } from './activity'
-import type { Api, Gender, IcePrizes, PreviewSnapshot, Question, ReviewRankRow, RosterStudent, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TSubmission } from './types'
+import type { Api, Gender, IcePrizes, PreviewSnapshot, Question, ReviewRankRow, RosterStudent, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TestProfile, TSubmission } from './types'
 
 function withDeviceDraft(home: StudentHome) {
   const a = home.assignment as (StudentHome['assignment'] & { resume_questions?: Question[] }) | null
@@ -111,7 +111,8 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
       return { className: r.class.name, students: r.students }
     },
     async login(code, studentId, pin) {
-      const r = await srpc<{ token?: string; code?: string }>('student_login', { p_class_code: code, p_student_id: studentId, p_pin: pin })
+      const r = await srpc<{ token?: string; code?: string; test_profile?: TestProfile }>('student_login', { p_class_code: code, p_student_id: studentId, p_pin: pin })
+      if (r.test_profile?.me.id === studentId && !r.token) return r.test_profile
       if (!r.token) throw new Error(r.code ?? 'OTURUM_YOK')
       return r.token
     },
@@ -176,9 +177,15 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     async tStudents() {
       const cid = await classId()
       const rows = must(await sb.from('students').select('id,display_name,animal,grade,pin,gender').eq('class_id', cid).order('grade').order('display_name')) as Omit<TStudent, 'stars'>[]
-      const { data: bal } = await sb.rpc('teacher_star_balances', { p_class_id: cid })
+      const [{ data: bal }, roster] = await Promise.all([
+        sb.rpc('teacher_star_balances', { p_class_id: cid }),
+        timed<{ students: RosterStudent[] }>('roster', { p_class_code: classCode }),
+      ])
+      const tests = new Set(roster.students.filter(s => s.is_test).map(s => s.id))
       const map = new Map<string, number>((bal ?? []).map((b: { student_id: string; stars: number }) => [b.student_id, b.stars]))
-      return rows.map((r) => ({ ...r, stars: map.get(r.id) ?? 0 }))
+      return rows.map((r) => tests.has(r.id)
+        ? { ...r, pin: null, is_test: true, stars: map.get(r.id) ?? 0 }
+        : { ...r, stars: map.get(r.id) ?? 0 })
     },
     async tPreview(studentId) {
       const cid = await classId()

@@ -1,11 +1,14 @@
 import { createContext, useContext } from 'react'
 import { api } from '../data/api'
+import type { RaceClient } from '../race/model'
 import type { StudentApi } from '../data/preview'
 
 export const PREVIEW_TOKEN = 'preview'
 export type DraftStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 export type PreviewContext = {
+  testRace?: RaceClient
+  testLogin?: boolean
   client: StudentApi
   drafts: DraftStore
   opened: Set<string>

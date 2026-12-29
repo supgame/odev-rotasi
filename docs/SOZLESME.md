@@ -151,9 +151,16 @@ Etkin ödevde yeni kaydı bulunmayan çocuk, aynı cihazdaki çevrimdışı ilk 
 
 ### 29 Aralık · Çarpma Kupası (0054)
 
-Ödevden bağımsız olarak 4. sınıfın ana sayfasında açılır. Sıralamaya bakmak süreyi başlatmaz. Öğretmen panelinde `#/ogretmen/carpma` aynı sınıfın sıralamasını ve canlı listeye yazmayan örnek yarışı açar. Bu yarışma yıldız bakiyesini değiştirmez. Ödülü öğretmen belirler.
+Ödevden bağımsız olarak 4. sınıfın ana sayfasında açılır. Sıralamaya bakmak süreyi başlatmaz. Öğretmen panelinde `#/ogretmen/carpma` aynı sınıfın sıralamasını ve canlı listeye yazmayan örnek yarışı açar. İlk üç sıranın güncel karşılığı 6, 4 ve 2 yıldızdır. Sonraki sıralar 0 yıldız gösterir. Eşit sıradakiler aynı sayıyı görür. Yarışma yıldız bakiyesini değiştirmez.
 
 - Öğrenci oturumuyla `multiplication_race(p_token, p_action, p_answers)` çağrılır. `read` ve `start` boş dizi alır. Yalnız ilk başlatma zaman kaydeder ve 20 işlemi karıştırır. `save` en fazla 20 tam sayıdan oluşan diziyi alır. Kaydedilen bölüm değiştirilemez. Aynı isteği tekrarlamak yeni hak vermez.
 - Sunucu 20. yanıt ulaştığında ya da 300 saniye dolduğunda sonucu belirler. Süre sonuna kadar ulaşan yanıtlar geçerlidir. Kesintide sekmedeki cevaplar süre dolmadan tekrar gönderilir. Sıralama önce doğru sayısı, sonra geçen tam saniye üzerinden yapılır. Geçen süre yukarı yuvarlanır. Eşit sonuçlar aynı sırayı alır. Puan, doğru sayısının 1.000 katı ile kalan tam saniyenin toplamıdır.
 - Öğretmen `teacher_multiplication_ranks(p_class_code)` ile yalnız kendi sınıfını görür. İki liste de bitirenlerin görünen adı, doğru sayısı, süre, puan ve sırasını verir. Öğrencide kendi satırı işaretlidir. Diğer öğrencilerin yanıtları veya hesap kimlikleri dönmez.
 - Yapay veriyle `node --test scripts/carpma-test.mjs` ve `bash scripts/pg-carpma-test.sh` kullanılır. İkinci komut yalnız geçici PostgreSQL kümesi açar.
+
+### 29 Aralık · Deneme hesapları (0055)
+
+- Deneme hesapları yalnız sunucuda öğrenci kimliğiyle tanımlanır. Ad benzerliği yetki vermez. Kurulum için pgcrypto, extensions şemasında olmalıdır. Deneme girişi için gereken bcrypt özeti yönetici tarafından özel tabloya eklenir. Kurulum dosyasında gerçek hesap bilgileri bulunmaz.
+- `roster` yalnızca `is_test` işaretini ekler. `student_login` normal öğrenciye beş rakamla oturum verir. Deneme profilinde dört rakamı doğrular, oturum açmadan yalnız o hesabın görünümü ile kendi eşyalarını `test_profile` içinde döndürür. Öğretmenin giriş geçmişi, deneme sınırı ve kilit devam eder. Eski oturumlar kapanır. Genel şifre sıfırlama deneme profiline uygulanmaz.
+- Her iki sınıftaki deneme hesabında ve öğretmenin bu hesaplarla açtığı öğrenci önizlemesinde “Testi fulle” yerel turu 20/20 tamamlar. Kapatıp açınca aynı sayfada sonuç görülebilir. Çıkışta ve sayfa yenilenince deneme sona erer. Kayıtlı sınıf sıralaması, yıldız bakiyesi ve ödev teslimleri etkilenmez.
+- `bash scripts/pg-deneme-test.sh` geçici PostgreSQL kümesinde çalışır. `node --test scripts/carpma-test.mjs scripts/carpma-odul-test.mjs` deneme ve ödül kurallarını sınar.

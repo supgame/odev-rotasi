@@ -75,3 +75,29 @@ test('geciken okuma süreyi uzatmaz, gidiş ve dönüş gecikmesi ayrı', async 
   assert.equal(slow({...state,serverMs:epoch+7500,remainingMs:300000},10000),310000)
   assert.equal(slow({...state,serverMs:epoch+15000,remainingMs:292500},15010),307510)
 })
+
+test('yalnız deneme profilinde tek dokunuşla ve yanlış yanıttan sonra 20/20, yeniden deneme ve yalıtım', async () => {
+  const { testRace } = await import('../src/race/model.ts')
+  const three = testRace('Aynı isim')
+  const four = testRace('Aynı isim')
+  assert.equal(three.draftKey, undefined)
+  assert.equal(previewRace('Aynı isim').practice, undefined)
+  const read = c => c.request('read', [])
+  for (const c of [three, four]) {
+    for (let n = 0; n < 2; n++) {
+      c.practice.fill()
+      const state = await read(c)
+      assert.equal(state.state, 'finished')
+      assert.deepEqual(state.rows.map(r => [r.correct, r.mine, r.rank]), [[20, true, 1]])
+    }
+    c.practice.reset()
+    assert.equal((await read(c)).state, 'ready')
+    await c.request('start', [])
+    await c.request('save', [0, 0, 0])
+    c.practice.fill()
+    assert.equal((await read(c)).rows[0].correct, 20)
+    c.practice.reset()
+    assert.equal((await read(c)).rows.length, 0)
+    assert.equal((await read(c === three ? four : three)).state, 'ready')
+  }
+})
