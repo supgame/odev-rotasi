@@ -1,6 +1,7 @@
 import bank from './pairs.json' with { type: 'json' }
 
-export type Rank = { rank: number; name: string; mine: boolean; correct: number; seconds: number; points: number }
+export type RaceScore = { correct: number; seconds: number; points: number }
+export type Rank = RaceScore & { rank: number; name: string; mine: boolean }
 export type Pair = [number, number]
 export type RaceState = {
   state: 'ready' | 'playing' | 'finished'
@@ -9,16 +10,22 @@ export type RaceState = {
   questions: Pair[]
   answers: number[]
   rows: Rank[]
+  practiceScore?: RaceScore
 }
 export type Action = 'read' | 'start' | 'save'
 export type RaceClient = {
   request: (action: Action, answers: number[]) => Promise<RaceState>
+  readRanks?: () => Promise<Rank[]>
   draftKey?: string
   practice?: { fill: () => void; reset: () => void }
 }
 
 export const emptyRace = (rows: Rank[]): RaceState =>
   ({ state: 'ready', remainingMs: 300_000, questions: [], answers: [], rows })
+
+export function rankForPoints(rows: Rank[], points: number) {
+  return 1 + rows.filter(row => row.points > points).length
+}
 
 export function extendsAnswers(next: number[], previous: number[]) {
   return next.length >= previous.length && next.length <= 20 &&
@@ -74,13 +81,23 @@ export function previewRace(name: string): RaceClient {
 
 // Yalnız deneme girişinin belleğinde. Bu kısayollar ağ isteği, token
 // veya gerçek bir kayıt anahtarı alamaz. Puan normal deneme yolundan gelir.
-export function testRace(name: string): RaceClient {
+export function testRace(name: string, readRanks?: () => Promise<Rank[]>): RaceClient {
   const runs: DemoRace[] = []
   const people = [{ id: 'test', grade: 4, display_name: name }]
   const act = (action: Action, answers: number[] = []) => demoRace(runs, people, 'test', action, answers)
   const reset = () => { runs.length = 0 }
   return {
-    request: async (action, answers) => act(action, answers),
+    readRanks,
+    request: async (action, answers) => {
+      const state = act(action, answers)
+      if (!readRanks) return state
+      const result = state.rows[0]
+      return {
+        ...state,
+        rows: [],
+        practiceScore: result && { correct: result.correct, seconds: result.seconds, points: result.points },
+      }
+    },
     practice: {
       reset,
       fill() {

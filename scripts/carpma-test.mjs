@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { demoRace, demoRanks, previewRace } from '../src/race/model.ts'
+import { demoRace, demoRanks, previewRace, rankForPoints, testRace } from '../src/race/model.ts'
+import { starsForRank } from '../src/race/prizes.ts'
 import bank from '../src/race/pairs.json' with { type: 'json' }
 
 const pupils = ['a','b','c','d','e','f'].map((id,i) => ({ id, display_name:id, grade:i === 5 ? 3 : 4 }))
@@ -77,7 +78,6 @@ test('geciken okuma süreyi uzatmaz, gidiş ve dönüş gecikmesi ayrı', async 
 })
 
 test('yalnız deneme profilinde tek dokunuşla ve yanlış yanıttan sonra 20/20, yeniden deneme ve yalıtım', async () => {
-  const { testRace } = await import('../src/race/model.ts')
   const three = testRace('Aynı isim')
   const four = testRace('Aynı isim')
   assert.equal(three.draftKey, undefined)
@@ -100,4 +100,50 @@ test('yalnız deneme profilinde tek dokunuşla ve yanlış yanıttan sonra 20/20
     assert.equal((await read(c)).rows.length, 0)
     assert.equal((await read(c === three ? four : three)).state, 'ready')
   }
+})
+
+test('sınıf tablosu okunurken deneme sonucu ayrı kalır, eşit puan aynı sırayı ve yıldızı alır', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 10_000 })
+  const rows = [
+    { rank: 1, name: 'Deneme ile aynı ad', mine: false, correct: 20, seconds: 5, points: 20295 },
+    { rank: 2, name: 'Öğrenci B', mine: false, correct: 20, seconds: 10, points: 20290 },
+    { rank: 2, name: 'Öğrenci C', mine: false, correct: 20, seconds: 10, points: 20290 },
+    { rank: 4, name: 'Öğrenci D', mine: false, correct: 19, seconds: 6, points: 19294 },
+  ]
+  const original = structuredClone(rows)
+  rows.forEach(Object.freeze)
+  Object.freeze(rows)
+  let reads = 0
+  const client = testRace('Deneme ile aynı ad', async () => {
+    if (++reads === 1) throw new Error('Bağlantı hatası')
+    return rows
+  })
+
+  assert.deepEqual((await client.request('read', [])).rows, [])
+  const started = await client.request('start', [])
+  t.mock.timers.tick(10_000)
+  const finished = await client.request('save', solve(started.questions, 20))
+  assert.equal(finished.state, 'finished')
+  assert.deepEqual(finished.rows, [])
+  assert.deepEqual(finished.practiceScore, { correct: 20, seconds: 10, points: 20290 })
+  assert.equal(reads, 0)
+  await assert.rejects(client.readRanks(), /Bağlantı hatası/)
+  assert.deepEqual(await client.request('read', []), finished)
+
+  const standings = await client.readRanks()
+  const projected = rankForPoints(standings, finished.practiceScore.points)
+  assert.equal(projected, 2)
+  assert.equal(starsForRank(projected), 4)
+  assert.equal(rankForPoints(standings, 20289), 4)
+  assert.equal(rankForPoints(standings, 20296), 1)
+  assert.equal(rankForPoints([], 20290), 1)
+  assert.deepEqual(standings, original)
+
+  client.practice.reset()
+  assert.equal((await client.request('read', [])).practiceScore, undefined)
+  client.practice.fill()
+  const refilled = await client.request('read', [])
+  assert.equal(refilled.practiceScore.correct, 20)
+  assert.deepEqual(refilled.rows, [])
+  assert.equal(reads, 2)
 })

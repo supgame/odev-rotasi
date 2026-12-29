@@ -80,3 +80,11 @@ Bilgisayar ve arkadaş maçı aynı tahtayı kullanıyor. Yalnız dolu alt kuyul
 - Canlıda yalnız 3. sınıfta bir deneme kaydı olduğu ve bu hesabın yarışmaya katılmadığı doğrulandı. İki profilin kurulumu özel yönetici işlemiyle yapılır. Öğretmenin giriş hareketleri kaydı korunur.
 - Geçici PostgreSQL üzerinde iki kurulum, tekrar uygulama, PIN kilidi, yarışma, oturum ve eşzamanlılık sınamaları geçti. Sahte veride kurulum ve iki profilin girişi de denendi. 479 genel test geçti. Öğretmen açıkken listeyi okuma yetkisi düzeltildi. Son 174 odaklı test ile üretim derlemesi geçti. Lintte 25 eski uyarı bulunuyor.
 - Chrome’da 320 piksel ve geniş ekranda iki ödül tablosu, giriş, tam puan, yanlış girildikten sonra tamamlama, yeniden deneme ve öğretmen önizlemesi kontrol edildi.
+
+## 29 Aralık · Yalnız öğretmene açık oyuncu görünümü
+
+- Öğrenciye dönen ad, arkadaş, etkinlik, oyun ve sıralama verilerinden deneme profillerini ayır. Eski kimlikle anonim giriş ve davet engellensin. Profiller ve öğretmen yetkileri korunsun.
+- Öğretmen hesabından özel giriş, iki sınıfta gerçek öğrenci ana sayfası ve yerel “Testi fulle” kullanılabilsin. Sınıf sırası salt okunur kalsın. Kişisel deneme derecesi herkese açık listelere eklenmesin.
+- Ön kontrolde denemelere bağlı eski kupa girdisi, gerçek oturum, açık maç, etkinlik görünürlüğü veya teslim bulunmadı. Kabul için iki kurulumda yalıtım, canlı oyuncu akışı, farklı ekranlar, sürüm ve yetki sınamaları yapılacak.
+- Özel giriş öğretmen oturumu ve oyuncu şifresini birlikte denetliyor. Öğrenci ana sayfası sınıf verilerinin kopyasını kullanıyor. Çarpma derecesi ve ödül tahmini sınıf tablosundan ayrıldı. İlk incelemede bulunan PIN’siz önizleme yolu kapatıldı, yanlış şifrede odak ve ödül açıklamaları düzeltildi.
+- Yerel yükseltme, temiz kurulum, iki kez çalıştırma ve komşu oyun testleri geçti. Genel 481 test ve son 175 odaklı test geçti. Üretim derlemesi başarılı, lintte önceki 25 uyarı duruyor. Canlı doğrulama için hazır.

@@ -15,7 +15,7 @@ import { TeacherActivity } from './Activity'
 import { customReward } from '../student/reward'
 import { whenOpen } from '../student/assignmentOpening'
 import { assignmentSnapshot, assignmentStatus, nextAssignmentChange } from './assignmentPreview'
-import { TeacherStudentPreview, type PreviewData } from './StudentPreview'
+import { TeacherPlayer, TeacherStudentPreview, type PreviewData } from './StudentPreview'
 import { MotionPreview } from '../motion/IntegrationPreview'
 import { createMotionPreviewDrafts, isMotionWorkbook, isWorkbookRecord, motionPreviewLink } from '../motion/IntegrationWeek'
 import { WorkbookImport } from './WorkbookImport'
@@ -48,6 +48,7 @@ export function TeacherApp() {
 function SignedInTeacher({ onOut }: { onOut: () => Promise<void> }) {
   const hash = useSyncExternalStore(subscribeToHash, currentHash)
   const [drafts] = useState(createMotionPreviewDrafts)
+  if (hash === '#/ogretmen/oyuncu') return <TeacherPlayer />
   if (hash === '#/ogretmen/tekrar-22/3' || hash === '#/ogretmen/tekrar-22/4') {
     return <ReviewPreview key={hash} week grade={hash.endsWith('/3') ? 3 : 4} />
   }
@@ -87,10 +88,6 @@ function TeacherLogin() {
   )
 }
 
-function studentLabel(student: TStudent) {
-  return student.is_test ? `${student.display_name}, ${student.grade}. sınıf` : student.display_name
-}
-
 function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab)
   const [activityStudent, setActivityStudent] = useState('')
@@ -121,8 +118,7 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
 
   async function openPreview(student: TStudent) {
     if (selectedPreview.current) return
-    const { id } = student
-    const name = studentLabel(student)
+    const { id, display_name: name } = student
     const request = Symbol()
     selectedPreview.current = request
     setOpeningPreview(name)
@@ -132,7 +128,7 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
       if (selectedPreview.current !== request) return
       if (snapshot.home.me.id !== id) throw new Error('Öğrenci denemesi eşleşmedi.')
       setTriedStudent(id)
-      setPreview({ snapshot, catalog, testAccount: student.is_test })
+      setPreview({ snapshot, catalog })
     } catch {
       if (selectedPreview.current === request) setPreviewError(`${name} için deneme açılamadı. Yeniden dene.`)
     } finally {
@@ -169,6 +165,7 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
         {api.mode === 'demo' && <span className="badge">DEMO</span>}
         <span className="grow" />
         <span className="t-links">
+          {api.mode === 'canli' && <a className="link" href="#/ogretmen/oyuncu">Oyuncu girişi</a>}
           <button type="button" className="link" onClick={() => changeTab('ogrenci')}>Öğrenci olarak dene</button>
           <button className="link" onClick={signOut}>Çıkış</button>
         </span>
@@ -474,7 +471,7 @@ function Students({ onActivity, onPreview, opening, onCancelPreview, previewErro
           {list.map((s) => (
             <tr key={s.id} role="row">
               <td className="teacher-student-identity" role="cell"><div className="teacher-student-name">
-                <button type="button" className="btn blue small teacher-try-student" aria-label={`Dene (${studentLabel(s)})`}
+                <button type="button" className="btn blue small teacher-try-student" aria-label={`Dene (${s.display_name})`}
                   ref={triedStudent === s.id ? previewButton : undefined}
                   disabled={opening !== null} onClick={() => onPreview(s)}>Dene</button>
                 <span className="t-who">
@@ -488,7 +485,7 @@ function Students({ onActivity, onPreview, opening, onCancelPreview, previewErro
               </td>
               <td className="teacher-student-field" role="cell">
                 <span className="teacher-mobile-label" aria-hidden="true">Cinsiyet</span>
-                <select className="mini-select" aria-label={`${studentLabel(s)} cinsiyeti`} value={s.gender ?? ''} onChange={async (e) => {
+                <select className="mini-select" aria-label={`${s.display_name} cinsiyeti`} value={s.gender ?? ''} onChange={async (e) => {
                   const g = (e.target.value || null) as Gender | null
                   setErr('')
                   try { await api.tSetGender(s.id, g); load() } catch (x) { setErr(errText(x)) }
@@ -498,15 +495,15 @@ function Students({ onActivity, onPreview, opening, onCancelPreview, previewErro
               </td>
               <td className="teacher-student-field" role="cell">
                 <span className="teacher-mobile-label" aria-hidden="true">Şifre</span>
-                <span>{s.is_test ? 'Deneme · 4 hane' : s.pin === null ? <span className="muted">Yok</span> : show ? s.pin : '•••••'}</span>
+                <span>{s.pin === null ? <span className="muted">Yok</span> : show ? s.pin : '•••••'}</span>
               </td>
               <td className="teacher-student-field" role="cell">
                 <span className="teacher-mobile-label" aria-hidden="true">Yıldız</span>
                 <span>{s.stars}</span>
               </td>
               <td className="teacher-student-actions" role="cell"><div className="teacher-student-action-row">
-                <button className="link activity-shortcut" aria-label={`${studentLabel(s)} hesap hareketleri`} onClick={() => onActivity(s.id)}>Hareketler</button>
-                {!s.is_test && <button className="link" disabled={!!resetting} onClick={async () => {
+                <button className="link activity-shortcut" aria-label={`${s.display_name} hesap hareketleri`} onClick={() => onActivity(s.id)}>Hareketler</button>
+                <button className="link" disabled={!!resetting} onClick={async () => {
                   if (!confirm(`${s.display_name} için şifre sıfırlansın mı? Tüm oturumları kapanır. 5 haneli yeni şifresi otomatik oluşur, kendisine sen iletirsin.`)) return
                   setResetting(s.id); setPinNotice(''); setErr(''); setShow(false)
                   try {
@@ -515,8 +512,8 @@ function Students({ onActivity, onPreview, opening, onCancelPreview, previewErro
                     setPinNotice(`${s.display_name} için yeni şifre hazır. “Şifreleri göster” ile bakıp yalnız kendisine ilet.`)
                   } catch (e) { setErr(errText(e)) }
                   finally { setResetting('') }
-                }}>Şifre sıfırla</button>}
-                <button className="link danger teacher-student-delete" aria-label={s.is_test ? `Sil (${studentLabel(s)})` : undefined} onClick={async () => { if (confirm(`${studentLabel(s)} hesabı silinsin mi? Ödevleri de silinir. Hareketleri en fazla 30 gün görünür.`)) { await api.tDeleteStudent(s.id); load() } }}>Sil</button>
+                }}>Şifre sıfırla</button>
+                <button className="link danger teacher-student-delete" onClick={async () => { if (confirm(`${s.display_name} hesabı silinsin mi? Ödevleri de silinir. Hareketleri en fazla 30 gün görünür.`)) { await api.tDeleteStudent(s.id); load() } }}>Sil</button>
               </div></td>
             </tr>
           ))}

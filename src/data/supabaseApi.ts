@@ -62,6 +62,22 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     return r.data as T
   }
 
+  const testProfiles = () => timed<RosterStudent[]>('teacher_test_profiles', { p_class_code: classCode }, sb)
+
+  async function completeSnapshot(snapshot: PreviewSnapshot, cid: string) {
+    // RPC defter alanlarını atar. Yalnız defterde, aynı sınıfın aynı kaydının ilk sorusu eşleşirse öğretmen RLS'iyle tamamla.
+    const practice = snapshot?.practice
+    const first = practice?.questions?.[0]
+    if (!practice || !first || !practice.questions.some(q => q.type === 'open')) return snapshot
+    const row = must(await sb.from('assignments').select('first:questions->0').eq('id', practice.id).eq('class_id', cid)
+      .abortSignal(AbortSignal.timeout(10_000)).maybeSingle()) as { first: Question | null } | null
+    const saved = row?.first
+    if (saved && saved.id === first.id && saved.defterSurum === 'aralik18-v1' && typeof saved.defterHtml === 'string') {
+      practice.questions[0] = { ...first, defterHtml: saved.defterHtml, defterSurum: saved.defterSurum }
+    }
+    return snapshot
+  }
+
   return {
     mode: 'canli',
     race: (token, action, answers) => timed('multiplication_race', { p_token: token, p_action: action, p_answers: answers }),
@@ -111,8 +127,7 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
       return { className: r.class.name, students: r.students }
     },
     async login(code, studentId, pin) {
-      const r = await srpc<{ token?: string; code?: string; test_profile?: TestProfile }>('student_login', { p_class_code: code, p_student_id: studentId, p_pin: pin })
-      if (r.test_profile?.me.id === studentId && !r.token) return r.test_profile
+      const r = await srpc<{ token?: string; code?: string }>('student_login', { p_class_code: code, p_student_id: studentId, p_pin: pin })
       if (!r.token) throw new Error(r.code ?? 'OTURUM_YOK')
       return r.token
     },
@@ -174,33 +189,31 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     },
     async tClass() { return must(await sb.from('classes').select('name,code,goal_target,goal_reward').eq('code', classCode).abortSignal(AbortSignal.timeout(10_000)).single()) as TClass },
     async tSaveClass(c) { must(await sb.from('classes').update(c).eq('code', classCode)) },
+    tTestProfiles: testProfiles,
+    async tTestLogin(studentId, pin) {
+      const result = await timed<{ test_profile?: TestProfile; snapshot?: PreviewSnapshot; prizes?: IcePrizes | null; code?: string }>(
+        'teacher_test_login', { p_class_code: classCode, p_student_id: studentId, p_pin: pin }, sb,
+      )
+      if (!result.snapshot || result.test_profile?.me.id !== studentId || result.snapshot.home.me.id !== studentId) {
+        throw new Error(result.code ?? 'YETKISIZ')
+      }
+      return { snapshot: await completeSnapshot(result.snapshot, await classId()), prizes: result.prizes ?? null }
+    },
     async tStudents() {
       const cid = await classId()
       const rows = must(await sb.from('students').select('id,display_name,animal,grade,pin,gender').eq('class_id', cid).order('grade').order('display_name')) as Omit<TStudent, 'stars'>[]
-      const [{ data: bal }, roster] = await Promise.all([
+      const [{ data: bal }, profiles] = await Promise.all([
         sb.rpc('teacher_star_balances', { p_class_id: cid }),
-        timed<{ students: RosterStudent[] }>('roster', { p_class_code: classCode }),
+        testProfiles(),
       ])
-      const tests = new Set(roster.students.filter(s => s.is_test).map(s => s.id))
+      const tests = new Set(profiles.map(s => s.id))
       const map = new Map<string, number>((bal ?? []).map((b: { student_id: string; stars: number }) => [b.student_id, b.stars]))
-      return rows.map((r) => tests.has(r.id)
-        ? { ...r, pin: null, is_test: true, stars: map.get(r.id) ?? 0 }
-        : { ...r, stars: map.get(r.id) ?? 0 })
+      return rows.filter(r => !tests.has(r.id)).map(r => ({ ...r, stars: map.get(r.id) ?? 0 }))
     },
     async tPreview(studentId) {
       const cid = await classId()
       const snapshot = await rpc<PreviewSnapshot>('teacher_student_preview', { p_class_id: cid, p_student_id: studentId })
-      // RPC defter alanlarını atar. Yalnız defterde, aynı sınıfın aynı kaydının ilk sorusu eşleşirse öğretmen RLS'iyle tamamla.
-      const practice = snapshot?.practice
-      const first = practice?.questions?.[0]
-      if (!practice || !first || !practice.questions.some(q => q.type === 'open')) return snapshot
-      const row = must(await sb.from('assignments').select('first:questions->0').eq('id', practice.id).eq('class_id', cid)
-        .abortSignal(AbortSignal.timeout(10_000)).maybeSingle()) as { first: Question | null } | null
-      const saved = row?.first
-      if (saved && saved.id === first.id && saved.defterSurum === 'aralik18-v1' && typeof saved.defterHtml === 'string') {
-        practice.questions[0] = { ...first, defterHtml: saved.defterHtml, defterSurum: saved.defterSurum }
-      }
-      return snapshot
+      return completeSnapshot(snapshot, cid)
     },
     async tAddStudent(s) { must(await sb.from('students').insert({ ...s, animal: 'none', class_id: await classId() })) },
     async tSetGender(id, gender: Gender | null) { must(await sb.from('students').update({ gender }).eq('id', id)) },

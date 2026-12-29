@@ -307,10 +307,12 @@ test('kesintide hareket ve çıkış güvenle yinelenir, yetki reddi ve şifre d
   assert.deepEqual(requests[3][1], requests[2][1])
 })
 
-test('deneme işareti anonim listeden gelir, öğretmen verileri oturumlu kalır, eski deneme şifresi gösterilmez', async t => {
+
+test('özel oyuncu listesi ve PIN yalnız öğretmen oturumunda, gerçek öğrenci girişi anonim', async t => {
   const students = ['3-test', '4-test', 'normal'].map((id, i) => ({
     id, display_name: 'Aynı Ad', grade: i === 0 ? 3 : 4, pin: '83752',
   }))
+  const privateList = students.slice(0, 2).map(({ id, grade }) => ({ id, grade, is_test: true }))
   t.mock.method(globalThis, 'fetch', async (input, init) => {
     const request = new Request(input, init)
     const route = new URL(request.url).pathname
@@ -320,15 +322,23 @@ test('deneme işareti anonim listeden gelir, öğretmen verileri oturumlu kalır
     })
     if (route === '/auth/v1/logout') return new Response(null, { status: 204 })
     if (route.endsWith('/roster')) {
-      if (auth !== 'Bearer anon') return Response.json({ message: 'roster yetkisi yok' }, { status: 403 })
-      return Response.json({ students: students.map(({ id }) => ({ id, is_test: id !== 'normal' })) })
+      assert.equal(auth, 'Bearer anon')
+      return Response.json({ class: { name: 'Deneme' }, students: [{ id: 'normal' }] })
     }
     if (route.endsWith('/student_login')) {
       assert.equal(auth, 'Bearer anon')
       const { p_student_id: id } = await request.json()
-      return Response.json(id === 'normal' ? { token: 'S' } : { test_profile: { me: { id }, owned: [] } })
+      return Response.json(id === 'normal' ? { token: 'S' } : { code: 'PIN_HATALI' })
     }
     assert.equal(auth, 'Bearer ogretmen')
+    if (route.endsWith('/teacher_test_profiles')) return Response.json(privateList)
+    if (route.endsWith('/teacher_test_login')) {
+      const { p_class_code, p_student_id: id, p_pin } = await request.json()
+      assert.equal(p_class_code, 'TEST')
+      if (p_pin !== '4582') return Response.json({ code: 'PIN_HATALI' })
+      const profile = { me: { id }, owned: [] }
+      return Response.json({ test_profile: profile, snapshot: { home: profile }, prizes: { winners: [] } })
+    }
     if (route === '/rest/v1/classes') return Response.json({ id: 'sinif' })
     if (route === '/rest/v1/students') return Response.json(students)
     if (route.endsWith('/teacher_star_balances')) return Response.json([{ student_id: 'normal', stars: 7 }])
@@ -337,11 +347,16 @@ test('deneme işareti anonim listeden gelir, öğretmen verileri oturumlu kalır
   const client = makeSupabaseApi('https://test.invalid', 'anon', 'TEST')
   await client.teacherLogin('ogretmen@example.test', 'örnek')
   try {
-    const list = await client.tStudents()
-    assert.deepEqual(list.map(s => [s.id, !!s.is_test, s.pin, s.stars]), [
-      ['3-test', true, null, 0], ['4-test', true, null, 0], ['normal', false, '83752', 7],
-    ])
-    for (const id of ['3-test', '4-test']) assert.deepEqual(await client.login('TEST', id, '4582'), { me: { id }, owned: [] })
+    assert.deepEqual((await client.roster('TEST')).students, [{ id: 'normal' }])
+    assert.deepEqual(await client.tTestProfiles(), privateList)
+    assert.deepEqual(await client.tStudents(), [{ ...students[2], stars: 7 }])
+    for (const id of ['3-test', '4-test']) {
+      await assert.rejects(client.login('TEST', id, '4582'), /PIN_HATALI/)
+      await assert.rejects(client.tTestLogin(id, 'hatalı'), /PIN_HATALI/)
+      const { snapshot, prizes } = await client.tTestLogin(id, '4582')
+      assert.equal(snapshot.home.me.id, id)
+      assert.deepEqual(prizes.winners, [])
+    }
     assert.equal(await client.login('TEST', 'normal', '83752'), 'S')
   } finally { await client.teacherLogout() }
 })

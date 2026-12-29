@@ -419,3 +419,24 @@
   .kampus .pin-panel.shake,
   .kampus .pin-slots span.on .ic { animation: none; }
 }
+
+/* Sınıf başına tek özel oyuncu. */
+.kampus.private-players .kampus-roster-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 4vw, 40px);
+  max-width: 520px;
+  margin-inline: auto;
+}
+.kampus.private-players .class-group + .class-group { margin: 0; }
+.kampus.album.private-players .name-grid { grid-template-columns: 1fr; }
+.kampus.private-players .album-intro .link {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background-color: #fffaf0;
+  color: #14595a;
+  font-weight: 800;
+  text-decoration: underline;
+}

@@ -8,7 +8,7 @@ const istanbul = { timeZone: 'Europe/Istanbul' }
 const endDate = new Intl.DateTimeFormat('tr-TR', { ...istanbul, day: 'numeric', month: 'long', weekday: 'long' })
 const endTime = new Intl.DateTimeFormat('tr-TR', { ...istanbul, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
-export function IceBoard({ prizes, pending = false }: { prizes: IcePrizes; pending?: boolean }) {
+export function IceBoard({ prizes, pending = false, privatePlayer }: { privatePlayer?: boolean; prizes: IcePrizes; pending?: boolean }) {
   const titleId = useId()
   const end = Date.parse(prizes.closes_at)
   return (
@@ -21,7 +21,7 @@ export function IceBoard({ prizes, pending = false }: { prizes: IcePrizes; pendi
         )}
       </header>
       {!prizes.final ? <>
-        <p className="ice-honours-rule">En iyi oyun puanın sayılır. İlk üç sıra kupa ve yıldız kazanır.</p>
+        <p className="ice-honours-rule">{privatePlayer ? 'Deneme puanın sınıf sıralamasına girmez ve ödülleri etkilemez.' : 'En iyi oyun puanın sayılır.'} İlk üç sıra kupa ve yıldız kazanır.</p>
         <PrizeStrip />
       </> : prizes.winners.length === 0
         ? <p className="ice-honours-empty">Bu hafta gösterilecek kupa yok.</p>
@@ -51,6 +51,6 @@ export function IceBoard({ prizes, pending = false }: { prizes: IcePrizes; pendi
   )
 }
 
-export function IceHonours({ prizes, pending }: { prizes: IcePrizes | null; pending?: boolean }) {
-  return prizes ? <IceBoard prizes={prizes} pending={pending} /> : null
+export function IceHonours({ prizes, pending, privatePlayer }: { privatePlayer?: boolean; prizes: IcePrizes | null; pending?: boolean }) {
+  return prizes ? <IceBoard prizes={prizes} pending={pending} privatePlayer={privatePlayer} /> : null
 }

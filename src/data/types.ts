@@ -94,7 +94,6 @@ export interface TStudent {
   animal: string
   grade: 3 | 4
   pin: string | null
-  is_test?: boolean
   stars: number
   gender: Gender | null
 }
@@ -163,7 +162,7 @@ export interface Api {
   tDeleteTask(taskId: string): Promise<void>
   mode: 'demo' | 'canli'
   roster(classCode: string): Promise<{ className: string; students: RosterStudent[] }>
-  login(classCode: string, studentId: string, pin: string): Promise<string | TestProfile>
+  login(classCode: string, studentId: string, pin: string): Promise<string>
   studentLogout(token: string): Promise<void>
   home(token: string): Promise<StudentHome>
   submit(token: string, assignmentId: string, answers: Record<string, number>): Promise<SubmitResult>
@@ -190,6 +189,8 @@ export interface Api {
   onTeacherSessionChange(notify: (teacherId: string | null) => void): () => void
   tClass(): Promise<TClass>
   tSaveClass(c: Partial<TClass>): Promise<void>
+  tTestProfiles(): Promise<RosterStudent[]>
+  tTestLogin(studentId: string, pin: string): Promise<{ snapshot: PreviewSnapshot; prizes: IcePrizes | null }>
   tStudents(): Promise<TStudent[]>
   tPreview(studentId: string): Promise<PreviewSnapshot>
   tAddStudent(s: { display_name: string; grade: 3 | 4; gender: Gender | null }): Promise<void>

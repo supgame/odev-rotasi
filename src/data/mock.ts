@@ -722,6 +722,8 @@ export const mockApi: Api = {
   async tSaveClass(c) {
     const db = load(); db.cls = { ...db.cls, ...c }; save(db)
   },
+  async tTestProfiles() { teacherDB(false); return [] },
+  async tTestLogin() { throw new Error('YETKISIZ') },
   async tStudents() {
     // Denemeden listeye geri dönmek eski hareketleri değiştirmemeli.
     const db = load(false)

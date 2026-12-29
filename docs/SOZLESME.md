@@ -164,3 +164,12 @@ Etkin ödevde yeni kaydı bulunmayan çocuk, aynı cihazdaki çevrimdışı ilk 
 - `roster` yalnızca `is_test` işaretini ekler. `student_login` normal öğrenciye beş rakamla oturum verir. Deneme profilinde dört rakamı doğrular, oturum açmadan yalnız o hesabın görünümü ile kendi eşyalarını `test_profile` içinde döndürür. Öğretmenin giriş geçmişi, deneme sınırı ve kilit devam eder. Eski oturumlar kapanır. Genel şifre sıfırlama deneme profiline uygulanmaz.
 - Her iki sınıftaki deneme hesabında ve öğretmenin bu hesaplarla açtığı öğrenci önizlemesinde “Testi fulle” yerel turu 20/20 tamamlar. Kapatıp açınca aynı sayfada sonuç görülebilir. Çıkışta ve sayfa yenilenince deneme sona erer. Kayıtlı sınıf sıralaması, yıldız bakiyesi ve ödev teslimleri etkilenmez.
 - `bash scripts/pg-deneme-test.sh` geçici PostgreSQL kümesinde çalışır. `node --test scripts/carpma-test.mjs scripts/carpma-odul-test.mjs` deneme ve ödül kurallarını sınar.
+
+### 29 Aralık · Öğretmene özel oyuncu girişi (0056)
+
+Bu sürüm 0055’in giriş ve liste kurallarını değiştirir. Gerçek öğrenci girişi beş haneli şifreyle sürer. Özel oyuncular öğrenci seçiminde, arkadaşlarda, etkinlikte, davetlerde, sınıf toplamlarında ve yarışma sıralamalarında yer almaz. Eski kimlikle öğrenci girişi de açılamaz.
+
+- Öğretmen panelinde **Oyuncu girişi** bağlantısı `#/ogretmen/oyuncu` sayfasını açar. Yalnız sınıf sahibi `teacher_test_profiles` ile oyuncuları görür. `teacher_test_login` ayrıca dört haneli şifreyi doğrular. Genel öğrenci önizlemesi bu kimlikleri açamaz. Öğretmenin giriş geçmişi korunur.
+- Oyuncu, ödevleri ve arkadaşları giriş anındaki hâlleriyle görür. Ödev, alışveriş ve maç denemeleri diğer oyunculara ulaşmaz. Mangala bilgisayarla oynanır. Çıkış veya sayfa yenileme yerel denemeyi bitirir.
+- “Testi fulle” sadece özel oyuncuda yerel turu tamamlar. Sınıfın güncel Çarpma Kupası sıralaması öğretmen yetkisiyle okunur. Sonucun olası sırası ve yıldız karşılığı ayrı gösterilir. Gerçek yarışma hakkı kullanılmaz, yıldızlar değişmez.
+- `bash scripts/pg-oyuncu-test.sh` iki kurulum biçiminde yetki, PIN, görünürlük ve ödül akışlarını, `bash scripts/pg-deneme-test.sh` ise önceki geçişin kendi sözleşmesini sınar.

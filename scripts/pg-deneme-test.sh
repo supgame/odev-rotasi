@@ -40,7 +40,8 @@ SQL
     done | sql > "$tmp/install.log"
     sql -f "$mig"
   else
-    sql -f "$full" > "$tmp/install.log"
+    # Bu test 0055'teki halka açık deneme girişini sınar.
+    sed '/^-- 0056:/,$d' "$full" | sql > "$tmp/install.log"
   fi
   if [[ $db == yukselt ]]; then
     # Applying the migration twice must preserve its functions, guards and grants.

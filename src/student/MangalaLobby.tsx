@@ -6,8 +6,8 @@ import { notEnoughMangalaStars } from './mangalaStake'
 import type { Social } from './useSocial'
 import './MangalaLobby.css'
 
-export function MangalaLobby({ hasClassmates, social, locked, onRefresh }: {
-  hasClassmates: boolean; social: Social; locked: boolean; onRefresh: () => Promise<void>
+export function MangalaLobby({ soloOnly, hasClassmates, social, locked, onRefresh }: {
+  soloOnly?: boolean; hasClassmates: boolean; social: Social; locked: boolean; onRefresh: () => Promise<void>
 }) {
   const [refreshing, setRefreshing] = useState(false)
   const [solo, setSolo] = useState(false)
@@ -28,16 +28,16 @@ export function MangalaLobby({ hasClassmates, social, locked, onRefresh }: {
       <h2 id="mangala-title">Mangala</h2>
     </header>
     {!active && lowBalance && <p id="mangala-lobby-balance">{notEnoughMangalaStars}</p>}
-    {social.offline && <p role="status">Arkadaş maçı için bağlantı gerekiyor.</p>}
+    {!soloOnly && social.offline && <p role="status">Arkadaş maçı için bağlantı gerekiyor.</p>}
     <div className="game-actions">
       <button type="button" disabled={locked} aria-haspopup="dialog" onClick={() => setSolo(true)}>Bilgisayarla oyna</button>
-      {(active || hasClassmates) && <button type="button" className="quiet"
+      {!soloOnly && (active || hasClassmates) && <button type="button" className="quiet"
         aria-describedby={!active && lowBalance ? 'mangala-lobby-balance' : undefined}
         disabled={locked || (!active && (!social.data || social.offline || lowBalance))}
         onClick={choose}>
         {active ? 'Davete veya oyuna dön' : 'Arkadaş seç'}
       </button>}
-      {!hasClassmates && !active && <button className="quiet" type="button" disabled={locked || refreshing} onClick={async () => {
+      {!soloOnly && !hasClassmates && !active && <button className="quiet" type="button" disabled={locked || refreshing} onClick={async () => {
         setRefreshing(true)
         try { await onRefresh() } finally { setRefreshing(false) }
       }}>{refreshing ? 'Yenileniyor…' : 'Arkadaş listesini yenile'}</button>}

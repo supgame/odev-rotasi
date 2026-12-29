@@ -202,6 +202,7 @@
 .race-result-prize dt { color: #654612; }
 .race-result-prize dd { display: flex; justify-content: center; align-items: center; gap: .22rem; color: #573a09; }
 .race-result-note { color: var(--race-muted); font-size: .87rem; }
+.race-result-comparison { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25rem .6rem; margin-top: .45rem; }
 
 @container (width < 23rem) {
   .race-card-emblem { width: 58px; grid-row: auto; align-self: start; }

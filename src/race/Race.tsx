@@ -1,8 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { Icon } from '../ui/Icon'
-import { previewRace } from './model'
-import type { RaceClient, RaceState, Rank } from './model'
+import { previewRace, rankForPoints } from './model'
+import type { RaceClient, RaceScore, RaceState, Rank } from './model'
 import { starsForRank } from './prizes'
 import { useRace } from './useRace'
 import './race.css'
@@ -155,24 +155,48 @@ function RacePlay({ data, answer, visible }: { data: RaceState; answer: (n: numb
   )
 }
 
-function MyResult({ row, preview }: { row: Rank | undefined; preview: boolean }) {
+type ClassRanks = { rows?: Rank[]; error?: string }
+type ClassRanksRead = {
+  source: NonNullable<RaceClient['readRanks']>
+  version: number
+  finished: boolean
+  result: ClassRanks
+}
+
+function MyResult({ score, rank, preview, comparison, refresh }: {
+  score: RaceScore | undefined
+  rank: number | undefined
+  preview: boolean
+  comparison?: ClassRanks | null
+  refresh: () => void
+}) {
+  const comparesWithClass = comparison !== undefined
   return (
     <div className="race-result">
       <Icon name="trophy" size={66} />
-      <h3 tabIndex={-1} aria-label={row ? `Yarışma tamamlandı. ${TOTAL} işlemde ${row.correct} doğru.` : undefined}>Yarışma tamamlandı</h3>
-      {row ? (
+      <h3 tabIndex={-1} aria-label={score ? `Yarışma tamamlandı. ${TOTAL} işlemde ${score.correct} doğru.` : undefined}>Yarışma tamamlandı</h3>
+      {score ? (
         <>
           <dl className="race-result-stats">
-            <div><dt>Sıran</dt><dd>{row.rank}.</dd></div>
-            <div><dt>Doğrun</dt><dd>{row.correct}/{TOTAL}</dd></div>
-            <div><dt>Süren</dt><dd>{timeLabel(row.seconds)}</dd></div>
-            <div><dt>Puanın</dt><dd>{scoreFormat.format(row.points)}</dd></div>
-            <div className="race-result-prize">
-              <dt>{preview ? 'Bu sıranın örnek ödülü' : 'Şu anki ödülün'}</dt>
-              <dd><Icon name="star" size={21} /> {starsForRank(row.rank)} yıldız</dd>
-            </div>
+            <div><dt>{comparesWithClass ? 'Bu puanla sıran' : 'Sıran'}</dt><dd>{rank === undefined ? '—' : `${rank}.`}</dd></div>
+            <div><dt>Doğrun</dt><dd>{score.correct}/{TOTAL}</dd></div>
+            <div><dt>Süren</dt><dd>{timeLabel(score.seconds)}</dd></div>
+            <div><dt>Puanın</dt><dd>{scoreFormat.format(score.points)}</dd></div>
+            {rank !== undefined && (
+              <div className="race-result-prize">
+                <dt>{comparesWithClass ? 'Bu sıranın yıldız karşılığı' : preview ? 'Bu sıranın örnek ödülü' : 'Şu anki ödülün'}</dt>
+                <dd><Icon name="star" size={21} /> {starsForRank(rank)} yıldız</dd>
+              </div>
+            )}
           </dl>
           {!preview && <p className="race-result-note">Sıralama değişirse yıldız sayın da değişebilir.</p>}
+          {comparison === null && <p className="race-status" role="status">Sınıf sıralaması yükleniyor…</p>}
+          {comparison?.error && (
+            <div className="race-result-comparison">
+              <p className="race-error" role="alert">{comparison.error}</p>
+              <button type="button" className="race-button race-button-secondary" onClick={refresh}>Yenile</button>
+            </div>
+          )}
         </>
       ) : <p>Derecen sıralamada göründüğünde burada da yer alacak.</p>}
     </div>
@@ -182,6 +206,8 @@ function MyResult({ row, preview }: { row: Rank | undefined; preview: boolean })
 function RaceDialog({ client, initialBoard, locked, preview, onClose, onReset }: { onReset?: () => void; client: RaceClient; initialBoard: boolean; locked: boolean; preview: boolean; onClose: () => void }) {
   const { data, secondsLeft, busy, error, pending, refresh, start, answer } = useRace(client)
   const [board, setBoard] = useState(initialBoard)
+  const [classRanksRead, setClassRanksRead] = useState<ClassRanksRead | null>(null)
+  const [classRanksVersion, setClassRanksVersion] = useState(0)
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const headingId = useId()
@@ -189,6 +215,30 @@ function RaceDialog({ client, initialBoard, locked, preview, onClose, onReset }:
   const live = playing && secondsLeft > 0 && data.answers.length < TOTAL
   const finished = data?.state === 'finished'
   const isBoard = board || locked
+  const readRanks = preview ? client.readRanks : undefined
+  const showClassRanks = isBoard || finished
+  const classRanks = classRanksRead && classRanksRead.source === readRanks &&
+    classRanksRead.version === classRanksVersion && classRanksRead.finished === finished ? classRanksRead.result : null
+  const refreshClassRanks = () => setClassRanksVersion(version => version + 1)
+  const ownRow = data?.rows.find(row => row.mine)
+  const score = readRanks ? data?.practiceScore : ownRow
+  const rank = readRanks && score && classRanks?.rows ? rankForPoints(classRanks.rows, score.points) : ownRow?.rank
+
+  useEffect(() => {
+    if (!readRanks || !showClassRanks) return
+    let active = true
+    async function load(read: () => Promise<Rank[]>) {
+      let result: ClassRanks
+      try {
+        result = { rows: await read() }
+      } catch {
+        result = { error: 'Sınıf sıralaması yüklenemedi.' }
+      }
+      if (active) setClassRanksRead({ source: read, version: classRanksVersion, finished, result })
+    }
+    void load(readRanks)
+    return () => { active = false }
+  }, [readRanks, showClassRanks, classRanksVersion, finished])
 
   useLayoutEffect(() => {
     const element = dialog.current
@@ -208,10 +258,13 @@ function RaceDialog({ client, initialBoard, locked, preview, onClose, onReset }:
       <div className="race-dialog-inner">
         <header className="race-dialog-header">
           <span className="race-dialog-emblem"><Icon name={isBoard ? 'chart' : 'trophy'} size={27} /></span>
-          <h2 id={headingId} ref={heading} tabIndex={-1}>{isBoard ? preview ? 'Örnek sıralama' : 'Çarpma Kupası Sıralaması' : 'Çarpma Kupası'}</h2>
+          <h2 id={headingId} ref={heading} tabIndex={-1}>{isBoard ? preview && !readRanks ? 'Örnek sıralama' : 'Çarpma Kupası Sıralaması' : 'Çarpma Kupası'}</h2>
           <button type="button" className="race-close" onClick={() => dialog.current?.close()} aria-label="Kapat"><Icon name="x" size={21} /></button>
         </header>
-        {preview && <p className="race-preview">{client.practice
+        {preview && <p className="race-preview">{readRanks
+          ? isBoard ? 'Sınıfın güncel sıralaması. Deneme puanın bu listede görünmez.'
+            : 'Deneme sonucun sınıf sıralamasını ve yıldızları değiştirmez.'
+          : client.practice
           ? 'Deneme · Sıralama ve yıldızlar örnektir. Hesabına puan veya yıldız eklenmez.'
           : 'Öğretmen önizlemesi · puanın kaydedilmez.'}</p>}
         {playing && (
@@ -224,7 +277,9 @@ function RaceDialog({ client, initialBoard, locked, preview, onClose, onReset }:
         )}
         {isBoard && (
           <>
-            <Standings rows={data?.rows} busy={busy} error={error} refresh={refresh} />
+            {readRanks
+              ? <Standings rows={classRanks?.rows} busy={classRanks === null} error={classRanks?.error ?? ''} refresh={refreshClassRanks} />
+              : <Standings rows={data?.rows} busy={busy} error={error} refresh={refresh} />}
             {!locked && <button type="button" className="race-button race-button-secondary race-wide" onClick={() => setBoard(false)}>
               <Icon name="back" size={16} /> {finished ? 'Dereceme dön' : playing ? 'Yarışmaya dön' : 'Yarışmaya gir'}
             </button>}
@@ -242,9 +297,12 @@ function RaceDialog({ client, initialBoard, locked, preview, onClose, onReset }:
           {live && <RacePlay key={data.answers.length} data={data} answer={answer} visible={!isBoard} />}
           {playing && !live && !error && <p className="race-status" role="status">Kaydediliyor…</p>}
           {live && pending && !error && <p className="race-saving">Cevaplar kaydediliyor…</p>}
-          {finished && <MyResult row={data.rows.find(row => row.mine)} preview={preview} />}
+          {finished && <MyResult score={score} rank={rank} preview={preview} comparison={readRanks ? classRanks : undefined} refresh={refreshClassRanks} />}
           {finished && onReset && <button type="button" className="race-button race-button-primary race-wide" onClick={onReset}>Yeniden dene</button>}
-          <button type="button" className="race-button race-button-secondary race-wide race-view-board" onClick={() => setBoard(true)}>
+          <button type="button" className="race-button race-button-secondary race-wide race-view-board" onClick={() => {
+            if (readRanks && !finished) refreshClassRanks()
+            setBoard(true)
+          }}>
             <Icon name="chart" size={19} /> Sıralama
           </button>
         </div>
@@ -262,7 +320,7 @@ export function RaceCard({ client, locked, preview }: { client: RaceClient; lock
       <div className="race-card-emblem"><Icon name="trophy" size={84} /></div>
       <div className="race-card-copy">
         <h2 id={headingId}>Çarpma Kupası</h2>
-        <p>20 çarpma işlemi, 5 dakika. {preview ? 'Örnek sıralamayı ve ödülleri gör.' : 'İlk üç sıraya yıldız ödülü.'}</p>
+        <p>20 çarpma işlemi, 5 dakika. {preview && !client.readRanks ? 'Örnek sıralamayı ve ödülleri gör.' : 'İlk üç sıraya yıldız ödülü.'}</p>
       </div>
       <div className="race-card-actions">
         {preview && client.practice && <button type="button" className="race-button race-test" disabled={locked} aria-haspopup="dialog"

@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, CLASS_CODE } from '../data/api'
-import { makePreviewApi } from '../data/preview'
-import { SHOP_ITEMS } from '../data/shopItems'
-import { testRace } from '../race/model'
 import { questionDisplay } from './questionDisplay'
 import { report, useVisit } from './activity'
-import { errText, type Gender, type RosterStudent, type StudentHome, type SubmitResult, type TestProfile } from '../data/types'
+import { errText, type Gender, type RosterStudent, type StudentHome, type SubmitResult } from '../data/types'
 import { Avatar } from '../avatar/Avatar'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { Quiz } from './Quiz'
@@ -27,7 +24,7 @@ import { useIceContest } from '../review/useGameClosing'
 import { readIcePrizes } from '../review/scores'
 import { completeStarResult, isStarSet, submitForStarGame } from '../review/starAccess'
 import { reviewItems } from '../review/ReviewBank'
-import { createPreviewContext, PREVIEW_TOKEN, StudentPreviewContext, useStudentPreview, type PreviewContext } from './previewContext'
+import { PREVIEW_TOKEN, StudentPreviewContext, useStudentPreview, type PreviewContext } from './previewContext'
 import './student.css'
 
 const TOKEN_KEY = 'odevrotasi_token'
@@ -46,18 +43,7 @@ const mustAsk = (id: string) => { try { return localStorage.getItem(ASK_KEY(id))
 type Screen = 'pick' | 'pin' | 'home' | 'quiz' | 'result' | 'game' | 'star' | 'shop'
 
 export function StudentApp() {
-  const [test, setTest] = useState<PreviewContext | null>(null)
-  if (test) return <StudentPreview context={test} onExit={() => setTest(null)} />
-  return <StudentScreens onTest={profile => {
-    // Sunucu yalnızca deneme hesabının kendi görünümünü döndürür.
-    // Gerçek öğrenci oturumu ya da kalıcı cihaz taslağı oluşturulmaz.
-    const home: StudentHome = {
-      ...profile, classmates: [], past: [], assignment: null, my_result: null,
-      goal: { target: 0, reward: '', current: 0 },
-    }
-    const client = makePreviewApi({ home, tasks: [], practice: null }, SHOP_ITEMS)
-    setTest({ ...createPreviewContext(client), testRace: testRace(home.me.display_name), testLogin: true })
-  }} />
+  return <StudentScreens />
 }
 
 export function StudentPreview({ context, onExit, onPractice, assignmentOnly }: {
@@ -68,7 +54,7 @@ export function StudentPreview({ context, onExit, onPractice, assignmentOnly }: 
   </StudentPreviewContext.Provider>
 }
 
-function StudentScreens({ previewExit, onPractice, assignmentOnly, onTest }: { onTest?: (profile: TestProfile) => void; assignmentOnly?: boolean; previewExit?: () => void; onPractice?: () => void }) {
+function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmentOnly?: boolean; previewExit?: () => void; onPractice?: () => void }) {
   const [token, setTok] = useState(() => previewExit ? PREVIEW_TOKEN : getToken())
   const preview = useStudentPreview(token)
   const studentApi = preview?.client ?? api
@@ -194,7 +180,6 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly, onTest }: { o
         student={chosen}
         onBack={() => setScreen('pick')}
         onDone={(t) => {
-          if (typeof t !== 'string') { onTest?.(t); return }
           if (!chosen.gender) askLater(chosen.id, true)
           activeToken.current = t
           requests.reset(t)
@@ -386,23 +371,50 @@ function CampusHeader({ className }: { className?: string }) {
   )
 }
 
-function PickName({ onPick }: { onPick: (s: RosterStudent) => void }) {
+function focusEntrance(title: HTMLHeadingElement | null) {
+  if (!title) return
+  window.scrollTo(0, 0)
+  title.focus({ preventScroll: true })
+}
+
+export function PlayerLogin({ enter }: { enter: (student: RosterStudent, pin: string) => Promise<void> }) {
+  const [chosen, setChosen] = useState<RosterStudent | null>(null)
+  return chosen
+    ? <PinScreen student={chosen} onBack={() => setChosen(null)} onPlayer={pin => enter(chosen, pin)} />
+    : <PickName onPick={setChosen} privatePlayers />
+}
+
+function PickName({ onPick, privatePlayers = false }: { privatePlayers?: boolean; onPick: (s: RosterStudent) => void }) {
   const [list, setList] = useState<RosterStudent[] | null>(null)
   const [cls, setCls] = useState('')
   const [err, setErr] = useState('')
   useEffect(() => {
-    api.roster(CLASS_CODE).then((r) => { setList(r.students); setCls(r.className) }).catch((e) => setErr(errText(e)))
-  }, [])
-  if (err) return <Loading text={err} />
+    const read = privatePlayers
+      ? api.tTestProfiles().then(students => ({ className: 'Oyuncu girişi', students }))
+      : api.roster(CLASS_CODE)
+    read.then(r => {
+      setList(r.students.filter(s => !!s.is_test === privatePlayers))
+      setCls(r.className)
+    }).catch(e => setErr(errText(e)))
+  }, [privatePlayers])
+  if (!privatePlayers && err) return <Loading text={err} onRetry={() => window.location.reload()} />
+  if (err || (privatePlayers && list?.length === 0)) return <div className="center">
+    <section className="panel"><p role="alert">{err || 'Bu sınıfta özel oyuncu yok.'}</p>
+      <a className="btn ghost" href="#/ogretmen">Öğretmen paneline dön</a>
+    </section>
+  </div>
   if (!list) return <Loading />
   const portraits = [...list].sort(byName).map((student, index) => ({ student, color: CARD_COLORS[index % CARD_COLORS.length] }))
   return (
-    <main className="page album kampus">
+    <main className={'page album kampus' + (privatePlayers ? ' private-players' : '')}>
       <CampusHeader className={cls} />
       <section className="album-intro" aria-labelledby="kampus-title">
         <div className="cover-copy kampus-inner">
-          <h1 id="kampus-title">Adını seç</h1>
-          <p>Sınıfını bul, adına dokun.</p>
+          <h1 id="kampus-title" tabIndex={-1} ref={privatePlayers ? focusEntrance : undefined}>{privatePlayers ? 'Sınıfını seç' : 'Adını seç'}</h1>
+          {privatePlayers ? <>
+            <p>Bu oyuncuları yalnız sen görürsün. Denemelerin sınıfın sonuçlarını değiştirmez.</p>
+            <a className="link" href="#/ogretmen">Öğretmen paneline dön</a>
+          </> : <p>Sınıfını bul, adına dokun.</p>}
         </div>
       </section>
       <div className="kampus-inner kampus-roster-list">
@@ -412,7 +424,7 @@ function PickName({ onPick }: { onPick: (s: RosterStudent) => void }) {
             <h2 id={'grade-' + g}><span>{g}. sınıf</span></h2>
             <div className="name-grid">
               {portraits.filter(({ student }) => student.grade === g).map(({ student: s, color }) => (
-                <button type="button" key={s.id} className="player-card" aria-label={s.is_test ? `${s.display_name}, ${s.grade}. sınıf, deneme hesabı` : undefined} style={{ ['--pc' as string]: color }} onClick={() => onPick(s)}>
+                <button type="button" key={s.id} className="player-card" aria-label={privatePlayers ? `${s.display_name}, ${s.grade}. sınıf` : undefined} style={{ ['--pc' as string]: color }} onClick={() => onPick(s)}>
                   <span className="pc-stage">
                     <span className="kampus-initials" aria-hidden="true">{initials(s.display_name)}</span>
                   </span>
@@ -428,13 +440,15 @@ function PickName({ onPick }: { onPick: (s: RosterStudent) => void }) {
 }
 
 // ---------- 2) Şifre ----------
-function PinScreen({ student, onBack, onDone }: { student: RosterStudent; onBack: () => void; onDone: (t: string | TestProfile) => void }) {
-  const pinLength = student.is_test ? 4 : 5
+function PinScreen({ student, onBack, onDone, onPlayer }: {
+  student: RosterStudent; onBack: () => void
+} & ({ onPlayer: (pin: string) => Promise<void>; onDone?: never } | { onPlayer?: never; onDone: (token: string) => void })) {
+  const pinLength = onPlayer ? 4 : 5
   const [pin, setPinState] = useState('')
   const pinRef = useRef('') // hızlı dokunuşlarda (aynı karede iki tuş) rakam kaybolmasın
   const setPin = (v: string) => { pinRef.current = v; setPinState(v) }
   const [err, setErr] = useState('')
-  const [shake, setShake] = useState(0)
+  const [shake, setShake] = useState(false)
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
 
@@ -443,21 +457,19 @@ function PinScreen({ student, onBack, onDone }: { student: RosterStudent; onBack
     setPin(pinRef.current.slice(0, -1))
   }
 
-  function fail(m: string) { setErr(m); setPin(''); setShake((n) => n + 1) }
+  function fail(m: string) { setErr(m); setPin(''); setShake(true) }
   async function full(p: string) {
     busyRef.current = true
     setBusy(true)
     try {
-      const result = await api.login(CLASS_CODE, student.id, p)
-      if (typeof result !== 'string' && (!student.is_test || result.me.id !== student.id || result.me.grade !== student.grade)) {
-        throw new Error('OTURUM_YOK')
-      }
-      onDone(result)
+      if (onPlayer) await onPlayer(p)
+      else onDone(await api.login(CLASS_CODE, student.id, p))
     } catch (e) { fail(errText(e)) } finally { busyRef.current = false; setBusy(false) }
   }
   function press(d: string) {
     if (busyRef.current || pinRef.current.length >= pinLength) return
     setErr('')
+    setShake(false)
     const p = pinRef.current + d
     setPin(p)
     if (p.length === pinLength) void full(p)
@@ -478,7 +490,7 @@ function PinScreen({ student, onBack, onDone }: { student: RosterStudent; onBack
       <CampusHeader />
       <div className="kampus-inner kampus-gate">
         <button className="icon-btn kampus-back" disabled={busy} onClick={onBack} aria-label="Ben değilim"><Icon name="back" size={20} /> Ben değilim</button>
-        <section className={'panel pin-panel' + (shake ? ' shake' : '')} key={shake} aria-labelledby="kampus-pin-title">
+        <section className={'panel pin-panel' + (shake ? ' shake' : '')} aria-labelledby="kampus-pin-title">
           <div className="kampus-pin-identity">
             <span className="kampus-pin-portrait">
               <span className="kampus-initials" aria-hidden="true">{initials(student.display_name)}</span>
@@ -486,18 +498,18 @@ function PinScreen({ student, onBack, onDone }: { student: RosterStudent; onBack
             <h2 style={{ ['--len' as string]: longestWord(student.display_name) }}>{student.display_name}</h2>
           </div>
           <div className="kampus-pin-entry">
-            <h1 className="say" id="kampus-pin-title">Şifreni gir</h1>
-            <p className="hint pin-hint">{student.is_test ? `${student.grade}. sınıf · Deneme hesabı · 4 haneli şifre` : `Öğretmeninin verdiği ${pinLength} haneli şifreyi kullan.`}</p>
+            <h1 className="say" id="kampus-pin-title" tabIndex={-1} ref={focusEntrance} aria-describedby="pin-hint">Şifreni gir</h1>
+            <p className="hint pin-hint" id="pin-hint">{onPlayer ? `${student.grade}. sınıf · 4 haneli oyuncu şifreni gir.` : `Öğretmeninin verdiği ${pinLength} haneli şifreyi kullan.`}</p>
             <div className="pin-slots" role="status" aria-label={`${pinLength} rakamdan ${pin.length} tanesi girildi`}>
               {Array.from({ length: pinLength }, (_, i) => <span key={i} className={i < pin.length ? 'on' : ''}>{i < pin.length && <Icon name="star" size={26} />}</span>)}
             </div>
-            <p className={'err pin-err' + (err ? ' has-error' : '')} aria-live="polite">{err}</p>
-            <div className="pinpad">
+            <p className={'err pin-err' + (err ? ' has-error' : '')} role="alert">{err}</p>
+            <div className="pinpad" aria-busy={busy}>
               {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map((k, i) =>
                 k === '' ? <span key={i} /> : k === 'del' ? (
-                  <button key={i} type="button" className="del" disabled={busy} onClick={erase} aria-label="Sil"><Icon name="backspace" size={28} /></button>
+                  <button key={i} type="button" className="del" aria-disabled={busy} onClick={erase} aria-label="Sil"><Icon name="backspace" size={28} /></button>
                 ) : (
-                  <button key={i} type="button" disabled={busy} onClick={() => press(k)} aria-label={`Rakam ${k}`}>{k}</button>
+                  <button key={i} type="button" aria-disabled={busy} onClick={() => press(k)} aria-label={`Rakam ${k}`}>{k}</button>
                 ),
               )}
             </div>
