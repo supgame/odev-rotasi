@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, type Ref } from 'react'
+import { api } from '../data/api'
+import { RaceCard } from '../race/Race'
+import { previewRace, type RaceClient } from '../race/model'
+import { useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import type { IcePrizes, StudentHome } from '../data/types'
 import { Avatar } from '../avatar/Avatar'
 import { SurpriseButton } from '../avatar/motion/SurpriseButton'
@@ -77,6 +80,10 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
 }) {
   const { me } = home
   const preview = useStudentPreview(token)
+  const race = useMemo<RaceClient>(() => preview ? previewRace(me.display_name) : {
+    request: (action, answers) => api.race(token, action, answers),
+    draftKey: 'carpma-29-' + api.mode + '-' + me.id,
+  }, [preview, token, me.id, me.display_name])
   useVisit(token, ['home'])
   const [locked, setLocked] = useState(false) // ses kaydı / fotoğraf hazırlanırken ekrandan çıkılmasın
   const social = useSocial(preview ? null : token, locked, onBalance, onLogout)
@@ -96,6 +103,7 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
       <div className="kampus-inner home-grid">
         <div className="home-tasks">
           <h1 className="home-hello">Merhaba {me.display_name}!</h1>
+          {me.grade === 4 && <RaceCard client={race} locked={locked} preview={!!preview} />}
           {!preview && <GameNotice home={home} social={social} locked={locked} />}
           <IndividualTasks key={token} token={token} studentId={me.id} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
             <CommonTasks token={token} home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} onPractice={onPractice} onStarGame={onStarGame} />

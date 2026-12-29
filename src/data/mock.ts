@@ -1,5 +1,6 @@
 // Demo modu: Supabase bağlanana kadar her şey bu tarayıcının localStorage'ında.
 // Kurallar SOZLESME.md ile aynı (puanlama, yıldız, kilit), böylece canlıya geçince davranış değişmez.
+import { demoRace, demoRanks, type DemoRace } from '../race/model'
 import { SHOP_ITEMS } from './shopItems'
 import { NEWLY_PRICED } from '../avatar/repriced'
 import { reviewItems } from '../review/ReviewBank'
@@ -22,6 +23,7 @@ interface DB {
   teacher: boolean
   tasks?: TeacherTask[]
   events?: ActivityEvent[]
+  races?: DemoRace[]
   social?: DemoSocialStore
   drafts?: { assignment_id: string; student_id: string; answers: DraftAnswers; updated_at: string }[]
   /** 0044 ile aynı: yalnız tekrar oyununun en iyi puanı (0-6). */
@@ -394,6 +396,17 @@ export function resetDemo() {
 
 export const mockApi: Api = {
   mode: 'demo',
+  async race(token, action, answers) {
+    const db = load()
+    const me = bySession(db, token)
+    const result = demoRace(db.races ??= [], db.students, me.id, action, answers)
+    if (action !== 'read') save(db)
+    return result
+  },
+  async tRaceRanks() {
+    const db = teacherDB()
+    return demoRanks(db.races ?? [], db.students)
+  },
   async social(token, request) {
     const db = load()
     const student = bySession(db, token)
@@ -749,6 +762,7 @@ export const mockApi: Api = {
     if (student) recordActivity(db, student, 'teacher_update', 'Hesap silindi')
     db.students = db.students.filter((s) => s.id !== id)
     db.submissions = db.submissions.filter((s) => s.student_id !== id)
+    db.races = db.races?.filter(r => r.id !== id)
     db.reviewScores = db.reviewScores?.filter(r => r.student_id !== id)
     if (db.social) db.social.games = db.social.games.filter(g => g.host !== id && g.guest !== id)
     db.purchases = db.purchases.filter((p) => p.student_id !== id)

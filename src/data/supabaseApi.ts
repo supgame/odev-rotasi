@@ -64,6 +64,8 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
 
   return {
     mode: 'canli',
+    race: (token, action, answers) => timed('multiplication_race', { p_token: token, p_action: action, p_answers: answers }),
+    tRaceRanks: () => timed('teacher_multiplication_ranks', { p_class_code: classCode }, sb),
     social: (token, req) => timed('student_social', {
       // Ücretsiz oyun gösteren eski ekranlar yeni maç başlatamaz veya kabul edemez.
       p_token: token, p_action: req.action + '2',

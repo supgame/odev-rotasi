@@ -1,3 +1,4 @@
+import type { Action, RaceState, Rank } from '../race/model'
 import type { SocialApi } from '../student/socialTypes'
 import type { ActivityEvent, ActivityFilter, ActivityStudent } from './activity'
 
@@ -144,6 +145,8 @@ export interface TeacherTask extends TaskDetails {
 export type TaskMedia = string | string[]
 
 export interface Api {
+  race(token: string, action: Action, answers: number[]): Promise<RaceState>
+  tRaceRanks(): Promise<Rank[]>
   social: SocialApi
   activity(token: string, kind: string, detail?: string, peerId?: string): Promise<void>
   tActivity(filter: ActivityFilter): Promise<ActivityEvent[]>

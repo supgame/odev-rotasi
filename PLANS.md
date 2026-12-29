@@ -54,3 +54,20 @@ Bilgisayar ve arkadaş maçı aynı tahtayı kullanıyor. Yalnız dolu alt kuyul
 - Telefonda üst üste gelen çift basamaklı skorlar ve 24 taştan sonraki kale çizimi düzeltildi. 320, 375, 540 ve 1440 pikselde dağıtım, yakalama ve sonuç örnekleri denendi. Kurmaca hesaplarla kapanış 33–15 oldu. Fiziksel cihaz ve gerçek öğrenci hesabı kullanılmadı.
 - Son sürümde 165 oyun, oturum ve yakın akış testi geçti. Geniş kontrolde geçen 471 teste ek olarak, dış dosya isteyen iki test de dahil yedi hareket testi kaynak dosyalarla çalıştı. Yalıtılmış PostgreSQL üzerinde Mangala ve eşzamanlı yıldız işlemleri geçti. Üretim derlemesi ve tip denetimi başarılı. Önceden bulunan 25 lint uyarısı ve paket boyutu uyarısı sürüyor.
 - Veritabanı, ödevler, atamalar ve öğrenci kayıtları değişmedi.
+
+## 29 Aralık · Çarpma Kupası
+
+4. sınıfta ×10, ×100, ×25 ve ×50 için beşer kısa işlem. Başla ile 5 dakika, öğrenci başına bir hak. Sıralamada önce doğru sayısı, eşitse geçen saniye, ikisi de eşitse ortak derece. Ödülü öğretmen belirler.
+- [x] Öğrenci girişinde ve öğretmen panelinde aynı liste. Ödev ve yıldızlara dokunmadan bağımsız çalışma.
+- [x] Yerel deneme, kopma, süre, kayıt, rol ve sıralama testleri, ilk okuma ve ekran denetimi.
+- [x] 0054 canlıda doğrulandı. Yayın sonrası iki giriş için doğrulama kaydı öğretmen klasöründe tutulur.
+
+### Yerel kabul
+
+Öğrenci ekranının açık ödevden bağımsız yarış ve sıralama girişleri ile öğretmen panelinin Çarpma Kupası sekmesi hazır. Önizlemede deneme puanı gerçek sıralamaya yazılmaz. İlk iki aşamanın yerel kabulü tamamlandı. 20 işlemin yönergeleri ve cevapları bağımsız okundu. Gerçek öğrenci hesabı kullanılmadı.
+
+- İzole PostgreSQL üzerinde temiz kurulum, 0053 yükseltmesi, tekrar, ikinci bağlantı, süre sonu, sınıf, yetki ve oturum sınırları geçti. Dört çarpanın dağılımı ve SQL ile örnek ekranın eşitliği sınandı.
+- Chrome denemesinde 19/20 ile biten tur iki listede aynı sırada görüldü. Öğretmen denemesinde 20/20 canlı listeden ayrı kaldı. İki başarısız ağ kaydı, yeniden açılış, cevap değiştirip silme, sayısal klavye, fiziksel Enter, süre sonu, uzun ad ve ortak sıra denendi. 320, 375, 960 ve 1440 piksel tarayıcı ölçüleri kullanıldı.
+- Geciken okumaya rağmen Başla ve yanıt kaydı doğrudan gönderiliyor. Süre sonunu sunucu kesinleştiriyor. İki sekmenin farklı cevaplarında geri dönülen sorunun kilitlenmesi ve 320 pikselde başlık çakışması giderildi. Üç sorun tekrar sınandı.
+- Geniş taramada 474 test, ayrı öğretmen sürüm testlerinde 4, örnek dosyalı hareket testlerinde 7 test geçti. Düzeltme sonrası ilgili 160 test, tip ve üretim derlemesi geçti. Eski 25 lint uyarısı ve paket boyutu uyarısı sürüyor.
+- Sayaç, sunucunun ölçüm anına göre eşitlenir. Eski bir yanıt geri sayımı uzatamaz. Sıfırda yeni giriş durur. Açık veritabanı okuması sırasında başka bağlantıdan son yanıtın kaydı ayrıca geçti.

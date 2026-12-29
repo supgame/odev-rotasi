@@ -148,3 +148,12 @@ Doğrulama için geçici PostgreSQL kümesinde `bash scripts/pg-mangala-race.sh`
 0053 kurulumu kendiliğinden ödev yayımlamaz. Yetkili sürüm geçişinde öğrenci satırları önce sabit sırada kilitlenir, sonra hedef atamalar kilitlenir. Mevcut teslim ve taslak sahipleri yalnız özel şemada ilk sürüme bağlanır. Atama kimliği, takvim, yanıtlar, bakiye ve oyun puanları korunur. İlk sorular öğretmene açık `previous_questions` alanında durur. Yeni soruların kimlikleri `r2-q1` ile `r2-q40` arasındadır. Öğretmen sonuçları ve soru oranları sürüme göre ayrıdır.
 
 Etkin ödevde yeni kaydı bulunmayan çocuk, aynı cihazdaki çevrimdışı ilk taslağına devam edebilir. Öğrencinin gördüğü soru alanları her iki sürümde kimlik, tür, metin ve seçeneklerle sınırlıdır. Sunucu ilk geçerli kayıtta doğru sürümü kullanır. Yeni taslağın üzerine eski sekmeden kayıt yapılamaz. İki paket aynı atama ve tek teslim kuralını paylaşır. Buzda Gol için iki paket imzası da geçerlidir. 4. sınıfın grafik turunda dört seçenek vardır.
+
+### 29 Aralık · Çarpma Kupası (0054)
+
+Ödevden bağımsız olarak 4. sınıfın ana sayfasında açılır. Sıralamaya bakmak süreyi başlatmaz. Öğretmen panelinde `#/ogretmen/carpma` aynı sınıfın sıralamasını ve canlı listeye yazmayan örnek yarışı açar. Bu yarışma yıldız bakiyesini değiştirmez. Ödülü öğretmen belirler.
+
+- Öğrenci oturumuyla `multiplication_race(p_token, p_action, p_answers)` çağrılır. `read` ve `start` boş dizi alır. Yalnız ilk başlatma zaman kaydeder ve 20 işlemi karıştırır. `save` en fazla 20 tam sayıdan oluşan diziyi alır. Kaydedilen bölüm değiştirilemez. Aynı isteği tekrarlamak yeni hak vermez.
+- Sunucu 20. yanıt ulaştığında ya da 300 saniye dolduğunda sonucu belirler. Süre sonuna kadar ulaşan yanıtlar geçerlidir. Kesintide sekmedeki cevaplar süre dolmadan tekrar gönderilir. Sıralama önce doğru sayısı, sonra geçen tam saniye üzerinden yapılır. Geçen süre yukarı yuvarlanır. Eşit sonuçlar aynı sırayı alır. Puan, doğru sayısının 1.000 katı ile kalan tam saniyenin toplamıdır.
+- Öğretmen `teacher_multiplication_ranks(p_class_code)` ile yalnız kendi sınıfını görür. İki liste de bitirenlerin görünen adı, doğru sayısı, süre, puan ve sırasını verir. Öğrencide kendi satırı işaretlidir. Diğer öğrencilerin yanıtları veya hesap kimlikleri dönmez.
+- Yapay veriyle `node --test scripts/carpma-test.mjs` ve `bash scripts/pg-carpma-test.sh` kullanılır. İkinci komut yalnız geçici PostgreSQL kümesi açar.

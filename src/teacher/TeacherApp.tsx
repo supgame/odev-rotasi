@@ -20,9 +20,13 @@ import { MotionPreview } from '../motion/IntegrationPreview'
 import { createMotionPreviewDrafts, isMotionWorkbook, isWorkbookRecord, motionPreviewLink } from '../motion/IntegrationWeek'
 import { WorkbookImport } from './WorkbookImport'
 import { ResultsPanel } from './ResultsPanel'
+import { RacePanel } from '../race/Race'
+import { emptyRace, type RaceClient } from '../race/model'
 import './teacher.css'
 
-type Tab = 'odev' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif'
+const racePanel: RaceClient = { request: async () => emptyRace(await api.tRaceRanks()) }
+
+type Tab = 'carpma' | 'odev' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif'
 
 function subscribeToHash(notify: () => void) {
   window.addEventListener('hashchange', notify)
@@ -52,7 +56,8 @@ function SignedInTeacher({ onOut }: { onOut: () => Promise<void> }) {
   }
   const grade = hash === motionPreviewLink(3) ? 3 : hash === motionPreviewLink(4) ? 4 : null
   const resultsLink = hash === '#/ogretmen/sonuclar'
-  return grade ? <MotionPreview key={grade} grade={grade} drafts={drafts} /> : <Panel key={resultsLink ? 'results' : 'panel'} onOut={onOut} initialTab={resultsLink ? 'sonuc' : 'odev'} />
+  const initialTab = hash === '#/ogretmen/carpma' ? 'carpma' : resultsLink ? 'sonuc' : 'odev'
+  return grade ? <MotionPreview key={grade} grade={grade} drafts={drafts} /> : <Panel key={initialTab} onOut={onOut} initialTab={initialTab} />
 }
 
 function TeacherLogin() {
@@ -164,7 +169,7 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
         </span>
       </div>
       <div className="tabs">
-        {([['odev', 'Ödevler', 'pencil'], ['sonuc', 'Sonuçlar', 'chart'], ['hareket', 'Hareketler', 'clock'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest']] as const).map(([k, l, ic]) => (
+        {([['odev', 'Ödevler', 'pencil'], ['sonuc', 'Sonuçlar', 'chart'], ['carpma', 'Çarpma Kupası', 'trophy'], ['hareket', 'Hareketler', 'clock'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest']] as const).map(([k, l, ic]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => changeTab(k)}><Icon name={ic} size={22} />{l}</button>
         ))}
       </div>
@@ -173,6 +178,7 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
           setTriedAssignment({ id: a.id, list })
           setPreview({ snapshot: assignmentSnapshot(a), catalog: [], assignmentOnly: true })
         }} />}
+        {tab === 'carpma' && <RacePanel client={racePanel} />}
         {tab === 'hareket' && <TeacherActivity key={activityStudent} initialStudentId={activityStudent} />}
         {tab === 'sonuc' && <ResultsPanel dateInput={toLocalInput} />}
         {tab === 'ogrenci' && <Students onActivity={id => changeTab('hareket', id)} onPreview={openPreview}
