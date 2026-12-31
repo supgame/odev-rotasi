@@ -6,6 +6,8 @@ import type { IcePrizes, StudentHome } from '../data/types'
 import { Avatar } from '../avatar/Avatar'
 import { SurpriseButton } from '../avatar/motion/SurpriseButton'
 import { useLargePortraitSize } from './portraitSize'
+import { matchWinter } from '../winter/model'
+import { Notes } from '../winter/Notes'
 import { questionDisplay } from './questionDisplay'
 import { report, useVisit } from './activity'
 import { Icon, Logo, StarCount } from '../ui/Icon'
@@ -143,7 +145,8 @@ export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult
   // Defter tek parça açılır; açık uçlu ama tanınmayan set eski teste düşmez.
   const book = a ? workbookShape(me.grade, a.questions) : null
   const broken = !!a && !book && hasOpenQuestion(a.questions)
-  const topics = a && !book && !broken ? topicsFor(a) : []
+  const winter = matchWinter(a, me.grade)
+  const topics = a && !book && !broken ? topicsFor(winter ? { ...a, title: winter.title } : a) : []
   const preparation = a?.questions[0] && questionDisplay(a.questions[0].text, 0).preparation
   const answers = a && !r && !book && !broken ? loadDraft(me.id, a, preview?.drafts)?.answers : undefined
   const keys = a ? book ? [workbookKey(a.id)] : topics.map(t => topicKey(a.id, t.start)) : []
@@ -176,6 +179,11 @@ export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult
             <p>{preparation}</p>
           </div>
         )}
+        {winter && <>
+          <p className="winter-begin">Önce bir örneğe bak. Sonra istediğin dersten başla.</p>
+          <Notes notes={winter.notes} />
+          <p className="winter-begin">Dersleri bitirince Kızak Postası ve Bilgi Kupası seni bekliyor.</p>
+        </>}
         {topics.map((topic, index) => {
           const end = topics[index + 1]?.start ?? a.questions.length
           const total = end - topic.start
@@ -183,7 +191,7 @@ export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult
           const label = marked === 0 ? 'Başla' : marked === total ? 'Kontrol et' : 'Devam et'
           return (
             <div className="hw-row" key={topic.start}>
-              <span id={'hw-topic-' + topic.start}>{topic.title}{marked > 0 && <small>{marked}/{total} soru işaretlendi</small>}</span>
+              <span id={'hw-topic-' + topic.start}>{topic.title}{winter && !marked && <small>{total} soru</small>}{marked > 0 && <small>{marked}/{total} soru işaretlendi</small>}</span>
               <button type="button" className="btn" aria-describedby={'hw-topic-' + topic.start}
                 onClick={() => onStart(topic.start)}>{label}</button>
             </div>

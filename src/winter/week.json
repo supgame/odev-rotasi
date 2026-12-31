@@ -1,0 +1,2785 @@
+{
+  "3": {
+    "grade": 3,
+    "questions": [
+      {
+        "id": "3S01",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Bu iki olayı tek cümlede anlatmak için virgülü hangi sözcükten sonra koymalısın?",
+        "data": "Güneş doğdu kuşlar ötmeye başladı.",
+        "panelText": "Türkçe · Kalemini ve defterini hazırla. Bu çalışmaya not verilmeyecek. Kopya çekmeden kendi başına dene. Güneş doğdu kuşlar ötmeye başladı. — Bu iki olayı tek cümlede anlatmak için virgülü hangi sözcükten sonra koymalısın?",
+        "panelOptions": [
+          "Güneş",
+          "doğdu",
+          "kuşlar"
+        ]
+      },
+      {
+        "id": "3S02",
+        "subject": "Türkçe",
+        "kind": "move",
+        "text": "İki işin arasına virgül gerekir mi? Cümlenin sonuna hangi işaret gelir? İki cevabı sırayla gösteren tek kartı kutuya taşı.",
+        "data": "Zil çaldı □ öğrenciler bahçeye çıktı □",
+        "slot": "Aradaki ve sondaki işaret",
+        "panelText": "Türkçe · Zil çaldı □ öğrenciler bahçeye çıktı □ — İki işin arasına virgül gerekir mi? Cümlenin sonuna hangi işaret gelir? İki cevabı sırayla gösteren tek kartı kutuya taşı. — Aradaki ve sondaki işaret",
+        "panelOptions": [
+          "İşaret yok, sonra nokta",
+          "Virgül, sonra soru işareti",
+          "Virgül, sonra nokta",
+          "İşaret yok, sonra soru işareti"
+        ]
+      },
+      {
+        "id": "3S03",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Cümlede seslenme sözünün bittiği yere virgül koy. Virgül hangi sözcükten sonra gelir?",
+        "data": "Canım teyzem kardeşime bir masal anlatır mısın?",
+        "panelText": "Türkçe · Canım teyzem kardeşime bir masal anlatır mısın? — Cümlede seslenme sözünün bittiği yere virgül koy. Virgül hangi sözcükten sonra gelir?",
+        "panelOptions": [
+          "teyzem",
+          "Canım",
+          "kardeşime"
+        ]
+      },
+      {
+        "id": "3S04",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Hangi cümlede birine sesleniliyor ve virgül hangi sözcükten sonra gelmeli?",
+        "data": "1. Sevgili kardeşim sütünü içtin mi?\n2. Sütünü sevgili kardeşim içti.",
+        "panelText": "Türkçe · 1. Sevgili kardeşim sütünü içtin mi? / 2. Sütünü sevgili kardeşim içti. — Hangi cümlede birine sesleniliyor ve virgül hangi sözcükten sonra gelmeli?",
+        "panelOptions": [
+          "1. cümlede “Sevgili”den sonra",
+          "2. cümlede “kardeşim”den sonra",
+          "1. cümlede “kardeşim”den sonra",
+          "2. cümlede “sevgili”den sonra"
+        ]
+      },
+      {
+        "id": "3S05",
+        "subject": "Türkçe",
+        "kind": "move",
+        "text": "Sondaki seslenmeyi ayırmak için virgülü hangi sözcükten hemen önce koyarsın? O sözcüğü taşı.",
+        "data": "Bizi de bekler misin güzel ablam?",
+        "slot": "Virgülden sonraki ilk sözcük",
+        "panelText": "Türkçe · Bizi de bekler misin güzel ablam? — Sondaki seslenmeyi ayırmak için virgülü hangi sözcükten hemen önce koyarsın? O sözcüğü taşı. — Virgülden sonraki ilk sözcük",
+        "panelOptions": [
+          "misin",
+          "güzel",
+          "ablam"
+        ]
+      },
+      {
+        "id": "3E01",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Cümle dört farklı biçimde yazılmış. Art arda yapılan iki işi virgülle doğru ayıran cümle hangisi?",
+        "panelText": "Türkçe · Cümle dört farklı biçimde yazılmış. Art arda yapılan iki işi virgülle doğru ayıran cümle hangisi?",
+        "panelOptions": [
+          "Sinem, mandalı açtı notu çıkardı.",
+          "Sinem mandalı açtı, notu çıkardı.",
+          "Sinem mandalı, açtı notu çıkardı.",
+          "Sinem mandalı açtı notu, çıkardı."
+        ]
+      },
+      {
+        "id": "3E02",
+        "subject": "Türkçe",
+        "kind": "move",
+        "text": "İki cümlede de birine sesleniliyor. Virgülün hemen solunda hangi sözcük kalmalı? İki sözcüğü cümle sırasıyla birlikte gösteren tek kartı kutuya taşı.",
+        "data": "1. Deniz Ekin'i de çağır.\n2. Defteri Deniz'e ver Ekin.",
+        "slot": "Virgülden önceki sözcükler",
+        "panelText": "Türkçe · 1. Deniz Ekin'i de çağır. / 2. Defteri Deniz'e ver Ekin. — İki cümlede de birine sesleniliyor. Virgülün hemen solunda hangi sözcük kalmalı? İki sözcüğü cümle sırasıyla birlikte gösteren tek kartı kutuya taşı. — Virgülden önceki sözcükler",
+        "panelOptions": [
+          "Deniz · Deniz'e",
+          "Ekin'i · Deniz'e",
+          "Deniz · ver",
+          "Ekin'i · ver"
+        ]
+      },
+      {
+        "id": "3S06",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Çocuk kitabı nerede açıyor? Adayı düşünürken eski bir gezisini mi hatırlıyor, okuduklarını mı hayal ediyor?",
+        "data": "Odamda açtım kitabı,\nBir ada çıktı karşıma.\nHiç gitmediğim bu yerde\nDolaştım gözlerim kapalı.",
+        "panelText": "Türkçe · Odamda açtım kitabı, / Bir ada çıktı karşıma. / Hiç gitmediğim bu yerde / Dolaştım gözlerim kapalı. — Çocuk kitabı nerede açıyor? Adayı düşünürken eski bir gezisini mi hatırlıyor, okuduklarını mı hayal ediyor?",
+        "panelOptions": [
+          "Odasında · Önceki gezisini hatırlayarak",
+          "Odasında · Okuduklarını gözünde canlandırarak",
+          "Bahçede · Okuduklarını gözünde canlandırarak",
+          "Bahçede · Önceki gezisini hatırlayarak"
+        ]
+      },
+      {
+        "id": "3S07",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Şiirin konusunu ve çocuğun hissettiği duyguyu birlikte gösteren kartı seç.",
+        "data": "Bir öykü bitti akşam,\nGüldüm, yenisi de var!\nYastığımın ucunda\nBeni bekler kitaplar.",
+        "panelText": "Türkçe · Bir öykü bitti akşam, / Güldüm, yenisi de var! / Yastığımın ucunda / Beni bekler kitaplar. — Şiirin konusunu ve çocuğun hissettiği duyguyu birlikte gösteren kartı seç.",
+        "panelOptions": [
+          "Kitap okuma · Sevinç",
+          "Uyku saati · Özlem",
+          "Kitap okuma · Özlem",
+          "Uyku saati · Sevinç"
+        ]
+      },
+      {
+        "id": "3S08",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Çocuk saksıya ne zaman yer aradı? Okuduğuna göre balkonun neresini seçmeli?",
+        "data": "Bir kitapta okudum,\nGölge sever fidanım.\nGün doğarken balkonda\nSaksıma yer aradım.",
+        "panelText": "Türkçe · Bir kitapta okudum, / Gölge sever fidanım. / Gün doğarken balkonda / Saksıma yer aradım. — Çocuk saksıya ne zaman yer aradı? Okuduğuna göre balkonun neresini seçmeli?",
+        "panelOptions": [
+          "Akşam · Güneşli köşeyi",
+          "Sabah · Güneşli köşeyi",
+          "Sabah · Doğrudan güneş almayan köşeyi",
+          "Akşam · Doğrudan güneş almayan köşeyi"
+        ]
+      },
+      {
+        "id": "3S09",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Çocuklar kitabı nasıl okudu? Kutu serçeyi hangi hava olayından korudu?",
+        "data": "Birimiz bitirince\nÖteki açtı kitabı.\nTahtadan bir kutu yaptık,\nDala astık el ele.\nGök gürledi, serçe girdi,\nTek tüyü ıslanmadı.",
+        "panelText": "Türkçe · Birimiz bitirince / Öteki açtı kitabı. / Tahtadan bir kutu yaptık, / Dala astık el ele. / Gök gürledi, serçe girdi, / Tek tüyü ıslanmadı. — Çocuklar kitabı nasıl okudu? Kutu serçeyi hangi hava olayından korudu?",
+        "panelOptions": [
+          "Sırayla · Yağmurdan",
+          "Hep bir ağızdan · Yağmurdan",
+          "Sırayla · Rüzgârdan",
+          "Hep bir ağızdan · Rüzgârdan"
+        ]
+      },
+      {
+        "id": "3E03",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Şiirdeki çocuk neden yeni bir kâğıttan gemi yapmayı denemek istiyor?",
+        "data": "Kâğıttan gemim yattı,\nSuya değer değmez.\nKitaptaki resmi açtım,\nBir ucu başka türlüymüş.\nAldım yeni bir kâğıt,\nBu kez yüzebilir gemim.",
+        "panelText": "Türkçe · Kâğıttan gemim yattı, / Suya değer değmez. / Kitaptaki resmi açtım, / Bir ucu başka türlüymüş. / Aldım yeni bir kâğıt, / Bu kez yüzebilir gemim. — Şiirdeki çocuk neden yeni bir kâğıttan gemi yapmayı denemek istiyor?",
+        "panelOptions": [
+          "Birisi gemiyi onun yerine yapabilir.",
+          "Gemiyi başka bir kapta yüzdürürse kâğıdı değiştirmesine gerek kalmaz.",
+          "Suya bırakmadan önce gemiyi boyarsa sorunu çözebilir.",
+          "Gemiyi farklı biçimde katlarsa gemisi suyun üstünde kalabilir."
+        ]
+      },
+      {
+        "id": "3E04",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Çocuk kitabı nerede okuyor? Derenin ötesinde ne olduğunu öğrenmek için ne yapıyor?",
+        "data": "Servisin camı buğulu,\nDizimde açık kitabım.\nÖyküde bir dere çıktı,\nÖtesini görmek için\nBir yaprak daha çevirdim.",
+        "panelText": "Türkçe · Servisin camı buğulu, / Dizimde açık kitabım. / Öyküde bir dere çıktı, / Ötesini görmek için / Bir yaprak daha çevirdim. — Çocuk kitabı nerede okuyor? Derenin ötesinde ne olduğunu öğrenmek için ne yapıyor?",
+        "panelOptions": [
+          "Okul servisinde · Okumayı sürdürüyor.",
+          "Okul servisinde · Camdan dışarı bakıyor.",
+          "Sınıfta · Okumayı sürdürüyor.",
+          "Sınıfta · Camdan dışarı bakıyor."
+        ]
+      },
+      {
+        "id": "3E05",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Çocuk okuduklarını kime anlattı? Şiirin sonunda nasıl hissediyor?",
+        "data": "Ninem başını eğdi,\nDinlemek için yanıma.\nKitaptan öğrendiğim öyküyü\nAnlattım baştan sona.\nBir kez takıldım, sonra anlattım,\n“Kendi başıma başardım!” dedim.",
+        "panelText": "Türkçe · Ninem başını eğdi, / Dinlemek için yanıma. / Kitaptan öğrendiğim öyküyü / Anlattım baştan sona. / Bir kez takıldım, sonra anlattım, / “Kendi başıma başardım!” dedim. — Çocuk okuduklarını kime anlattı? Şiirin sonunda nasıl hissediyor?",
+        "panelOptions": [
+          "Ninesine · Üzgün",
+          "Arkadaşına · Gururlu",
+          "Ninesine · Gururlu",
+          "Arkadaşına · Üzgün"
+        ]
+      },
+      {
+        "id": "3S10",
+        "subject": "Matematik",
+        "kind": "fill",
+        "text": "Kum saatinin bir kez boşalması kaç tam dakika sürer?",
+        "data": "Bir kum saati 60 saniyede boşalıyor.",
+        "labels": [
+          "dakika"
+        ],
+        "panelText": "Matematik · Bir kum saati 60 saniyede boşalıyor. — Kum saatinin bir kez boşalması kaç tam dakika sürer? — dakika",
+        "panelOptions": [
+          "2",
+          "1",
+          "6",
+          "60"
+        ]
+      },
+      {
+        "id": "3S11",
+        "subject": "Matematik",
+        "kind": "move",
+        "text": "Kaydın içinden bir tam dakika ayır. Kalan saniye sayısını kutuya taşı.",
+        "data": "Bir kayıt 83 saniye sürüyor.",
+        "slot": "Kalan saniye",
+        "panelText": "Matematik · Bir kayıt 83 saniye sürüyor. — Kaydın içinden bir tam dakika ayır. Kalan saniye sayısını kutuya taşı. — Kalan saniye",
+        "panelOptions": [
+          "13",
+          "23",
+          "33"
+        ]
+      },
+      {
+        "id": "3S12",
+        "subject": "Matematik",
+        "kind": "match",
+        "text": "Her satırda süreden bütün tam dakikaları ayır. Artan saniye sayısını gösteren kartı o satırın kutusuna taşı.",
+        "left": [
+          "68 saniye",
+          "137 saniye"
+        ],
+        "choices": [
+          [
+            "18 saniye",
+            "8 saniye"
+          ],
+          [
+            "17 saniye",
+            "37 saniye"
+          ]
+        ],
+        "panelText": "Matematik · Her satırda süreden bütün tam dakikaları ayır. Artan saniye sayısını gösteren kartı o satırın kutusuna taşı. — 68 saniye — 137 saniye",
+        "panelOptions": [
+          "18 sn · 17 sn",
+          "18 sn · 37 sn",
+          "8 sn · 17 sn",
+          "8 sn · 37 sn"
+        ]
+      },
+      {
+        "id": "3S13",
+        "subject": "Matematik",
+        "kind": "pick",
+        "text": "Bu parça kaç tam dakika ve kaç saniye sürüyor?",
+        "data": "Bir parça 119 saniye sürüyor.",
+        "panelText": "Matematik · Bir parça 119 saniye sürüyor. — Bu parça kaç tam dakika ve kaç saniye sürüyor?",
+        "panelOptions": [
+          "1 dk 49 sn",
+          "2 dk 59 sn",
+          "1 dk 59 sn",
+          "2 dk 49 sn"
+        ]
+      },
+      {
+        "id": "3S14",
+        "subject": "Matematik",
+        "kind": "pick",
+        "text": "92 saniyeden bir dakika daha ayır. Gösterinin tamamı kaç tam dakika ve artan kaç saniyedir?",
+        "data": "Bir gösteri 152 saniye sürdü. İlk kayıtta 1 dakika 92 saniye yazıyor.",
+        "panelText": "Matematik · Bir gösteri 152 saniye sürdü. İlk kayıtta 1 dakika 92 saniye yazıyor. — 92 saniyeden bir dakika daha ayır. Gösterinin tamamı kaç tam dakika ve artan kaç saniyedir?",
+        "panelOptions": [
+          "2 dk 22 sn",
+          "1 dk 32 sn",
+          "2 dk 32 sn",
+          "1 dk 22 sn"
+        ]
+      },
+      {
+        "id": "3S15",
+        "subject": "Matematik",
+        "kind": "pick",
+        "text": "Kayıt kaç tam dakika ve kaç saniye sürdü?",
+        "data": "Bir kuşun ötüşü 163 saniye kaydedildi.",
+        "panelText": "Matematik · Bir kuşun ötüşü 163 saniye kaydedildi. — Kayıt kaç tam dakika ve kaç saniye sürdü?",
+        "panelOptions": [
+          "2 dk 43 sn",
+          "1 dk 43 sn",
+          "2 dk 53 sn",
+          "1 dk 53 sn"
+        ]
+      },
+      {
+        "id": "3E06",
+        "subject": "Matematik",
+        "kind": "fill",
+        "text": "Bu sürenin içinde kaç tam dakika var? Sayıyı rakamla yaz.",
+        "data": "Duvar saati 120 saniye ilerledi.",
+        "labels": [
+          "dakika"
+        ],
+        "panelText": "Matematik · Duvar saati 120 saniye ilerledi. — Bu sürenin içinde kaç tam dakika var? Sayıyı rakamla yaz. — dakika",
+        "panelOptions": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "id": "3E07",
+        "subject": "Matematik",
+        "kind": "fill",
+        "text": "Sürenin içindeki bütün tam dakikaları ayır. Kaç saniye artar? Sayıyı rakamla yaz.",
+        "data": "Ekrandaki sayaç 178 saniye gösterdi.",
+        "labels": [
+          "saniye"
+        ],
+        "panelText": "Matematik · Ekrandaki sayaç 178 saniye gösterdi. — Sürenin içindeki bütün tam dakikaları ayır. Kaç saniye artar? Sayıyı rakamla yaz. — saniye",
+        "panelOptions": [
+          "48",
+          "58",
+          "78",
+          "118"
+        ]
+      },
+      {
+        "id": "3E08",
+        "subject": "Matematik",
+        "kind": "move",
+        "text": "Bu sürenin içinden yalnız bir tam dakika ayır. Geriye kaç saniye kalır? Kalan saniye sayısını gösteren kartı kutuya taşı.",
+        "data": "Selin’in hazırladığı gölge oyunu 136 saniye sürdü.",
+        "slot": "Bir dakika ayırınca kalan saniye",
+        "panelText": "Matematik · Selin’in hazırladığı gölge oyunu 136 saniye sürdü. — Bu sürenin içinden yalnız bir tam dakika ayır. Geriye kaç saniye kalır? Kalan saniye sayısını gösteren kartı kutuya taşı. — Bir dakika ayırınca kalan saniye",
+        "panelOptions": [
+          "76",
+          "16",
+          "36",
+          "66"
+        ]
+      },
+      {
+        "id": "3E09",
+        "subject": "Matematik",
+        "kind": "pick",
+        "text": "Bu süre kaç tam dakika ve artan kaç saniye olarak yazılır?",
+        "data": "Deniz, çalar saatin ilk çalmasından kapanmasına kadar 59 saniye saydı.",
+        "panelText": "Matematik · Deniz, çalar saatin ilk çalmasından kapanmasına kadar 59 saniye saydı. — Bu süre kaç tam dakika ve artan kaç saniye olarak yazılır?",
+        "panelOptions": [
+          "0 dakika 59 saniye",
+          "1 dakika 59 saniye",
+          "0 dakika 49 saniye",
+          "1 dakika 49 saniye"
+        ]
+      },
+      {
+        "id": "3E10",
+        "subject": "Matematik",
+        "kind": "pick",
+        "text": "Sonucu önce tam dakika, sonra artan saniye olarak gösteren seçeneği bul.",
+        "data": "Ekrandaki çizimin tamamlanması 151 saniye sürdü.",
+        "panelText": "Matematik · Ekrandaki çizimin tamamlanması 151 saniye sürdü. — Sonucu önce tam dakika, sonra artan saniye olarak gösteren seçeneği bul.",
+        "panelOptions": [
+          "1 dakika 31 saniye",
+          "1 dakika 51 saniye",
+          "2 dakika 51 saniye",
+          "2 dakika 31 saniye"
+        ]
+      },
+      {
+        "id": "3E11",
+        "subject": "Matematik",
+        "kind": "pick",
+        "text": "Bu yazımı düzeltmek için Defne, 115 saniyenin içinden bir tam dakika daha ayırıyor. 115 saniyeden geriye kaç saniye kalır?",
+        "data": "Defne ölçtüğü süreyi 1 dakika 115 saniye olarak yazdı.",
+        "panelText": "Matematik · Defne ölçtüğü süreyi 1 dakika 115 saniye olarak yazdı. — Bu yazımı düzeltmek için Defne, 115 saniyenin içinden bir tam dakika daha ayırıyor. 115 saniyeden geriye kaç saniye kalır?",
+        "panelOptions": [
+          "15 saniye",
+          "65 saniye",
+          "55 saniye",
+          "45 saniye"
+        ]
+      },
+      {
+        "id": "3E12",
+        "subject": "Matematik",
+        "kind": "pick",
+        "text": "Bu süreyi bütün tam dakikaları ayrı ayrı gösterecek biçimde hangi toplamla yazabilirsin?",
+        "data": "Bir masalın okunması 126 saniye sürdü.",
+        "panelText": "Matematik · Bir masalın okunması 126 saniye sürdü. — Bu süreyi bütün tam dakikaları ayrı ayrı gösterecek biçimde hangi toplamla yazabilirsin?",
+        "panelOptions": [
+          "60 + 66",
+          "60 + 60 + 6",
+          "50 + 50 + 26",
+          "100 + 26"
+        ]
+      },
+      {
+        "id": "3E13",
+        "subject": "Matematik",
+        "kind": "move",
+        "text": "Bu sürede kaç tam dakika var? Geriye kaç saniye kalır? İki sonucu sırayla gösteren kartı kutuya taşı.",
+        "data": "Parktaki fıskiye 169 saniye çalıştı.",
+        "slot": "Tam dakika ve artan saniye",
+        "panelText": "Matematik · Parktaki fıskiye 169 saniye çalıştı. — Bu sürede kaç tam dakika var? Geriye kaç saniye kalır? İki sonucu sırayla gösteren kartı kutuya taşı. — Tam dakika ve artan saniye",
+        "panelOptions": [
+          "2 dakika 49 saniye",
+          "2 dakika 59 saniye",
+          "1 dakika 49 saniye",
+          "1 dakika 59 saniye"
+        ]
+      },
+      {
+        "id": "3S16",
+        "subject": "Fen Bilimleri",
+        "kind": "match",
+        "text": "Her maddeyi bulunduğu hâli gösteren kartla eşleştir.",
+        "left": [
+          "Bükülen tel",
+          "Sürahideki limonata"
+        ],
+        "choices": [
+          [
+            "Katı",
+            "Sıvı"
+          ],
+          [
+            "Gaz",
+            "Sıvı"
+          ]
+        ],
+        "panelText": "Fen Bilimleri · Her maddeyi bulunduğu hâli gösteren kartla eşleştir. — Bükülen tel — Sürahideki limonata",
+        "panelOptions": [
+          "Katı · Gaz",
+          "Katı · Sıvı",
+          "Sıvı · Gaz",
+          "Sıvı · Sıvı"
+        ]
+      },
+      {
+        "id": "3S17",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "text": "Tabağa dökülen suyun biçimi değişir mi? Tabağa konan tahta küpün biçimi değişir mi? Sırayla seç.",
+        "data": "Ece küçük bir kâsedeki suyu geniş bir tabağa döktü. Başka bir kâsedeki tahta küpü de boş bir tabağa koydu.",
+        "panelText": "Fen Bilimleri · Ece küçük bir kâsedeki suyu geniş bir tabağa döktü. Başka bir kâsedeki tahta küpü de boş bir tabağa koydu. — Tabağa dökülen suyun biçimi değişir mi? Tabağa konan tahta küpün biçimi değişir mi? Sırayla seç.",
+        "panelOptions": [
+          "Su değişir · Küp değişir",
+          "Su aynı kalır · Küp değişir",
+          "Su değişir · Küp aynı kalır",
+          "Su aynı kalır · Küp aynı kalır"
+        ]
+      },
+      {
+        "id": "3E14",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "text": "Gözlemlere göre iki maddenin hâli nedir? Önce A, sonra B için seç.",
+        "data": "Şişe|Şişeyi eğip bekleyince ne oldu?\nA|İçindeki madde aktı. Üst yüzeyi yeniden düzleşti. Dışarı dökülünce damlalar oluştu.\nB|İçindeki tek parça kaydı ama biçimi değişmedi.",
+        "panelText": "Fen Bilimleri · Şişe|Şişeyi eğip bekleyince ne oldu? / A|İçindeki madde aktı. Üst yüzeyi yeniden düzleşti. Dışarı dökülünce damlalar oluştu. / B|İçindeki tek parça kaydı ama biçimi değişmedi. — Gözlemlere göre iki maddenin hâli nedir? Önce A, sonra B için seç.",
+        "panelOptions": [
+          "Katı · Katı",
+          "Sıvı · Sıvı",
+          "Katı · Sıvı",
+          "Sıvı · Katı"
+        ]
+      },
+      {
+        "id": "3E15",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "text": "Ece’nin hangi gözlemi süngerin esnek olduğunu gösterir?",
+        "data": "Ece bir temizlik süngerini inceledi. Önce eline aldı, sonra süngeri sıktı ve bıraktı.",
+        "panelText": "Fen Bilimleri · Ece bir temizlik süngerini inceledi. Önce eline aldı, sonra süngeri sıktı ve bıraktı. — Ece’nin hangi gözlemi süngerin esnek olduğunu gösterir?",
+        "panelOptions": [
+          "Bıraktığımda önceki biçimine döndü.",
+          "Sıkarken parmaklarımın arasında küçüldü.",
+          "Yüzeyinde küçük delikler gördüm.",
+          "Dokunduğumda yumuşak olduğunu hissettim."
+        ]
+      },
+      {
+        "id": "3E16",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "text": "Kilitli poşetin içini dolduran hava maddenin hangi hâline örnektir?",
+        "data": "Boş gibi görünen poşetin ağzını kapattım. Elimle bastırınca yan tarafları şişti.",
+        "panelText": "Fen Bilimleri · Boş gibi görünen poşetin ağzını kapattım. Elimle bastırınca yan tarafları şişti. — Kilitli poşetin içini dolduran hava maddenin hangi hâline örnektir?",
+        "panelOptions": [
+          "Sıvı",
+          "Katı",
+          "Gaz"
+        ]
+      },
+      {
+        "id": "3S18",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "text": "Karşılaştırma için hangi denemede yalnız kumaşın türü değişir?",
+        "data": "İki kumaşın hangisinin suyu geçirdiğini karşılaştıracaksın.",
+        "panelText": "Fen Bilimleri · İki kumaşın hangisinin suyu geçirdiğini karşılaştıracaksın. — Karşılaştırma için hangi denemede yalnız kumaşın türü değişir?",
+        "panelOptions": [
+          "Aynı boyda iki kumaşa eşit miktarda su damlatırım.",
+          "Farklı boyda iki kumaşa eşit miktarda su damlatırım.",
+          "Aynı boyda iki kumaşa farklı miktarda su damlatırım.",
+          "Farklı boyda iki kumaşa farklı miktarda su damlatırım."
+        ]
+      },
+      {
+        "id": "3S19",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "text": "Hangi kılıf defteri daha iyi korudu? Karşılaştırma için hangi miktar iki denemede de aynı tutuldu?",
+        "data": "Kılıf|Dökülen su|Altındaki kâğıt\nÇizgili|2 kaşık|Kuru kaldı\nBenekli|2 kaşık|Islandı",
+        "panelText": "Fen Bilimleri · Kılıf|Dökülen su|Altındaki kâğıt / Çizgili|2 kaşık|Kuru kaldı / Benekli|2 kaşık|Islandı — Hangi kılıf defteri daha iyi korudu? Karşılaştırma için hangi miktar iki denemede de aynı tutuldu?",
+        "panelOptions": [
+          "Benekli · 2 kaşık su",
+          "Çizgili · 4 kaşık su",
+          "Benekli · 4 kaşık su",
+          "Çizgili · 2 kaşık su"
+        ]
+      },
+      {
+        "id": "3S20",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "text": "İki örtüye eşit miktarda su döküldü. Kitabı korumak için hangi örtüyü seçersin? Seçtiğin örtü maddenin hangi hâline örnektir?",
+        "data": "Örtü|Alttaki peçete\nM|Islandı\nN|Kuru kaldı",
+        "panelText": "Fen Bilimleri · Örtü|Alttaki peçete / M|Islandı / N|Kuru kaldı — İki örtüye eşit miktarda su döküldü. Kitabı korumak için hangi örtüyü seçersin? Seçtiğin örtü maddenin hangi hâline örnektir?",
+        "panelOptions": [
+          "N · Katı",
+          "M · Katı",
+          "N · Sıvı",
+          "M · Sıvı"
+        ]
+      },
+      {
+        "id": "3E17",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "text": "Bu denemede yalnız kaplama türünün farklı olmasını istiyorsun. Yeniden denerken neyi eşit tutman gerekir?",
+        "data": "Kaplamalar aynı boyda. Her birinin altına aynı kâğıttan kondu.\nKaplama|Damlatılan su\nJ|6 damla\nK|12 damla",
+        "panelText": "Fen Bilimleri · Kaplamalar aynı boyda. Her birinin altına aynı kâğıttan kondu. / Kaplama|Damlatılan su / J|6 damla / K|12 damla — Bu denemede yalnız kaplama türünün farklı olmasını istiyorsun. Yeniden denerken neyi eşit tutman gerekir?",
+        "panelOptions": [
+          "Kaplamaların türünü",
+          "Damlatılan su miktarını",
+          "Kâğıtlardaki ıslaklık miktarını"
+        ]
+      },
+      {
+        "id": "3E18",
+        "subject": "Fen Bilimleri",
+        "kind": "move",
+        "text": "Üstlerine aynı miktarda su damlatılan ve farklı sonuç veren iki kılıf hangileri? İki kılıfı birlikte gösteren kartı kutuya taşı.",
+        "data": "Kılıflar aynı boyda ve altlarında aynı tür kâğıt var.\nKılıf|Damlatılan su|Alttaki kâğıt\nA|8 damla|Kuru\nB|4 damla|Islak\nC|8 damla|Islak\nÇ|4 damla|Islak",
+        "slot": "Aynı koşulda farklı sonuç veren kılıflar",
+        "panelText": "Fen Bilimleri · Kılıflar aynı boyda ve altlarında aynı tür kâğıt var. / Kılıf|Damlatılan su|Alttaki kâğıt / A|8 damla|Kuru / B|4 damla|Islak / C|8 damla|Islak / Ç|4 damla|Islak — Üstlerine aynı miktarda su damlatılan ve farklı sonuç veren iki kılıf hangileri? İki kılıfı birlikte gösteren kartı kutuya taşı. — Aynı koşulda farklı sonuç veren kılıflar",
+        "panelOptions": [
+          "A ile B",
+          "C ile Ç",
+          "B ile Ç",
+          "A ile C"
+        ]
+      },
+      {
+        "id": "3E19",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "text": "Suyu geçirmeyen kaplama hangisidir? Karar vermek için tablonun hangi sütununa bakarsın?",
+        "data": "Aynı koşullarda iki dosya kaplaması denendi.\nKaplama|Su miktarı|Alttaki kâğıt\nU|5 damla|Kuru\nY|5 damla|Islak",
+        "panelText": "Fen Bilimleri · Aynı koşullarda iki dosya kaplaması denendi. / Kaplama|Su miktarı|Alttaki kâğıt / U|5 damla|Kuru / Y|5 damla|Islak — Suyu geçirmeyen kaplama hangisidir? Karar vermek için tablonun hangi sütununa bakarsın?",
+        "panelOptions": [
+          "U · Su miktarı",
+          "U · Alttaki kâğıt",
+          "Y · Alttaki kâğıt",
+          "Y · Su miktarı"
+        ]
+      },
+      {
+        "id": "3E20",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "text": "Parçaların ikisinin de üstü ıslandı. Hangisi suyu alta geçirdi? Deneyde dökülen su maddenin hangi hâlindeydi?",
+        "data": "İki çanta parçasına eşit miktarda su döküldü.\nParça|Parçanın üstü|Alttaki peçete\nL|Islak|Islak\nT|Islak|Kuru",
+        "panelText": "Fen Bilimleri · İki çanta parçasına eşit miktarda su döküldü. / Parça|Parçanın üstü|Alttaki peçete / L|Islak|Islak / T|Islak|Kuru — Parçaların ikisinin de üstü ıslandı. Hangisi suyu alta geçirdi? Deneyde dökülen su maddenin hangi hâlindeydi?",
+        "panelOptions": [
+          "L · Sıvı",
+          "T · Sıvı",
+          "L · Katı",
+          "T · Katı"
+        ]
+      }
+    ],
+    "notes": [
+      {
+        "subject": "Türkçe",
+        "title": "Virgül nereye gelir?",
+        "steps": [
+          {
+            "figure": "Duru fırçayı aldı[,] resme başladı.",
+            "text": "İlk iş fırçayı almak. İkinci iş resme başlamak. Bu iki işi bir cümlede virgülle ayırdık."
+          },
+          {
+            "figure": "[Sevgili Duru,] resmi gösterir misin?",
+            "text": "Duru’ya sesleniyoruz. Cümle başındaki seslenmenin tamamından sonra virgül gelir."
+          },
+          {
+            "figure": "Bu resim senin için[, sevgili Duru.]",
+            "text": "Seslenme bu kez sonda. Virgül, seslenmenin başladığı yerin hemen önüne gelir."
+          },
+          {
+            "figure": "Resmi [Duru] çizdi.",
+            "text": "Burada Duru’dan söz ediyoruz. Adının yanına seslenme virgülü koymayız."
+          }
+        ]
+      },
+      {
+        "subject": "Türkçe",
+        "title": "Dizelerdeki duygu",
+        "steps": [
+          {
+            "figure": "Kuşlar dönmüş yuvaya,\n[İçim sığmaz] odama.",
+            "text": "Kuşlar geri gelmiş. Şair bu haberi nasıl karşılıyor?"
+          },
+          {
+            "figure": "[Kuşların dönüşü]",
+            "text": "Dizelerde ne anlatıldığını bulduk. Bu, şiirin konusudur."
+          },
+          {
+            "figure": "[Sevinç]",
+            "text": "Şair yerinde duramıyor. Bu söz bize duyduğu sevinci gösteriyor."
+          }
+        ]
+      },
+      {
+        "subject": "Matematik",
+        "title": "Saniyeleri grupla",
+        "steps": [
+          {
+            "figure": "[134] saniye",
+            "text": "Her 60 saniyeyi bir dakika olarak ayıralım."
+          },
+          {
+            "figure": "[60] + 74",
+            "text": "Bir dakika ayırdık. Artan 74 saniyenin içinde bir tam dakika daha var."
+          },
+          {
+            "figure": "60 + [60] + 14",
+            "text": "Bir dakika daha ayırınca 14 saniye kaldı. Bu, bir dakika daha etmiyor."
+          },
+          {
+            "figure": "[2 dakika] 14 saniye",
+            "text": "İki tam grup ve artan 14 saniye birlikte 134 saniye eder."
+          }
+        ]
+      },
+      {
+        "subject": "Fen Bilimleri",
+        "title": "Bir deneyi okuyalım",
+        "steps": [
+          {
+            "figure": "[Kâğıt]   •   [Plastik]",
+            "text": "Aynı boyda iki örtünün altına kuru peçete koyduk. Üstlerine eşit miktarda su damlattık."
+          },
+          {
+            "figure": "Kâğıt altındaki peçete [ıslak]\nPlastik altındaki peçete [kuru]",
+            "text": "Gördüğümüzü yazdık. Bu satırlar deneyin gözlemidir."
+          },
+          {
+            "figure": "[Plastik örtü]",
+            "text": "Alttaki peçete kuru kaldığı için bu denemede plastik örtüyü seçtik. Su sıvıdır. Bükülen plastik örtü katıdır."
+          }
+        ]
+      }
+    ],
+    "game": [
+      {
+        "id": "3O00",
+        "subject": "Matematik",
+        "source": "I",
+        "text": "2 + 1 kaç eder?",
+        "options": [
+          "2",
+          "3",
+          "4"
+        ],
+        "answer": 1,
+        "why": "İki nesneye bir tane daha ekleyince üç olur."
+      },
+      {
+        "id": "3O01",
+        "subject": "Fen Bilimleri",
+        "source": "H",
+        "text": "Bardaktaki ayran maddenin hangi hâline örnektir?",
+        "options": [
+          "Sıvı",
+          "Katı",
+          "Gaz"
+        ],
+        "answer": 0,
+        "why": "Ayran akar ve bardağın biçimini alır."
+      },
+      {
+        "id": "3O02",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "84 saniyeden bir tam dakika ayırınca kaç saniye kalır?",
+        "options": [
+          "24",
+          "34",
+          "14"
+        ],
+        "answer": 0,
+        "why": "Bir dakika 60 saniyedir. 84 − 60 = 24 saniye."
+      },
+      {
+        "id": "3O03",
+        "subject": "Türkçe",
+        "source": "V",
+        "text": "“Sevgili dedem abime ne aldın?”\nSeslenme virgülü hangi sözcükten sonra gelir?",
+        "options": [
+          "dedem",
+          "abime",
+          "sevgili"
+        ],
+        "answer": 0,
+        "why": "Seslenme “Sevgili dedem” sözüyle biter."
+      },
+      {
+        "id": "3O04",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "142 saniyenin içindeki bütün tam dakikaları ayır. Kaç saniye artar?",
+        "options": [
+          "12",
+          "22",
+          "32"
+        ],
+        "answer": 1,
+        "why": "142 = 60 + 60 + 22. 2 tam dakika ayırınca 22 saniye artar."
+      },
+      {
+        "id": "3O05",
+        "subject": "Fen Bilimleri",
+        "source": "H",
+        "text": "Gerilen lastik maddenin hangi hâline örnektir?",
+        "options": [
+          "Sıvı",
+          "Katı",
+          "Gaz"
+        ],
+        "answer": 1,
+        "why": "Lastik uzasa bile katı kalır."
+      },
+      {
+        "id": "3O06",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "77 saniyeden bir tam dakika ayırınca kaç saniye kalır?",
+        "options": [
+          "17",
+          "27",
+          "37"
+        ],
+        "answer": 0,
+        "why": "Bir dakika 60 saniyedir. 77 − 60 = 17 saniye."
+      },
+      {
+        "id": "3O07",
+        "subject": "Türkçe",
+        "source": "V",
+        "text": "“Bu kalem senin için dostum.”\nSeslenme virgülü hangi sözcükten sonra gelir?",
+        "options": [
+          "için",
+          "senin",
+          "dostum"
+        ],
+        "answer": 0,
+        "why": "Sondaki “dostum” sözüyle sesleniyoruz. Virgül “için” sözcüğünden sonra gelir."
+      },
+      {
+        "id": "3O08",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "99 saniyenin içindeki bütün tam dakikaları ayır. Kaç saniye artar?",
+        "options": [
+          "29",
+          "19",
+          "39"
+        ],
+        "answer": 2,
+        "why": "99 = 60 + 39. 1 tam dakika ayırınca 39 saniye artar."
+      },
+      {
+        "id": "3O09",
+        "subject": "Fen Bilimleri",
+        "source": "H",
+        "text": "Balonu dolduran hava maddenin hangi hâline örnektir?",
+        "options": [
+          "Sıvı",
+          "Gaz",
+          "Katı"
+        ],
+        "answer": 1,
+        "why": "Balonun içindeki hava her yana yayılır."
+      },
+      {
+        "id": "3O10",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "105 saniyeden bir tam dakika ayırınca kaç saniye kalır?",
+        "options": [
+          "45",
+          "35",
+          "25"
+        ],
+        "answer": 0,
+        "why": "Bir dakika 60 saniyedir. 105 − 60 = 45 saniye."
+      },
+      {
+        "id": "3O11",
+        "subject": "Türkçe",
+        "source": "V",
+        "text": "“Ablacığım kardeşimi gördün mü?”\nSeslenme virgülü hangi sözcükten sonra gelir?",
+        "options": [
+          "kardeşimi",
+          "gördün",
+          "ablacığım"
+        ],
+        "answer": 2,
+        "why": "Seslenme “Ablacığım” sözüyle biter."
+      },
+      {
+        "id": "3O12",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "131 saniyenin içindeki bütün tam dakikaları ayır. Kaç saniye artar?",
+        "options": [
+          "21",
+          "31",
+          "11"
+        ],
+        "answer": 2,
+        "why": "131 = 60 + 60 + 11. 2 tam dakika ayırınca 11 saniye artar."
+      },
+      {
+        "id": "3O13",
+        "subject": "Fen Bilimleri",
+        "source": "H",
+        "text": "Topun içindeki hava maddenin hangi hâline örnektir?",
+        "options": [
+          "Sıvı",
+          "Gaz",
+          "Katı"
+        ],
+        "answer": 1,
+        "why": "Hava, topun içini dolduran bir gazdır."
+      },
+      {
+        "id": "3O14",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "91 saniyeden bir tam dakika ayırınca kaç saniye kalır?",
+        "options": [
+          "31",
+          "21",
+          "11"
+        ],
+        "answer": 0,
+        "why": "Bir dakika 60 saniyedir. 91 − 60 = 31 saniye."
+      },
+      {
+        "id": "3O15",
+        "subject": "Türkçe",
+        "source": "V",
+        "text": "“Sizi kapıda bekliyorum sevgili çocuklar.”\nSeslenme virgülü hangi sözcükten sonra gelir?",
+        "options": [
+          "kapıda",
+          "bekliyorum",
+          "sevgili"
+        ],
+        "answer": 1,
+        "why": "Sondaki “sevgili çocuklar” sözüyle sesleniyoruz. Virgül “bekliyorum” sözcüğünden sonra gelir."
+      },
+      {
+        "id": "3O16",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "109 saniyenin içindeki bütün tam dakikaları ayır. Kaç saniye artar?",
+        "options": [
+          "59",
+          "49",
+          "39"
+        ],
+        "answer": 1,
+        "why": "109 = 60 + 49. 1 tam dakika ayırınca 49 saniye artar."
+      },
+      {
+        "id": "3O17",
+        "subject": "Fen Bilimleri",
+        "source": "H",
+        "text": "Sürahideki meyve suyu maddenin hangi hâline örnektir?",
+        "options": [
+          "Sıvı",
+          "Gaz",
+          "Katı"
+        ],
+        "answer": 0,
+        "why": "Meyve suyu döküldüğü kabın biçimini alır."
+      },
+      {
+        "id": "3O18",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "69 saniyeden bir tam dakika ayırınca kaç saniye kalır?",
+        "options": [
+          "29",
+          "19",
+          "9"
+        ],
+        "answer": 2,
+        "why": "Bir dakika 60 saniyedir. 69 − 60 = 9 saniye."
+      },
+      {
+        "id": "3O19",
+        "subject": "Türkçe",
+        "source": "V",
+        "text": "“Sevgili dayım teyzemi arar mısın?”\nSeslenme virgülü hangi sözcükten sonra gelir?",
+        "options": [
+          "teyzemi",
+          "dayım",
+          "sevgili"
+        ],
+        "answer": 1,
+        "why": "Seslenme “Sevgili dayım” sözüyle biter."
+      },
+      {
+        "id": "3O20",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "155 saniyenin içindeki bütün tam dakikaları ayır. Kaç saniye artar?",
+        "options": [
+          "35",
+          "55",
+          "45"
+        ],
+        "answer": 0,
+        "why": "155 = 60 + 60 + 35. 2 tam dakika ayırınca 35 saniye artar."
+      },
+      {
+        "id": "3O21",
+        "subject": "Fen Bilimleri",
+        "source": "H",
+        "text": "Bükülen ince çubuk maddenin hangi hâline örnektir?",
+        "options": [
+          "Katı",
+          "Sıvı",
+          "Gaz"
+        ],
+        "answer": 0,
+        "why": "Çubuğun bükülmesi onu sıvı yapmaz."
+      },
+      {
+        "id": "3O22",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "96 saniyeden bir tam dakika ayırınca kaç saniye kalır?",
+        "options": [
+          "36",
+          "26",
+          "46"
+        ],
+        "answer": 0,
+        "why": "Bir dakika 60 saniyedir. 96 − 60 = 36 saniye."
+      },
+      {
+        "id": "3O23",
+        "subject": "Türkçe",
+        "source": "V",
+        "text": "“Yarın görüşelim mi öğretmenim?”\nSeslenme virgülü hangi sözcükten sonra gelir?",
+        "options": [
+          "yarın",
+          "mi",
+          "görüşelim"
+        ],
+        "answer": 1,
+        "why": "Sondaki “öğretmenim” sözüyle sesleniyoruz. Virgül “mi” sözcüğünden sonra gelir."
+      },
+      {
+        "id": "3O24",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "87 saniyenin içindeki bütün tam dakikaları ayır. Kaç saniye artar?",
+        "options": [
+          "27",
+          "37",
+          "17"
+        ],
+        "answer": 0,
+        "why": "87 = 60 + 27. 1 tam dakika ayırınca 27 saniye artar."
+      },
+      {
+        "id": "3O25",
+        "subject": "Fen Bilimleri",
+        "source": "H",
+        "text": "Katlanmış havlu maddenin hangi hâline örnektir?",
+        "options": [
+          "Sıvı",
+          "Gaz",
+          "Katı"
+        ],
+        "answer": 2,
+        "why": "Havlu katlansa da katı hâldedir."
+      },
+      {
+        "id": "3O26",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "71 saniyeden bir tam dakika ayırınca kaç saniye kalır?",
+        "options": [
+          "21",
+          "11",
+          "31"
+        ],
+        "answer": 1,
+        "why": "Bir dakika 60 saniyedir. 71 − 60 = 11 saniye."
+      },
+      {
+        "id": "3O27",
+        "subject": "Türkçe",
+        "source": "V",
+        "text": "“Kardeşim annemi gördün mü?”\nSeslenme virgülü hangi sözcükten sonra gelir?",
+        "options": [
+          "annemi",
+          "gördün",
+          "kardeşim"
+        ],
+        "answer": 2,
+        "why": "Seslenme “Kardeşim” sözüyle biter."
+      },
+      {
+        "id": "3O28",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "174 saniyenin içindeki bütün tam dakikaları ayır. Kaç saniye artar?",
+        "options": [
+          "44",
+          "54",
+          "34"
+        ],
+        "answer": 1,
+        "why": "174 = 60 + 60 + 54. 2 tam dakika ayırınca 54 saniye artar."
+      },
+      {
+        "id": "3O29",
+        "subject": "Fen Bilimleri",
+        "source": "H",
+        "text": "Bardaktaki süt maddenin hangi hâline örnektir?",
+        "options": [
+          "Katı",
+          "Sıvı",
+          "Gaz"
+        ],
+        "answer": 1,
+        "why": "Süt içine döküldüğü kabın biçimini alır."
+      },
+      {
+        "id": "3O30",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "82 saniyeden bir tam dakika ayırınca kaç saniye kalır?",
+        "options": [
+          "32",
+          "12",
+          "22"
+        ],
+        "answer": 2,
+        "why": "Bir dakika 60 saniyedir. 82 − 60 = 22 saniye."
+      },
+      {
+        "id": "3O31",
+        "subject": "Türkçe",
+        "source": "V",
+        "text": "“Hep yanındayım canım arkadaşım.”\nSeslenme virgülü hangi sözcükten sonra gelir?",
+        "options": [
+          "yanındayım",
+          "arkadaşım",
+          "canım"
+        ],
+        "answer": 0,
+        "why": "Sondaki “canım arkadaşım” sözüyle sesleniyoruz. Virgül “yanındayım” sözcüğünden sonra gelir."
+      },
+      {
+        "id": "3O32",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "138 saniyenin içindeki bütün tam dakikaları ayır. Kaç saniye artar?",
+        "options": [
+          "18",
+          "8",
+          "28"
+        ],
+        "answer": 0,
+        "why": "138 = 60 + 60 + 18. 2 tam dakika ayırınca 18 saniye artar."
+      },
+      {
+        "id": "3O33",
+        "subject": "Fen Bilimleri",
+        "source": "H",
+        "text": "Yelpazeyle hareket ettirdiğin hava maddenin hangi hâline örnektir?",
+        "options": [
+          "Katı",
+          "Gaz",
+          "Sıvı"
+        ],
+        "answer": 1,
+        "why": "Hissettiğin hava bir gazdır."
+      },
+      {
+        "id": "3O34",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "98 saniyeden bir tam dakika ayırınca kaç saniye kalır?",
+        "options": [
+          "18",
+          "38",
+          "28"
+        ],
+        "answer": 1,
+        "why": "Bir dakika 60 saniyedir. 98 − 60 = 38 saniye."
+      },
+      {
+        "id": "3O35",
+        "subject": "Türkçe",
+        "source": "V",
+        "text": "“Değerli konuklar davetimize katılır mısınız?”\nSeslenme virgülü hangi sözcükten sonra gelir?",
+        "options": [
+          "konuklar",
+          "değerli",
+          "davetimize"
+        ],
+        "answer": 0,
+        "why": "Seslenme “Değerli konuklar” sözüyle biter."
+      },
+      {
+        "id": "3O36",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "101 saniyenin içindeki bütün tam dakikaları ayır. Kaç saniye artar?",
+        "options": [
+          "41",
+          "11",
+          "31"
+        ],
+        "answer": 0,
+        "why": "101 = 60 + 41. 1 tam dakika ayırınca 41 saniye artar."
+      },
+      {
+        "id": "3O37",
+        "subject": "Fen Bilimleri",
+        "source": "H",
+        "text": "Kavanozdaki zeytinyağı maddenin hangi hâline örnektir?",
+        "options": [
+          "Gaz",
+          "Katı",
+          "Sıvı"
+        ],
+        "answer": 2,
+        "why": "Zeytinyağı akar ve bulunduğu kabın biçimini alır."
+      },
+      {
+        "id": "3O38",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "94 saniyeden bir tam dakika ayırınca kaç saniye kalır?",
+        "options": [
+          "44",
+          "24",
+          "34"
+        ],
+        "answer": 2,
+        "why": "Bir dakika 60 saniyedir. 94 − 60 = 34 saniye."
+      },
+      {
+        "id": "3O39",
+        "subject": "Türkçe",
+        "source": "V",
+        "text": "“Yarın döneceğim eve anneciğim.”\nSeslenme virgülü hangi sözcükten sonra gelir?",
+        "options": [
+          "anneciğim",
+          "eve",
+          "döneceğim"
+        ],
+        "answer": 1,
+        "why": "Sondaki “anneciğim” sözüyle sesleniyoruz. Virgül “eve” sözcüğünden sonra gelir."
+      },
+      {
+        "id": "3O40",
+        "subject": "Matematik",
+        "source": "Z",
+        "text": "166 saniyenin içindeki bütün tam dakikaları ayır. Kaç saniye artar?",
+        "options": [
+          "46",
+          "26",
+          "36"
+        ],
+        "answer": 0,
+        "why": "166 = 60 + 60 + 46. 2 tam dakika ayırınca 46 saniye artar."
+      }
+    ],
+    "cup": [
+      {
+        "id": "3Y1",
+        "subject": "Türkçe",
+        "source": "V",
+        "data": "Kar durdu güneş açtı.",
+        "text": "İki olayı tek cümlede anlatmak için virgülü hangi sözcükten sonra koyarsın?",
+        "options": [
+          "Kar",
+          "durdu",
+          "güneş"
+        ],
+        "answer": 1,
+        "why": "İlk olay “Kar durdu” sözleriyle tamamlanır."
+      },
+      {
+        "id": "3Y2",
+        "subject": "Fen Bilimleri",
+        "source": "H",
+        "data": "İki şeridi de büküp bıraktım. Sarı şerit önceki biçimine döndü. Mavi şerit büküldüğü gibi kaldı.",
+        "text": "Önce sarı, sonra mavi şeridi düşün. Hangileri bu denemede esneklik gösterdi?",
+        "options": [
+          "Yalnız mavi",
+          "Her ikisi de",
+          "Yalnız sarı",
+          "Hiçbiri"
+        ],
+        "answer": 2,
+        "why": "Bırakıldığında eski biçimini alan sarı şerit esneklik gösterdi. Mavi şerit bükülü kaldı."
+      },
+      {
+        "id": "3Y3",
+        "subject": "Matematik",
+        "source": "Z",
+        "data": "Bir ses kaydı 108 saniye sürüyor.",
+        "text": "Bir tam dakika ayırırsan geriye kaç saniye kalır?",
+        "options": [
+          "38 saniye",
+          "58 saniye",
+          "48 saniye"
+        ],
+        "answer": 2,
+        "why": "108 saniyeden 60 saniye çıkarınca 48 saniye kalır."
+      },
+      {
+        "id": "3Y4",
+        "subject": "Türkçe",
+        "source": "P",
+        "data": "Kitabımı açtım, kıştı,\nSayfalarda yaz başladı.\nKar yağarken pencereme\nİçimde güller açtı.",
+        "text": "Dışarıdaki mevsimi ve kitabın çocuğa hissettirdiği duyguyu birlikte gösteren seçeneği bul.",
+        "options": [
+          "Kış · Sevinç",
+          "Sonbahar · Sevinç",
+          "Kış · Özlem",
+          "Sonbahar · Özlem"
+        ],
+        "answer": 0,
+        "why": "İlk dizede kış olduğu yazıyor. Pencerenin dışında kar yağıyor. Yaz, kitabın sayfalarında başlıyor. Çocuğun içinde güller açması onun sevindiğini anlatıyor."
+      },
+      {
+        "id": "3Y5",
+        "subject": "Fen Bilimleri",
+        "source": "D",
+        "data": "İki örtüye aynı miktarda su damlatıldı.\nA örtüsünün altı kuru kaldı.\nB örtüsünün altı ıslandı.",
+        "text": "Kâğıtları korumak için hangi örtüyü seçersin? Damlattığın su maddenin hangi hâline örnektir?",
+        "options": [
+          "B · Sıvı",
+          "A · Katı",
+          "A · Sıvı",
+          "B · Katı"
+        ],
+        "answer": 2,
+        "why": "A örtüsünün altı kuru kaldı. Damlattığımız su sıvıdır."
+      },
+      {
+        "id": "3Y6",
+        "subject": "Matematik",
+        "source": "Z",
+        "data": "Kısa film 157 saniye sürdü.",
+        "text": "Film kaç tam dakika ve kaç saniye sürdü?",
+        "options": [
+          "2 dakika 47 saniye",
+          "2 dakika 37 saniye",
+          "1 dakika 37 saniye",
+          "1 dakika 47 saniye"
+        ],
+        "answer": 1,
+        "why": "157 = 60 + 60 + 37. İki tam dakika ve 37 saniyedir."
+      }
+    ],
+    "title": "Türkçe, Matematik ve Fen Bilimleri 01.01.27–04.01.27 Virgül ve şiir / Dakika ve saniye / Maddenin hâlleri ve deney"
+  },
+  "4": {
+    "grade": 4,
+    "questions": [
+      {
+        "id": "4S01",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Köyden kuzeye yürüyen biri ilk olarak nereye varır? Taş okulun alt katı bugün ne için kullanılıyor?",
+        "data": "Köyden kuzeye giden patikada önce göle, sonra şelaleye varılır. Güneydeki taş okulun alt katında el dokuması halılar sergileniyor. Üst katında ise çocuklara resim dersi veriliyor.",
+        "panelText": "Türkçe · Kalemini ve defterini hazırla. Bu çalışmaya not verilmeyecek. Kopya çekmeden kendi başına dene. Köyden kuzeye giden patikada önce göle, sonra şelaleye varılır. Güneydeki taş okulun alt katında el dokuması halılar sergileniyor. Üst katında ise çocuklara resim dersi veriliyor. — Köyden kuzeye yürüyen biri ilk olarak nereye varır? Taş okulun alt katı bugün ne için kullanılıyor?",
+        "panelOptions": [
+          "Göle · Resim öğretmek için",
+          "Göle · El emeği ürünleri sergilemek için",
+          "Şelaleye · El emeği ürünleri sergilemek için",
+          "Şelaleye · Resim öğretmek için"
+        ]
+      },
+      {
+        "id": "4S02",
+        "subject": "Türkçe",
+        "kind": "match",
+        "text": "“İskele” ve “han” sözcüklerini anlamlarını açıklayan kartlarla eşleştir.",
+        "data": "Turistler sahilden yürüyerek iskelenin ucuna geliyor. Altlarından balıklar geçerken orada bekleyen tekneye biniyorlar. Yolcular akşam geldikleri handan sabah ayrılıyor.",
+        "left": [
+          "İskele",
+          "Han"
+        ],
+        "choices": [
+          [
+            "Tekneleri dalgalardan koruyan deniz duvarı",
+            "Karadan suyun üzerine uzanan geçit"
+          ],
+          [
+            "Gece kalınabilen yapı",
+            "Yolculuk için bilet satılan yapı"
+          ]
+        ],
+        "panelText": "Türkçe · Turistler sahilden yürüyerek iskelenin ucuna geliyor. Altlarından balıklar geçerken orada bekleyen tekneye biniyorlar. Yolcular akşam geldikleri handan sabah ayrılıyor. — “İskele” ve “han” sözcüklerini anlamlarını açıklayan kartlarla eşleştir. — İskele — Han",
+        "panelOptions": [
+          "Tekneleri dalgalardan koruyan deniz duvarı · Gece kalınabilen yapı",
+          "Tekneleri dalgalardan koruyan deniz duvarı · Yolculuk için bilet satılan yapı",
+          "Karadan suyun üzerine uzanan geçit · Gece kalınabilen yapı",
+          "Karadan suyun üzerine uzanan geçit · Yolculuk için bilet satılan yapı"
+        ]
+      },
+      {
+        "id": "4S03",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Hangi başlık hem burada yaşayan hayvanı hem de geçmişten kalan yapıyı anlatır?",
+        "data": "Çayın kıyısında su samurları yaşar. Köylüler, tepedeki eski yapıda buğdayı un hâline getirirmiş.",
+        "panelText": "Türkçe · Çayın kıyısında su samurları yaşar. Köylüler, tepedeki eski yapıda buğdayı un hâline getirirmiş. — Hangi başlık hem burada yaşayan hayvanı hem de geçmişten kalan yapıyı anlatır?",
+        "panelOptions": [
+          "Su Samurları ve Eski Köprü",
+          "Kırlangıçlar ve Eski Değirmen",
+          "Su Samurları ve Eski Değirmen",
+          "Kırlangıçlar ve Eski Köprü"
+        ]
+      },
+      {
+        "id": "4S04",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Gezgin otobüs yolculuğunun saatini ve ücretini öğrenmek istiyor. Bunlardan hangilerini metinde bulabilir?",
+        "data": "Yaylaya otobüsle gidilebilir. Yayladaki çiçek bahçesine giriş 20 liradır. Bahçe sabah dokuzda açılır.",
+        "panelText": "Türkçe · Yaylaya otobüsle gidilebilir. Yayladaki çiçek bahçesine giriş 20 liradır. Bahçe sabah dokuzda açılır. — Gezgin otobüs yolculuğunun saatini ve ücretini öğrenmek istiyor. Bunlardan hangilerini metinde bulabilir?",
+        "panelOptions": [
+          "İkisini de bulamaz.",
+          "Yalnız kalkış saatini bulabilir.",
+          "Yalnız bilet ücretini bulabilir.",
+          "İkisini de bulabilir."
+        ]
+      },
+      {
+        "id": "4S05",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Bu yazı öykü mü, bilgilendirici metin mi? Gözlem kulesi göletin hangi kıyısındadır?",
+        "data": "Köyün doğusundaki gölet, kışın göçmen kuşlara ev sahipliği yapar. Batı kıyısında bir gözlem kulesi vardır.",
+        "panelText": "Türkçe · Köyün doğusundaki gölet, kışın göçmen kuşlara ev sahipliği yapar. Batı kıyısında bir gözlem kulesi vardır. — Bu yazı öykü mü, bilgilendirici metin mi? Gözlem kulesi göletin hangi kıyısındadır?",
+        "panelOptions": [
+          "Öykü · Batı kıyısında",
+          "Bilgilendirici metin · Doğu kıyısında",
+          "Bilgilendirici metin · Batı kıyısında",
+          "Öykü · Doğu kıyısında"
+        ]
+      },
+      {
+        "id": "4E01",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "data": "Taş köprü, iki mahalleyi birbirine bağlar. Eskiden insanlar derenin karşısına bu köprüden geçermiş. Bugün de köprü yalnız yayalara açık. Yanındaki meydanda pazar günleri tezgâh kurulur.",
+        "text": "Bu yazıyı okuyan biri köprüyle ilgili hangi soruyu cevaplayabilir?",
+        "panelText": "Türkçe · Taş köprü, iki mahalleyi birbirine bağlar. Eskiden insanlar derenin karşısına bu köprüden geçermiş. Bugün de köprü yalnız yayalara açık. Yanındaki meydanda pazar günleri tezgâh kurulur. — Bu yazıyı okuyan biri köprüyle ilgili hangi soruyu cevaplayabilir?",
+        "panelOptions": [
+          "Bugün köprüyü saatte kaç yaya kullanıyor?",
+          "Şimdi köprüyü kimler kullanabiliyor?",
+          "Köprü hangi gün onarıldı?",
+          "Köprünün yapımı kaç yıl sürdü?"
+        ]
+      },
+      {
+        "id": "4E02",
+        "subject": "Türkçe",
+        "kind": "move",
+        "data": "Taş çeşmenin yalak kısmında su birikir. Sokağın kedileri de gelip burada biriken suyu içer.",
+        "text": "Metinde “yalak” sözcüğüyle anlatılan yeri açıklayan kartı kutuya taşı.",
+        "slot": "Yalak",
+        "panelText": "Türkçe · Taş çeşmenin yalak kısmında su birikir. Sokağın kedileri de gelip burada biriken suyu içer. — Metinde “yalak” sözcüğüyle anlatılan yeri açıklayan kartı kutuya taşı. — Yalak",
+        "panelOptions": [
+          "Çeşmenin suyunun çıktığı boru",
+          "Çeşmeyi taşıyan taş ayak",
+          "Çeşme suyunun toplandığı tekne",
+          "Çeşmenin arkasındaki duvar"
+        ]
+      },
+      {
+        "id": "4S06",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Çocuk önce nereye gitti, sonra kimi görünce güldü?",
+        "data": "Meydana koştum erkenden,\nBayrağım uçtu elimde.\nArkadaşım geldi, güldüm,\nBayram şarkısı dilimde.",
+        "panelText": "Türkçe · Meydana koştum erkenden, / Bayrağım uçtu elimde. / Arkadaşım geldi, güldüm, / Bayram şarkısı dilimde. — Çocuk önce nereye gitti, sonra kimi görünce güldü?",
+        "panelOptions": [
+          "Okula · Arkadaşını",
+          "Meydana · Öğretmenini",
+          "Okula · Öğretmenini",
+          "Meydana · Arkadaşını"
+        ]
+      },
+      {
+        "id": "4S07",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Şiirin konusu ve ağır basan duygusu nedir?",
+        "data": "Bayraklarla donandı okul,\nHep bir ağızdan söyledik marşı.\nDün gece bir türlü uyuyamadım,\nBekledim bu güzel bayramı.",
+        "panelText": "Türkçe · Bayraklarla donandı okul, / Hep bir ağızdan söyledik marşı. / Dün gece bir türlü uyuyamadım, / Bekledim bu güzel bayramı. — Şiirin konusu ve ağır basan duygusu nedir?",
+        "panelOptions": [
+          "Bayram kutlaması · Heyecan",
+          "Bir konser · Kaygı",
+          "Bayram kutlaması · Kaygı",
+          "Bir konser · Heyecan"
+        ]
+      },
+      {
+        "id": "4E03",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "data": "Martılar öttü meydanın üstünde,\nBen hâlâ bekledim sahnede.\nElim titredi, sesim çıkmadı,\nİlk dizeyi okuyamadım.",
+        "text": "Şiirde çocuk ne yapmaya çalışıyor? Çocuğun o anda ağır basan duygusu nedir?",
+        "panelText": "Türkçe · Martılar öttü meydanın üstünde, / Ben hâlâ bekledim sahnede. / Elim titredi, sesim çıkmadı, / İlk dizeyi okuyamadım. — Şiirde çocuk ne yapmaya çalışıyor? Çocuğun o anda ağır basan duygusu nedir?",
+        "panelOptions": [
+          "Şiir okumaya çalışıyor · Çekiniyor.",
+          "Şiir okumaya çalışıyor · Seviniyor.",
+          "Öykü anlatmaya çalışıyor · Çekiniyor.",
+          "Öykü anlatmaya çalışıyor · Seviniyor."
+        ]
+      },
+      {
+        "id": "4S08",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Metinde Mehmet Âkif’in hangi mesleğinden söz ediliyor? Bu meslekle birlikte metindeki sporlardan birini seç.",
+        "data": "Mehmet Âkif Ersoy şiirler yazdı. Veteriner hekim olarak çalıştı. Yüzmeyi ve güreşi de severdi.",
+        "panelText": "Türkçe · Mehmet Âkif Ersoy şiirler yazdı. Veteriner hekim olarak çalıştı. Yüzmeyi ve güreşi de severdi. — Metinde Mehmet Âkif’in hangi mesleğinden söz ediliyor? Bu meslekle birlikte metindeki sporlardan birini seç.",
+        "panelOptions": [
+          "Mimarlık · Yüzme",
+          "Veteriner hekimlik · Koşu",
+          "Veteriner hekimlik · Yüzme",
+          "Mimarlık · Koşu"
+        ]
+      },
+      {
+        "id": "4S09",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Bu metnin ana fikri nedir?",
+        "data": "İstiklâl Marşı’nı yazan Mehmet Âkif, hastalanan hayvanların tedavisi için de çalıştı. Güreşle uğraştı, uzun mesafeler yüzdü.",
+        "panelText": "Türkçe · İstiklâl Marşı’nı yazan Mehmet Âkif, hastalanan hayvanların tedavisi için de çalıştı. Güreşle uğraştı, uzun mesafeler yüzdü. — Bu metnin ana fikri nedir?",
+        "panelOptions": [
+          "Bir sporcu yarışma için her gün çalışır.",
+          "Mehmet Âkif farklı alanlarla ilgilendi.",
+          "Mehmet Âkif bütün zamanını şiir yazmaya ayırdı."
+        ]
+      },
+      {
+        "id": "4S10",
+        "subject": "Türkçe",
+        "kind": "move",
+        "text": "Önce son sayfadaki, ardından ilk sayfadaki sporu bul. Bu sırayla iki sporu birden gösteren tek kartı kutuya taşı.",
+        "data": "Ece, Mehmet Âkif’le ilgili bir sunum hazırladı. İlk sayfaya onun güreşle ilgilendiğini yazdı. Son sayfada yüzmeyi ne kadar sevdiğini anlattı.",
+        "slot": "Son sayfa, sonra ilk sayfa",
+        "panelText": "Türkçe · Ece, Mehmet Âkif’le ilgili bir sunum hazırladı. İlk sayfaya onun güreşle ilgilendiğini yazdı. Son sayfada yüzmeyi ne kadar sevdiğini anlattı. — Önce son sayfadaki, ardından ilk sayfadaki sporu bul. Bu sırayla iki sporu birden gösteren tek kartı kutuya taşı. — Son sayfa, sonra ilk sayfa",
+        "panelOptions": [
+          "Güreş ve yüzme",
+          "Koşu ve güreş",
+          "Yüzme ve güreş",
+          "Yüzme ve koşu"
+        ]
+      },
+      {
+        "id": "4S11",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "İlk boşluğa “de”, ikinciye “da” gelecek. Önlerindeki sözcüklere bitişik mi, ayrı mı yazarsın?",
+        "data": "1. Ayşe □ yarışa katıldı.\n2. Toplantı okul □ başladı.",
+        "panelText": "Türkçe · 1. Ayşe □ yarışa katıldı. / 2. Toplantı okul □ başladı. — İlk boşluğa “de”, ikinciye “da” gelecek. Önlerindeki sözcüklere bitişik mi, ayrı mı yazarsın?",
+        "panelOptions": [
+          "İkisi de ayrı",
+          "İlki ayrı, ikincisi bitişik",
+          "İkisi de bitişik",
+          "İlki bitişik, ikincisi ayrı"
+        ]
+      },
+      {
+        "id": "4S12",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "text": "Her boşluğa “ki” gelecek. Her birini önündeki sözcüğe bitişik mi, ayrı mı yazarsın? Sırayla seç.",
+        "data": "1. Çantamda □ kalemi uzattım.\n2. Biliyorum □ başaracaksın.",
+        "panelText": "Türkçe · 1. Çantamda □ kalemi uzattım. / 2. Biliyorum □ başaracaksın. — Her boşluğa “ki” gelecek. Her birini önündeki sözcüğe bitişik mi, ayrı mı yazarsın? Sırayla seç.",
+        "panelOptions": [
+          "İlki ayrı, ikincisi bitişik",
+          "İkisi de bitişik",
+          "İlki bitişik, ikincisi ayrı",
+          "İkisi de ayrı"
+        ]
+      },
+      {
+        "id": "4E04",
+        "subject": "Türkçe",
+        "kind": "pick",
+        "data": "1. Mert □ oyuna katılacak.\n2. Duvarda □ resme iyi bak.",
+        "text": "İlk boşluğa “de”, ikinci boşluğa “ki” gelecek. İlk ve ikinci cümlenin doğru yazımını sırayla seç.",
+        "panelText": "Türkçe · 1. Mert □ oyuna katılacak. / 2. Duvarda □ resme iyi bak. — İlk boşluğa “de”, ikinci boşluğa “ki” gelecek. İlk ve ikinci cümlenin doğru yazımını sırayla seç.",
+        "panelOptions": [
+          "Mertde · duvarda ki",
+          "Mert de · duvarda ki",
+          "Mertde · duvardaki",
+          "Mert de · duvardaki"
+        ]
+      },
+      {
+        "id": "4S13",
+        "subject": "Matematik",
+        "kind": "fill",
+        "text": "Çarpımı rakamla yaz.",
+        "data": "43 × 10",
+        "panelText": "Matematik · 43 × 10 — Çarpımı rakamla yaz.",
+        "panelOptions": [
+          "43",
+          "4300",
+          "430",
+          "403"
+        ]
+      },
+      {
+        "id": "4S14",
+        "subject": "Matematik",
+        "kind": "match",
+        "text": "Her çarpımı sonucuyla eşleştir.",
+        "left": [
+          "36 × 100",
+          "63 × 1 000"
+        ],
+        "choices": [
+          [
+            "3 600",
+            "36 000"
+          ],
+          [
+            "6 300",
+            "63 000"
+          ]
+        ],
+        "panelText": "Matematik · Her çarpımı sonucuyla eşleştir. — 36 × 100 — 63 × 1 000",
+        "panelOptions": [
+          "3 600 · 6 300",
+          "3 600 · 63 000",
+          "36 000 · 6 300",
+          "36 000 · 63 000"
+        ]
+      },
+      {
+        "id": "4S15",
+        "subject": "Matematik",
+        "kind": "move",
+        "text": "Çarpımı onluk olarak gösteren kartı taşı.",
+        "data": "18 × 40",
+        "slot": "Onluk sayısı",
+        "panelText": "Matematik · 18 × 40 — Çarpımı onluk olarak gösteren kartı taşı. — Onluk sayısı",
+        "panelOptions": [
+          "72 onluk",
+          "720 onluk",
+          "76 onluk"
+        ]
+      },
+      {
+        "id": "4S16",
+        "subject": "Matematik",
+        "kind": "pick",
+        "text": "300 kaç yüzlüktür? İşlemin sonucu kaçtır?",
+        "data": "32 × 300",
+        "panelText": "Matematik · 32 × 300 — 300 kaç yüzlüktür? İşlemin sonucu kaçtır?",
+        "panelOptions": [
+          "3 yüzlük · 8 600",
+          "30 yüzlük · 9 600",
+          "3 yüzlük · 9 600",
+          "30 yüzlük · 8 600"
+        ]
+      },
+      {
+        "id": "4S17",
+        "subject": "Matematik",
+        "kind": "pick",
+        "text": "4 000 kaç binliktir? 21 × 4 000 işleminin doğru sonucu kaçtır?",
+        "data": "Bir öğrenci 21 × 4 000 işleminin sonucunu 8 400 buldu.",
+        "panelText": "Matematik · Bir öğrenci 21 × 4 000 işleminin sonucunu 8 400 buldu. — 4 000 kaç binliktir? 21 × 4 000 işleminin doğru sonucu kaçtır?",
+        "panelOptions": [
+          "4 binlik · 84 000",
+          "40 binlik · 88 000",
+          "4 binlik · 88 000",
+          "40 binlik · 84 000"
+        ]
+      },
+      {
+        "id": "4S18",
+        "subject": "Matematik",
+        "kind": "pick",
+        "text": "İki çarpımı da bul. Önce birinci, sonra ikinci işlemin sonucunu gösteren seçeneği işaretle.",
+        "data": "1. 27 × 30\n2. 27 × 6 000",
+        "panelText": "Matematik · 1. 27 × 30 / 2. 27 × 6 000 — İki çarpımı da bul. Önce birinci, sonra ikinci işlemin sonucunu gösteren seçeneği işaretle.",
+        "panelOptions": [
+          "710 · 162 000",
+          "810 · 152 000",
+          "710 · 152 000",
+          "810 · 162 000"
+        ]
+      },
+      {
+        "id": "4S19",
+        "subject": "Matematik",
+        "kind": "pick",
+        "text": "700 kaç yüzlüktür? İşlemin sonucu kaçtır?",
+        "data": "124 × 700",
+        "panelText": "Matematik · 124 × 700 — 700 kaç yüzlüktür? İşlemin sonucu kaçtır?",
+        "panelOptions": [
+          "7 yüzlük · 86 800",
+          "70 yüzlük · 86 800",
+          "70 yüzlük · 84 800",
+          "7 yüzlük · 84 800"
+        ]
+      },
+      {
+        "id": "4E05",
+        "subject": "Matematik",
+        "kind": "fill",
+        "data": "Bir kâğıt balyasında 1 000 yaprak var. Depoya aynı büyüklükte 17 balya getirildi.",
+        "text": "Depoya toplam kaç yaprak getirildi? Sonucu rakamla yaz.",
+        "labels": [
+          "yaprak"
+        ],
+        "panelText": "Matematik · Bir kâğıt balyasında 1 000 yaprak var. Depoya aynı büyüklükte 17 balya getirildi. — Depoya toplam kaç yaprak getirildi? Sonucu rakamla yaz. — yaprak",
+        "panelOptions": [
+          "1700",
+          "17000",
+          "170000",
+          "170"
+        ]
+      },
+      {
+        "id": "4E06",
+        "subject": "Matematik",
+        "kind": "fill",
+        "data": "116 × 400",
+        "text": "Çarpımın sonucunu rakamla yaz.",
+        "panelText": "Matematik · 116 × 400 — Çarpımın sonucunu rakamla yaz.",
+        "panelOptions": [
+          "4640",
+          "40600",
+          "464000",
+          "46400"
+        ]
+      },
+      {
+        "id": "4E07",
+        "subject": "Matematik",
+        "kind": "move",
+        "data": "39 × 60",
+        "text": "Çarpımın kaç onluk olduğunu gösteren kartı kutuya taşı.",
+        "slot": "Çarpımın onluk sayısı",
+        "panelText": "Matematik · 39 × 60 — Çarpımın kaç onluk olduğunu gösteren kartı kutuya taşı. — Çarpımın onluk sayısı",
+        "panelOptions": [
+          "234 onluk",
+          "2340 onluk",
+          "224 onluk",
+          "23400 onluk"
+        ]
+      },
+      {
+        "id": "4E08",
+        "subject": "Matematik",
+        "kind": "pick",
+        "data": "Kutu | Kutudaki jeton sayısı\nA | 90 yüzlük\nB | 29 binlik\nC | 605 onluk",
+        "text": "A kutusundaki jeton sayısı ile C kutusundaki jeton sayısını sırayla seç.",
+        "panelText": "Matematik · Kutu | Kutudaki jeton sayısı / A | 90 yüzlük / B | 29 binlik / C | 605 onluk — A kutusundaki jeton sayısı ile C kutusundaki jeton sayısını sırayla seç.",
+        "panelOptions": [
+          "900 · 6 050",
+          "9 000 · 605",
+          "9 000 · 6 050",
+          "900 · 605"
+        ]
+      },
+      {
+        "id": "4E09",
+        "subject": "Matematik",
+        "kind": "pick",
+        "data": "Defne, 64 × 80 işlemi için 64 ile 8’i çarpıp 512 buldu. Çarpımın sonucunu da 512 yazdı.",
+        "text": "Defne işlemin hangi adımını düzeltmeli?",
+        "panelText": "Matematik · Defne, 64 × 80 işlemi için 64 ile 8’i çarpıp 512 buldu. Çarpımın sonucunu da 512 yazdı. — Defne işlemin hangi adımını düzeltmeli?",
+        "panelOptions": [
+          "64 ile 8’i çarpmak yerine 64 ile 8’i toplamalı.",
+          "512 onluğun değerini hesaplayıp sonucu yazmalı.",
+          "512 yüzlüğün değerini hesaplayıp sonucu yazmalı.",
+          "64 ile 8’i yeniden çarpıp 5 120 bulmalı."
+        ]
+      },
+      {
+        "id": "4E10",
+        "subject": "Matematik",
+        "kind": "move",
+        "data": "Bir grupta 3 000 boncuk var. Aynı miktarda boncuk içeren 14 grup hazırlandı.",
+        "text": "Boncukların toplamını binlik olarak gösteren kartı kutuya taşı.",
+        "slot": "Boncukların binlik sayısı",
+        "panelText": "Matematik · Bir grupta 3 000 boncuk var. Aynı miktarda boncuk içeren 14 grup hazırlandı. — Boncukların toplamını binlik olarak gösteren kartı kutuya taşı. — Boncukların binlik sayısı",
+        "panelOptions": [
+          "17 binlik",
+          "140 binlik",
+          "420 binlik",
+          "42 binlik"
+        ]
+      },
+      {
+        "id": "4E11",
+        "subject": "Matematik",
+        "kind": "pick",
+        "data": "1. 47 × 200\n2. 31 × 6 000",
+        "text": "İlk çarpım kaç yüzlük, ikinci çarpım kaç binlik eder? Sırayla seç.",
+        "panelText": "Matematik · 1. 47 × 200 / 2. 31 × 6 000 — İlk çarpım kaç yüzlük, ikinci çarpım kaç binlik eder? Sırayla seç.",
+        "panelOptions": [
+          "94 yüzlük · 186 binlik",
+          "94 yüzlük · 1 860 binlik",
+          "940 yüzlük · 186 binlik",
+          "940 yüzlük · 1 860 binlik"
+        ]
+      },
+      {
+        "id": "4S20",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "text": "Hangi uyarı kimseyi suçlamadan dumanın zararını açıklıyor ve güvenli bir davranış öneriyor?",
+        "data": "Bir yetişkin kapalı bir bekleme salonunda sigara içiyor. Burada çocuklar da var.",
+        "panelText": "Fen Bilimleri · Bir yetişkin kapalı bir bekleme salonunda sigara içiyor. Burada çocuklar da var. — Hangi uyarı kimseyi suçlamadan dumanın zararını açıklıyor ve güvenli bir davranış öneriyor?",
+        "panelOptions": [
+          "Duman çocuklara zarar verir. Lütfen pencereyi açıp burada için.",
+          "Duman çocuklara zarar verir. Lütfen salonda sigara içmeyin.",
+          "Duman çocuklara zarar verir. Çok düşüncesizsiniz. Burada sigara içmeyin.",
+          "Duman tavana doğru yükseliyor. Lütfen salonda sigara içmeyin."
+        ]
+      },
+      {
+        "id": "4E12",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "data": "Kapalı bir bekleme salonunda bir yetişkin sigara içiyor. Öbür uçtaki sandalyelerde çocuklar oturuyor.",
+        "text": "Salondaki sigara dumanıyla ilgili hangi açıklama doğrudur?",
+        "panelText": "Fen Bilimleri · Kapalı bir bekleme salonunda bir yetişkin sigara içiyor. Öbür uçtaki sandalyelerde çocuklar oturuyor. — Salondaki sigara dumanıyla ilgili hangi açıklama doğrudur?",
+        "panelOptions": [
+          "Duman yukarı yükselir ve tavanda kalır. Oturanlar bu havayı solumaz.",
+          "Duman görünmez olunca salondaki havadan da hemen kaybolur.",
+          "Duman salonda yayılır ve çocuklar da bu havayı soluyabilir.",
+          "Dumanın kokusu öbür uca gider ama duman sigarayı içenin yanında kalır."
+        ]
+      },
+      {
+        "id": "4E13",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "data": "Bir yetişkin kapalı bir bekleme salonunda sigara içiyor. “Pencereyi açsam yeterli olur mu?” diye soruyor.",
+        "text": "Hangi yanıt dumanın etkisini doğru anlatır ve ortak havayı koruyacak bir öneri verir?",
+        "panelText": "Fen Bilimleri · Bir yetişkin kapalı bir bekleme salonunda sigara içiyor. “Pencereyi açsam yeterli olur mu?” diye soruyor. — Hangi yanıt dumanın etkisini doğru anlatır ve ortak havayı koruyacak bir öneri verir?",
+        "panelOptions": [
+          "Duman başkalarının soluduğu havaya karışır. Lütfen sigarayı salonda söndürün.",
+          "Duman başkalarının soluduğu havaya karışır. Lütfen pencere yanında içmeye devam edin.",
+          "Duman sadece sigara içen kişiyi etkiler. Lütfen sigarayı salonda söndürün.",
+          "Duman sadece sigara içen kişiyi etkiler. Lütfen pencere yanında içmeye devam edin."
+        ]
+      },
+      {
+        "id": "4E14",
+        "subject": "Fen Bilimleri",
+        "kind": "move",
+        "data": "Kapalı bekleme salonunda sigara içen birine “Ne kadar düşüncesizsiniz! Sigarayı burada söndürün.” diyen Eylül, uyarısını yeniden söylemek istiyor.",
+        "text": "Eylül hangi sözlerle hem dumanın ortak havaya etkisini açıklayabilir hem de kimseyi suçlamadan aynı isteği söyleyebilir? Bu sözlerin yazılı olduğu kartı kutuya taşı.",
+        "slot": "Eylül’ün yeni uyarısı",
+        "panelText": "Fen Bilimleri · Kapalı bekleme salonunda sigara içen birine “Ne kadar düşüncesizsiniz! Sigarayı burada söndürün.” diyen Eylül, uyarısını yeniden söylemek istiyor. — Eylül hangi sözlerle hem dumanın ortak havaya etkisini açıklayabilir hem de kimseyi suçlamadan aynı isteği söyleyebilir? Bu sözlerin yazılı olduğu kartı kutuya taşı. — Eylül’ün yeni uyarısı",
+        "panelOptions": [
+          "Dumanı burada soluyoruz. Bunun sorumlusu sizsiniz. Sigarayı söndürün.",
+          "Dumanı burada soluyoruz. Lütfen sigarayı salonda söndürün.",
+          "Burada bir süre bekleyeceğiz. Lütfen sigarayı salonda söndürün.",
+          "Burada bir süre bekleyeceğiz. Sizin yüzünüzden burada kaldık. Sigarayı söndürün."
+        ]
+      },
+      {
+        "id": "4E15",
+        "subject": "Fen Bilimleri",
+        "kind": "pick",
+        "data": "Kapalı salonda sigara içildi. Pelin bir uyarı yazdı: “Bu odada birlikte bekliyoruz. Lütfen burada sigara içmeyin.”",
+        "text": "Pelin’in uyarısına hangi cümleyi eklersek sigara dumanından kimlerin etkilenebileceğini doğru anlatmış oluruz?",
+        "panelText": "Fen Bilimleri · Kapalı salonda sigara içildi. Pelin bir uyarı yazdı: “Bu odada birlikte bekliyoruz. Lütfen burada sigara içmeyin.” — Pelin’in uyarısına hangi cümleyi eklersek sigara dumanından kimlerin etkilenebileceğini doğru anlatmış oluruz?",
+        "panelOptions": [
+          "Sigara dumanı, salonda yalnız sigarayı içen kişinin sağlığını etkiler.",
+          "Sigara dumanı, dumanı görebilenlerin sağlığına zarar verir ama göremeyenleri etkilemez.",
+          "Sigara dumanı, yanında oturanlara zarar verebilir ama uzaktaki kişileri etkilemez.",
+          "Sigara dumanı, salonda aynı havayı soluyan herkesin sağlığına zarar verebilir."
+        ]
+      },
+      {
+        "id": "4S21",
+        "subject": "Sosyal Bilgiler",
+        "kind": "pick",
+        "text": "Depremden önce dolap için hangi önlem alınmalı? Sarsıntı sırasında masanın yanındaki öğrenci nerede korunmalı?",
+        "data": "Sınıfta pencere kenarında ağır bir dolap var. Karşı duvarda, camdan ve dolaptan uzakta sağlam bir masa duruyor.",
+        "panelText": "Sosyal Bilgiler · Sınıfta pencere kenarında ağır bir dolap var. Karşı duvarda, camdan ve dolaptan uzakta sağlam bir masa duruyor. — Depremden önce dolap için hangi önlem alınmalı? Sarsıntı sırasında masanın yanındaki öğrenci nerede korunmalı?",
+        "panelOptions": [
+          "Dolabı duvara sabitlemek · Pencere önünde",
+          "Dolabı camın yanına çekmek · Masa altında",
+          "Dolabı duvara sabitlemek · Masa altında",
+          "Dolabı camın yanına çekmek · Pencere önünde"
+        ]
+      },
+      {
+        "id": "4S22",
+        "subject": "Sosyal Bilgiler",
+        "kind": "pick",
+        "text": "Başını ve enseni korurken neye tutunursun? Ne zamana kadar orada kalırsın?",
+        "data": "Deprem sırasında sağlam sıranın altına çöktün. Yanında bir sandalye de var.",
+        "panelText": "Sosyal Bilgiler · Deprem sırasında sağlam sıranın altına çöktün. Yanında bir sandalye de var. — Başını ve enseni korurken neye tutunursun? Ne zamana kadar orada kalırsın?",
+        "panelOptions": [
+          "Sıranın ayağına · Sallanma durana kadar",
+          "Sıranın ayağına · İlk ses kesilene kadar",
+          "Sandalyenin sırtına · Sallanma durana kadar",
+          "Sandalyenin sırtına · İlk ses kesilene kadar"
+        ]
+      },
+      {
+        "id": "4S23",
+        "subject": "Sosyal Bilgiler",
+        "kind": "pick",
+        "text": "Sarsıntı sürerken nerede korunursun? Sarsıntı bittikten sonra öğretmeninle nereye gidersin?",
+        "data": "Okul bahçesinde sarsıntı başladı. Yanında geniş, boş bir alan var. Diğer tarafta bina duvarı ve ağaçlar var.",
+        "panelText": "Sosyal Bilgiler · Okul bahçesinde sarsıntı başladı. Yanında geniş, boş bir alan var. Diğer tarafta bina duvarı ve ağaçlar var. — Sarsıntı sürerken nerede korunursun? Sarsıntı bittikten sonra öğretmeninle nereye gidersin?",
+        "panelOptions": [
+          "Duvarın yanında · Toplanma alanına",
+          "Açık alanda · Sınıfa",
+          "Duvarın yanında · Sınıfa",
+          "Açık alanda · Toplanma alanına"
+        ]
+      },
+      {
+        "id": "4E16",
+        "subject": "Sosyal Bilgiler",
+        "kind": "pick",
+        "data": "Sınıfta uzun bir kitaplık var. Yanındaki masadan koridora geçmek için kitaplığın önünden yürümek gerekiyor.",
+        "text": "Depremde kitaplık nedeniyle bu geçiş yolu nasıl kapanabilir? Depremden önce hangi önlem bu tehlikeyi azaltır?",
+        "panelText": "Sosyal Bilgiler · Sınıfta uzun bir kitaplık var. Yanındaki masadan koridora geçmek için kitaplığın önünden yürümek gerekiyor. — Depremde kitaplık nedeniyle bu geçiş yolu nasıl kapanabilir? Depremden önce hangi önlem bu tehlikeyi azaltır?",
+        "panelOptions": [
+          "Kitaplık yerinde dik durarak · Duvara sabitlemek",
+          "Kitaplık yerinde dik durarak · Raflarını kaplamak",
+          "Kitaplık öne devrilerek · Duvara sabitlemek",
+          "Kitaplık öne devrilerek · Raflarını kaplamak"
+        ]
+      },
+      {
+        "id": "4E17",
+        "subject": "Sosyal Bilgiler",
+        "kind": "move",
+        "data": "Okul kütüphanesinde sarsıntı başladı. Erdem camlardan ve raflardan uzak, sağlam bir masanın altına çöktü ve masanın ayağına tutundu.",
+        "text": "Erdem’in vücudunun hangi bölümünü koruyacağını ve ne zamana kadar bekleyeceğini gösteren kartı kutuya taşı.",
+        "slot": "Erdem’in yapacakları",
+        "panelText": "Sosyal Bilgiler · Okul kütüphanesinde sarsıntı başladı. Erdem camlardan ve raflardan uzak, sağlam bir masanın altına çöktü ve masanın ayağına tutundu. — Erdem’in vücudunun hangi bölümünü koruyacağını ve ne zamana kadar bekleyeceğini gösteren kartı kutuya taşı. — Erdem’in yapacakları",
+        "panelOptions": [
+          "Başını ve ensesini korur · İlk gürültü kesilene kadar bekler.",
+          "Başını ve ensesini korur · Sarsıntı bitene kadar bekler.",
+          "Dizlerini korur · İlk gürültü kesilene kadar bekler.",
+          "Dizlerini korur · Sarsıntı bitene kadar bekler."
+        ]
+      },
+      {
+        "id": "4E18",
+        "subject": "Sosyal Bilgiler",
+        "kind": "pick",
+        "data": "Okul bahçesinde deprem başladı. Naz’ın solunda duvar boyunca uzanan banklar, sağında okulun giriş kapısı var. Önünde ağaçsız, açık bir oyun alanı, arkasında ise büyük bir çınar var.",
+        "text": "Sarsıntı sırasında Naz hangi tarafta daha güvende olur?",
+        "panelText": "Sosyal Bilgiler · Okul bahçesinde deprem başladı. Naz’ın solunda duvar boyunca uzanan banklar, sağında okulun giriş kapısı var. Önünde ağaçsız, açık bir oyun alanı, arkasında ise büyük bir çınar var. — Sarsıntı sırasında Naz hangi tarafta daha güvende olur?",
+        "panelOptions": [
+          "Solunda",
+          "Sağında",
+          "Arkasında",
+          "Önünde"
+        ]
+      },
+      {
+        "id": "4E19",
+        "subject": "Sosyal Bilgiler",
+        "kind": "pick",
+        "data": "Sınıftaki öğrenciler sarsıntı sırasında sıralarının altında korunuyor. Öğretmen yanlarında ve onları yönlendirecek.",
+        "text": "Öğrenciler ne zaman yerlerinden kalkmalı? Sonra öğretmenleriyle nereye gitmeli?",
+        "panelText": "Sosyal Bilgiler · Sınıftaki öğrenciler sarsıntı sırasında sıralarının altında korunuyor. Öğretmen yanlarında ve onları yönlendirecek. — Öğrenciler ne zaman yerlerinden kalkmalı? Sonra öğretmenleriyle nereye gitmeli?",
+        "panelOptions": [
+          "Sarsıntı durunca · Bahçedeki toplanma alanına",
+          "Sarsıntı durunca · Koridorun başına",
+          "Sarsıntı biraz azalınca · Bahçedeki toplanma alanına",
+          "Sarsıntı biraz azalınca · Koridorun başına"
+        ]
+      },
+      {
+        "id": "4E20",
+        "subject": "Sosyal Bilgiler",
+        "kind": "pick",
+        "data": "Kütüphanenin bir yanında dışarıya bakan büyük pencereler, öbür yanında üst gözlerine ağır kitaplar dizilmiş yüksek raflar var. Deprem başlayınca Yağız, ikisinin de uzağındaki sağlam masanın altına çöktü.",
+        "text": "Yağız’ın bu masayı seçmesi hangi iki tehlikeden uzak durmasına yardım eder?",
+        "panelText": "Sosyal Bilgiler · Kütüphanenin bir yanında dışarıya bakan büyük pencereler, öbür yanında üst gözlerine ağır kitaplar dizilmiş yüksek raflar var. Deprem başlayınca Yağız, ikisinin de uzağındaki sağlam masanın altına çöktü. — Yağız’ın bu masayı seçmesi hangi iki tehlikeden uzak durmasına yardım eder?",
+        "panelOptions": [
+          "Kırılan cam parçalarından ve dışarıdaki gürültüden",
+          "Gün ışığından ve raftan düşen eşyalardan",
+          "Kırılan cam parçalarından ve raftan düşen eşyalardan",
+          "Gün ışığından ve dışarıdaki gürültüden"
+        ]
+      },
+      {
+        "id": "4S24",
+        "subject": "Trafik Güvenliği",
+        "kind": "pick",
+        "text": "İtfaiye aracı hangi yolculukta geçiş üstünlüğünü kullanabilir? O sırada sirenle birlikte hangi uyarıyı vermelidir?",
+        "data": "1. İtfaiye aracı su deposunu kontrol ettirmek için garaja dönüyor.\n2. Aynı araç bir evde çıkan yangına gidiyor.",
+        "panelText": "Trafik Güvenliği · 1. İtfaiye aracı su deposunu kontrol ettirmek için garaja dönüyor. / 2. Aynı araç bir evde çıkan yangına gidiyor. — İtfaiye aracı hangi yolculukta geçiş üstünlüğünü kullanabilir? O sırada sirenle birlikte hangi uyarıyı vermelidir?",
+        "panelOptions": [
+          "İlkinde · El işareti",
+          "İkincisinde · El işareti",
+          "İkincisinde · Yanıp sönen ışık",
+          "İlkinde · Yanıp sönen ışık"
+        ]
+      },
+      {
+        "id": "4S25",
+        "subject": "Trafik Güvenliği",
+        "kind": "pick",
+        "text": "Araç hangi iki uyarıyı birlikte verir? Öndeki sürücü nasıl davranmalıdır?",
+        "data": "Bir itfaiye aracı yangına yetişmek için arkadan geliyor.",
+        "panelText": "Trafik Güvenliği · Bir itfaiye aracı yangına yetişmek için arkadan geliyor. — Araç hangi iki uyarıyı birlikte verir? Öndeki sürücü nasıl davranmalıdır?",
+        "panelOptions": [
+          "Siren ve yanıp sönen ışık · Güvenle yol açar.",
+          "Siren ve el işareti · Güvenle yol açar.",
+          "Siren ve yanıp sönen ışık · Aracın hemen önünde ilerler.",
+          "Siren ve el işareti · Aracın hemen önünde ilerler."
+        ]
+      },
+      {
+        "id": "4E21",
+        "subject": "Trafik Güvenliği",
+        "kind": "pick",
+        "data": "Bir polis aracı okulda yapılacak bir tanıtıma gidiyor. Başka bir polis aracı yaralanan birine yardım etmek için yola çıktı.",
+        "text": "Hangi polis aracı geçiş üstünlüğünü kullanabilir? O araç yaklaşırken öndeki otomobil sürücüsü nasıl davranmalıdır?",
+        "panelText": "Trafik Güvenliği · Bir polis aracı okulda yapılacak bir tanıtıma gidiyor. Başka bir polis aracı yaralanan birine yardım etmek için yola çıktı. — Hangi polis aracı geçiş üstünlüğünü kullanabilir? O araç yaklaşırken öndeki otomobil sürücüsü nasıl davranmalıdır?",
+        "panelOptions": [
+          "Tanıtıma giden · Hızlanıp önünde kalmalı.",
+          "Yaralıya giden · Hızlanıp önünde kalmalı.",
+          "Tanıtıma giden · Güvenle yol açmalı.",
+          "Yaralıya giden · Güvenle yol açmalı."
+        ]
+      },
+      {
+        "id": "4E22",
+        "subject": "Trafik Güvenliği",
+        "kind": "pick",
+        "data": "Bir itfaiye aracı yangına giderken tepe lambasını yakıp söndürüyor. Aracın sireni kapalı.",
+        "text": "İtfaiye aracının geçiş üstünlüğü için verdiği uyarılardan hangisi eksik?",
+        "panelText": "Trafik Güvenliği · Bir itfaiye aracı yangına giderken tepe lambasını yakıp söndürüyor. Aracın sireni kapalı. — İtfaiye aracının geçiş üstünlüğü için verdiği uyarılardan hangisi eksik?",
+        "panelOptions": [
+          "Sesli uyarı",
+          "Işıklı uyarı",
+          "Hem sesli hem ışıklı uyarı"
+        ]
+      },
+      {
+        "id": "4E23",
+        "subject": "Trafik Güvenliği",
+        "kind": "move",
+        "data": "Acil görevdeki polis aracı, sireni ve tepe lambası açıkken otomobilin arkasından yaklaşıyor. Otomobil sürücüsünün güvenle yol açabileceği boşluk var.",
+        "text": "Otomobil sürücüsünün ne yapması gerektiğini söyleyen kartı kutuya taşı.",
+        "slot": "Otomobil sürücüsünün davranışı",
+        "panelText": "Trafik Güvenliği · Acil görevdeki polis aracı, sireni ve tepe lambası açıkken otomobilin arkasından yaklaşıyor. Otomobil sürücüsünün güvenle yol açabileceği boşluk var. — Otomobil sürücüsünün ne yapması gerektiğini söyleyen kartı kutuya taşı. — Otomobil sürücüsünün davranışı",
+        "panelOptions": [
+          "Hızlanıp polis aracının önünde ilerler.",
+          "Çevresini kontrol edip polis aracına yol açar.",
+          "Polis aracı iyice yaklaşana kadar aynı yerde kalır.",
+          "Boşluğa yönelmeden aracını yolun ortasında durdurur."
+        ]
+      },
+      {
+        "id": "4E24",
+        "subject": "Trafik Güvenliği",
+        "kind": "pick",
+        "data": "An | Siren | Tepe lambası\n1 | Çalıyor | Kapalı\n2 | Çalmıyor | Yanıp sönüyor\n3 | Çalıyor | Yanıp sönüyor\n4 | Çalmıyor | Kapalı",
+        "text": "Tablo ambulansın uyarılarını gösteriyor. Araç hangi anda sesli ve ışıklı uyarıyı birlikte veriyor?",
+        "panelText": "Trafik Güvenliği · An | Siren | Tepe lambası / 1 | Çalıyor | Kapalı / 2 | Çalmıyor | Yanıp sönüyor / 3 | Çalıyor | Yanıp sönüyor / 4 | Çalmıyor | Kapalı — Tablo ambulansın uyarılarını gösteriyor. Araç hangi anda sesli ve ışıklı uyarıyı birlikte veriyor?",
+        "panelOptions": [
+          "1. an",
+          "2. an",
+          "3. an",
+          "4. an"
+        ]
+      },
+      {
+        "id": "4E25",
+        "subject": "Trafik Güvenliği",
+        "kind": "pick",
+        "data": "Bir ambulans okul etkinliğine tanıtım için geliyor. Melih, “Üzerinde ambulans yazdığına göre şu anda geçiş üstünlüğünü kullanabilir.” diyor.",
+        "text": "Melih’in düşüncesini geçiş üstünlüğü kuralına göre nasıl düzeltirsin?",
+        "panelText": "Trafik Güvenliği · Bir ambulans okul etkinliğine tanıtım için geliyor. Melih, “Üzerinde ambulans yazdığına göre şu anda geçiş üstünlüğünü kullanabilir.” diyor. — Melih’in düşüncesini geçiş üstünlüğü kuralına göre nasıl düzeltirsin?",
+        "panelOptions": [
+          "Tanıtım için gelen ambulans okul kapısına yaklaşmışsa bu hakkı kullanabilir.",
+          "Tanıtım için gelen ambulans trafikte beklerse bu hakkı kullanabilir.",
+          "Dışında yazı yoksa acil görevdeki ambulans bu hakkı kullanamaz.",
+          "Ambulansın bu hakkı kullanabilmesi için acil göreve gitmesi gerekir."
+        ]
+      }
+    ],
+    "notes": [
+      {
+        "subject": "Türkçe",
+        "title": "Başlık ve iki ipucu",
+        "steps": [
+          {
+            "figure": "Koyda [yunuslar] yüzüyor.\nTepede bir taş kule var.",
+            "text": "Birinci ayrıntı doğayla ilgili. Yalnız yunusları anlatan bir başlıkta bir şey eksik kalır."
+          },
+          {
+            "figure": "Koyda yunuslar yüzüyor.\nTepede bir [taş kule] var.",
+            "text": "İkinci ayrıntı insanların yaptığı bir eseri anlatıyor."
+          },
+          {
+            "figure": "[Yunuslar ve Taş Kule]",
+            "text": "Bu başlık hem koydaki canlıları hem de tepedeki yapıyı kapsıyor."
+          }
+        ]
+      },
+      {
+        "subject": "Türkçe",
+        "title": "Konu ve ana fikir",
+        "steps": [
+          {
+            "figure": "Elif [keman çalıyor].",
+            "text": "Önce kişiyle ilgili bir bilgiyi bul."
+          },
+          {
+            "figure": "Elif keman çalıyor.\nAyrıca [öykü yazıyor].",
+            "text": "İkinci bilgi aynı kişinin farklı bir ilgisini gösterir."
+          },
+          {
+            "figure": "[Konu] Elif’in uğraşları\n[Ana fikir] Bir insan farklı alanlarla ilgilenebilir.",
+            "text": "Konu, metinde ne anlatıldığıdır. Ana fikir, metnin bize düşündürdüğü asıl yargıdır."
+          }
+        ]
+      },
+      {
+        "subject": "Matematik",
+        "title": "Aynı sayı, farklı birim",
+        "steps": [
+          {
+            "figure": "13 × [20]",
+            "text": "20, iki onluktur. 13 tane iki onluk bulalım."
+          },
+          {
+            "figure": "13 × 20 = [26] onluk",
+            "text": "26 onluğu sayıyla yazarsak 260 eder."
+          },
+          {
+            "figure": "13 × [200] = 26 yüzlük",
+            "text": "Bu kez iki yüzlükle çarptık. 26 yüzlük, 2 600 eder."
+          },
+          {
+            "figure": "13 × [2 000] = 26 binlik",
+            "text": "Çarptığımız birim binlik oldu. 26 binlik, 26 000 eder."
+          }
+        ]
+      },
+      {
+        "subject": "Fen Bilimleri",
+        "title": "Ortak havayı koruyalım",
+        "steps": [
+          {
+            "figure": "Durak kapalı.\n[Hepimiz aynı havayı soluyoruz.]",
+            "text": "Sigara dumanı havaya yayılır. Uzakta bekleyen bir kişi de bu dumanı soluyabilir."
+          },
+          {
+            "figure": "[Duman sağlığımızı etkiliyor.]\nLütfen burada sigara içmeyin.",
+            "text": "Önce sorunu anlattık. Sonra kimseyi suçlamadan ne istediğimizi söyledik."
+          }
+        ]
+      },
+      {
+        "subject": "Sosyal Bilgiler",
+        "title": "Sarsıntı sırasında",
+        "steps": [
+          {
+            "figure": "[Cam]   •   [Yüksek raf]",
+            "text": "Cam kırılabilir, raftaki eşyalar düşebilir. İkisinden de uzak dur."
+          },
+          {
+            "figure": "[Çök] → Kapan → Tutun",
+            "text": "Yakınındaki güvenli yerde dizlerinin üzerine çök."
+          },
+          {
+            "figure": "Çök → [Kapan] → [Tutun]",
+            "text": "Sağlam bir masanın altında başını ve enseni koru. Masaya tutun ve sarsıntı bitene kadar bekle."
+          }
+        ]
+      },
+      {
+        "subject": "Trafik Güvenliği",
+        "title": "Aracın görevi",
+        "steps": [
+          {
+            "figure": "Ambulans [bakıma] gidiyor.",
+            "text": "Acil bir görev yok. Aracın ambulans olması tek başına yetmez."
+          },
+          {
+            "figure": "Ambulans [acil bir hastaya] gidiyor.",
+            "text": "Yardıma hızla ulaşması gerekiyor. Sesli ve ışıklı uyarı veriyor."
+          },
+          {
+            "figure": "[Güvenle yol ver]",
+            "text": "Sürücü, çevresini kontrol ederek ambulansa yol açar."
+          }
+        ]
+      }
+    ],
+    "game": [
+      {
+        "id": "4O00",
+        "subject": "Matematik",
+        "source": "I",
+        "text": "4 + 2 kaç eder?",
+        "options": [
+          "5",
+          "7",
+          "6"
+        ],
+        "answer": 2,
+        "why": "Dörde iki eklediğimizde altı olur."
+      },
+      {
+        "id": "4O01",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "16 yüzlük kaç eder?",
+        "options": [
+          "1 600",
+          "16 000",
+          "160"
+        ],
+        "answer": 0,
+        "why": "16 × 100 = 1 600."
+      },
+      {
+        "id": "4O02",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "14 × 30 işleminin sonucu kaç onluktur?",
+        "options": [
+          "52",
+          "42",
+          "62"
+        ],
+        "answer": 1,
+        "why": "30, 3 onluktur. 14 × 3 = 42 onluk."
+      },
+      {
+        "id": "4O03",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "26 × 400 işleminin sonucu kaçtır?",
+        "options": [
+          "9 400",
+          "10 400",
+          "8 400"
+        ],
+        "answer": 1,
+        "why": "26 × 4 = 104. 104 yüzlük 10 400 eder."
+      },
+      {
+        "id": "4O04",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "16 × 3 000 çarpımı kaçtır?",
+        "options": [
+          "58 000",
+          "48 000",
+          "38 000"
+        ],
+        "answer": 1,
+        "why": "16 × 3 = 48. Sonuç 48 binliktir, yani 48 000."
+      },
+      {
+        "id": "4O05",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "28 onluk kaç eder?",
+        "options": [
+          "28 000",
+          "280",
+          "2 800"
+        ],
+        "answer": 1,
+        "why": "28 × 10 = 280."
+      },
+      {
+        "id": "4O06",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "22 × 40 işleminin sonucu kaç onluktur?",
+        "options": [
+          "88",
+          "68",
+          "78"
+        ],
+        "answer": 0,
+        "why": "40, 4 onluktur. 22 × 4 = 88 onluk."
+      },
+      {
+        "id": "4O07",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "21 × 200 işleminin sonucu kaçtır?",
+        "options": [
+          "4 200",
+          "5 200",
+          "6 200"
+        ],
+        "answer": 0,
+        "why": "21 × 2 = 42. 42 yüzlük 4 200 eder."
+      },
+      {
+        "id": "4O08",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "23 × 7 000 çarpımı kaçtır?",
+        "options": [
+          "141 000",
+          "151 000",
+          "161 000"
+        ],
+        "answer": 2,
+        "why": "23 × 7 = 161. Sonuç 161 binliktir, yani 161 000."
+      },
+      {
+        "id": "4O09",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "52 binlik kaç eder?",
+        "options": [
+          "520",
+          "5 200",
+          "52 000"
+        ],
+        "answer": 2,
+        "why": "52 × 1 000 = 52 000."
+      },
+      {
+        "id": "4O10",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "15 × 60 işleminin sonucu kaç onluktur?",
+        "options": [
+          "90",
+          "100",
+          "80"
+        ],
+        "answer": 0,
+        "why": "60, 6 onluktur. 15 × 6 = 90 onluk."
+      },
+      {
+        "id": "4O11",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "34 × 300 işleminin sonucu kaçtır?",
+        "options": [
+          "10 200",
+          "9 200",
+          "11 200"
+        ],
+        "answer": 0,
+        "why": "34 × 3 = 102. 102 yüzlük 10 200 eder."
+      },
+      {
+        "id": "4O12",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "32 × 4 000 çarpımı kaçtır?",
+        "options": [
+          "128 000",
+          "138 000",
+          "148 000"
+        ],
+        "answer": 0,
+        "why": "32 × 4 = 128. Sonuç 128 binliktir, yani 128 000."
+      },
+      {
+        "id": "4O13",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "34 onluk kaç eder?",
+        "options": [
+          "34 000",
+          "3 400",
+          "340"
+        ],
+        "answer": 2,
+        "why": "34 × 10 = 340."
+      },
+      {
+        "id": "4O14",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "31 × 70 işleminin sonucu kaç onluktur?",
+        "options": [
+          "217",
+          "207",
+          "227"
+        ],
+        "answer": 0,
+        "why": "70, 7 onluktur. 31 × 7 = 217 onluk."
+      },
+      {
+        "id": "4O15",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "48 × 600 işleminin sonucu kaçtır?",
+        "options": [
+          "29 800",
+          "28 800",
+          "30 800"
+        ],
+        "answer": 1,
+        "why": "48 × 6 = 288. 288 yüzlük 28 800 eder."
+      },
+      {
+        "id": "4O16",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "18 × 9 000 çarpımı kaçtır?",
+        "options": [
+          "162 000",
+          "152 000",
+          "142 000"
+        ],
+        "answer": 0,
+        "why": "18 × 9 = 162. Sonuç 162 binliktir, yani 162 000."
+      },
+      {
+        "id": "4O17",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "61 yüzlük kaç eder?",
+        "options": [
+          "6 100",
+          "61 000",
+          "610"
+        ],
+        "answer": 0,
+        "why": "61 × 100 = 6 100."
+      },
+      {
+        "id": "4O18",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "42 × 20 işleminin sonucu kaç onluktur?",
+        "options": [
+          "104",
+          "94",
+          "84"
+        ],
+        "answer": 2,
+        "why": "20, 2 onluktur. 42 × 2 = 84 onluk."
+      },
+      {
+        "id": "4O19",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "13 × 700 işleminin sonucu kaçtır?",
+        "options": [
+          "8 100",
+          "9 100",
+          "10 100"
+        ],
+        "answer": 1,
+        "why": "13 × 7 = 91. 91 yüzlük 9 100 eder."
+      },
+      {
+        "id": "4O20",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "41 × 2 000 çarpımı kaçtır?",
+        "options": [
+          "72 000",
+          "92 000",
+          "82 000"
+        ],
+        "answer": 2,
+        "why": "41 × 2 = 82. Sonuç 82 binliktir, yani 82 000."
+      },
+      {
+        "id": "4O21",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "46 binlik kaç eder?",
+        "options": [
+          "460",
+          "46 000",
+          "4 600"
+        ],
+        "answer": 1,
+        "why": "46 × 1 000 = 46 000."
+      },
+      {
+        "id": "4O22",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "17 × 80 işleminin sonucu kaç onluktur?",
+        "options": [
+          "136",
+          "116",
+          "126"
+        ],
+        "answer": 0,
+        "why": "80, 8 onluktur. 17 × 8 = 136 onluk."
+      },
+      {
+        "id": "4O23",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "15 × 800 işleminin sonucu kaçtır?",
+        "options": [
+          "10 000",
+          "11 000",
+          "12 000"
+        ],
+        "answer": 2,
+        "why": "15 × 8 = 120. 120 yüzlük 12 000 eder."
+      },
+      {
+        "id": "4O24",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "29 × 6 000 çarpımı kaçtır?",
+        "options": [
+          "174 000",
+          "184 000",
+          "194 000"
+        ],
+        "answer": 0,
+        "why": "29 × 6 = 174. Sonuç 174 binliktir, yani 174 000."
+      },
+      {
+        "id": "4O25",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "73 onluk kaç eder?",
+        "options": [
+          "730",
+          "7 300",
+          "73 000"
+        ],
+        "answer": 0,
+        "why": "73 × 10 = 730."
+      },
+      {
+        "id": "4O26",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "24 × 90 işleminin sonucu kaç onluktur?",
+        "options": [
+          "226",
+          "206",
+          "216"
+        ],
+        "answer": 2,
+        "why": "90, 9 onluktur. 24 × 9 = 216 onluk."
+      },
+      {
+        "id": "4O27",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "28 × 300 işleminin sonucu kaçtır?",
+        "options": [
+          "8 400",
+          "10 400",
+          "9 400"
+        ],
+        "answer": 0,
+        "why": "28 × 3 = 84. 84 yüzlük 8 400 eder."
+      },
+      {
+        "id": "4O28",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "19 × 8 000 çarpımı kaçtır?",
+        "options": [
+          "152 000",
+          "142 000",
+          "162 000"
+        ],
+        "answer": 0,
+        "why": "19 × 8 = 152. Sonuç 152 binliktir, yani 152 000."
+      },
+      {
+        "id": "4O29",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "82 binlik kaç eder?",
+        "options": [
+          "82 000",
+          "8 200",
+          "820"
+        ],
+        "answer": 0,
+        "why": "82 × 1 000 = 82 000."
+      },
+      {
+        "id": "4O30",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "63 × 30 işleminin sonucu kaç onluktur?",
+        "options": [
+          "189",
+          "199",
+          "209"
+        ],
+        "answer": 0,
+        "why": "30, 3 onluktur. 63 × 3 = 189 onluk."
+      },
+      {
+        "id": "4O31",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "41 × 200 işleminin sonucu kaçtır?",
+        "options": [
+          "9 200",
+          "7 200",
+          "8 200"
+        ],
+        "answer": 2,
+        "why": "41 × 2 = 82. 82 yüzlük 8 200 eder."
+      },
+      {
+        "id": "4O32",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "35 × 3 000 çarpımı kaçtır?",
+        "options": [
+          "95 000",
+          "85 000",
+          "105 000"
+        ],
+        "answer": 2,
+        "why": "35 × 3 = 105. Sonuç 105 binliktir, yani 105 000."
+      },
+      {
+        "id": "4O33",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "37 yüzlük kaç eder?",
+        "options": [
+          "3 700",
+          "370",
+          "37 000"
+        ],
+        "answer": 0,
+        "why": "37 × 100 = 3 700."
+      },
+      {
+        "id": "4O34",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "27 × 40 işleminin sonucu kaç onluktur?",
+        "options": [
+          "118",
+          "108",
+          "98"
+        ],
+        "answer": 1,
+        "why": "40, 4 onluktur. 27 × 4 = 108 onluk."
+      },
+      {
+        "id": "4O35",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "35 × 600 işleminin sonucu kaçtır?",
+        "options": [
+          "20 000",
+          "19 000",
+          "21 000"
+        ],
+        "answer": 2,
+        "why": "35 × 6 = 210. 210 yüzlük 21 000 eder."
+      },
+      {
+        "id": "4O36",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "42 × 4 000 çarpımı kaçtır?",
+        "options": [
+          "178 000",
+          "188 000",
+          "168 000"
+        ],
+        "answer": 2,
+        "why": "42 × 4 = 168. Sonuç 168 binliktir, yani 168 000."
+      },
+      {
+        "id": "4O37",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "23 onluk kaç eder?",
+        "options": [
+          "230",
+          "23 000",
+          "2 300"
+        ],
+        "answer": 0,
+        "why": "23 × 10 = 230."
+      },
+      {
+        "id": "4O38",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "19 × 60 işleminin sonucu kaç onluktur?",
+        "options": [
+          "94",
+          "114",
+          "104"
+        ],
+        "answer": 1,
+        "why": "60, 6 onluktur. 19 × 6 = 114 onluk."
+      },
+      {
+        "id": "4O39",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "24 × 400 işleminin sonucu kaçtır?",
+        "options": [
+          "9 600",
+          "7 600",
+          "8 600"
+        ],
+        "answer": 0,
+        "why": "24 × 4 = 96. 96 yüzlük 9 600 eder."
+      },
+      {
+        "id": "4O40",
+        "subject": "Matematik",
+        "source": "C",
+        "text": "12 × 7 000 çarpımı kaçtır?",
+        "options": [
+          "74 000",
+          "94 000",
+          "84 000"
+        ],
+        "answer": 2,
+        "why": "12 × 7 = 84. Sonuç 84 binliktir, yani 84 000."
+      }
+    ],
+    "cup": [
+      {
+        "id": "4Y1",
+        "subject": "Türkçe",
+        "source": "B",
+        "data": "Dün akşam astım bayrağı,\nSabah ilk ben koştum okula.\nİçim içime sığmıyor,\nBugün bayram, haydi kutla!",
+        "text": "Çocuk bayrağı ne zaman astı? Bayram sabahı hangi duyguyu yaşadı?",
+        "options": [
+          "Sabah · Heyecan",
+          "Akşam · Heyecan",
+          "Akşam · Özlem",
+          "Sabah · Özlem"
+        ],
+        "answer": 1,
+        "why": "Bayrak bir önceki akşam asılmış. Çocuğun içi içine sığmıyor."
+      },
+      {
+        "id": "4Y2",
+        "subject": "Matematik",
+        "source": "C",
+        "data": "46 × 80",
+        "text": "Çarpım kaç onluktur?",
+        "options": [
+          "368",
+          "3 680",
+          "328"
+        ],
+        "answer": 0,
+        "why": "80 sekiz onluktur. 46 × 8 = 368, yani 368 onluk."
+      },
+      {
+        "id": "4Y3",
+        "subject": "Trafik Güvenliği",
+        "source": "R",
+        "data": "1. Polis aracı acil bir ihbara gidiyor.\n2. Aynı araç yıkanmak için yola çıkıyor.",
+        "text": "Araç hangi yolculukta geçiş üstünlüğünü kullanabilir?",
+        "options": [
+          "İkisinde de",
+          "Yalnız ikincisinde",
+          "Yalnız ilkinde"
+        ],
+        "answer": 2,
+        "why": "İlk yolculukta acil bir göreve yetişmesi gerekiyor."
+      },
+      {
+        "id": "4Y4",
+        "subject": "Sosyal Bilgiler",
+        "source": "E",
+        "data": "Kütüphanede sarsıntı başladı. Yakınında camdan ve raflardan uzak sağlam bir masa var.",
+        "text": "Nerede korunursun ve ne zamana kadar beklersin?",
+        "options": [
+          "Masanın altında · Sarsıntı bitene kadar",
+          "Rafın yanında · Sarsıntı bitene kadar",
+          "Masanın altında · İlk kitap düşene kadar",
+          "Rafın yanında · İlk kitap düşene kadar"
+        ],
+        "answer": 0,
+        "why": "Sağlam masanın altında Çök–Kapan–Tutun hareketini yapıp sarsıntı bitene kadar beklersin."
+      },
+      {
+        "id": "4Y5",
+        "subject": "Türkçe",
+        "source": "A",
+        "data": "Okul bahçesinde □ karı izledik. Bizim takım □ dışarı çıktı.",
+        "text": "İlk boşluğa “ki”, ikinciye “da” gelecek. Bu sözleri önlerindeki sözcüklere bitişik mi, ayrı mı yazarsın?",
+        "options": [
+          "İkisi de ayrı",
+          "İlki ayrı, ikincisi bitişik",
+          "İlki bitişik, ikincisi ayrı",
+          "İkisi de bitişik"
+        ],
+        "answer": 2,
+        "why": "İlki karın yerini belirtir. İkincisi, bizim takımın da dışarı çıkanlara katıldığını anlatır."
+      },
+      {
+        "id": "4Y6",
+        "subject": "Matematik",
+        "source": "C",
+        "data": "1. 16 × 7 000\n2. 23 × 400",
+        "text": "İlk çarpım kaç binliktir? İkinci çarpım kaç yüzlüktür? İki sonucu sırayla seç.",
+        "options": [
+          "112 binlik · 82 yüzlük",
+          "112 binlik · 92 yüzlük",
+          "102 binlik · 82 yüzlük",
+          "102 binlik · 92 yüzlük"
+        ],
+        "answer": 1,
+        "why": "16 × 7 = 112 olduğu için ilk sonuç 112 binliktir. 23 × 4 = 92 olduğundan ikinci sonuç 92 yüzlüktür."
+      }
+    ],
+    "title": "Türkçe, Matematik, Fen Bilimleri, Sosyal Bilgiler ve Trafik Güvenliği 01.01.27–04.01.27 Metin, şiir ve yazım / Zihinden çarpma / Sigaranın zararları / Deprem / Geçiş üstünlüğü"
+  }
+}

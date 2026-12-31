@@ -7,6 +7,10 @@ import { Avatar } from '../avatar/Avatar'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { Quiz } from './Quiz'
 import { usePresence } from './useSocial'
+import { completeWinter, matchWinter } from '../winter/model'
+import { WinterReview } from '../winter/Activity'
+import { readable } from '../winter/readable'
+import { WinterGame } from '../winter/WinterGame'
 import { CommonTasks, HomeScreen } from './HomeScreen'
 import { markOpened, rating, workbookKey } from './homework'
 import { hasOpenQuestion, workbookShape } from '../data/studentRules'
@@ -40,7 +44,7 @@ const askLater = (id: string, on: boolean) => {
 }
 const mustAsk = (id: string) => { try { return localStorage.getItem(ASK_KEY(id)) === '1' } catch { return false } }
 
-type Screen = 'pick' | 'pin' | 'home' | 'quiz' | 'result' | 'game' | 'star' | 'shop'
+type Screen = 'pick' | 'pin' | 'home' | 'quiz' | 'result' | 'game' | 'star' | 'shop' | 'winter'
 
 export function StudentApp() {
   return <StudentScreens />
@@ -287,14 +291,33 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
             setResult(completed.my_result); setFresh(true)
             setScreen(!starClosed && completeStarResult(assignment.questions, completed.my_result) ? 'star' : 'result')
           } else {
-            const r = await send()
+            const winter = matchWinter(assignment, home.me.grade)
+            let r: SubmitResult
+            try { r = await send() } catch (error) {
+              // Sunucuda tamamlanmış teslimi yeniden göndermeden kurtar.
+              if (!winter || !requests.current(token)) throw error
+              const saved = await studentApi.home(token!).catch(() => null)
+              if (!saved || saved.me.id !== home.me.id || saved.me.grade !== home.me.grade ||
+                  saved.assignment?.id !== assignment.id || !saved.my_result ||
+                  !matchWinter(saved.assignment, saved.me.grade) || !completeWinter(saved.assignment, saved.my_result)) throw error
+              r = saved.my_result
+            }
             if (!requests.current(token)) return
-            setResult(r); setFresh(true); setScreen('result')
+            setResult(r); setFresh(true)
+            if (winter && completeWinter(assignment, r)) {
+              setReviewHome({ ...home, my_result: r }); setScreen('winter')
+            } else setScreen('result')
           }
           void refresh()
         }}
       />
     )
+  if (screen === 'winter' && reviewHome?.assignment) {
+    const pack = matchWinter(reviewHome.assignment, reviewHome.me.grade)
+    if (pack) return <WinterGame pack={pack} assignmentId={reviewHome.assignment.id}
+      token={preview || api.mode === 'demo' ? null : token}
+      onExit={() => { setFresh(false); setScreen('result') }} />
+  }
   if (screen === 'star' && reviewHome?.assignment)
     return <StarGame key={reviewHome.assignment.id} me={reviewHome.me} assignmentId={reviewHome.assignment.id}
       closesAt={reviewHome.assignment.closes_at} token={preview || api.mode === 'demo' ? null : token}
@@ -307,10 +330,13 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
       onExit={() => setScreen('result')} />
   if (screen === 'result' && result && (reviewHome?.assignment || home.assignment)) {
     const resultHome = reviewHome?.assignment?.id === home.assignment?.id ? home : reviewHome ?? home
+    const pack = matchWinter(resultHome.assignment, resultHome.me.grade)
+    const launchWinter = pack && completeWinter(resultHome.assignment, result)
+      ? () => { setReviewHome(resultHome); setFresh(false); setScreen('winter') } : undefined
     const replay = reviewItems(resultHome.me.grade, resultHome.assignment?.questions ?? [])
     return <ResultScreen fromStar={!!reviewHome && !replay} token={token!} result={result} fresh={fresh} home={resultHome} onHome={assignmentOnly && previewExit ? previewExit : () => { setReviewHome(null); setScreen('home') }} onShop={assignmentOnly ? undefined : openShop}
       onGame={resultHome.assignment?.id !== home.assignment?.id ? undefined : replay
-        ? () => { setReviewHome(resultHome); setFresh(false); setScreen('game') } : launchStar} />
+        ? () => { setReviewHome(resultHome); setFresh(false); setScreen('game') } : launchWinter ?? launchStar} />
   }
   if (screen === 'shop')
     return <Shop key={home.me.id} home={home} token={token!} onBack={() => {
@@ -597,6 +623,8 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop, onGame, from
   // Defterde payda yalnız şıklılar; yazılı cevaplar yanlış sayılmaz, öğretmene gider.
   const review = reviewItems(home.me.grade, assignment.questions)
   const book = workbookShape(home.me.grade, assignment.questions)
+  const winter = matchWinter(assignment, home.me.grade)
+  const showText = winter ? readable : (text: string) => text
   const total = book ? book.choices : result.total
   const written = book && result.items.length ? result.total - result.items.length : 0
   const n = rating(result.correct, total)
@@ -644,7 +672,7 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop, onGame, from
       {result.items.length > 0 && (
         <section id="answer-review" className={'panel answer-review' + (shownAnswers ? ' answer-highlight' : '')}>
           <span className="ribbon blue"><Icon name="eye" size={24} />Cevapların</span>
-          <div className="review-list">
+          <div className={'review-list' + (winter ? ' winter-reviews' : '')}>
             {assignment.questions.map((q, i) => {
               const it = result.items.find((x) => x.id === q.id)
               if (!it) return null
@@ -653,12 +681,12 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop, onGame, from
                   <span className="mark"><Icon name={it.ok ? 'check' : 'x'} size={20} /></span>
                   <div>
                     <p className="q-no">{i + 1}. soru · {it.ok ? 'doğru' : 'yanlış'}</p>
-                    <p className="q-text">{questionDisplay(q.text, i).text}</p>
+                    {winter ? <WinterReview item={winter.questions[i]} /> : <p className="q-text">{questionDisplay(q.text, i).text}</p>}
                     {review?.[i].clock && <WeekClock time={review[i].clock!} />}
                     {review?.[i].scene && <p className="rv-result-scene">{review[i].scene}</p>}
-                    {!it.ok && <p>Senin cevabın: <s>{it.given === null ? 'boş' : q.options[it.given]}</s></p>}
-                    {!it.ok && <p>Doğru cevap <strong className="correct-answer">{q.options[it.answer]}</strong></p>}
-                    {it.explanation && <p className="explain">{it.explanation}</p>}
+                    {!it.ok && <p>Senin cevabın: <s>{it.given === null ? 'boş' : showText(q.options[it.given])}</s></p>}
+                    {!it.ok && <p>Doğru cevap <strong className="correct-answer">{showText(q.options[it.answer])}</strong></p>}
+                    {it.explanation && <p className="explain">{showText(it.explanation)}</p>}
                   </div>
                 </div>
               )

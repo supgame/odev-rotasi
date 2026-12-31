@@ -1,0 +1,208 @@
+.winter-reading,
+.winter-data-table {
+  width: 100%;
+  margin: 0 0 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: #f4faff;
+  font-size: 1rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.winter-reading {
+  padding: .68rem .85rem;
+  white-space: pre-line;
+}
+
+.winter-data-table {
+  border-spacing: 0;
+  table-layout: fixed;
+  overflow: hidden;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.winter-data-table th,
+.winter-data-table td {
+  padding: .45rem .35rem;
+}
+
+.winter-data-table th {
+  background: #deedff;
+}
+
+.winter-data-table td {
+  border-block-start: 1px solid #c2d5e9;
+}
+
+.winter-data-table :is(th, td) + :is(th, td) {
+  border-inline-start: 1px solid #c2d5e9;
+}
+
+.winter-item .option span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+.winter-pairs,
+.winter-placement {
+  display: grid;
+  gap: .7rem;
+}
+
+.winter-pairs .winter-placement + .winter-placement {
+  border-block-start: 2px solid #dcd4e8;
+  padding-block-start: .7rem;
+}
+
+.winter-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+}
+
+.winter-card,
+.winter-slot {
+  min-height: 46px;
+  padding: .55rem .6rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.winter-card {
+  box-shadow: 0 3px 0 var(--ink);
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.winter-card[aria-pressed=true] {
+  color: #fff;
+  background: var(--purple-dark);
+  border-color: var(--purple-dark);
+}
+
+.winter-slot {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .3rem;
+  min-height: 62px;
+  width: 100%;
+  border-style: dashed;
+  background: #f4faff;
+  text-align: center;
+}
+
+.winter-slot[data-ready=true] {
+  border-color: var(--purple-dark);
+  background: #f0e7ff;
+}
+
+.winter-slot[data-filled=true] {
+  border-style: solid;
+}
+
+.winter-slot-value {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  max-width: 100%;
+  font-size: .95em;
+}
+
+.winter-slot[data-filled=false] .winter-slot-value {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.winter-slot[data-filled=true] .winter-slot-value {
+  display: inline-block;
+  padding: .23rem .5rem;
+  border-radius: 8px;
+  background: #e7dcff;
+}
+
+.winter-remove {
+  display: inline-block;
+  margin-inline-start: .45rem;
+}
+
+.winter-drag-preview {
+  display: grid;
+  place-items: center;
+  position: fixed;
+  z-index: 30;
+  max-width: min(230px, 70vw);
+  transform: translate(-50%, calc(-100% - 12px));
+  pointer-events: none;
+  text-align: center;
+}
+
+.winter-fill {
+  display: grid;
+  justify-items: center;
+  gap: .55rem;
+  font-weight: 800;
+}
+
+.winter-number-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .45rem;
+  margin: 0 0 .15rem;
+  padding: 0;
+  list-style: none;
+}
+
+.winter-number-bank li {
+  min-width: 2.5rem;
+  padding: .42rem .58rem;
+  border: 2px solid #9aabc1;
+  border-radius: 9px;
+  background: #f4faff;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.winter-fill-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+}
+
+.winter-fill-field input {
+  width: 7rem;
+  max-width: 100%;
+  min-height: 46px;
+  font-size: 1.2rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.winter-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.winter-pairs .winter-placement { grid-template-columns: minmax(0, 1fr); }
+.winter-item[data-item="4S02"] .winter-cards { grid-template-columns: minmax(0,1fr); }
+.winter-item[data-item="4E14"] .winter-cards { grid-template-columns: minmax(0,1fr); }
+@media (max-width:370px) {
+  .winter-item .winter-cards { grid-template-columns: minmax(0,1fr); }
+}
+.winter-guide {font-size:1rem;line-height:1.34;color:#39566b;margin:10px 0;font-weight:700}

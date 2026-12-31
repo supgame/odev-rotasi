@@ -174,6 +174,7 @@ export interface Api {
   /** Teslim edilmiş açık sunu1 ödevinde 6 tur seçimini (orijinal 0/1/2) gönderir; puanı sunucu hesaplar, en iyisini tutar. */
   reviewRound(token: string, assignmentId: string, picks: number[]): Promise<ReviewRankRow[]>
   /** Buzda Gol. Denemede örnek sıralama gösterilir, bu çağrı yalnız canlıda bulunur. */
+  winterRound?(token: string, assignmentId: string, picks: number[]): Promise<ReviewRankRow[]>
   starRound?(token: string, assignmentId: string, picks: number[]): Promise<ReviewRankRow[]>
   /** Buzda Gol kupası ve sunucunun kesinleştirdiği sınıf ödülleri. Yalnız canlıda bulunur. */
   icePrizes?(token: string): Promise<IcePrizes | null>

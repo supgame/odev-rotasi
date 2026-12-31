@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { errText, type Equipped, type Gender, type StudentHome } from '../data/types'
 import { Avatar, peekMetrics, skinColor, type Look, type Mood } from '../avatar/Avatar'
 import { Icon } from '../ui/Icon'
+import { Activity } from '../winter/Activity'
+import { matchWinter } from '../winter/model'
+import { Notes } from '../winter/Notes'
 import { questionDisplay } from './questionDisplay'
 import { report, useVisit } from './activity'
 import { Modal } from '../ui/Modal'
@@ -70,7 +73,8 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
   const sync = useProgress(preview || trialDrafts ? null : token, assignment.id, seed, draftScope)
   const [draft] = useState(() => loadDraft(seed, assignment, drafts))
   const [answers, setAnswers] = useState<Record<string, number>>(draft?.answers ?? {})
-  const topics = topicsFor(assignment)
+  const winter = useMemo(() => matchWinter(assignment), [assignment])
+  const topics = topicsFor(winter ? { ...assignment, title: winter.title } : assignment)
   const split = topics.length > 1
   const topicAt = (k: number) => Math.max(0, topics.filter((x) => x.start <= k).length - 1)
   const endOf = (n: number) => topics[n + 1]?.start ?? qs.length
@@ -92,7 +96,7 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
   const q = qs[i]
   const order = motion?.optionOrder[i]
   const stageOptions = useMemo(() => order?.map(k => q.options[k]), [order, q.options])
-  useEffect(() => { if (motion) window.scrollTo(0, 0) }, [i, motion])
+  useEffect(() => { if (motion || winter) window.scrollTo(0, 0) }, [i, motion, winter])
   const t = topicAt(i)
   const from = split ? topics[t].start : 0
   // Başla, Diğer konu ve Geri aynı yoldan geçer. Görülmeyen konuyu okundu sayma.
@@ -158,7 +162,30 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
     setLook(q.type === 'tf' ? { x: k === 0 ? -0.9 : 0.9, y: 0.9 } : { x: 0.25, y: 0.5 + (k / Math.max(1, n - 1)) * 0.5 })
     setNod((v) => v + 1)
   }
-  const pk = peekMetrics(PEEK)
+  const peekSize = winter ? 128 : PEEK
+  const portrait = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!winter || !portrait.current) return
+    const host = portrait.current
+    // Alt yüz ile göz katmanlarının farklı karelerde görünmesini önle.
+    let active = true
+    const check = () => {
+      const images = [...host.querySelectorAll<HTMLImageElement>('.av-head img, .av-stage img')]
+      if (images.length && images.every(image => image.complete && image.naturalWidth)) {
+        void Promise.all(images.map(image=>image.decode())).then(()=>{
+          if (active && images.every(image=>image.isConnected)) host.dataset.ready = 'true'
+        }).catch(()=>{})
+      } else if (!host.querySelector('.av-head') && host.querySelector('.avatar')) {
+        host.dataset.ready = 'true'
+      }
+    }
+    const observer = new MutationObserver(check)
+    observer.observe(host, {childList:true,subtree:true})
+    host.addEventListener('load',check,true)
+    check()
+    return ()=>{active = false; observer.disconnect();host.removeEventListener('load',check,true)}
+  },[winter])
+  const pk = peekMetrics(peekSize)
   const hand = skinColor(equipped, seed, gender)
 
   // İleri atlanmaz: yalnız cevaplananlar ve sıradaki soru açılır.
@@ -199,7 +226,7 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
   }
 
   return (
-    <div className="page narrow q-page">
+    <div className={'page narrow q-page' + (winter ? ' winter-page' : '')}>
       <div className="q-hud">
         <button className="icon-btn" disabled={busy} onClick={() => { syncFlush(); onCancel() }} aria-label="Çık"><Icon name="x" size={24} /></button>
         <div className="q-steps">
@@ -219,14 +246,16 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
             intro={!answered && (i === 0 || i === 5)} />
         </fieldset>
       ) : <div className="peek-wrap" style={{ marginTop: pk.room + 26 }}>
-        <div className={'peeker' + (busy ? ' hop' : '')} key={'p' + i} style={{ top: -pk.offset }}>
+        <div className={'peeker' + (busy ? ' hop' : '')} ref={portrait} key={winter ? 'winter' : 'p' + i} style={{ top: -pk.offset }}>
           <div className={'peek-nod' + (nod ? ' n' + (nod % 2) : '')}>
-            <Avatar animal={animal} equipped={{ ...equipped, bg: undefined }} size={PEEK} seed={seed} gender={gender} frame={false} look={look} mood={busy ? 'happy' : mood} />
+            <Avatar animal={animal} equipped={{ ...equipped, bg: undefined }} size={peekSize} seed={seed} gender={gender} frame={false} look={look} mood={busy ? 'happy' : mood} />
           </div>
         </div>
         <span className="paw l" style={{ background: hand }} />
         <span className="paw r" style={{ background: hand }} />
         <section className="panel question" key={q.id}>
+          {winter ? <Activity key={q.id} item={winter.questions[i]} options={q.options} disabled={busy}
+            value={answers[q.id]} onPick={pick} /> : <>
           <p className="q-text big">{questionDisplay(q.text, i).text}</p>
           <div className={'options ' + (q.type === 'tf' ? 'tf' : '')}>
             {q.options.map((o, k) => (
@@ -239,6 +268,7 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
               </button>
             ))}
           </div>
+          </>}
         </section>
       </div>}
 
@@ -256,6 +286,7 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
             : <button className="btn big" disabled={busy} onClick={trySend}>{busy ? 'Gönderiliyor…' : <><Icon name="flag" size={28} />Bitir</>}</button>}
       </div>
 
+      {winter && <Notes key={t} notes={winter.notes} subject={winter.questions[i].subject} />}
       {ask === 'send' && (
         <Modal ribbon="Son adım" title="Gönderelim mi?" onClose={() => setAsk(null)}>
           <p className="muted">{preview || trialDrafts ? 'Cevapların yalnızca bu denemede görünür.' : 'Gönderince cevaplarını değiştiremezsin.'}</p>
