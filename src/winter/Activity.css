@@ -28,11 +28,12 @@
   padding: .45rem .35rem;
 }
 
-.winter-data-table th {
+.winter-data-table thead th {
   background: #deedff;
 }
 
-.winter-data-table td {
+.winter-data-table tbody :is(th, td) {
+  font-weight: inherit;
   border-block-start: 1px solid #c2d5e9;
 }
 

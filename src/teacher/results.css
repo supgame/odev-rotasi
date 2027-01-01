@@ -101,6 +101,10 @@ body:has(.res-dialog[open]) { overflow: hidden; }
 .res-rq .options.tf .option { min-height: 92px; }
 .res-rq .rv-match-foot .btn, .res-rq .rv-clear, .res-rq .rv-help, .res-rq .rv-matchwrap > .rv-task { display: none; }
 .res-rq .rv-match-foot { margin-bottom: 0; }
+.res-rq.winter-page { padding-bottom: .45rem; }
+.res-rq.winter-page button.winter-card, .res-rq .winter-slot { cursor: default; touch-action: auto; }
+.res-rq .winter-fill input:disabled { opacity: 1; color: var(--ink); -webkit-text-fill-color: currentColor; }
+.res-rq .winter-item .selection-dot, .res-rq .winter-remove, .res-rq .winter-slot .winter-sr-only { display: none; }
 
 /* İşaretler: renk dışında yazıyla da ayrılır. --a öğrencinin seçimi, --b anahtar. */
 .res-rq .options > .option::after {

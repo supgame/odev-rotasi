@@ -8,6 +8,9 @@ import { matchMotionWeek } from '../motion/IntegrationWeek'
 import { WeekClock } from '../review/WeekClock'
 import { REVIEW_PERMS, reviewItems, type ReviewItem } from '../review/ReviewBank'
 import { ReviewQuestion } from '../review/ReviewItems'
+import { Activity } from '../winter/Activity'
+import { winterContent, type WinterItem } from '../winter/model'
+import { readable } from '../winter/readable'
 import {
   FILTER_ORDER, FILTER_TEXT, STATUS_TEXT, VERDICT_MARK, VERDICT_TEXT, countRows, filterRows, matchPairs, optionLetter,
   positionOf, rosterLine, shownLabel, shownOrder, startMode,
@@ -28,9 +31,18 @@ function givenText(row: ReviewRow, q: Question | undefined, order: number[], let
 }
 
 /** Öğrencinin gördüğü soru; yalnız bakılır. */
-function QuestionView({ q, row, item, order, grade }: {
-  q: Question; row: ReviewRow; item: ReviewItem | null; order: number[]; grade: 3 | 4
+function QuestionView({ q, row, item, winter, order, grade }: {
+  q: Question; row: ReviewRow; item: ReviewItem | null; winter?: WinterItem; order: number[]; grade: 3 | 4
 }) {
+  if (winter) {
+    return (
+      <section className={'winter-page res-rq v-' + row.verdict} aria-label="Öğrencinin gördüğü soru"
+        data-key={row.correctIndex ?? undefined}>
+        {winter.kind !== 'pick' && <p className="res-links-label">Öğrenci görünümü · Salt okunur</p>}
+        <Activity item={winter} options={q.options} value={row.givenIndex ?? undefined} disabled onPick={noop} />
+      </section>
+    )
+  }
   if (item) {
     return (
       <div className={'rv-page res-rq v-' + row.verdict + (item.subject ? ' rv-week-page' : grade === 4 ? ' rv-math-page' : ' rv-turkish-page')}
@@ -67,7 +79,7 @@ function QuestionView({ q, row, item, order, grade }: {
   )
 }
 
-function AnswerLines({ row, q, item, order }: { row: ReviewRow; q: Question | undefined; item: ReviewItem | null; order: number[] }) {
+function AnswerLines({ row, q, item, winter, order }: { row: ReviewRow; q: Question | undefined; item: ReviewItem | null; winter?: WinterItem; order: number[] }) {
   if (item?.kind === 'match' && item.left && item.right) {
     const pairs = matchPairs(item.left, item.right, REVIEW_PERMS, row.givenIndex, row.correctIndex)
     return (
@@ -93,18 +105,21 @@ function AnswerLines({ row, q, item, order }: { row: ReviewRow; q: Question | un
       </div>
     )
   }
-  const keyText = row.correctIndex !== null && q ? shownLabel(q.options, row.correctIndex, order, q.type === 'mc' && (!item || item.kind === 'choice')) : row.correctLabel
+  const letters = winter ? winter.kind === 'pick' : !item || item.kind === 'choice'
+  const keyText = row.correctIndex !== null && q ? shownLabel(q.options, row.correctIndex, order, q.type === 'mc' && letters) : row.correctLabel
+  const given = givenText(row, q, order, letters)
+  const unit = winter?.kind === 'fill' && winter.labels?.[0] ? ' ' + winter.labels[0] : ''
   const mark = row.verdict === 'dogru' ? '✓ ' : row.verdict === 'yanlis' ? '✗ ' : ''
   return (
     <dl className="res-ans">
       <div className={'res-ans-given v-' + row.verdict}>
         <dt>{row.open ? 'Yazdığı yanıt' : 'Verdiği cevap'}</dt>
-        <dd className={row.open && row.givenLabel ? 'res-written' : undefined}>{mark}{givenText(row, q, order, !item || item.kind === 'choice')}</dd>
+        <dd className={row.open && row.givenLabel ? 'res-written' : undefined}>{mark}{winter && row.givenIndex !== null ? readable(given + unit) : given}</dd>
       </div>
       {!row.open && (
         <div className="res-ans-key">
           <dt>{row.teacherAccepted ? 'Cevap anahtarı' : 'Doğru cevap'}</dt>
-          <dd>{keyText ? <>{!row.teacherAccepted && '✓ '}{keyText}</> : <i className="muted">Anahtar kayıtlı değil</i>}</dd>
+          <dd>{keyText ? <>{!row.teacherAccepted && '✓ '}{winter ? readable(keyText + unit) : keyText}</> : <i className="muted">Anahtar kayıtlı değil</i>}</dd>
         </div>
       )}
     </dl>
@@ -138,6 +153,7 @@ export function AnswerReviewDialog({ student, result, assignment, versionLabel, 
   }, [])
 
   const items = useMemo(() => reviewItems(assignment.grade, assignment.questions), [assignment.grade, assignment.questions])
+  const winter = useMemo(() => winterContent(assignment, assignment.grade), [assignment])
   const motion = useMemo(() => matchMotionWeek(assignment), [assignment])
   const counts = useMemo(() => countRows(result.rows), [result.rows])
   const shown = useMemo(() => filterRows(result.rows, mode), [result.rows, mode])
@@ -146,7 +162,8 @@ export function AnswerReviewDialog({ student, result, assignment, versionLabel, 
   const qIndex = row ? assignment.questions.findIndex((x) => x.id === row.id) : -1
   const q = qIndex >= 0 ? assignment.questions[qIndex] : undefined
   const item = items && qIndex >= 0 ? items[qIndex] ?? null : null
-  const order = q ? shownOrder(q.options.length, item ? null : motion?.optionOrder[qIndex]) : []
+  const winterItem = winter?.questions[qIndex]
+  const order = q ? shownOrder(q.options.length, item || winterItem ? null : motion?.optionOrder[qIndex]) : []
 
   const go = (p: number) => { const r = shown[p]; if (r) setCur({ id: r.id, pos: p }) }
   function pickMode(m: FilterMode) {
@@ -248,12 +265,12 @@ export function AnswerReviewDialog({ student, result, assignment, versionLabel, 
               ) : (
                 <article ref={cardRef} data-accepted={row.teacherAccepted} className={'res-qcard v-' + row.verdict} aria-labelledby={posId}>
                   <header className="res-qcard-head">
-                    <p className="res-qno"><b>Soru {row.no}</b><span> / {result.total}</span></p>
+                    <p className="res-qno"><b>Soru {row.no}</b><span> / {result.total}{winterItem && ' · ' + winterItem.subject}</span></p>
                     <span className={'pill ' + row.verdict}>{row.teacherAccepted ? '✓ Öğretmen doğru kabul etti' : row.broken ? 'Yanıt okunamadı' : `${VERDICT_MARK[row.verdict]} ${VERDICT_TEXT[row.verdict]}`}</span>
                   </header>
-                  {q ? <QuestionView key={row.id} q={q} row={row} item={item} order={order} grade={assignment.grade} />
+                  {q ? <QuestionView key={row.id} q={q} row={row} item={item} winter={winterItem} order={order} grade={assignment.grade} />
                     : <p className="q-text big res-rq">{row.text}</p>}
-                  <AnswerLines row={row} q={q} item={item} order={order} />
+                  <AnswerLines row={row} q={q} item={item} winter={winterItem} order={order} />
                   {row.teacherAccepted && row.feedback && (
                     <p className="hint"><b>Öğrenciye gösterilen açıklama</b> {row.feedback}</p>
                   )}

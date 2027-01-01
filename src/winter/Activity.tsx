@@ -28,8 +28,11 @@ function QuestionData({ data }: { data: string }) {
         <tr>{head.map((cell, index) => <th scope="col" key={index}>{cell}</th>)}</tr>
       </thead>
       <tbody>
-        {body.map((row, index) => (
-          <tr key={index}>{row.map((cell, column) => <td key={column}>{cell}</td>)}</tr>
+        {body.map(([label, ...cells], index) => (
+          <tr key={index}>
+            <th scope="row">{label}</th>
+            {cells.map((cell, column) => <td key={column}>{cell}</td>)}
+          </tr>
         ))}
       </tbody>
     </table>
@@ -234,7 +237,7 @@ export function Activity({ item, options, value, onPick, disabled }: AnswerProps
               disabled={disabled}
               onClick={() => onPick(index)}
             >
-              <span className="opt-letter" aria-hidden="true">{'ABCD'[index]}</span>
+              <span className="opt-letter">{'ABCD'[index]}</span>
               <span>{readable(option)}</span>
               <span className="selection-dot" aria-hidden="true" />
             </button>
