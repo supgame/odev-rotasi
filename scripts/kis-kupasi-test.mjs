@@ -53,7 +53,7 @@ for (const [g, sizes] of [[3, [14,14,12]], [4, [16,14,5,8,7]]]) {
     assert.ok(migration.includes(createHash('sha256').update(encode(data)).digest('hex')))
     assert.ok(migration.includes('v_key := array['+pack.cup.map(c=>c.answer).join(',')+']'))
     assert.ok(migration.includes('v_sizes := array['+pack.cup.map(c=>c.options.length).join(',')+']'))
-    assert.ok(load('supabase/KURULUM_TEK_SEFER.sql').endsWith(migration))
+    assert.ok(load('supabase/KURULUM_TEK_SEFER.sql').includes(migration))
   })
 }
 test('Sayı grupları bölünmez, işlem ve sözcük araları korunur',()=>{

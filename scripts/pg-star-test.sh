@@ -99,7 +99,8 @@ SQL
       cat "$m"; printf '\n'
     done | sql "$db" > "$tmp/install.log"
   else
-    sql "$db" -f "$full" > "$tmp/install.log"
+    # Bu tarihsel senaryo, 0058’de kapatılan yarışma girişlerini açıkken sınar.
+    sed '/^-- 0058:/,$d' "$full" | sql "$db" > "$tmp/install.log"
     if [[ ${ICE_TEST:-0} != 1 ]]; then
       for old in mangala sohbetsiz_bes_hane ogrenci_onizleme; do
         sql "$db" -f "supabase/tests/$old.sql" > "$tmp/$old.log"

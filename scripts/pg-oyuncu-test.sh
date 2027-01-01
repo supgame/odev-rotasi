@@ -44,7 +44,8 @@ SQL
     sql -v prepare=1 -f "$test_file"
     sql -f "$mig"
   else
-    sql -f "$full" > "$tmp/install.log"
+    # Bu tarihsel senaryo, 0058’de kapatılan yarışma girişlerini açıkken sınar.
+    sed '/^-- 0058:/,$d' "$full" | sql > "$tmp/install.log"
     sql -v prepare=1 -f "$test_file"
   fi
   sql -f "$test_file"

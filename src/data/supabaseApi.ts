@@ -4,7 +4,7 @@ import { resumeOfflineDraft } from '../student/draftScope.ts'
 import { uuid } from './requestId.ts'
 import { recordingCount, taskMediaFromClips, validateTaskPayload } from './taskMedia.ts'
 import type { ActivityStudent } from './activity'
-import type { Api, Gender, IcePrizes, PreviewSnapshot, Question, ReviewRankRow, RosterStudent, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TestProfile, TSubmission } from './types'
+import type { Api, Gender, PreviewSnapshot, Question, ReviewRankRow, RosterStudent, ShopItem, StudentHome, SubmitResult, TAssignment, TClass, TProgress, TStudent, TestProfile, TSubmission } from './types'
 
 function withDeviceDraft(home: StudentHome) {
   const a = home.assignment as (StudentHome['assignment'] & { resume_questions?: Question[] }) | null
@@ -80,8 +80,8 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
 
   return {
     mode: 'canli',
-    race: (token, action, answers) => timed('multiplication_race', { p_token: token, p_action: action, p_answers: answers }),
-    tRaceRanks: () => timed('teacher_multiplication_ranks', { p_class_code: classCode }, sb),
+    currentCup: token => timed('student_current_cup', { p_token: token }),
+    tCurrentCups: () => timed('teacher_current_cups', { p_class_code: classCode }, sb),
     social: (token, req) => timed('student_social', {
       // Ücretsiz oyun gösteren eski ekranlar yeni maç başlatamaz veya kabul edemez.
       p_token: token, p_action: req.action + '2',
@@ -158,8 +158,6 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     // 0044: puanı sunucu çözümden hesaplar; yanıt yalnız aynı sınıf ve seviyenin sırası. Otomatik yinelenmez.
     reviewRound: (token, assignmentId, picks) => timed<ReviewRankRow[]>('save_review_round', { p_token: token, p_assignment_id: assignmentId, p_picks: picks }),
     winterRound: (token, assignmentId, picks) => timed<ReviewRankRow[]>('save_winter_round', { p_token: token, p_assignment_id: assignmentId, p_picks: picks }),
-    starRound: (token, assignmentId, picks) => timed<ReviewRankRow[]>('save_star_round', { p_token: token, p_assignment_id: assignmentId, p_picks: picks }),
-    icePrizes: (token) => timed<IcePrizes | null>('student_ice_prizes', { p_token: token }),
     async buy(token, itemId, expectedPrice) {
       await srpc('buy_item', { p_token: token, p_item_id: itemId, p_expected_price: expectedPrice })
     },
@@ -192,13 +190,13 @@ export function makeSupabaseApi(url: string, anonKey: string, classCode: string)
     async tSaveClass(c) { must(await sb.from('classes').update(c).eq('code', classCode)) },
     tTestProfiles: testProfiles,
     async tTestLogin(studentId, pin) {
-      const result = await timed<{ test_profile?: TestProfile; snapshot?: PreviewSnapshot; prizes?: IcePrizes | null; code?: string }>(
+      const result = await timed<{ test_profile?: TestProfile; snapshot?: PreviewSnapshot; code?: string }>(
         'teacher_test_login', { p_class_code: classCode, p_student_id: studentId, p_pin: pin }, sb,
       )
       if (!result.snapshot || result.test_profile?.me.id !== studentId || result.snapshot.home.me.id !== studentId) {
         throw new Error(result.code ?? 'YETKISIZ')
       }
-      return { snapshot: await completeSnapshot(result.snapshot, await classId()), prizes: result.prizes ?? null }
+      return { snapshot: await completeSnapshot(result.snapshot, await classId()) }
     },
     async tStudents() {
       const cid = await classId()

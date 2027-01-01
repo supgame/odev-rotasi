@@ -7,9 +7,11 @@ import { Avatar } from '../avatar/Avatar'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { Quiz } from './Quiz'
 import { usePresence } from './useSocial'
-import { completeWinter, matchWinter } from '../winter/model'
+import { completeWinter, matchWinter, winterContent, winterWeek } from '../winter/model'
 import { WinterReview } from '../winter/Activity'
 import { readable } from '../winter/readable'
+import { canPlayWinter } from '../cup/currentCupReader'
+import { CupReplay } from '../cup/CurrentCups'
 import { WinterGame } from '../winter/WinterGame'
 import { CommonTasks, HomeScreen } from './HomeScreen'
 import { markOpened, rating, workbookKey } from './homework'
@@ -23,10 +25,6 @@ import { CARD_COLORS, byName, initials, longestWord } from './SinifIsim'
 import { WeekClock } from '../review/WeekClock'
 import { ReviewHomework } from '../review/ReviewHomework'
 import { ReviewGame } from '../review/Game'
-import { StarGame } from '../review/StarGame'
-import { useIceContest } from '../review/useGameClosing'
-import { readIcePrizes } from '../review/scores'
-import { completeStarResult, isStarSet, submitForStarGame } from '../review/starAccess'
 import { reviewItems } from '../review/ReviewBank'
 import { PREVIEW_TOKEN, StudentPreviewContext, useStudentPreview, type PreviewContext } from './previewContext'
 import './student.css'
@@ -44,7 +42,7 @@ const askLater = (id: string, on: boolean) => {
 }
 const mustAsk = (id: string) => { try { return localStorage.getItem(ASK_KEY(id)) === '1' } catch { return false } }
 
-type Screen = 'pick' | 'pin' | 'home' | 'quiz' | 'result' | 'game' | 'star' | 'shop' | 'winter'
+type Screen = 'pick' | 'pin' | 'home' | 'quiz' | 'result' | 'game' | 'shop' | 'winter' | 'cup'
 
 export function StudentApp() {
   return <StudentScreens />
@@ -62,25 +60,15 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
   const [token, setTok] = useState(() => previewExit ? PREVIEW_TOKEN : getToken())
   const preview = useStudentPreview(token)
   const studentApi = preview?.client ?? api
+  const winterCandidate = preview ? matchWinter : winterContent
   const activeToken = useRef(token)
   const [requests] = useState(() => homeRequests(token))
   const [screen, setScreen] = useState<Screen>(token ? 'home' : 'pick')
   const [chosen, setChosen] = useState<RosterStudent | null>(null)
   const [home, setHome] = useState<StudentHome | null>(null)
   const [result, setResult] = useState<SubmitResult | null>(null)
+  const [cupId, setCupId] = useState<string | null>(null)
   const [reviewHome, setReviewHome] = useState<StudentHome | null>(null)
-  const [rejectedStarSet, setRejectedStarSet] = useState<string | null>(null)
-  const [starSet, setStarSet] = useState<StudentHome['assignment']>(null)
-  const currentSet = home?.assignment
-  const currentGrade = home?.me.grade
-  useEffect(() => {
-    if (!currentSet || !currentGrade) return
-    let current = true
-    void isStarSet(currentGrade, currentSet.questions).then(matches => {
-      if (current) setStarSet(matches ? currentSet : null)
-    })
-    return () => { current = false }
-  }, [currentGrade, currentSet])
   const [fresh, setFresh] = useState(false) // sonuç ekranı az önce mi gönderildi (konfeti + sayaç)
   const [err, setErr] = useState('')
   const [startIndex, setStartIndex] = useState(0)
@@ -111,11 +99,11 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
   const clearSession = useCallback(() => {
     activeToken.current = null
     requests.reset(null)
-    setResult(null); setReviewHome(null); setStarSet(null); setRejectedStarSet(null); setFresh(false)
+    setResult(null); setReviewHome(null); setFresh(false)
     mediaDrafts.clear()
     returnFromShop.current = false
     setOpening(null)
-    setTok(null); setHome(null); setChosen(null); setErr(''); setScreen('pick')
+    setTok(null); setHome(null); setCupId(null); setChosen(null); setErr(''); setScreen('pick')
   }, [mediaDrafts, requests])
 
   const logout = useCallback(() => {
@@ -125,22 +113,6 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
     clearSession()
     void studentApi.studentLogout(token).catch(() => undefined)
   }, [clearSession, previewExit, requests, studentApi, token])
-
-  const targetStarSet = screen === 'star' ? reviewHome?.assignment : starSet === currentSet ? currentSet : null
-  const targetClosesAt = targetStarSet?.closes_at
-  const liveIceToken = !preview && api.mode === 'canli' && api.icePrizes ? token : null
-  const { prizes: icePrizes, closed: iceClosed, checking: iceChecking, resultsPending } = useIceContest({
-    token: liveIceToken,
-    read: readIcePrizes,
-    active: !!home && (screen === 'home' || screen === 'star' || (screen === 'result' && !!targetClosesAt)),
-    targetClosesAt,
-    onSessionExpired: logout,
-  })
-
-  const starClosed = iceClosed || (!!rejectedStarSet && rejectedStarSet === targetStarSet?.id)
-  const deadlineRejected = useCallback(() => {
-    if (activeToken.current === token && reviewHome?.assignment) setRejectedStarSet(reviewHome.assignment.id)
-  }, [reviewHome, token])
 
   usePresence(preview || !home ? null : token, logout)
 
@@ -269,7 +241,7 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
   }
   if (screen === 'quiz' && home.assignment && !hasOpenQuestion(home.assignment.questions))
     return (
-      <Quiz token={token!}
+      <Quiz key={home.assignment.id} token={token!}
         assignment={home.assignment}
         startIndex={startIndex}
         animal={home.me.animal}
@@ -279,64 +251,57 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
         onCancel={() => setScreen('home')}
         onSubmit={async (answers) => {
           const assignment = home.assignment!
-          const star = starSet === assignment || await isStarSet(home.me.grade, assignment.questions)
           if (!requests.current(token)) return
           const send = () => studentApi.submit(token!, assignment.id, answers)
-          if (star) {
-            const completed = await submitForStarGame(home, send, () => studentApi.home(token!))
-            if (!requests.current(token)) return
-            requests.reset(token)
-            showHome(completed)
-            setReviewHome(completed)
-            setResult(completed.my_result); setFresh(true)
-            setScreen(!starClosed && completeStarResult(assignment.questions, completed.my_result) ? 'star' : 'result')
-          } else {
-            const winter = matchWinter(assignment, home.me.grade)
-            let r: SubmitResult
-            try { r = await send() } catch (error) {
-              // Sunucuda tamamlanmış teslimi yeniden göndermeden kurtar.
-              if (!winter || !requests.current(token)) throw error
-              const saved = await studentApi.home(token!).catch(() => null)
-              if (!saved || saved.me.id !== home.me.id || saved.me.grade !== home.me.grade ||
-                  saved.assignment?.id !== assignment.id || !saved.my_result ||
-                  !matchWinter(saved.assignment, saved.me.grade) || !completeWinter(saved.assignment, saved.my_result)) throw error
-              r = saved.my_result
-            }
-            if (!requests.current(token)) return
-            setResult(r); setFresh(true)
-            if (winter && completeWinter(assignment, r)) {
-              setReviewHome({ ...home, my_result: r }); setScreen('winter')
-            } else setScreen('result')
+          const winter = winterCandidate(assignment, home.me.grade)
+          let r: SubmitResult
+          try { r = await send() } catch (error) {
+            // Sunucuda tamamlanmış teslimi yeniden göndermeden kurtar.
+            if (!winter || !requests.current(token)) throw error
+            const saved = await studentApi.home(token!).catch(() => null)
+            if (!saved || saved.me.id !== home.me.id || saved.me.grade !== home.me.grade ||
+                saved.assignment?.id !== assignment.id || !saved.my_result ||
+                !winterCandidate(saved.assignment, saved.me.grade) || !completeWinter(saved.assignment, saved.my_result)) throw error
+            r = saved.my_result
           }
+          if (!requests.current(token)) return
+          // Teslim başarılıysa kupa sorgusundaki bir kesinti, yanıtları yeniden göndertmez.
+          const finished = !!winter && completeWinter(assignment, r)
+          const launch = finished && (preview || canPlayWinter(
+            await api.currentCup(token!).catch(() => null), assignment.id, home.me.grade,
+          ))
+          if (!requests.current(token)) return
+          setResult(r); setFresh(true)
+          // Kupa değişse bile kabul edilen cevaplar yalnız kendi sorularıyla gösterilir.
+          setReviewHome({ ...home, my_result: r })
+          setScreen(launch ? 'winter' : 'result')
           void refresh()
         }}
       />
     )
+  // Kupa kartı açık olan başka bir ödevin sonucunu veya kimliğini kullanmaz.
+  if (screen === 'cup' && cupId) return <WinterGame pack={winterWeek[home.me.grade]} assignmentId={cupId}
+    token={preview || api.mode === 'demo' ? null : token} fromHome
+    onExit={() => { setCupId(null); setScreen('home'); void refresh() }} />
   if (screen === 'winter' && reviewHome?.assignment) {
-    const pack = matchWinter(reviewHome.assignment, reviewHome.me.grade)
+    const pack = winterCandidate(reviewHome.assignment, reviewHome.me.grade)
     if (pack) return <WinterGame pack={pack} assignmentId={reviewHome.assignment.id}
       token={preview || api.mode === 'demo' ? null : token}
       onExit={() => { setFresh(false); setScreen('result') }} />
   }
-  if (screen === 'star' && reviewHome?.assignment)
-    return <StarGame key={reviewHome.assignment.id} me={reviewHome.me} assignmentId={reviewHome.assignment.id}
-      closesAt={reviewHome.assignment.closes_at} token={preview || api.mode === 'demo' ? null : token}
-      closed={starClosed} checking={iceChecking} icePrizes={icePrizes} onDeadlineRejected={deadlineRejected} onSessionExpired={logout} onExit={() => setScreen('result')} />
-  const launchStar = !starClosed && !iceChecking && home.assignment && starSet === home.assignment && completeStarResult(home.assignment.questions, home.my_result)
-    ? () => { setReviewHome(home); setResult(home.my_result); setFresh(false); setScreen('star') }
-    : undefined
   if (screen === 'game' && reviewHome?.assignment)
     return <ReviewGame week={reviewHome.assignment.questions[0]?.id.startsWith('sunu2-')} me={reviewHome.me} assignmentId={reviewHome.assignment.id} token={preview ? null : token}
       onExit={() => setScreen('result')} />
   if (screen === 'result' && result && (reviewHome?.assignment || home.assignment)) {
-    const resultHome = reviewHome?.assignment?.id === home.assignment?.id ? home : reviewHome ?? home
-    const pack = matchWinter(resultHome.assignment, resultHome.me.grade)
+    // Aynı kimlikli sorular bile teslimden sonra düzenlenmiş olabilir.
+    const resultHome = reviewHome && reviewHome.me.id === home.me.id ? { ...reviewHome, me: home.me } : home
+    const pack = winterCandidate(resultHome.assignment, resultHome.me.grade)
     const launchWinter = pack && completeWinter(resultHome.assignment, result)
       ? () => { setReviewHome(resultHome); setFresh(false); setScreen('winter') } : undefined
     const replay = reviewItems(resultHome.me.grade, resultHome.assignment?.questions ?? [])
-    return <ResultScreen fromStar={!!reviewHome && !replay} token={token!} result={result} fresh={fresh} home={resultHome} onHome={assignmentOnly && previewExit ? previewExit : () => { setReviewHome(null); setScreen('home') }} onShop={assignmentOnly ? undefined : openShop}
+    return <ResultScreen fromStar={!!reviewHome && !!pack && !fresh} token={token!} result={result} fresh={fresh} home={resultHome} onHome={assignmentOnly && previewExit ? previewExit : () => setScreen('home')} onShop={assignmentOnly ? undefined : openShop}
       onGame={resultHome.assignment?.id !== home.assignment?.id ? undefined : replay
-        ? () => { setReviewHome(resultHome); setFresh(false); setScreen('game') } : launchWinter ?? launchStar} />
+        ? () => { setReviewHome(resultHome); setFresh(false); setScreen('game') } : launchWinter} />
   }
   if (screen === 'shop')
     return <Shop key={home.me.id} home={home} token={token!} onBack={() => {
@@ -349,13 +314,29 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
         showHome(saved)
       }} onSessionExpired={logout} />
 
-  const start = (index: number) => { setReviewHome(null); setStartIndex(index); setScreen('quiz') }
-  const showResult = () => { setReviewHome(null); setResult(home.my_result); setFresh(false); setScreen('result') }
+  const start = (index: number) => {
+    // Ana sayfada başlamış geç bir okuma, açık soruları ve taslağın kimliğini değiştirmesin.
+    requests.reset(token)
+    setReviewHome(null); setStartIndex(index); setScreen('quiz')
+  }
+  const showResult = () => {
+    // Aynı oturumda aynı teslim tekrar açılırsa cevapları ilk sorularıyla göster.
+    const saved = reviewHome?.my_result
+    const current = home.my_result
+    const same = saved && current && reviewHome.me.id === home.me.id &&
+      reviewHome.assignment?.id === home.assignment?.id && saved.items.length === current.items.length &&
+      saved.items.every((item, i) => {
+        const other = current.items[i]
+        return item.id === other.id && item.given === other.given && item.answer === other.answer
+      })
+    setReviewHome(same ? reviewHome : home)
+    setResult(current); setFresh(false); setScreen('result')
+  }
   if (assignmentOnly && preview) return (
     <main className="page kampus home-campus">
       <div className="kampus-inner teacher-assignment-topics">
         <h1>{home.assignment?.title}</h1>
-        <CommonTasks hidePreparation={preview.opened.size > 0} token={token!} home={home} error={err} onRetry={refresh} onStart={start} onShowResult={showResult} onStarGame={launchStar} />
+        <CommonTasks hidePreparation={preview.opened.size > 0} token={token!} home={home} error={err} onRetry={refresh} onStart={start} onShowResult={showResult} />
       </div>
     </main>
   )
@@ -366,9 +347,12 @@ function StudentScreens({ previewExit, onPractice, assignmentOnly }: { assignmen
       onRetry={refresh}
       mediaDrafts={mediaDrafts}
       lastOpening={opening}
-      icePrizes={icePrizes}
-      icePending={resultsPending}
-      onStarGame={launchStar}
+      onCup={!preview || (matchWinter(home.assignment, home.me.grade) && completeWinter(home.assignment, home.my_result))
+        ? id => {
+          if (!requests.current(token)) return
+          setCupId(id); setFresh(false); setScreen('cup')
+        }
+        : undefined}
       onStart={start}
       onShowResult={showResult}
       onPractice={onPractice}
@@ -623,7 +607,7 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop, onGame, from
   // Defterde payda yalnız şıklılar; yazılı cevaplar yanlış sayılmaz, öğretmene gider.
   const review = reviewItems(home.me.grade, assignment.questions)
   const book = workbookShape(home.me.grade, assignment.questions)
-  const winter = matchWinter(assignment, home.me.grade)
+  const winter = winterContent(assignment, home.me.grade)
   const showText = winter ? readable : (text: string) => text
   const total = book ? book.choices : result.total
   const written = book && result.items.length ? result.total - result.items.length : 0
@@ -663,7 +647,9 @@ function ResultScreen({ token, result, fresh, home, onHome, onShop, onGame, from
         <div className="earned"><StarCount n={shown} big plus /></div>
         <p className="muted">yıldız kazandın</p>
         <div className="row result-actions">
-          {onGame && <button className="btn purple" onClick={onGame}><Icon name="play" size={24} />Oyunu tekrar oyna</button>}
+          {onGame && (winter && !preview
+            ? <CupReplay key={assignment.id} token={token} grade={home.me.grade} assignmentId={assignment.id} play={onGame} />
+            : <button className="btn purple" onClick={onGame}><Icon name="play" size={24} />Oyunu tekrar oyna</button>)}
           {result.items.length > 0 && <button className="btn blue" onClick={() => { report(token, ['answers_view', assignment.id]); setShownAnswers(true); document.getElementById('answer-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><Icon name="eye" size={24} />Cevaplarıma bak</button>}
           <button className="btn ghost" onClick={onHome}><Icon name="home" size={24} />{onShop ? 'Ana sayfa' : 'Ödevlere dön'}</button>
           {onShop && <button className="shop-quiet" onClick={onShop}><Icon name="bag" size={22} />Dükkân</button>}

@@ -88,3 +88,12 @@ Bilgisayar ve arkadaş maçı aynı tahtayı kullanıyor. Yalnız dolu alt kuyul
 - Ön kontrolde denemelere bağlı eski kupa girdisi, gerçek oturum, açık maç, etkinlik görünürlüğü veya teslim bulunmadı. Kabul için iki kurulumda yalıtım, canlı oyuncu akışı, farklı ekranlar, sürüm ve yetki sınamaları yapılacak.
 - Özel giriş öğretmen oturumu ve oyuncu şifresini birlikte denetliyor. Öğrenci ana sayfası sınıf verilerinin kopyasını kullanıyor. Çarpma derecesi ve ödül tahmini sınıf tablosundan ayrıldı. İlk incelemede bulunan PIN’siz önizleme yolu kapatıldı, yanlış şifrede odak ve ödül açıklamaları düzeltildi.
 - Yerel yükseltme, temiz kurulum, iki kez çalıştırma ve komşu oyun testleri geçti. Genel 481 test ve son 175 odaklı test geçti. Üretim derlemesi başarılı, lintte önceki 25 uyarı duruyor. Canlı doğrulama için hazır.
+
+## 1 Ocak 2027 · Güncel sınıf kupası ve geçmiş ödüller
+
+- [x] Yayındaki sürümü, iki sınıfın Kış Rotası paketlerini, eski kupaların ödül kurallarını ve Mangala davet yolunu doğrula.
+- [x] Tek işlemde Çarpma Kupası'nı kapat ve 6/4/2 yıldızı yalnız bir kez ver. Buzda Gol'ün otomatik kazanımlarını koru. Eski oyun ve sıralama girişlerini kaldır.
+- [x] Öğrenci ana ekranında ve öğretmen Sıralama sekmesinde aynı son açılan sınıf kupasını göster. Kapanan son kupayı koru, sıradaki açılınca değiştir. Deneme ve gerçek sınıf kayıtlarını ayır.
+- [x] Yükseltme, temiz kurulum, eşzamanlı ödeme, yetki, sınıf ayrımı, boş sıra ve kapanış sınandı. İki düzeyde eski veya boş sayfa, geçici kesinti, geciken istek ve kabul edilmiş teslim için geçiş testleri eklendi. Teslim anında değişen kupa, eski cevapları yeni sorulara taşıyamaz.
+- [x] Genel koşuda 670 sınama geçti. Dışarıdan tarihli panel dosyası isteyen iki kontrol, 18 Aralık kaynakları verilerek ayrıca geçti. Düzeltme sonrası 223 odak testi ve kayıt ekranındaki son değişiklikten sonra ilgili 146 test geçti. Lint ve üretim derlemesi başarılı. Yerel PostgreSQL denemesinde ilgisiz zamanlayıcı kurulumu taklit edildi.
+- Yayın denetimi için bağımsız inceleme, gerçek şubede ödeme ve erişim kontrolü, iki sınıfın son kupa başlığı ve canlı paketin karşılaştırılması gerekir. Kapanış ve sürüm bilgisi proje notunda tutulur.

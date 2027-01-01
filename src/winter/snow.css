@@ -20,6 +20,11 @@
   display: none !important;
 }
 
+.snow button[data-action="exit"]:disabled {
+  opacity: .7;
+  cursor: wait;
+}
+
 .snow .snow-shell {
   width: min(100%, 790px);
   margin: 0 auto;

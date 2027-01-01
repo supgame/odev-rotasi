@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Yalnız yeni bir yerel küme. --sync önce week.json ile iki SQL kopyasını yeniler.
+# Yalnız yeni bir yerel küme. --sync önce week.json ile 0057 ve 0058 kopyalarını yeniler.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ ! -f .check/pg19-env ]] || source .check/pg19-env
 unset PGDATABASE PGHOSTADDR PGSERVICE PGSERVICEFILE PGOPTIONS
 mig=supabase/migrations/0057_kis_kupasi.sql
+cup=supabase/migrations/0058_guncel_kupa.sql
 full=supabase/KURULUM_TEK_SEFER.sql
 tmp=$(mktemp -d /tmp/rota-kis.XXXXXX)
 cleanup() {
@@ -21,7 +22,10 @@ if sys.argv[4:] and not sync:
 week = json.loads(pathlib.Path('src/winter/week.json').read_text())
 sql = original = mig.read_text()
 setup = full.read_text()
-assert setup.endswith(original), 'Kurulum sonu 0057 ile aynı olmalı'
+current = pathlib.Path('supabase/migrations/0058_guncel_kupa.sql')
+next_sql = next_original = current.read_text()
+for part in (original,next_original):
+    assert setup.count(part)==1, f'Kurulumda tek eş kopya olmalı: {part.splitlines()[0]}'
 def encode(x):
     return json.dumps(x, ensure_ascii=False, allow_nan=False)
 def literal(x):
@@ -41,14 +45,19 @@ for g, n in [(3,40), (4,50)]:
     sql, count = re.subn(rf"(v_set.grade = {g} then\s+v_sizes := array)\[[\d,]+\];(\s+v_key := array)\[[\d,]+\];",
         rf"\g<1>{str(sizes).replace(' ','')};\g<2>{str(keys).replace(' ','')};", sql)
     assert count == 1
+    aid = f'0de60031-2026-4dec-a00{g}-{n:012d}'
+    next_sql, count = re.subn(rf"('{aid}',{g},'Bilgi Kupası',)'[a-f0-9]{{64}}',array\[[\d,]+\],array\[[\d,]+\]",
+        rf"\g<1>'{signature}',array{str(sizes).replace(' ','')},array{str(keys).replace(' ','')}", next_sql)
+    assert count==1
     # Ödev anahtarı gizli kalır. Testte her sorunun ilk seçeneği doğru sayılır.
     qs = [dict(id=i, type=t, text=x, options=o, answer=0) for i,t,x,o in data]
     rows.append(f"({g},'0de60031-2026-4dec-a00{g}-{n:012d}',{literal(qs)},{literal(cup)})")
-if sql != original:
+if sql != original or next_sql != next_original:
     if not sync: raise SystemExit('Paket değişti. scripts/pg-kis-kupasi-test.sh --sync ile yenileyin.')
     mig.write_text(sql)
-    full.write_text(setup[:-len(original)] + sql)
-    print('İki SQL kopyasında soru imzaları ve kupa anahtarları yenilendi.')
+    current.write_text(next_sql)
+    full.write_text(setup.replace(original,sql).replace(next_original,next_sql))
+    print('0057 ve 0058 kopyalarında soru imzaları ve kupa anahtarları yenilendi.')
 (tmp/'week.sql').write_text('create schema t; create table t.bank(g integer, aid uuid, q jsonb, cup jsonb);\n'
     + 'insert into t.bank values ' + ',\n'.join(rows) + ';\n')
 PY
@@ -70,7 +79,9 @@ for db in yukselt kurulum; do
 create schema auth;
 create table auth.users(id uuid primary key);
 insert into auth.users values ('00000000-0000-0000-0000-000000000001');
-create function auth.uid() returns uuid language sql stable as $$select null::uuid$$;
+create function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+$$;
 SQL
   if [[ $db == yukselt ]]; then
     for m in supabase/migrations/*.sql; do
@@ -98,8 +109,9 @@ begin
     assert not has_table_privilege(r,'odev_private.winter_scores','select,insert,update,delete,truncate,references,trigger');
   end loop;
 end $$;
+insert into auth.users values ('00000000-0000-0000-0000-000000000002');
 insert into public.classes(name,code,teacher_id)
-  select n,n,'00000000-0000-0000-0000-000000000001' from unnest(array['A','B']) n;
+  select n,n,('00000000-0000-0000-0000-00000000000'||i)::uuid from unnest(array['A','B']) with ordinality x(n,i);
 insert into public.students(class_id,display_name,animal,grade,equipped,gender)
   select c.id,n,'cat',g,'{"hat":"unlisted","hidden":"secret","pet":"pet_capybara"}','kiz'
   from (values ('A','M',3),('A','N',3),('A','P',3),('A','D',3),('A','X',3),('A','Y',3),
@@ -270,5 +282,103 @@ do $$ begin
   assert not has_function_privilege('anon','public.save_winter_round(text,uuid,jsonb)','execute');
 end $$;
 SQL
+  sql -c 'grant execute on function public.save_winter_round(text,uuid,jsonb) to anon'
+  if [[ $db == yukselt ]]; then
+    sql -f supabase/tests/guncel-kupa-gecmis.sql
+    sql -f supabase/tests/guncel-kupa-kilit.sql >/dev/null &
+    holder=$!
+    for ((i=0; i<300; i++)); do [[ -f $tmp/kupa-locked ]] && break; sleep .01; done
+    [[ -f $tmp/kupa-locked ]] || { wait "$holder"; exit 1; }
+    PGAPPNAME=kupa_install sql -f "$cup" >"$tmp/active.log" 2>&1 &
+    install_pid=$!
+    sql <<'SQL'
+do $$ begin
+  for i in 1..200 loop
+    perform pg_stat_clear_snapshot();
+    if exists(select from pg_stat_activity where application_name='kupa_install' and wait_event_type='Lock') then
+      return;
+    end if;
+    perform pg_sleep(.005);
+  end loop;
+  raise exception '0058 kilidi beklemedi';
+end $$;
+SQL
+    PGAPPNAME=kupa_last_save sql -Atc "set role anon; select public.multiplication_race('t-K','save','[1]')->>'state'" >"$tmp/last" &
+    last_pid=$!
+    wait "$holder"
+    wait "$last_pid"
+    if wait "$install_pid" || ! grep -q CARPMA_TURU_AKTIF "$tmp/active.log"; then
+      tail -10 "$tmp/active.log" >&2
+      exit 1
+    fi
+    sql <<'SQL'
+do $$ begin
+  assert has_function_privilege('anon','public.multiplication_race(text,text,jsonb)','execute');
+  assert public.multiplication_race('t-K','read','[]')->>'state'='finished';
+  assert (select answers='[1]' from odev_private.multiplication_runs
+    where student_id=(select id from public.students where display_name='K'));
+  assert to_regclass('odev_private.multiplication_awards') is null;
+end $$;
+SQL
+  fi
+  sql -f "$cup"
+  sql -f supabase/tests/guncel-kupa.sql
+  if [[ $db == yukselt ]]; then
+    sql <<'SQL'
+do $$ declare cid uuid := (select id from public.classes where code='A'); begin
+  assert (select odev_private.balance(id)=13 from public.students where display_name='C1');
+  begin
+    update odev_private.multiplication_runs set correct=0 where class_id=cid;
+    raise exception 'Kapanan tur güncellendi';
+  exception when raise_exception then assert sqlerrm='OYUN_YOK'; end;
+  -- Kısmi başarıda tüm ödül ve kapanış kayıtları geri alınmalı.
+  begin
+    update public.students set stars_bonus=2147483647 where display_name='C2';
+    perform odev_private.settle_multiplication(cid);
+    raise exception 'Taşmada ödeme tamamlandı';
+  exception when numeric_value_out_of_range then null; end;
+  assert not exists(select from odev_private.multiplication_settlements);
+  assert not exists(select from odev_private.multiplication_awards);
+end $$;
+SQL
+    pids=()
+    for n in 1 2 3 4; do
+      sql -Atc "select odev_private.settle_multiplication(id) from public.classes where code='A'" > "$tmp/odul-$n" &
+      pids+=($!)
+    done
+    for pid in "${pids[@]}"; do wait "$pid"; done
+    cmp <(sort "$tmp"/odul-*) <(printf '0\n0\n0\n3\n')
+    sql <<'SQL'
+do $$ begin
+  assert (select array_agg(stars_bonus order by display_name) = array[13,13,9,7,7]
+    from public.students where display_name like 'C%');
+  assert (select odev_private.balance(id)=19 from public.students where display_name='C1');
+  assert (select count(*)=3 from odev_private.multiplication_awards);
+  assert not exists(select from public.students where display_name like 'B_' and stars_bonus<>7);
+  assert odev_private.settle_multiplication((select id from public.classes where code='B'))=3;
+  assert (select array_agg(stars_bonus order by display_name) = array[13,11,9]
+    from public.students where display_name like 'B_');
+end $$;
+SQL
+  fi
+  sql <<'SQL'
+revoke execute on function public.student_current_cup(text) from anon;
+revoke execute on function public.teacher_current_cups(text) from authenticated;
+SQL
+  sql -f "$cup"
+  sql <<'SQL'
+do $$ begin
+  assert not has_function_privilege('anon','public.student_current_cup(text)','execute');
+  assert not has_function_privilege('authenticated','public.teacher_current_cups(text)','execute');
+  assert not has_function_privilege('anon','public.student_ice_prizes(text)','execute');
+  assert public.student_current_cup('t-M')->>'title'='Yeni Kupa';
+  if exists(select from odev_private.multiplication_settlements) then
+    assert odev_private.settle_multiplication((select id from public.classes where code='A'))=0;
+    assert (select count(*)=6 from odev_private.multiplication_awards);
+    assert (select odev_private.balance(id)=19 from public.students where display_name='C1');
+  end if;
+end $$;
+SQL
+  echo "$db · 0058 güncel kupa, erişim, iki görünüm, yeni kayıt, tekrar kurulum ve ödül denetimleri geçti."
   echo "$db · 0057 iki sınıf, tam teslim, yetki, sıralama, gizlilik, eşzamanlı tur, çıkış, tekrar kurulum ve ödülsüzlük geçti."
 done

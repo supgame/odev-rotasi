@@ -20,13 +20,16 @@ import { MotionPreview } from '../motion/IntegrationPreview'
 import { createMotionPreviewDrafts, isMotionWorkbook, isWorkbookRecord, motionPreviewLink } from '../motion/IntegrationWeek'
 import { WorkbookImport } from './WorkbookImport'
 import { ResultsPanel } from './ResultsPanel'
-import { RacePanel } from '../race/Race'
-import { emptyRace, type RaceClient } from '../race/model'
+import { TeacherCurrentCups } from '../cup/CurrentCups'
 import './teacher.css'
 
-const racePanel: RaceClient = { request: async () => emptyRace(await api.tRaceRanks()) }
+const rankingLink = '#/ogretmen/siralama'
+type Tab = 'siralama' | 'odev' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif'
 
-type Tab = 'carpma' | 'odev' | 'hareket' | 'sonuc' | 'ogrenci' | 'sinif'
+function tabFromHash(hash: string): Tab {
+  if (hash === rankingLink || hash === '#/ogretmen/carpma') return 'siralama'
+  return hash === '#/ogretmen/sonuclar' ? 'sonuc' : 'odev'
+}
 
 function subscribeToHash(notify: () => void) {
   window.addEventListener('hashchange', notify)
@@ -56,9 +59,7 @@ function SignedInTeacher({ onOut }: { onOut: () => Promise<void> }) {
     return <ReviewPreview key={hash} grade={hash.endsWith('/3') ? 3 : 4} />
   }
   const grade = hash === motionPreviewLink(3) ? 3 : hash === motionPreviewLink(4) ? 4 : null
-  const resultsLink = hash === '#/ogretmen/sonuclar'
-  const initialTab = hash === '#/ogretmen/carpma' ? 'carpma' : resultsLink ? 'sonuc' : 'odev'
-  return grade ? <MotionPreview key={grade} grade={grade} drafts={drafts} /> : <Panel key={initialTab} onOut={onOut} initialTab={initialTab} />
+  return grade ? <MotionPreview key={grade} grade={grade} drafts={drafts} /> : <Panel onOut={onOut} hash={hash} />
 }
 
 function TeacherLogin() {
@@ -88,8 +89,11 @@ function TeacherLogin() {
   )
 }
 
-function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: Tab }) {
-  const [tab, setTab] = useState<Tab>(initialTab)
+function Panel({ onOut, hash }: { onOut: () => Promise<void>; hash: string }) {
+  const [selectedTab, setSelectedTab] = useState<{ tab: Tab; hash: string }>()
+  const routeTab = tabFromHash(hash)
+  const tab = selectedTab?.hash === hash ? selectedTab.tab : routeTab
+  const [previousRoute, setPreviousRoute] = useState(routeTab)
   const [activityStudent, setActivityStudent] = useState('')
   const [exit, setExit] = useState<'idle' | 'waiting' | 'error'>('idle')
   const [preview, setPreview] = useState<PreviewData | null>(null)
@@ -98,12 +102,20 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
   const selectedPreview = useRef<symbol | null>(null)
   const [triedAssignment, setTriedAssignment] = useState<{ id: string; list: TAssignment[] } | null>(null)
   const [triedStudent, setTriedStudent] = useState('')
-  useEffect(() => () => { selectedPreview.current = null }, [])
+  useEffect(() => () => { selectedPreview.current = null }, [routeTab])
 
   function cancelPreviewLoad() {
     selectedPreview.current = null
     setOpeningPreview(null)
     setPreviewError('')
+  }
+  if (previousRoute !== routeTab) {
+    setPreviousRoute(routeTab)
+    setPreview(null)
+    setOpeningPreview(null)
+    setPreviewError('')
+    setTriedStudent('')
+    setTriedAssignment(null)
   }
 
   function changeTab(next: Tab, student = '') {
@@ -113,7 +125,9 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
       setTriedAssignment(null)
     }
     setActivityStudent(student)
-    setTab(next)
+    const nextHash = next === 'siralama' ? rankingLink : routeTab === 'siralama' ? '#/ogretmen' : hash
+    setSelectedTab({ tab: next, hash: nextHash })
+    if (nextHash !== hash) window.location.hash = nextHash
   }
 
   async function openPreview(student: TStudent) {
@@ -171,8 +185,8 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
         </span>
       </div>
       <div className="tabs">
-        {([['odev', 'Ödevler', 'pencil'], ['sonuc', 'Sonuçlar', 'chart'], ['carpma', 'Çarpma Kupası', 'trophy'], ['hareket', 'Hareketler', 'clock'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest']] as const).map(([k, l, ic]) => (
-          <button key={k} className={tab === k ? 'on' : ''} onClick={() => changeTab(k)}><Icon name={ic} size={22} />{l}</button>
+        {([['odev', 'Ödevler', 'pencil'], ['sonuc', 'Sonuçlar', 'chart'], ['siralama', 'Sıralama', 'trophy'], ['hareket', 'Hareketler', 'clock'], ['ogrenci', 'Öğrenciler', 'users'], ['sinif', 'Sınıf hedefi', 'chest']] as const).map(([k, l, ic]) => (
+          <button key={k} type="button" className={tab === k ? 'on' : ''} aria-pressed={tab === k} onClick={() => changeTab(k)}><Icon name={ic} size={22} />{l}</button>
         ))}
       </div>
       <div className="panel">
@@ -180,7 +194,7 @@ function Panel({ onOut, initialTab }: { onOut: () => Promise<void>; initialTab: 
           setTriedAssignment({ id: a.id, list })
           setPreview({ snapshot: assignmentSnapshot(a), catalog: [], assignmentOnly: true })
         }} />}
-        {tab === 'carpma' && <RacePanel client={racePanel} />}
+        {tab === 'siralama' && <TeacherCurrentCups />}
         {tab === 'hareket' && <TeacherActivity key={activityStudent} initialStudentId={activityStudent} />}
         {tab === 'sonuc' && <ResultsPanel dateInput={toLocalInput} />}
         {tab === 'ogrenci' && <Students onActivity={id => changeTab('hareket', id)} onPreview={openPreview}

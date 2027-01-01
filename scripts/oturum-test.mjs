@@ -2373,3 +2373,119 @@ test('satrançta vazgeçilen devam ve kapatma geç gelen yazıyla yeniden çalı
     assert.ok(tab.find('dialog').open && tab.hasButton('Devam et'))
   }
 })
+
+for (const grade of [3, 4]) for (const initial of ['eski', null]) for (const offline of [false, true]) {
+  test(grade + '. sınıf, ' + (initial ?? 'boş') + ' ana ekran yeni kupanın ödevini kendiliğinden yükler' + (offline ? ' (kesinti sonrası)' : ''), async t => {
+    studentFixtures(t)
+    const { winterWeek } = await vite.ssrLoadModule('/src/winter/model.ts')
+    const make = (id) => id && ({
+      id, title: 'Örnek hafta', closes_at: new Date(Date.now() + 60_000).toISOString(),
+      questions: winterWeek[grade].questions.map((q, i) => ({
+        id: 'q' + (i + 1), type: 'mc', text: q.panelText, options: q.panelOptions,
+      })),
+    })
+    let active = initial
+    const refresh = t.mock.method(api, 'home', async () => ({
+      ...home, me: { ...home.me, grade }, assignment: make(active),
+    }))
+    t.mock.method(api, 'currentCup', async () => active && ({
+      id: active, title: active + ' kupa', grade, entry: 'homework', open: true, rows: [],
+      opensAt: new Date(Date.now() - 40_000).toISOString(), closesAt: new Date(Date.now() + 60_000).toISOString(),
+    }))
+    const tab = await tabs(t).open(StudentApp)
+    assert.doesNotMatch(tab.text(), /yeni kupa/)
+    assert.equal(refresh.mock.callCount(), 1)
+    active = 'yeni'
+    if (offline) {
+      refresh.mock.mockImplementationOnce(async () => { throw new Error('BAĞLANTI') })
+      await act(async () => { window.dispatchEvent(new Event('focus')) })
+      assert.equal(refresh.mock.callCount(), 2)
+    }
+    await act(async () => { window.dispatchEvent(new Event('focus')) })
+    assert.equal(refresh.mock.callCount(), offline ? 3 : 2)
+    assert.match(tab.text(), /yeni kupa/)
+    assert.match(tab.text(), /önce ortak ödevini bitir/)
+    assert.match(tab.text(), /Önce bir örneğe bak/)
+    assert.doesNotMatch(tab.text(), /eski kupa|yalnızca sıralamayı görebilirsin/)
+    await act(async () => { window.dispatchEvent(new Event('focus')) })
+    assert.equal(refresh.mock.callCount(), offline ? 3 : 2)
+  })
+}
+
+for (const state of ['değişti', 'kapandı', 'kesintiye uğradı', 'aynı kimlikte yenilendi']) {
+  test('Kupa ' + state + ', kabul edilmiş teslim kendi sorularında kalır', async t => {
+    const original = globalThis.MutationObserver
+    globalThis.MutationObserver = class { observe() {} disconnect() {} }
+    t.after(() => { if (original) globalThis.MutationObserver = original; else delete globalThis.MutationObserver })
+    Element.prototype.querySelectorAll = () => []
+    t.after(() => { delete Element.prototype.querySelectorAll })
+    studentFixtures(t)
+    const { winterWeek } = await vite.ssrLoadModule('/src/winter/model.ts')
+    const questions = winterWeek[3].questions.map((q, i) => ({
+      id: 'q' + (i + 1), type: 'mc', text: q.panelText, options: q.panelOptions,
+    }))
+    const old = { id: 'ilk', title: winterWeek[3].title, questions, closes_at: new Date(Date.now() + 60_000).toISOString() }
+    const edited = state === 'aynı kimlikte yenilendi'
+    const next = { ...old, id: edited ? old.id : 'son', title: 'Sonraki konu',
+      questions: [{ ...questions[0], text: 'Sonraki yarışmanın sorusu' }, ...(edited ? questions.slice(1) : [])] }
+    let saved = false
+    const result = { correct: 40, total: 40, stars_earned: 4, items: questions.map(q => ({ id: q.id, ok: true, answer: 0, given: 0 })) }
+    const read = t.mock.method(api, 'home', async () => ({
+      ...home, assignment: !saved ? old : state === 'kapandı' ? null : next,
+      my_result: saved && edited ? structuredClone(result) : null,
+    }))
+    t.mock.method(api, 'currentCup', async () => {
+      if (saved && state === 'kesintiye uğradı') throw Error('BAĞLANTI')
+      return { id: saved && state === 'değişti' ? 'son' : 'ilk', title: 'Kupa', grade: 3, closesAt: old.closes_at,
+        entry: saved && state === 'kapandı' ? 'closed' : 'homework', open: !saved || state !== 'kapandı', rows: [] }
+    })
+    const answers = Object.fromEntries(questions.map(q => [q.id, 0]))
+    storage.setItem('odev-rotasi:taslak:a:ilk', JSON.stringify({ answers, i: 39 }))
+    const sent = t.mock.method(api, 'submit', async (_, id) => {
+      assert.equal(id, 'ilk')
+      saved = true
+      return result
+    })
+    const tab = await tabs(t).open(StudentApp)
+    await tab.click('Kontrol et')
+    await tab.click('Bitir')
+    await tab.click('Gönder!')
+    assert.equal(sent.mock.callCount(), 1)
+    assert.equal(read.mock.callCount(), 2)
+    assert.match(tab.text(), /40 \/ 40 doğru/)
+    assert.match(tab.text(), /40. soru · doğru/)
+    assert.doesNotMatch(tab.text(), /Sonraki yarışmanın sorusu|Oyunu tekrar oyna/)
+    await tab.click('Ana sayfa')
+    assert.doesNotMatch(tab.text(), /40. soru · doğru/)
+    if (edited) {
+      await tab.click('Cevaplarıma bak')
+      assert.match(tab.text(), /40. soru · doğru/)
+      assert.doesNotMatch(tab.text(), /Sonraki yarışmanın sorusu|Oyunu tekrar oyna/)
+    }
+  })
+}
+
+test('Geciken kupa yenilemesi açık sorunun taslağını yeni kimliğe taşımaz', async t => {
+  studentFixtures(t)
+  const gate = Promise.withResolvers()
+  const make = id => ({ ...home, assignment: { id, title: 'Ortak ödev', closes_at: new Date(Date.now() + 60_000).toISOString(),
+    questions: [{ id: 'q1', type: 'tf', text: id + ' sorusu', options: ['Doğru', 'Yanlış'] }] } })
+  let changed = false
+  const read = t.mock.method(api, 'home', async () => changed ? gate.promise : make('ilk'))
+  t.mock.method(api, 'currentCup', async () => changed ? { id: 'son', grade: 3, open: true, title: 'Yeni kupa', closesAt: make('son').assignment.closes_at, rows: [], entry: 'homework' } : null)
+  const tab = await tabs(t).open(StudentApp)
+  changed = true
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  assert.equal(read.mock.callCount(), 2)
+  await tab.click('Başla')
+  await tab.click('Doğru')
+  await act(async () => gate.resolve(make('son')))
+  assert.match(tab.text(), /ilk sorusu/)
+  assert.doesNotMatch(tab.text(), /son sorusu/)
+  assert.equal(storage.getItem('odev-rotasi:taslak:a:son'), null)
+  await tab.click('Çık')
+  assert.match(tab.text(), /önce ortak ödevini bitir/)
+  await tab.click('Başla')
+  assert.match(tab.text(), /son sorusu/)
+  assert.equal(storage.getItem('odev-rotasi:taslak:a:son'), null)
+})

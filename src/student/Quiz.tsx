@@ -3,7 +3,7 @@ import { errText, type Equipped, type Gender, type StudentHome } from '../data/t
 import { Avatar, peekMetrics, skinColor, type Look, type Mood } from '../avatar/Avatar'
 import { Icon } from '../ui/Icon'
 import { Activity } from '../winter/Activity'
-import { matchWinter } from '../winter/model'
+import { winterContent } from '../winter/model'
 import { Notes } from '../winter/Notes'
 import { questionDisplay } from './questionDisplay'
 import { report, useVisit } from './activity'
@@ -73,7 +73,7 @@ export function Quiz({ token, trialDrafts, assignment, onSubmit, onCancel, anima
   const sync = useProgress(preview || trialDrafts ? null : token, assignment.id, seed, draftScope)
   const [draft] = useState(() => loadDraft(seed, assignment, drafts))
   const [answers, setAnswers] = useState<Record<string, number>>(draft?.answers ?? {})
-  const winter = useMemo(() => matchWinter(assignment), [assignment])
+  const winter = useMemo(() => winterContent(assignment), [assignment])
   const topics = topicsFor(winter ? { ...assignment, title: winter.title } : assignment)
   const split = topics.length > 1
   const topicAt = (k: number) => Math.max(0, topics.filter((x) => x.start <= k).length - 1)

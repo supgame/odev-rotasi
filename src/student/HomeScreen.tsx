@@ -1,18 +1,15 @@
-import { api } from '../data/api'
-import { RaceCard } from '../race/Race'
-import { previewRace, type RaceClient } from '../race/model'
-import { useEffect, useMemo, useRef, useState, type Ref } from 'react'
-import type { IcePrizes, StudentHome } from '../data/types'
+import { useEffect, useRef, useState, type Ref } from 'react'
+import type { StudentHome } from '../data/types'
+import { PreviewCurrentCup, StudentCurrentCup } from '../cup/CurrentCups'
 import { Avatar } from '../avatar/Avatar'
 import { SurpriseButton } from '../avatar/motion/SurpriseButton'
 import { useLargePortraitSize } from './portraitSize'
-import { matchWinter } from '../winter/model'
+import { matchWinter, winterContent } from '../winter/model'
 import { Notes } from '../winter/Notes'
 import { questionDisplay } from './questionDisplay'
 import { report, useVisit } from './activity'
 import { Icon, Logo, StarCount } from '../ui/Icon'
 import { IndividualTasks } from './IndividualTasks'
-import { IceHonours } from './IceHonours'
 import { loadDraft } from './Quiz'
 import { useSocial } from './useSocial'
 import { GameNotice } from './GameNotice'
@@ -62,7 +59,7 @@ function useOpening(home: StudentHome, saved: Opening | null, locked: boolean, o
   return { shown, retry }
 }
 
-export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowResult, onPractice, onStarGame, onShop, shopButton, onLogout, token, mediaDrafts, icePrizes = null, icePending = false, lastOpening = null }: {
+export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowResult, onPractice, onCup, onShop, shopButton, onLogout, token, mediaDrafts, lastOpening = null }: {
   home: StudentHome
   onBalance: (n: number) => void
   error: string
@@ -70,26 +67,21 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
   onStart: (start: number) => void
   onShowResult: () => void
   onPractice?: () => void
-  onStarGame?: () => void
+  onCup?: (id: string) => void
   onShop: () => void
   shopButton?: Ref<HTMLButtonElement>
   onLogout: () => void
   token: string
   mediaDrafts: Map<string, string>
-  icePrizes?: IcePrizes | null
-  icePending?: boolean
   lastOpening?: Opening | null // oturumda son öğrenilen açılış saati; ekran yeniden kurulunca kaybolmasın
 }) {
-  const { me } = home
+  const { me, assignment } = home
   const preview = useStudentPreview(token)
+  const sample = preview && assignment ? matchWinter(assignment, me.grade) : undefined
   const greeting = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (preview?.testLogin) greeting.current?.focus({ preventScroll: true })
   }, [preview])
-  const race = useMemo<RaceClient>(() => preview ? preview.testRace ?? previewRace(me.display_name) : {
-    request: (action, answers) => api.race(token, action, answers),
-    draftKey: 'carpma-29-' + api.mode + '-' + me.id,
-  }, [preview, token, me.id, me.display_name])
   useVisit(token, ['home'])
   const [locked, setLocked] = useState(false) // ses kaydı / fotoğraf hazırlanırken ekrandan çıkılmasın
   const social = useSocial(preview ? null : token, locked, onBalance, onLogout)
@@ -111,11 +103,15 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
         <div className="home-tasks">
           <h1 className="home-hello" ref={greeting} tabIndex={-1}>Merhaba {me.display_name}!</h1>
           {preview?.testLogin && <p className="race-preview">{me.grade}. sınıf · Yalnız sen görürsün.</p>}
-          {(me.grade === 4 || preview?.testRace) && <RaceCard client={race} locked={locked} preview={!!preview} />}
           {!preview && <GameNotice home={home} social={social} locked={locked} />}
+          {preview ? sample && assignment && <PreviewCurrentCup cup={{
+            id: assignment.id, grade: sample.grade, title: 'Bilgi Kupası',
+            closesAt: assignment.closes_at, open: true, maxScore: sample.cup.length, rows: [],
+          }} play={onCup} locked={locked} /> : (
+            <StudentCurrentCup key={me.grade + ':' + token} token={token} grade={me.grade} refreshHome={retry} assignmentId={assignment?.id} play={onCup} locked={locked} />
+          )}
           <IndividualTasks key={token} token={token} studentId={me.id} drafts={mediaDrafts} onSessionExpired={onLogout} onLock={setLocked}>
-            <CommonTasks token={token} home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} onPractice={onPractice} onStarGame={onStarGame} />
-            {(!preview || preview.testLogin) && <IceHonours privatePlayer={preview?.testLogin} prizes={preview ? preview.testPrizes ?? null : icePrizes} pending={!preview && icePending} />}
+            <CommonTasks token={token} home={{ ...home, next_opens_at: shown }} error={error} onRetry={retry} onStart={onStart} onShowResult={onShowResult} onPractice={onPractice} />
             <ChessEntrance me={me} token={token} locked={locked} />
             {(!preview || preview.testLogin) && <MangalaLobby soloOnly={!!preview} onRefresh={onRetry} hasClassmates={home.classmates.length > 0} social={social} locked={locked} />}
           </IndividualTasks>
@@ -134,10 +130,10 @@ export function HomeScreen({ home, onBalance, error, onRetry, onStart, onShowRes
   )
 }
 
-export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult, onPractice, onStarGame, hidePreparation }: {
+export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult, onPractice, hidePreparation }: {
   hidePreparation?: boolean
   token: string; home: StudentHome; error: string; onRetry: () => Promise<void>; onStart: (start: number) => void
-  onShowResult: () => void; onPractice?: () => void; onStarGame?: () => void
+  onShowResult: () => void; onPractice?: () => void
 }) {
   const { assignment: a, my_result: r, me } = home
   const preview = useStudentPreview(token)
@@ -145,7 +141,7 @@ export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult
   // Defter tek parça açılır; açık uçlu ama tanınmayan set eski teste düşmez.
   const book = a ? workbookShape(me.grade, a.questions) : null
   const broken = !!a && !book && hasOpenQuestion(a.questions)
-  const winter = matchWinter(a, me.grade)
+  const winter = winterContent(a, me.grade)
   const topics = a && !book && !broken ? topicsFor(winter ? { ...a, title: winter.title } : a) : []
   const preparation = a?.questions[0] && questionDisplay(a.questions[0].text, 0).preparation
   const answers = a && !r && !book && !broken ? loadDraft(me.id, a, preview?.drafts)?.answers : undefined
@@ -159,9 +155,8 @@ export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult
     <section className="hw-group hw-common" aria-labelledby="hw-common-title">
       <h2 id="hw-common-title">Ortak ödevlerimiz{fresh && <span className="hw-alert" role="img" aria-label="Açılmamış ödev var">! Yeni</span>}</h2>
       {a && r ? (
-        <div className={'hw-row hw-complete' + (onStarGame ? ' hw-playable' : '')}>
+        <div className="hw-row hw-complete">
           <span id="hw-done">{book || broken ? shortTitle(a.title) : topics.map((t) => t.title).join(' / ')}<small>Tamamladın</small></span>
-          {onStarGame && <button type="button" className="btn purple" aria-describedby="hw-done" onClick={onStarGame}><Icon name="play" size={22} />Buzda Gol</button>}
           <button type="button" className="btn blue" aria-describedby="hw-done" onClick={onShowResult}>Cevaplarıma bak</button>
         </div>
       ) : a && broken ? <p className="hw-problem" role="status">Bu ödev açılamadı. Öğretmenine haber ver.</p>
@@ -182,7 +177,7 @@ export function CommonTasks({ token, home, error, onRetry, onStart, onShowResult
         {winter && <>
           <p className="winter-begin">Önce bir örneğe bak. Sonra istediğin dersten başla.</p>
           <Notes notes={winter.notes} />
-          <p className="winter-begin">Dersleri bitirince Kızak Postası ve Bilgi Kupası seni bekliyor.</p>
+          {matchWinter(a, me.grade) && <p className="winter-begin">Dersleri bitirince Kızak Postası ve Bilgi Kupası seni bekliyor.</p>}
         </>}
         {topics.map((topic, index) => {
           const end = topics[index + 1]?.start ?? a.questions.length

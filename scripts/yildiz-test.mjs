@@ -82,9 +82,9 @@ test('Yeni oyun yalnız anonim öğrenci RPC’sine altı seçimi yollar, eski o
   })
   const api = makeSupabaseApi('https://test.invalid', 'deneme', 'sinif')
   const picks = [1, 3, 2, 1, 3, 0]
-  assert.equal((await api.starRound('oturum', 'odev', picks))[0].score, 4)
+  assert.equal((await api.winterRound('oturum', 'odev', picks))[0].score, 4)
   await api.reviewRound('oturum', 'eski', [0, 1, 2, 0, 1, 2])
-  assert.deepEqual(reqs[0], ['/rest/v1/rpc/save_star_round', 'Bearer deneme', { p_token: 'oturum', p_assignment_id: 'odev', p_picks: picks }])
+  assert.deepEqual(reqs[0], ['/rest/v1/rpc/save_winter_round', 'Bearer deneme', { p_token: 'oturum', p_assignment_id: 'odev', p_picks: picks }])
   assert.equal(reqs[1][0], '/rest/v1/rpc/save_review_round')
   assert.equal(reqs.length, 2)
 })
@@ -104,17 +104,29 @@ if (publicSets) for (const grade of [3, 4]) {
   })
 }
 
-test('Ödül okuması yalnız öğrenci oturumunu gönderir, yarışma veya kazanan seçemez', async t => {
+test('Güncel kupa sınıfı oturumdan öğrenir. Öğrenci ve öğretmen yarışma seçemez.', async t => {
   const reqs = []
-  const prize = { closes_at: '2026-12-28T17:00:00Z', server_now: '2026-12-28T17:00:01Z', final: true, winners: [{ rank: 1, stars: 6, display_name: 'Örnek', mine: false }] }
   t.mock.method(globalThis, 'fetch', async (input, init) => {
     const req = new Request(input, init)
-    reqs.push([new URL(req.url).pathname, req.headers.get('authorization'), await req.json()])
-    return Response.json(prize)
+    const path = new URL(req.url).pathname
+    if (path === '/auth/v1/token') return Response.json({
+      access_token: 'ogretmen', refresh_token: 'r', expires_in: 3600, token_type: 'bearer', user: { id: 'ogrt' },
+    })
+    if (path === '/auth/v1/logout') return new Response(null, { status: 204 })
+    reqs.push([path, req.headers.get('authorization'), await req.json()])
+    return Response.json(path.endsWith('cups') ? [] : null)
   })
   const api = makeSupabaseApi('https://test.invalid', 'deneme', 'sinif')
-  assert.deepEqual(await api.icePrizes('oturum'), prize)
-  assert.deepEqual(reqs, [['/rest/v1/rpc/student_ice_prizes', 'Bearer deneme', { p_token: 'oturum' }]])
+  await api.teacherLogin('ogretmen@example.test', 'örnek')
+  try {
+    assert.equal(await api.currentCup('oturum'), null)
+    assert.deepEqual(await api.tCurrentCups(), [])
+    assert.deepEqual(reqs, [
+      ['/rest/v1/rpc/student_current_cup', 'Bearer deneme', { p_token: 'oturum' }],
+      ['/rest/v1/rpc/teacher_current_cups', 'Bearer ogretmen', { p_class_code: 'sinif' }],
+    ])
+    for (const name of ['race', 'tRaceRanks', 'starRound', 'icePrizes']) assert.equal(name in api, false)
+  } finally { await api.teacherLogout() }
 })
 
 test('Buzda Gol kupası, ekranda ve profilde gösterilen yıldız sayıları', async () => {

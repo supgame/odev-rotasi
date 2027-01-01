@@ -353,9 +353,9 @@ test('özel oyuncu listesi ve PIN yalnız öğretmen oturumunda, gerçek öğren
     for (const id of ['3-test', '4-test']) {
       await assert.rejects(client.login('TEST', id, '4582'), /PIN_HATALI/)
       await assert.rejects(client.tTestLogin(id, 'hatalı'), /PIN_HATALI/)
-      const { snapshot, prizes } = await client.tTestLogin(id, '4582')
-      assert.equal(snapshot.home.me.id, id)
-      assert.deepEqual(prizes.winners, [])
+      const player = await client.tTestLogin(id, '4582')
+      assert.equal(player.snapshot.home.me.id, id)
+      assert.equal('prizes' in player, false)
     }
     assert.equal(await client.login('TEST', 'normal', '83752'), 'S')
   } finally { await client.teacherLogout() }

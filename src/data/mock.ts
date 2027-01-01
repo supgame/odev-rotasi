@@ -1,6 +1,6 @@
 // Demo modu: Supabase bağlanana kadar her şey bu tarayıcının localStorage'ında.
 // Kurallar SOZLESME.md ile aynı (puanlama, yıldız, kilit), böylece canlıya geçince davranış değişmez.
-import { demoRace, demoRanks, type DemoRace } from '../race/model'
+import { matchWinter } from '../winter/model'
 import { SHOP_ITEMS } from './shopItems'
 import { NEWLY_PRICED } from '../avatar/repriced'
 import { reviewItems } from '../review/ReviewBank'
@@ -10,7 +10,7 @@ import { activityPage, recentEvents, recordActivity } from './demoActivity'
 import { demoSocial, gameBalance, newSocialStore, type DemoSocialStore } from './demoSocial'
 import { equippedTogether, gradeAssignment, gradeWorkbook, hasOpenQuestion, publicAssignment, workbookAnswers, workbookHtml } from './studentRules'
 import { validateTaskMedia, validateTaskSubmission } from './taskMedia'
-import type { Api, DraftAnswers, Equipped, Slot, TeacherTask, Question, StudentHome, Task, TAssignment, TClass, TStudent, TSubmission } from './types'
+import type { Api, CurrentCup, DraftAnswers, Equipped, Slot, TeacherTask, Question, StudentHome, Task, TAssignment, TClass, TStudent, TSubmission } from './types'
 
 interface DB {
   cls: TClass
@@ -23,7 +23,7 @@ interface DB {
   teacher: boolean
   tasks?: TeacherTask[]
   events?: ActivityEvent[]
-  races?: DemoRace[]
+  races?: { id: string }[] // Önceki demo kayıtlarını yalnız öğrenci silinirken temizle.
   social?: DemoSocialStore
   drafts?: { assignment_id: string; student_id: string; answers: DraftAnswers; updated_at: string }[]
   /** 0044 ile aynı: yalnız tekrar oyununun en iyi puanı (0-6). */
@@ -394,18 +394,33 @@ export function resetDemo() {
   void deleteDemoTaskMedia(keys).catch(() => undefined)
 }
 
+// Deneme oyunları sınıf puanı yazmaz. Kapanan son etkinlik yine görünür.
+function demoCup(db: DB, grade: 3 | 4): CurrentCup | null {
+  const now = Date.now()
+  const event = db.assignments
+    .filter(a => a.grade === grade && Date.parse(a.opens_at) <= now && matchWinter(a, grade))
+    .sort((a, b) => Date.parse(b.opens_at) - Date.parse(a.opens_at) || b.id.localeCompare(a.id))[0]
+  if (!event) return null
+  return {
+    id: event.id, grade, title: 'Bilgi Kupası', maxScore: 6, rows: [],
+    opensAt: event.opens_at, closesAt: event.closes_at, open: now < Date.parse(event.closes_at),
+  }
+}
+
 export const mockApi: Api = {
   mode: 'demo',
-  async race(token, action, answers) {
+  async currentCup(token) {
     const db = load()
     const me = bySession(db, token)
-    const result = demoRace(db.races ??= [], db.students, me.id, action, answers)
-    if (action !== 'read') save(db)
-    return result
+    const cup = demoCup(db, me.grade)
+    if (!cup) return null
+    const submitted = db.submissions.some(s => s.student_id === me.id && s.assignment_id === cup.id && s.source === 'online')
+    cup.entry = !cup.open ? 'closed' : submitted ? 'winter' : 'homework'
+    return cup
   },
-  async tRaceRanks() {
+  async tCurrentCups() {
     const db = teacherDB()
-    return demoRanks(db.races ?? [], db.students)
+    return ([3, 4] as const).flatMap(grade => demoCup(db, grade) ?? [])
   },
   async social(token, request) {
     const db = load()

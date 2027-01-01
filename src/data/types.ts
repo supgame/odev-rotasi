@@ -1,4 +1,3 @@
-import type { Action, RaceState, Rank } from '../race/model'
 import type { SocialApi } from '../student/socialTypes'
 import type { ActivityEvent, ActivityFilter, ActivityStudent } from './activity'
 
@@ -147,9 +146,23 @@ export interface TeacherTask extends TaskDetails {
 /** Bir teslim: eski tek dosya veya içerik adımlarının sıralı ses klipleri. */
 export type TaskMedia = string | string[]
 
+/** Her sınıf için en son açılan yarışma. Sonuç yoksa eski bir listeye dönülmez. */
+export interface CurrentCup {
+  id: string
+  grade: 3 | 4
+  title: string
+  opensAt: string
+  closesAt: string
+  open: boolean
+  /** Yalnız öğrencinin kendi kupaya giriş durumu. */
+  entry?: 'closed' | 'homework' | 'winter' | 'unavailable'
+  maxScore: number
+  rows: { rank: number; display_name: string; score: number; mine: boolean }[]
+}
+
 export interface Api {
-  race(token: string, action: Action, answers: number[]): Promise<RaceState>
-  tRaceRanks(): Promise<Rank[]>
+  currentCup(token: string): Promise<CurrentCup | null>
+  tCurrentCups(): Promise<CurrentCup[]>
   social: SocialApi
   activity(token: string, kind: string, detail?: string, peerId?: string): Promise<void>
   tActivity(filter: ActivityFilter): Promise<ActivityEvent[]>
@@ -191,7 +204,7 @@ export interface Api {
   tClass(): Promise<TClass>
   tSaveClass(c: Partial<TClass>): Promise<void>
   tTestProfiles(): Promise<RosterStudent[]>
-  tTestLogin(studentId: string, pin: string): Promise<{ snapshot: PreviewSnapshot; prizes: IcePrizes | null }>
+  tTestLogin(studentId: string, pin: string): Promise<{ snapshot: PreviewSnapshot }>
   tStudents(): Promise<TStudent[]>
   tPreview(studentId: string): Promise<PreviewSnapshot>
   tAddStudent(s: { display_name: string; grade: 3 | 4; gender: Gender | null }): Promise<void>

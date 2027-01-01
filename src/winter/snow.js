@@ -1,3 +1,28 @@
+import { confirmCupEntry } from './cupAccess.js'
+// Tekrar gönderim reddedilse bile ilk istek sunucuda tamamlanmış olabilir.
+export function cupSaveError(code, retrying) {
+  if (code === 'SET_KAPALI' || code === 'OYUN_YOK') {
+    const why = code === 'SET_KAPALI' ? 'Süre doldu.' : 'Yarışma değişti.';
+    return why + (retrying ? ' İlk puan kaydını doğrulayamadık. Güncel sıralamayı ana sayfada görebilirsin.'
+      : ' Bu tur sıralamaya kaydedilmedi.');
+  }
+  if (code === 'OTURUM_YOK') return 'Oturumun sona erdi. Yeniden giriş yap.';
+  if (code === 'TESLIM_YOK') return 'Yarışma için ödevini teslim etmelisin.';
+  return '';
+}
+
+// Puan isteği sonuçlanana kadar aynı altı yanıtı koru. Zaman aşımında
+// uygulama aynı yanıtları yeniden göndermeyi veya dönmeyi sunar.
+export function showCupSave(root, saved, error) {
+  const status = root.querySelector('[data-role="save-status"]');
+  if (!status) return;
+  status.textContent = saved ? 'Puanın kaydedildi. Sınıf sıralaman aşağıda.' :
+    error || 'Puanın kaydediliyor…';
+  root.querySelectorAll('[data-action="exit"]').forEach(exit => { exit.disabled = !saved && !error; });
+  const again = root.querySelector('[data-action="start-cup"]');
+  if (again) again.hidden = !saved;
+}
+
 const boardWidth = 600;
 const boardHeight = 330;
 const start = { x: 300, y: 274 };
@@ -102,7 +127,8 @@ function podium(entrants, action) {
   }).join('')}</ol>`;
 }
 
-export function mountSnow(app, veri, exit, report, live) {
+export function mountSnow(app, veri, exit, report, live, fromHome = false, checkCup) {
+  const backLabel = fromHome ? 'Ana sayfaya dön' : 'Sonuçlara dön';
   const game = veri.game;
   const cup = veri.cup;
   const gameGroups = Math.floor((game.length - 1) / 4);
@@ -131,7 +157,7 @@ export function mountSnow(app, veri, exit, report, live) {
     cancelAnimationFrame(animation);
     root.innerHTML = `<div class="snow-shell">
       <header class="snow-top"><span class="snow-route"><span aria-hidden="true">✳</span> Kış Rotası · ${veri.grade}. sınıf</span>
-        <button type="button" class="snow-exit" data-action="exit">Sonuçlara dön</button></header>
+        <button type="button" class="snow-exit" data-action="exit">${backLabel}</button></header>
       <div class="snow-panel"><header class="snow-heading">${meta ? `<p class="snow-meta">${meta}</p>` : ''}
       <h2 tabindex="-1">${title}</h2></header>${content}</div>
       ${footer ? `<div class="snow-actions">${footer}</div>` : ''}
@@ -140,7 +166,7 @@ export function mountSnow(app, veri, exit, report, live) {
     root.querySelector('h2').focus({ preventScroll: true });
   };
 
-  const button = (action, label, emphasis = false) => `<button type="button" class="snow-button${emphasis ? ' snow-primary' : ''}" data-action="${action}">${label}</button>`;
+  const button = (action, label, emphasis = false, hidden = false) => `<button type="button"${hidden ? ' hidden' : ''} class="snow-button${emphasis ? ' snow-primary' : ''}" data-action="${action}">${label}</button>`;
   const say = (container, message) => {
     if (container.textContent !== message) container.textContent = message;
   };
@@ -490,9 +516,8 @@ export function mountSnow(app, veri, exit, report, live) {
   }
 
   function cupResults() {
-    report([...picks]);
-    go(live ? 'Kupa sonucun' : 'Kupa sırası', `<p class="snow-intro">Bilgi Kupası'nda ${cupScore} / 6 puan aldın.</p>
-      ${live ? '<p class="snow-note">Sınıf sıralamanı aşağıda görebilirsin.</p>' : podium(cupEntrants(6))}
+    go(live ? 'Kupa sonucun' : 'Kupa sırası', `<p class="snow-intro">Bu turda 6 sorudan ${cupScore} tanesini doğru cevapladın.</p>
+      ${live ? '<p class="snow-note" data-role="save-status" role="status">Puanın kaydediliyor…</p>' : podium(cupEntrants(6))}
       ${cupMisses.length ? `<details class="snow-review" data-role="wrong-answers">
         <summary>Yanlış cevaplarımı incele (${cupMisses.length})</summary>
         <ol>${cupMisses.map(({ question, index }) => `<li><strong>${escape(question.text)}</strong>
@@ -500,12 +525,17 @@ export function mountSnow(app, veri, exit, report, live) {
           <p>Senin cevabın: ${escape(question.options[index])}<br>Doğru cevap: ${escape(question.options[question.answer])}</p>
           <p>${escape(question.why)}</p></li>`).join('')}</ol>
       </details>` : '<p class="snow-note">Altı soruyu da doğru cevapladın!</p>'}`,
-    button('exit', 'Sonuçlara dön') + button('start-cup', 'Yarışı tekrar oyna', true));
+    button('exit', backLabel) + button('start-cup', 'Yarışı tekrar oyna', true, live));
+    if (live) showCupSave(root, false);
+    report([...picks]);
   }
 
-  root.addEventListener('click', event => {
+  root.addEventListener('click', async event => {
     const target = event.target.closest('[data-action]');
-    if (!target || !root.contains(target) || target.getAttribute('aria-disabled') === 'true') return;
+    if (!target || target.disabled || target.hidden || !root.contains(target) || target.getAttribute('aria-disabled') === 'true') return;
+    if (live && ['cup-intro', 'start-cup'].includes(target.dataset.action)) {
+      if (!checkCup || !await confirmCupEntry(target, checkCup) || !root.contains(target)) return;
+    }
     switch (target.dataset.action) {
       case 'exit':
         activeDragCleanup();

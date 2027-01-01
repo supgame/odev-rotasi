@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react'
 import { makePreviewApi } from '../data/preview'
 import type { PreviewSnapshot, ShopItem } from '../data/types'
 import { api } from '../data/api'
-import { testRace } from '../race/model'
 import { PlayerLogin, StudentPreview } from '../student/StudentApp'
 import { createPreviewContext, type PreviewContext } from '../student/previewContext'
 import { Icon } from '../ui/Icon'
@@ -39,12 +38,12 @@ export function TeacherPlayer() {
   const leave = useCallback(() => setPlayer(null), [])
   if (player) return <StudentPreview context={player} onExit={leave} />
   return <PlayerLogin enter={async (student, pin) => {
-    const [{ snapshot, prizes }, catalog] = await Promise.all([api.tTestLogin(student.id, pin), api.shop()])
+    const [{ snapshot }, catalog] = await Promise.all([api.tTestLogin(student.id, pin), api.shop()])
     const { me } = snapshot.home
     if (me.id !== student.id || me.grade !== student.grade) throw new Error('YETKISIZ')
     setPlayer({
       ...createPreviewContext(makePreviewApi(snapshot, catalog)),
-      testLogin: true, testPrizes: prizes, testRace: testRace(me.display_name, api.tRaceRanks),
+      testLogin: true,
     })
   }} />
 }
